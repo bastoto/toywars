@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://jhd3x3c4cg7w"
+path="res://.godot/imported/tower-middle-windows.obj-e5b0080ed3707895c0939d39aadda533.mesh"
+
+[deps]
+
+files=["res://.godot/imported/tower-middle-windows.obj-e5b0080ed3707895c0939d39aadda533.mesh"]
+
+source_file="res://assets/kenney_pirate-kit/Models/OBJ format/tower-middle-windows.obj"
+dest_files=["res://.godot/imported/tower-middle-windows.obj-e5b0080ed3707895c0939d39aadda533.mesh", "res://.godot/imported/tower-middle-windows.obj-e5b0080ed3707895c0939d39aadda533.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

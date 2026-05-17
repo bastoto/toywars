@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cooyupqewde8a"
+path="res://.godot/imported/railroad-damaged-straight-bump-down.obj-8cc88611185f7d0b0be5147d1d75a34c.mesh"
+
+[deps]
+
+files=["res://.godot/imported/railroad-damaged-straight-bump-down.obj-8cc88611185f7d0b0be5147d1d75a34c.mesh"]
+
+source_file="res://assets/kenney_train-kit/Models/OBJ format/railroad-damaged-straight-bump-down.obj"
+dest_files=["res://.godot/imported/railroad-damaged-straight-bump-down.obj-8cc88611185f7d0b0be5147d1d75a34c.mesh", "res://.godot/imported/railroad-damaged-straight-bump-down.obj-8cc88611185f7d0b0be5147d1d75a34c.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

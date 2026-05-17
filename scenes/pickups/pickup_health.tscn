@@ -1,0 +1,64 @@
+[gd_scene load_steps=8 format=3]
+
+[ext_resource type="Script" path="res://scripts/pickup_health.gd" id="1_pickup"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_pickup"]
+radius = 0.7
+height = 1.6
+
+[sub_resource type="SphereMesh" id="SphereMesh_core"]
+radius = 0.32
+height = 0.64
+radial_segments = 16
+rings = 8
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_core"]
+albedo_color = Color(1, 0.2, 0.25, 1)
+emission_enabled = true
+emission = Color(1, 0.2, 0.25, 1)
+emission_energy_multiplier = 2.2
+roughness = 0.4
+
+[sub_resource type="BoxMesh" id="BoxMesh_cross_v"]
+size = Vector3(0.12, 0.45, 0.12)
+
+[sub_resource type="BoxMesh" id="BoxMesh_cross_h"]
+size = Vector3(0.45, 0.12, 0.12)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_cross"]
+albedo_color = Color(1, 1, 1, 1)
+emission_enabled = true
+emission = Color(1, 1, 1, 1)
+emission_energy_multiplier = 1.8
+shading_mode = 0
+
+[node name="PickupHealth" type="Area3D"]
+collision_layer = 4
+collision_mask = 2
+script = ExtResource("1_pickup")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0)
+shape = SubResource("CylinderShape3D_pickup")
+
+[node name="Visual" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+
+[node name="Core" type="MeshInstance3D" parent="Visual"]
+mesh = SubResource("SphereMesh_core")
+surface_material_override/0 = SubResource("StandardMaterial3D_core")
+
+[node name="CrossV" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.33)
+mesh = SubResource("BoxMesh_cross_v")
+surface_material_override/0 = SubResource("StandardMaterial3D_cross")
+
+[node name="CrossH" type="MeshInstance3D" parent="Visual"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.33)
+mesh = SubResource("BoxMesh_cross_h")
+surface_material_override/0 = SubResource("StandardMaterial3D_cross")
+
+[node name="OmniLight3D" type="OmniLight3D" parent="Visual"]
+light_color = Color(1, 0.4, 0.5, 1)
+light_energy = 0.6
+omni_range = 4.0

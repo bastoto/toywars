@@ -1,0 +1,23 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+*.translation
+
+# Mono-specific ignores
+.mono/
+data_*/
+mono_crash.*.json
+
+# Original asset archives (the extracted folders are what we use)
+assets/*.zip
+
+# OS-specific
+Thumbs.db
+.DS_Store
+*.tmp
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*~

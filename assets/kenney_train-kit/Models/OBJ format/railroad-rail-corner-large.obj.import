@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cohibqeqq8400"
+path="res://.godot/imported/railroad-rail-corner-large.obj-181b7b683372a731dae017fa23e87e13.mesh"
+
+[deps]
+
+files=["res://.godot/imported/railroad-rail-corner-large.obj-181b7b683372a731dae017fa23e87e13.mesh"]
+
+source_file="res://assets/kenney_train-kit/Models/OBJ format/railroad-rail-corner-large.obj"
+dest_files=["res://.godot/imported/railroad-rail-corner-large.obj-181b7b683372a731dae017fa23e87e13.mesh", "res://.godot/imported/railroad-rail-corner-large.obj-181b7b683372a731dae017fa23e87e13.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

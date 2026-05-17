@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://j5y4h8ypec7g"
+path="res://.godot/imported/railroad-damaged-corner-large-ramp.obj-390babae601b1a3475021dd36b48ad7e.mesh"
+
+[deps]
+
+files=["res://.godot/imported/railroad-damaged-corner-large-ramp.obj-390babae601b1a3475021dd36b48ad7e.mesh"]
+
+source_file="res://assets/kenney_train-kit/Models/OBJ format/railroad-damaged-corner-large-ramp.obj"
+dest_files=["res://.godot/imported/railroad-damaged-corner-large-ramp.obj-390babae601b1a3475021dd36b48ad7e.mesh", "res://.godot/imported/railroad-damaged-corner-large-ramp.obj-390babae601b1a3475021dd36b48ad7e.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false

@@ -1,0 +1,59 @@
+[gd_scene load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
+[ext_resource type="Script" path="res://scripts/weapon.gd" id="2_weapon"]
+[ext_resource type="PackedScene" path="res://scenes/hud.tscn" id="3_hud"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_player"]
+radius = 0.4
+height = 1.8
+
+[sub_resource type="SphereMesh" id="SphereMesh_flash"]
+radius = 0.11
+height = 0.22
+radial_segments = 14
+rings = 7
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_flash"]
+shading_mode = 0
+albedo_color = Color(1, 0.85, 0.3, 1)
+emission_enabled = true
+emission = Color(1, 0.85, 0.3, 1)
+emission_energy_multiplier = 10.0
+transparency = 1
+blend_mode = 1
+
+[node name="Player" type="CharacterBody3D"]
+collision_layer = 2
+collision_mask = 1
+script = ExtResource("1_player")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("CapsuleShape3D_player")
+
+[node name="Head" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+
+[node name="Camera3D" type="Camera3D" parent="Head"]
+current = true
+
+[node name="WeaponHolder" type="Node3D" parent="Head/Camera3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.52, -0.42, -0.55)
+
+[node name="Weapon" type="Node3D" parent="Head/Camera3D/WeaponHolder"]
+script = ExtResource("2_weapon")
+
+[node name="Muzzle" type="Node3D" parent="Head/Camera3D/WeaponHolder/Weapon"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.06, -0.7)
+
+[node name="Flash" type="MeshInstance3D" parent="Head/Camera3D/WeaponHolder/Weapon/Muzzle"]
+mesh = SubResource("SphereMesh_flash")
+surface_material_override/0 = SubResource("StandardMaterial3D_flash")
+
+[node name="FirePlayer" type="AudioStreamPlayer" parent="Head/Camera3D/WeaponHolder/Weapon"]
+volume_db = -4.0
+
+[node name="ReloadPlayer" type="AudioStreamPlayer" parent="Head/Camera3D/WeaponHolder/Weapon"]
+volume_db = -2.0
+
+[node name="Hud" parent="." instance=ExtResource("3_hud")]

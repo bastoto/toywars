@@ -1,0 +1,25 @@
+[remap]
+
+importer="wavefront_obj"
+importer_version=1
+type="Mesh"
+uid="uid://cln21ma0qpuhr"
+path="res://.godot/imported/roadRamp.obj-aa71b5968d3e0eb7ead4f6a11e5df27e.mesh"
+
+[deps]
+
+files=["res://.godot/imported/roadRamp.obj-aa71b5968d3e0eb7ead4f6a11e5df27e.mesh"]
+
+source_file="res://assets/kenney_racing-kit/Models/OBJ format/roadRamp.obj"
+dest_files=["res://.godot/imported/roadRamp.obj-aa71b5968d3e0eb7ead4f6a11e5df27e.mesh", "res://.godot/imported/roadRamp.obj-aa71b5968d3e0eb7ead4f6a11e5df27e.mesh"]
+
+[params]
+
+generate_tangents=true
+generate_lods=true
+generate_shadow_mesh=true
+generate_lightmap_uv2=false
+generate_lightmap_uv2_texel_size=0.2
+scale_mesh=Vector3(1, 1, 1)
+offset_mesh=Vector3(0, 0, 0)
+force_disable_mesh_compression=false
