@@ -1,0 +1,74 @@
+extends Node
+## Autoload "Settings": user preferences, saved to user://settings.cfg.
+## quality: 0 = Low ("Switch profile"), 1 = Medium, 2 = High.
+
+const PATH := "user://settings.cfg"
+
+var quality := 2
+var render_scale := 1.0
+var master_volume := 0.8
+var music_volume := 0.6
+var sfx_volume := 0.9
+var mouse_sensitivity := 0.0022
+var pad_look_speed := 3.4
+var invert_y := false
+var fullscreen := false
+var player_name := "Player"
+
+
+func _ready() -> void:
+	load_settings()
+	if "--switch-profile" in OS.get_cmdline_user_args():
+		quality = 0
+		render_scale = 0.75
+	apply_audio()
+	apply_window()
+
+
+func apply_window() -> void:
+	if DisplayServer.get_name() == "headless" or " ".join(OS.get_cmdline_user_args()).contains("--scenario="):
+		return
+	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func load_settings() -> void:
+	var cf := ConfigFile.new()
+	if cf.load(PATH) != OK:
+		return
+	quality = cf.get_value("video", "quality", quality)
+	render_scale = cf.get_value("video", "render_scale", render_scale)
+	fullscreen = cf.get_value("video", "fullscreen", fullscreen)
+	master_volume = cf.get_value("audio", "master", master_volume)
+	music_volume = cf.get_value("audio", "music", music_volume)
+	sfx_volume = cf.get_value("audio", "sfx", sfx_volume)
+	mouse_sensitivity = cf.get_value("input", "mouse_sensitivity", mouse_sensitivity)
+	pad_look_speed = cf.get_value("input", "pad_look_speed", pad_look_speed)
+	invert_y = cf.get_value("input", "invert_y", invert_y)
+	player_name = cf.get_value("player", "name", player_name)
+
+
+func save_settings() -> void:
+	var cf := ConfigFile.new()
+	cf.set_value("video", "quality", quality)
+	cf.set_value("video", "render_scale", render_scale)
+	cf.set_value("video", "fullscreen", fullscreen)
+	cf.set_value("audio", "master", master_volume)
+	cf.set_value("audio", "music", music_volume)
+	cf.set_value("audio", "sfx", sfx_volume)
+	cf.set_value("input", "mouse_sensitivity", mouse_sensitivity)
+	cf.set_value("input", "pad_look_speed", pad_look_speed)
+	cf.set_value("input", "invert_y", invert_y)
+	cf.set_value("player", "name", player_name)
+	cf.save(PATH)
+
+
+func apply_audio() -> void:
+	_set_bus("Master", master_volume)
+	_set_bus("Music", music_volume)
+	_set_bus("SFX", sfx_volume)
+
+
+func _set_bus(bus: String, v: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	if i >= 0:
+		AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))

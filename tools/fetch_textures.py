@@ -1,0 +1,67 @@
+"""Download CC0 PBR textures from Poly Haven into assets/textures/<name>/.
+
+Usage: python tools/fetch_textures.py            (fetches the list below)
+       python tools/fetch_textures.py name:res   (fetch one, e.g. laminate_floor_02:2k)
+All Poly Haven assets are CC0 (https://polyhaven.com/license).
+"""
+import json
+import os
+import sys
+import urllib.request
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "assets", "textures")
+UA = {"User-Agent": "toy-game-dev/1.0"}
+
+# name -> resolution
+TEXTURES = {
+    "laminate_floor_02": "2k",   # room floor
+    "knitted_fleece": "1k",      # rug
+    "fabric_pattern_05": "1k",   # bed blanket
+    "oak_veneer_01": "1k",       # furniture wood
+    "painted_plaster_wall": "1k",  # wall base (normal/rough under wallpaper)
+    "denim_fabric": "1k",        # pillow / bean bag
+}
+
+MAPS = {  # poly haven map name -> our file name
+    "Diffuse": "albedo",
+    "nor_gl": "normal",
+    "Rough": "rough",
+}
+
+
+def get_json(url):
+    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+        return json.loads(r.read().decode("utf-8"))
+
+
+def fetch(name, res):
+    files = get_json(f"https://api.polyhaven.com/files/{name}")
+    out_dir = os.path.join(ROOT, name)
+    os.makedirs(out_dir, exist_ok=True)
+    for src, dst in MAPS.items():
+        if src not in files and src == "Diffuse":
+            src = next((k for k in ("col_01", "col_1", "diff") if k in files), src)
+        if src not in files:
+            print(f"  {name}: no {src}")
+            continue
+        entry = files[src].get(res) or files[src].get("1k")
+        fmt = entry.get("jpg") or entry.get("png")
+        url = fmt["url"]
+        ext = os.path.splitext(url)[1]
+        path = os.path.join(out_dir, dst + ext)
+        if os.path.exists(path):
+            continue
+        with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=120) as r:
+            data = r.read()
+        with open(path, "wb") as f:
+            f.write(data)
+        print(f"  {name}/{dst}{ext}  {len(data)//1024} KB")
+
+
+if __name__ == "__main__":
+    todo = TEXTURES
+    if len(sys.argv) > 1:
+        todo = dict(a.split(":") if ":" in a else (a, "1k") for a in sys.argv[1:])
+    for n, r in todo.items():
+        print(n)
+        fetch(n, r)

@@ -1,0 +1,323 @@
+extends Node
+## Autoload "Net": online play over ENet. Server-authoritative.
+##
+## Host: Net.host(cfg) starts a listen server and the match. Clients: Net.join(ip) connects,
+## asks to join, receives the match config (incl. the full room layout) and a participant id,
+## loads the match in client mode, then streams its controls up and receives snapshots down.
+## Dedicated server: run with  -- --server [--mode=ctf --bots=8 --port=24680]  (headless works).
+##
+## The transport is isolated here so a console build can swap ENet for the platform's networking.
+
+signal status(text: String)
+
+const DEFAULT_PORT := 24680
+const MAX_PEERS := 15
+const SNAPSHOT_HZ := 20.0
+const STATE_HZ := 4.0
+
+var port := DEFAULT_PORT
+var my_pid := -1                 ## client: our participant id
+var _snap_t := 0.0
+var _state_t := 0.0
+var _ready_peers := {}           ## server: peers whose match scene is loaded
+var _pending_cfg := {}
+var _send_input := InputState.new()
+var last_error := ""
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	multiplayer.peer_connected.connect(_on_peer_connected)
+	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
+	multiplayer.connected_to_server.connect(_on_connected)
+	multiplayer.connection_failed.connect(_on_connection_failed)
+	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	var args := " ".join(OS.get_cmdline_user_args())
+	if args.contains("--server"):
+		_start_dedicated.call_deferred()
+
+
+func is_server() -> bool:
+	return Game.is_online() and multiplayer.is_server()
+
+
+func is_client() -> bool:
+	return Game.is_online() and not multiplayer.is_server()
+
+
+# --- starting -----------------------------------------------------------------------
+
+func host(cfg: Dictionary, p := DEFAULT_PORT) -> bool:
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_server(p, MAX_PEERS)
+	if err != OK:
+		last_error = "Could not open port %d (error %d)" % [p, err]
+		status.emit(last_error)
+		return false
+	port = p
+	multiplayer.multiplayer_peer = peer
+	_ready_peers.clear()
+	cfg["online"] = true
+	Game.start_match(cfg)
+	status.emit("Hosting on port %d" % p)
+	return true
+
+
+func join(address: String, p := DEFAULT_PORT) -> bool:
+	var peer := ENetMultiplayerPeer.new()
+	var err := peer.create_client(address, p)
+	if err != OK:
+		last_error = "Could not connect (error %d)" % err
+		status.emit(last_error)
+		return false
+	multiplayer.multiplayer_peer = peer
+	status.emit("Connecting to %s:%d..." % [address, p])
+	return true
+
+
+func leave() -> void:
+	if multiplayer.multiplayer_peer:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	my_pid = -1
+
+
+func _start_dedicated() -> void:
+	var cfg := Game.default_config()
+	cfg["locals"] = []
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		if kv.size() < 2:
+			continue
+		match kv[0]:
+			"mode": cfg["mode"] = kv[1]
+			"bots": cfg["bots"] = int(kv[1])
+			"map": cfg["map"] = kv[1]
+			"score": cfg["score_limit"] = int(kv[1])
+			"time": cfg["time_limit"] = float(kv[1])
+			"port": port = int(kv[1])
+	cfg["dedicated"] = true
+	print("[net] dedicated server: mode=%s bots=%d port=%d" % [cfg.mode, cfg.bots, port])
+	host(cfg, port)
+
+
+## Local IPv4 addresses (to show friends what to type).
+static func local_addresses() -> Array[String]:
+	var out: Array[String] = []
+	for a in IP.get_local_addresses():
+		if a.count(".") == 3 and not a.begins_with("127.") and not a.begins_with("169.254"):
+			out.append(a)
+	return out
+
+
+# --- connection events ----------------------------------------------------------------
+
+func _on_peer_connected(id: int) -> void:
+	if multiplayer.is_server():
+		print("[net] peer %d connected" % id)
+
+
+func _on_peer_disconnected(id: int) -> void:
+	_ready_peers.erase(id)
+	if multiplayer.is_server() and Game.match_node:
+		Game.match_node.remove_remote_participant(id)
+
+
+func _on_connected() -> void:
+	status.emit("Connected! Joining...")
+	_rpc_request_join.rpc_id(1, Settings.player_name)
+
+
+func _on_connection_failed() -> void:
+	last_error = "Could not reach the server."
+	status.emit(last_error)
+	leave()
+
+
+func _on_server_disconnected() -> void:
+	last_error = "The server closed the connection."
+	status.emit(last_error)
+	leave()
+	if Game.match_node:
+		Game.go_to_menu()
+
+
+# --- handshake ----------------------------------------------------------------------
+
+@rpc("any_peer", "reliable")
+func _rpc_request_join(player_name: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var peer := multiplayer.get_remote_sender_id()
+	var m := Game.match_node
+	if m == null:
+		return
+	var p: Participant = m.add_remote_participant(peer, player_name.substr(0, 20))
+	var cfg: Dictionary = m.config.duplicate(true)
+	cfg["map"] = m.map_data            # send the whole room, so custom rooms just work
+	cfg["locals"] = []
+	cfg["net_client"] = true
+	_rpc_join_accepted.rpc_id(peer, cfg, p.id)
+	print("[net] %s joined as participant %d (peer %d)" % [p.name, p.id, peer])
+
+
+@rpc("authority", "reliable")
+func _rpc_join_accepted(cfg: Dictionary, pid: int) -> void:
+	my_pid = pid
+	status.emit("Joined!")
+	Game.start_match(cfg)
+
+
+## Client -> server: my match scene is ready, start sending me snapshots.
+@rpc("any_peer", "reliable")
+func _rpc_client_ready() -> void:
+	if multiplayer.is_server():
+		_ready_peers[multiplayer.get_remote_sender_id()] = true
+		_send_state_to(multiplayer.get_remote_sender_id())
+
+
+## Server: after a match ends, start the next one and pull every connected player back in.
+func restart_match(cfg: Dictionary) -> void:
+	_ready_peers.clear()
+	var next := cfg.duplicate(true)
+	if next.get("map") is Dictionary and str(next.get("map_name", "")) != "":
+		next["map"] = next["map_name"]
+	Game.start_match(next)
+	await get_tree().create_timer(1.0).timeout
+	for peer in multiplayer.get_peers():
+		_rpc_rejoin.rpc_id(peer)
+
+
+@rpc("authority", "reliable")
+func _rpc_rejoin() -> void:
+	_rpc_request_join.rpc_id(1, Settings.player_name)
+
+
+func client_match_ready() -> void:
+	_rpc_client_ready.rpc_id(1)
+
+
+# --- per tick ---------------------------------------------------------------------------
+
+func _physics_process(delta: float) -> void:
+	var m := Game.match_node
+	if m == null or not Game.is_online():
+		return
+	if multiplayer.is_server():
+		_snap_t -= delta
+		_state_t -= delta
+		if _snap_t <= 0.0:
+			_snap_t = 1.0 / SNAPSHOT_HZ
+			_send_snapshot(m)
+		if _state_t <= 0.0:
+			_state_t = 1.0 / STATE_HZ
+			for peer in _ready_peers:
+				_send_state_to(peer)
+	else:
+		_client_send_input(m, delta)
+
+
+func _client_send_input(m: Match, delta: float) -> void:
+	var p := m.get_participant(my_pid)
+	if p == null or p.controller == null:
+		return
+	p.controller.fill_input(p.pawn, _send_input, delta)
+	_rpc_input.rpc_id(1, _send_input.pack())
+	_send_input.clear_edges()
+
+
+@rpc("any_peer", "unreliable_ordered")
+func _rpc_input(packed: PackedFloat32Array) -> void:
+	if not multiplayer.is_server() or Game.match_node == null:
+		return
+	var p: Participant = Game.match_node.participant_for_peer(multiplayer.get_remote_sender_id())
+	if p and p.controller is RemoteController:
+		(p.controller as RemoteController).state.unpack(packed)
+
+
+func _send_snapshot(m: Match) -> void:
+	if _ready_peers.is_empty():
+		return
+	var rows := PackedFloat32Array()
+	for n in m.pawns_root.get_children():
+		var pw := n as Pawn
+		if pw and pw.net_id > 0:
+			pw.net_pack(rows)
+	for peer in _ready_peers:
+		_rpc_snapshot.rpc_id(peer, rows)
+
+
+@rpc("authority", "unreliable_ordered")
+func _rpc_snapshot(rows: PackedFloat32Array) -> void:
+	if Game.match_node:
+		Game.match_node.client_apply_snapshot(rows)
+
+
+func _send_state_to(peer: int) -> void:
+	var m := Game.match_node
+	if m == null:
+		return
+	_rpc_state.rpc_id(peer, m.net_state())
+
+
+@rpc("authority", "reliable")
+func _rpc_state(state: Dictionary) -> void:
+	if Game.match_node:
+		Game.match_node.client_apply_state(state)
+
+
+# --- events (effects, feed, hit markers) -------------------------------------------------
+
+func send_fx(kind: String, args: Array) -> void:
+	for peer in _ready_peers:
+		_rpc_fx.rpc_id(peer, kind, args)
+
+
+@rpc("authority", "unreliable")
+func _rpc_fx(kind: String, args: Array) -> void:
+	if Game.match_node:
+		Fx.play(kind, args)
+
+
+func send_feed(text: String, color: Color) -> void:
+	for peer in _ready_peers:
+		_rpc_feed.rpc_id(peer, text, color)
+
+
+@rpc("authority", "reliable")
+func _rpc_feed(text: String, color: Color) -> void:
+	if Game.match_node:
+		Game.match_node.feed(text, color)
+
+
+## Server -> client: face this way (after spawning).
+func send_set_aim(peer: int, yaw: float) -> void:
+	if peer in multiplayer.get_peers():
+		_rpc_set_aim.rpc_id(peer, yaw)
+
+
+@rpc("authority", "reliable")
+func _rpc_set_aim(yaw: float) -> void:
+	var m := Game.match_node
+	if m:
+		var p := m.get_participant(my_pid)
+		if p and p.controller:
+			p.controller.set_aim(yaw, -0.05)
+		else:
+			_pending_aim = yaw
+
+
+var _pending_aim := INF
+
+
+func send_hit_marker(peer: int) -> void:
+	if _ready_peers.has(peer):
+		_rpc_hit.rpc_id(peer)
+
+
+@rpc("authority", "unreliable")
+func _rpc_hit() -> void:
+	var m := Game.match_node
+	if m:
+		for v in m.views:
+			v.hud.hit_confirmed()
