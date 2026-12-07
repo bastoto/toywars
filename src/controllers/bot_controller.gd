@@ -62,7 +62,7 @@ func _can_see(me: Pawn, other: Pawn) -> bool:
 	var to := other.global_position + Vector3.UP * 1.0
 	if from.distance_to(to) > SIGHT_RANGE:
 		return false
-	var q := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD)
+	var q := PhysicsRayQueryParameters3D.create(from, to, Layers.SOLID)
 	return me.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
@@ -103,7 +103,8 @@ func _think(me: Pawn) -> void:
 	if in_toy:
 		_toy_time += THINK_INTERVAL
 		# bail out of a dying toy
-		if me.health_ratio() < 0.15 and _rng.randf() < 0.35:
+		var bail := 0.3 if me.kind == "plane" else 0.15
+		if me.health_ratio() < bail and _rng.randf() < 0.35:
 			_want_possess = true
 		# planes and toys pick goals near targets / objectives
 	# goal selection: urgent objective > free toy > objective > target > hunt > roam
@@ -214,6 +215,7 @@ func _next_waypoint(me: Pawn, reach: float) -> Vector3:
 # --- per tick -------------------------------------------------------------------
 
 var _want_possess := false
+var _chute_toggle := false
 
 
 func fill_input(pawn: Pawn, out: InputState, delta: float) -> void:
@@ -301,6 +303,10 @@ func _target_point(me: Pawn, projectile_speed := 0.0) -> Vector3:
 # --- walkers (trooper, doll, teddy, robot) ------------------------------------------
 
 func _drive_walker(me: Pawn, out: InputState, delta: float) -> void:
+	# falling from high up: pull the parachute (toggle so the press registers as a new press)
+	if me is Trooper and ((me as Trooper).can_open_chute() and me.velocity.y < -14.0):
+		_chute_toggle = not _chute_toggle
+		out.jump = _chute_toggle
 	var reach := 1.4
 	var wp := _next_waypoint(me, reach)
 	var to := wp - me.global_position
@@ -435,7 +441,7 @@ func _drive_plane(me: Pawn, out: InputState, delta: float) -> void:
 	var vel := me.velocity
 	if vel.length() > 1.0:
 		var ahead := pos + vel.normalized() * 26.0
-		var q := PhysicsRayQueryParameters3D.create(pos, ahead, Layers.WORLD)
+		var q := PhysicsRayQueryParameters3D.create(pos, ahead, Layers.SOLID)
 		var hit := me.get_world_3d().direct_space_state.intersect_ray(q)
 		if not hit.is_empty():
 			var n: Vector3 = hit.normal

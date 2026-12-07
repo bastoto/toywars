@@ -26,6 +26,7 @@ var _boost := 1.0
 
 func _init() -> void:
 	super._init()
+	body_mass = 0.6
 	engine_sound = "engine_prop"
 	engine_top_speed = 40
 	kind = "plane"
@@ -142,6 +143,7 @@ func _simulate(delta: float) -> void:
 		velocity.y = maxf(velocity.y, -2.0) if not is_on_floor() else maxf(velocity.y, 0.0)
 	var before := velocity
 	move_and_slide()
+	push_props()
 	_airborne = not is_on_floor() or new_pitch > 0.05 or _speed > 17.0
 	_check_crash(before)
 	if global_position.y < -30.0 or global_position.y > 200.0:
@@ -170,6 +172,7 @@ func _simulate_idle(delta: float) -> void:
 		velocity.y = maxf(velocity.y, -25.0)
 	var before := velocity
 	move_and_slide()
+	push_props()
 	_check_crash(before)
 
 
@@ -183,6 +186,10 @@ func _check_crash(before: Vector3) -> void:
 		if c.get_collider() is Pawn:
 			continue
 		# a soft landing on flat ground is fine; a nose-first hit into a wall is not
+		if participant == null and impact > 9.0 and before.length() > 12.0:
+			# nobody at the controls: it goes down in flames
+			destroy(last_attacker_id)
+			return
 		if impact > 12.0 and n.y < 0.75:
 			var dmg := (impact - 10.0) * 4.0
 			_crash_cd = 0.5
@@ -206,7 +213,7 @@ func _weapons(aim: Vector3) -> void:
 		# guns are fixed forward-ish: allow a generous cone toward the crosshair
 		if dir.angle_to(nose) > 0.3:
 			target = m + nose.slerp(dir, 0.3 / dir.angle_to(nose)) * 300.0
-		Combat.hitscan(self, m, target, 7.0, 0.015)
+		Combat.hitscan(self, m, target, 7.0, 0.015, 350.0, 1.5, true, 1.6)
 		Fx.muzzle(m, nose, 0.5)
 		Sfx.play_at("plane_gun", m, -2.0)
 	if input.alt_fire and _bomb_cd <= 0.0:

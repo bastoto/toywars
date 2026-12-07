@@ -29,6 +29,7 @@ var _key_spin := 0.0
 
 func _init() -> void:
 	super._init()
+	body_mass = 0.9
 	kind = "robot"
 	display_name = "Wind-up Robot"
 	max_health = 280.0
@@ -161,7 +162,7 @@ func _abilities(delta: float) -> void:
 		var eye := _eyes[0] if int(Time.get_ticks_msec() / 70) % 2 == 0 else _eyes[1]
 		var from := eye.global_position
 		var target := aim_target()
-		var hit := Combat.hitscan(self, from, target, LASER_DAMAGE, 0.004, 300.0, 0.6, false)
+		var hit := Combat.hitscan(self, from, target, LASER_DAMAGE, 0.004, 300.0, 0.6, false, 0.5)
 		var end: Vector3 = hit.position if not hit.is_empty() else from + (target - from).normalized() * 300.0
 		Fx.tracer(from, end, true, Color(1.0, 0.25, 0.25, 0.9), 0.16)
 		Sfx.play_at("laser", from, -4.0)

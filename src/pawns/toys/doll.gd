@@ -25,6 +25,7 @@ var _cast := 0.0
 
 func _init() -> void:
 	super._init()
+	body_mass = 0.25
 	kind = "doll"
 	display_name = "Glam Doll"
 	max_health = 200.0
@@ -122,6 +123,9 @@ func _abilities(delta: float) -> void:
 		for i in get_slide_collision_count():
 			var c := get_slide_collision(i)
 			var o := c.get_collider()
+			if o is PhysicsProp and not _kick_hit.has(o):
+				_kick_hit[o] = true
+				(o as PhysicsProp).hit(40.0, (_kick_dir + Vector3.UP * 0.4).normalized() * 32.0, c.get_position(), participant.id)
 			if o is Pawn and not _kick_hit.has(o):
 				_kick_hit[o] = true
 				if Combat.deal(o as Pawn, 45.0, participant.id, c.get_position(), _kick_dir * 18.0 + Vector3.UP * 9.0):

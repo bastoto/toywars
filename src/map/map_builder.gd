@@ -23,6 +23,7 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 	_room(room, size, parent)
 	MeshMerge.merge(parent.get_child(parent.get_child_count() - 1) as Node3D)
 	_lighting(size, parent)
+	var phys: Array = []
 	var props := Node3D.new()
 	props.name = "Props"
 	parent.add_child(props)
@@ -31,8 +32,12 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 		body.position = v3(p.get("pos"))
 		body.rotation.y = deg_to_rad(float(p.get("rot", 0.0)))
 		MeshMerge.merge(body)
+		_merge_bodies(body)
 		props.add_child(body)
-	var info := {"spawns": [], "toys": [], "flags": [], "hill": {}, "size": size}
+		_collect_props(body, phys)
+	for i in phys.size():
+		(phys[i] as PhysicsProp).prop_id = i # same order on every machine -> stable network ids
+	var info := {"spawns": [], "toys": [], "flags": [], "hill": {}, "size": size, "props": phys}
 	for s in map.get("spawns", []):
 		info.spawns.append({"team": int(s.get("team", -1)), "xform": _xform(s)})
 	for t in map.get("toys", []):
@@ -43,6 +48,22 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 	if not hill.is_empty():
 		info.hill = {"pos": v3(hill.get("pos")), "radius": float(hill.get("radius", 10.0))}
 	return info
+
+
+static func _merge_bodies(n: Node) -> void:
+	for c in n.get_children():
+		if c is PhysicsProp:
+			MeshMerge.merge(c as Node3D)
+		_merge_bodies(c)
+	if n is PhysicsProp and n.get_parent() == null:
+		MeshMerge.merge(n as Node3D)
+
+
+static func _collect_props(n: Node, out: Array) -> void:
+	if n is PhysicsProp:
+		out.append(n)
+	for c in n.get_children():
+		_collect_props(c, out)
 
 
 static func _xform(d: Dictionary) -> Transform3D:

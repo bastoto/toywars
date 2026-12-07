@@ -20,6 +20,8 @@ signal destroyed(pawn: Pawn, killer_id: int)
 ## Toys: how close (from the toy's origin) a trooper must be to possess it.
 @export var possess_radius := 3.0
 @export var gravity := 26.0
+## Realistic weight in kg (soldier 20 g, RC tank 4 kg): decides how hard it shoves physics props.
+@export var body_mass := 0.02
 ## Bots: preferred fighting distance with this pawn (melee toys want to be close).
 @export var bot_range := 18.0
 
@@ -46,7 +48,7 @@ var _idle_input := InputState.new()
 func _ready() -> void:
 	health = max_health
 	collision_layer = Layers.PAWNS
-	collision_mask = Layers.WORLD | Layers.PAWNS
+	collision_mask = Layers.WORLD | Layers.PAWNS | Layers.PROPS
 	add_to_group("pawns")
 	if is_toy:
 		add_to_group("toys")
@@ -138,7 +140,7 @@ func aim_target(max_range := 400.0) -> Vector3:
 	var from := view_origin()
 	var dir := input.aim_dir()
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(from, from + dir * max_range, Layers.WORLD | Layers.PAWNS, _exclude_rids())
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * max_range, Layers.SOLID | Layers.PAWNS, _exclude_rids())
 	var hit := space.intersect_ray(q)
 	if hit.is_empty():
 		return from + dir * max_range
@@ -343,6 +345,25 @@ func _net_smooth(delta: float) -> void:
 
 
 # --- movement helpers ---------------------------------------------------------
+
+## Call after move_and_slide(): shove physics props we drove into, by momentum transfer.
+## A 4 kg tank pushes a 2.6 kg block along; a 20 g soldier can't budge a 2 kg book.
+func push_props() -> void:
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		var prop := c.get_collider() as PhysicsProp
+		if prop == null or prop.freeze:
+			continue
+		var n := -c.get_normal()
+		var v_in := velocity.dot(n)
+		if v_in < 0.3:
+			continue
+		var target := v_in * body_mass / (body_mass + prop.mass) * 1.6
+		var dv := target - prop.linear_velocity.dot(n)
+		if dv > 0.0:
+			prop.sleeping = false
+			prop.apply_impulse(n * dv * prop.mass, c.get_position() - prop.global_position)
+
 
 ## Call right after move_and_slide(): climbs small ledges (rug edges, thin books, door sills)
 ## in the direction we wanted to move. Godot's CharacterBody3D cannot do this on its own.

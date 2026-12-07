@@ -34,8 +34,8 @@ static func merge(root: Node3D) -> int:
 
 static func _collect(root: Node3D, n: Node, xf: Transform3D, groups: Dictionary, to_free: Array[Node], is_root: bool) -> void:
 	for c in n.get_children():
-		if c is Pawn or c is Light3D or c is GPUParticles3D:
-			continue
+		if c is Pawn or c is Light3D or c is GPUParticles3D or c is RigidBody3D:
+			continue # rigid bodies move on their own: merge them separately
 		if not (c is Node3D):
 			continue
 		var c3 := c as Node3D

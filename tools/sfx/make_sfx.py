@@ -250,6 +250,10 @@ def make_all():
     s["engine_tank"] = engine_loop(36.0, 1.0, "tank", rng)
     s["ui_move"] = chime([1760], 0.0, 0.08)
     s["respawn"] = chime([523, 659, 784, 1047], 0.05, 0.3)
+    s["break_paper"] = normalize(apply_env(highpass(noise(0.35, rng), 2500), 0.002, 1.6), 0.6)
+    s["break_rubber"] = normalize(mix(apply_env(highpass(noise(0.08, rng), 800), 0.0005, 3.0), gain(boing(500, 90, 0.25, 30), 0.4)), 0.9)
+    flap = [v * (0.55 + 0.45 * math.sin(2 * math.pi * 11 * i / SR)) for i, v in enumerate(lowpass(noise(0.8, rng), 900))]
+    s["chute_open"] = normalize(mix(apply_env(flap, 0.05, 1.2), gain(boom(rng, 0.4, 70, 300, False), 0.6)), 0.8)
     return s
 
 
@@ -263,6 +267,9 @@ KENNEY_MAP = {
     "crash": ("kenney_impact-sounds", "impactMetal_heavy", 5),
     "toy_wreck": ("kenney_impact-sounds", "impactTin_medium", 5),
     "trooper_down": ("kenney_impact-sounds", "impactPlank_medium", 3),
+    "break_wood": ("kenney_impact-sounds", "impactWood_heavy", 5),
+    "break_plastic": ("kenney_impact-sounds", "impactPlate_medium", 3),
+    "break_wood_hollow": ("kenney_impact-sounds", "impactWood_medium", 3),
     "step": ("kenney_impact-sounds", "footstep_wood", 5),
     "flag_take": ("kenney_interface-sounds", "confirmation", 1),
     "flag_capture": ("kenney_interface-sounds", "bong", 1),

@@ -35,13 +35,15 @@ static func deal(victim: Pawn, damage: float, attacker_id: int, point: Vector3, 
 
 
 ## Instant ray weapon fired from `muzzle` toward `target`. Returns the hit dictionary (may be empty).
-static func hitscan(shooter: Pawn, muzzle: Vector3, target: Vector3, damage: float, spread := 0.0, max_range := 350.0, impulse := 1.5, tracer := true) -> Dictionary:
+## prop_impulse: momentum (kg*units/s) a bullet gives to physics props (realistic weights: a rifle
+## round only nudges a 2 kg book, a big gun can tip it off a shelf).
+static func hitscan(shooter: Pawn, muzzle: Vector3, target: Vector3, damage: float, spread := 0.0, max_range := 350.0, impulse := 1.5, tracer := true, prop_impulse := 1.2) -> Dictionary:
 	var dir := (target - muzzle).normalized()
 	if spread > 0.0:
 		var b := Basis.looking_at(dir, Vector3.UP if absf(dir.y) < 0.99 else Vector3.RIGHT)
 		dir = (b * Vector3(randf_range(-spread, spread), randf_range(-spread, spread), -1.0)).normalized()
 	var space := shooter.get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(muzzle, muzzle + dir * max_range, Layers.WORLD | Layers.PAWNS, shooter._exclude_rids())
+	var q := PhysicsRayQueryParameters3D.create(muzzle, muzzle + dir * max_range, Layers.SOLID | Layers.PAWNS, shooter._exclude_rids())
 	var hit := space.intersect_ray(q)
 	var end := muzzle + dir * max_range
 	var attacker_id := shooter.participant.id if shooter.participant else -1
@@ -52,6 +54,8 @@ static func hitscan(shooter: Pawn, muzzle: Vector3, target: Vector3, damage: flo
 		if hit_pawn:
 			if deal(col as Pawn, damage, attacker_id, end, dir * impulse):
 				Sfx.play_at("hit", end, -6.0, 0.15)
+		elif col is PhysicsProp:
+			(col as PhysicsProp).hit(damage, dir * prop_impulse, end, attacker_id)
 		Fx.impact(end, hit.normal, hit_pawn)
 	if tracer:
 		Fx.tracer(muzzle, end)
@@ -59,7 +63,9 @@ static func hitscan(shooter: Pawn, muzzle: Vector3, target: Vector3, damage: flo
 
 
 ## Radial damage with falloff and line-of-sight check.
-static func explode(world_node: Node3D, pos: Vector3, radius: float, damage: float, attacker_id: int, knockback := 12.0, fx_scale := 1.0) -> void:
+## prop_impulse < 0 = automatic: 3 * radius^2 kg*units/s at the centre (a tank shell throws
+## a 2.6 kg wooden block, a rifle never could).
+static func explode(world_node: Node3D, pos: Vector3, radius: float, damage: float, attacker_id: int, knockback := 12.0, fx_scale := 1.0, prop_impulse := -1.0) -> void:
 	Fx.explosion(pos, radius * fx_scale)
 	if not Game.is_authority():
 		return
@@ -70,12 +76,28 @@ static func explode(world_node: Node3D, pos: Vector3, radius: float, damage: flo
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = shape
 	params.transform = Transform3D(Basis.IDENTITY, pos)
-	params.collision_mask = Layers.PAWNS
-	var results := space.intersect_shape(params, 32)
+	params.collision_mask = Layers.PAWNS | Layers.PROPS
+	var results := space.intersect_shape(params, 64)
 	var seen := {}
+	var j0 := prop_impulse if prop_impulse >= 0.0 else 3.0 * radius * radius
 	for r in results:
 		var p: Object = r.collider
-		if not (p is Pawn) or seen.has(p):
+		if seen.has(p):
+			continue
+		if p is PhysicsProp:
+			seen[p] = true
+			var prop := p as PhysicsProp
+			var pc := prop.global_transform * prop.center_of_mass
+			var fo := clampf(1.0 - pos.distance_to(pc) / (radius * 1.15), 0.0, 1.0)
+			if fo > 0.0:
+				var pd := (pc - pos).normalized()
+				# push from slightly below the centre so things tumble and lift
+				var push := (pd + Vector3.UP * 0.7 + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))).normalized() * j0 * fo
+				prop.hit(damage * 0.7 * fo * fo, push, pc - pd * 0.3 + Vector3.DOWN * 0.3, attacker_id)
+				if not prop.freeze:
+					prop.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * j0 * fo * 0.6)
+			continue
+		if not (p is Pawn):
 			continue
 		seen[p] = true
 		var pawn := p as Pawn

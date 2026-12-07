@@ -27,6 +27,7 @@ var _knock := Vector3.ZERO
 
 func _init() -> void:
 	super._init()
+	body_mass = 1.6
 	engine_sound = "engine_rc"
 	engine_top_speed = 40
 	kind = "racer"
@@ -129,6 +130,7 @@ func _simulate(delta: float) -> void:
 	velocity += _knock
 	_knock = _knock.move_toward(Vector3.ZERO, 40.0 * delta)
 	move_and_slide()
+	push_props()
 	try_step_up(Vector3(velocity.x, 0, velocity.z), delta, 0.9)
 	# lose speed when we hit a wall
 	if is_on_wall():

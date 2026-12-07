@@ -19,6 +19,8 @@ var port := DEFAULT_PORT
 var my_pid := -1                 ## client: our participant id
 var _snap_t := 0.0
 var _state_t := 0.0
+var _props_t := 0.0
+const PROPS_HZ := 15.0
 var _ready_peers := {}           ## server: peers whose match scene is loaded
 var _pending_cfg := {}
 var _send_input := InputState.new()
@@ -172,8 +174,11 @@ func _rpc_join_accepted(cfg: Dictionary, pid: int) -> void:
 @rpc("any_peer", "reliable")
 func _rpc_client_ready() -> void:
 	if multiplayer.is_server():
-		_ready_peers[multiplayer.get_remote_sender_id()] = true
-		_send_state_to(multiplayer.get_remote_sender_id())
+		var peer := multiplayer.get_remote_sender_id()
+		_ready_peers[peer] = true
+		_send_state_to(peer)
+		if Game.match_node:
+			_rpc_props_full.rpc_id(peer, Game.match_node.net_props_rows(true))
 
 
 ## Server: after a match ends, start the next one and pull every connected player back in.
@@ -209,6 +214,13 @@ func _physics_process(delta: float) -> void:
 		if _snap_t <= 0.0:
 			_snap_t = 1.0 / SNAPSHOT_HZ
 			_send_snapshot(m)
+		_props_t -= delta
+		if _props_t <= 0.0 and not _ready_peers.is_empty():
+			_props_t = 1.0 / PROPS_HZ
+			var rows := m.net_props_rows(false)
+			if rows.size() > 0:
+				for peer in _ready_peers:
+					_rpc_props.rpc_id(peer, rows, false)
 		if _state_t <= 0.0:
 			_state_t = 1.0 / STATE_HZ
 			for peer in _ready_peers:
@@ -264,6 +276,18 @@ func _send_state_to(peer: int) -> void:
 func _rpc_state(state: Dictionary) -> void:
 	if Game.match_node:
 		Game.match_node.client_apply_state(state)
+
+
+@rpc("authority", "unreliable_ordered")
+func _rpc_props(rows: PackedFloat32Array, full: bool) -> void:
+	if Game.match_node:
+		Game.match_node.client_apply_props(rows, full)
+
+
+@rpc("authority", "reliable")
+func _rpc_props_full(rows: PackedFloat32Array) -> void:
+	if Game.match_node:
+		Game.match_node.client_apply_props(rows, true)
 
 
 # --- events (effects, feed, hit markers) -------------------------------------------------

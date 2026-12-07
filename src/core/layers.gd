@@ -6,7 +6,10 @@ extends RefCounted
 const WORLD := 1          ## static room, furniture, props
 const PAWNS := 2          ## troopers and toys
 const TRIGGERS := 4       ## flags, zones, pickups
-const DEBRIS := 8         ## cosmetic rigid bodies
+const DEBRIS := 8         ## cosmetic rigid bodies (break chunks, wreck parts)
+const PROPS := 16         ## movable physics objects (books, blocks, chairs...)
+## Everything solid that blocks bullets, cameras and line of sight.
+const SOLID := WORLD | PROPS
 
 # --- render (VisualInstance3D.layers) ---
 const VIS_DEFAULT := 1

@@ -27,6 +27,7 @@ var _tread_phase := 0.0
 
 func _init() -> void:
 	super._init()
+	body_mass = 4.0
 	engine_sound = "engine_tank"
 	engine_top_speed = 12
 	kind = "tank"
@@ -122,6 +123,7 @@ func _simulate(delta: float) -> void:
 	velocity += _knock
 	_knock = _knock.move_toward(Vector3.ZERO, 30.0 * delta)
 	move_and_slide()
+	push_props()
 	try_step_up(Vector3(velocity.x, 0, velocity.z), delta, 0.9)
 	process_ram(absf(_speed))
 	if global_position.y < -30.0:
@@ -143,7 +145,7 @@ func _simulate(delta: float) -> void:
 		_mg_cd = MG_INTERVAL
 		var m := _mg_muzzle.global_position
 		var t := aim_target()
-		Combat.hitscan(self, m, t, 6.0, 0.02)
+		Combat.hitscan(self, m, t, 6.0, 0.02, 350.0, 1.5, true, 2.0)
 		Fx.muzzle(m, (t - m).normalized(), 0.5)
 		Sfx.play_at("mg", m)
 

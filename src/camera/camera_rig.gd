@@ -82,7 +82,7 @@ func _place_tps(b: Basis, pivot: Vector3, want_dist: float, shoulder: float, del
 	var dir := b * Vector3(shoulder / maxf(want_dist, 0.01), 0.0, 1.0)
 	dir = dir.normalized()
 	var space := get_world_3d().direct_space_state
-	var q := PhysicsRayQueryParameters3D.create(pivot, pivot + dir * (want_dist + 0.4), Layers.WORLD)
+	var q := PhysicsRayQueryParameters3D.create(pivot, pivot + dir * (want_dist + 0.4), Layers.SOLID)
 	var hit := space.intersect_ray(q)
 	var allowed := want_dist
 	if not hit.is_empty():

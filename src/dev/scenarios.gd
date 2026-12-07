@@ -269,6 +269,186 @@ func sc_editor(dev: Node) -> void:
 	dev.log_line("in-game: %s" % Game.match_node.mode.hud_text(Game.match_node.participants[0]))
 
 
+func _prop_near(m: Match, pos: Vector3, max_d := 12.0, min_mass := 0.0, max_mass := 999.0) -> PhysicsProp:
+	var best: PhysicsProp = null
+	var bd := max_d
+	for v in m.props_by_id.values():
+		if not is_instance_valid(v):
+			continue
+		var p := v as PhysicsProp
+		var d := p.global_position.distance_to(pos)
+		if d < bd and p.mass >= min_mass and p.mass <= max_mass:
+			bd = d
+			best = p
+	return best
+
+
+## Physics props: weights, bullets vs heavy/light objects, explosions on the shelf and castle.
+func sc_physics(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	await dev.wait(1.0)
+	var masses := {}
+	for v in m.props_by_id.values():
+		var pp := v as PhysicsProp
+		var key := "%s/%s" % [pp.get_parent().get_meta("prop_type", pp.get_meta("prop_type", "?")), pp.kind]
+		masses[key] = "%.2f kg" % pp.mass
+	dev.log_line("props: %d  masses: %s" % [m.props_by_id.size(), str(masses)])
+	# 1) rifle vs a heavy wooden block: should barely move
+	var block := _prop_near(m, Vector3(52, 4, -12), 10.0, 2.0)
+	var b0 := block.global_position
+	_teleport(p.trooper, b0 + Vector3(-14, 0, 0))
+	await dev.wait(0.3)
+	var aim_dir := (block.global_position + Vector3.UP * 0.5) - (p.trooper.global_position + Vector3.UP * 1.6)
+	rc.set_aim(Pawn.yaw_of(aim_dir), atan2(aim_dir.y, Vector2(aim_dir.x, aim_dir.z).length()))
+	rc.state.fire = true
+	await dev.wait(2.0)
+	rc.state.fire = false
+	await dev.wait(0.5)
+	dev.log_line("block (%.1f kg) moved %.2f units after a rifle burst" % [block.mass, block.global_position.distance_to(b0)])
+	# 2) rifle vs the light beach ball: should roll away
+	var ball := _prop_near(m, Vector3(22, 6, 46), 10.0, 0.0, 1.0)
+	if ball:
+		var ball0 := ball.global_position
+		var ball_mass := ball.mass
+		_teleport(p.trooper, ball0 + Vector3(-16, 0, -6))
+		await dev.wait(0.3)
+		var bd := ball.global_position - (p.trooper.global_position + Vector3.UP * 1.6)
+		rc.set_aim(Pawn.yaw_of(bd), atan2(bd.y, Vector2(bd.x, bd.z).length()))
+		rc.state.fire = true
+		await dev.wait(0.3)
+		rc.state.fire = false
+		await dev.wait(1.0)
+		if is_instance_valid(ball):
+			dev.log_line("ball (%.2f kg) moved %.2f units" % [ball_mass, ball.global_position.distance_to(ball0)])
+		else:
+			dev.log_line("ball (%.2f kg) popped" % ball_mass)
+	# 3) tank shell into the bookshelf
+	var tank := _toy(m, "tank", 1)
+	_teleport(p.trooper, tank.global_position + tank.global_basis.x * 4.0)
+	await dev.wait(0.3)
+	rc.state.possess = true
+	await dev.wait(0.4)
+	var shelf_target := Vector3(65, 26, 14)
+	dev.camera_at(0, Vector3(40, 30, 26), Vector3(62, 22, 14))
+	await dev.wait(0.3)
+	await dev.shot("phys_shelf_before")
+	var sd := shelf_target - (tank.global_position + tank.tps_pivot)
+	rc.set_aim(Pawn.yaw_of(sd), atan2(sd.y, Vector2(sd.x, sd.z).length()))
+	await dev.wait(2.0)
+	rc.state.fire = true
+	await dev.wait(0.1)
+	rc.state.fire = false
+	await dev.wait(0.35)
+	await dev.shot("phys_shelf_blast")
+	await dev.wait(1.6)
+	await dev.shot("phys_shelf_after")
+	# 4) grenades into the castle
+	rc.state.possess = true
+	await dev.wait(0.5)
+	_teleport(p.trooper, Vector3(30, 0.5, 12))
+	await dev.wait(0.3)
+	var cd := Vector3(30, 4, 30) - (p.trooper.global_position + Vector3.UP * 1.6)
+	rc.set_aim(Pawn.yaw_of(cd), 0.35)
+	dev.camera_at(0, Vector3(8, 22, 14), Vector3(30, 4, 30))
+	await dev.wait(0.3)
+	await dev.shot("phys_castle_before")
+	for k in 2:
+		p.trooper.grenade_cd = 0.0
+		rc.state.alt_fire = true
+		await dev.wait(0.1)
+		rc.state.alt_fire = false
+		await dev.wait(2.2)
+	await dev.shot("phys_castle_after")
+	var moving := 0
+	for v in m.props_by_id.values():
+		if is_instance_valid(v) and not (v as PhysicsProp).sleeping:
+			moving += 1
+	dev.log_line("props awake after blasts: %d, remaining: %d" % [moving, m.props_by_id.size()])
+	# 5) destroy a toy: physical wreck + smoke
+	var racer := _toy(m, "racer", 1)
+	dev.camera_at(0, racer.global_position + Vector3(10, 7, 10), racer.global_position)
+	racer.take_damage(9999.0, -1)
+	await dev.wait(0.25)
+	await dev.shot("phys_wreck")
+	await dev.wait(1.5)
+	await dev.shot("phys_wreck_smoke")
+
+
+## Plane: take off, eject at altitude, open the parachute, steer down and land.
+func sc_parachute(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	var plane := _toy(m, "plane", 1)
+	_teleport(p.trooper, plane.global_position + plane.global_basis.x * 3.0)
+	await dev.wait(0.3)
+	rc.state.possess = true
+	await dev.wait(0.3)
+	rc.set_aim(plane.rotation.y + PI, 0.5)
+	rc.state.move = Vector2(0, 1)
+	await dev.wait(2.5)
+	rc.set_aim(plane.rotation.y + PI + 1.2, 0.2)
+	await dev.wait(1.0)
+	dev.log_line("plane altitude %.1f" % plane.global_position.y)
+	rc.state.move = Vector2.ZERO
+	rc.state.possess = true
+	await dev.wait(0.3)
+	var tr := p.trooper as Trooper
+	dev.log_line("ejected: pawn=%s y=%.1f vy=%.1f" % [p.pawn.kind, tr.global_position.y, tr.velocity.y])
+	dev.camera_release(0)
+	await dev.wait(0.6)
+	await dev.shot("chute_freefall")
+	var w := 0.0
+	while w < 3.0 and tr.velocity.y > -8.0:
+		await dev.wait(0.1)
+		w += 0.1
+	dev.log_line("falling: can open chute: %s (vy %.1f, y %.1f)" % [tr.can_open_chute(), tr.velocity.y, tr.global_position.y])
+	await dev.shot("chute_freefall2")
+	rc.state.jump = true
+	await dev.wait(0.1)
+	rc.state.jump = false
+	await dev.wait(0.35)
+	await dev.shot("chute_opening")
+	await dev.wait(1.2)
+	dev.log_line("chute state %d, fall speed %.1f" % [tr.chute_state, -tr.velocity.y])
+	await dev.shot("chute_open")
+	rc.state.move = Vector2(0.6, 1)
+	await dev.wait(1.5)
+	p.camera_fps = true
+	await dev.wait(0.3)
+	await dev.shot("chute_fps")
+	p.camera_fps = false
+	var t := 0.0
+	while t < 20.0 and not tr.is_on_floor():
+		await dev.wait(0.25)
+		t += 0.25
+	dev.log_line("landed after %.1fs, hp %.0f, chute %d" % [t, tr.health, tr.chute_state])
+	rc.state.move = Vector2.ZERO
+	await dev.wait(0.6)
+	await dev.shot("chute_landed")
+	await dev.wait(2.5)
+	dev.camera_at(0, plane.global_position + Vector3(12, 10, 12), plane.global_position) if is_instance_valid(plane) else null
+	await dev.shot("chute_plane_crash")
+
+
+## Explosion frames on open floor (effect tuning).
+func sc_fx(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	await dev.wait(0.5)
+	var at := Vector3(6, 10, 6)
+	dev.camera_at(0, Vector3(6, 15, -20), at + Vector3(0, 1, 0))
+	await dev.wait(0.3)
+	Fx.explosion(at, 6.5)
+	var times := [0.05, 0.15, 0.3, 0.6, 1.2, 2.2]
+	var last := 0.0
+	for tt: float in times:
+		await dev.wait(tt - last)
+		last = tt
+		await dev.shot("fx_%03d" % int(tt * 100))
+
+
 ## Main menu panels.
 func sc_menu(dev: Node) -> void:
 	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")

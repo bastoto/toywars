@@ -40,14 +40,29 @@ static func painted(c: Color) -> Material:
 	return Mats.plastic(c, 0.55)
 
 
-static func build(type: String, params := {}, rng: RandomNumberGenerator = null) -> StaticBody3D:
+## Props that stay fixed (furniture you can climb on, level geometry). Everything else is physical.
+const STATIC_TYPES := ["bed", "desk", "bookshelf", "rug", "ramp", "track"]
+
+
+## Builds a prop. Static furniture -> StaticBody3D; movable things -> PhysicsProp (RigidBody3D);
+## piles (book stack, castle) -> Node3D holding several PhysicsProps.
+## editor = true freezes every physics body (room editor).
+static func build(type: String, params := {}, rng: RandomNumberGenerator = null, editor := false) -> Node3D:
 	if rng == null:
 		rng = RandomNumberGenerator.new()
 		rng.seed = hash(type + str(params))
-	var body := StaticBody3D.new()
+	_editor = editor
+	var body: Node3D
+	if type in STATIC_TYPES:
+		var sb := StaticBody3D.new()
+		sb.collision_layer = Layers.WORLD
+		sb.collision_mask = 0
+		body = sb
+	elif type in ["book_stack", "castle"]:
+		body = Node3D.new()
+	else:
+		body = _prop_body(type, params, rng)
 	body.name = type.capitalize().replace(" ", "")
-	body.collision_layer = Layers.WORLD
-	body.collision_mask = 0
 	body.set_meta("prop_type", type)
 	match type:
 		"bed": _bed(body)
@@ -70,6 +85,31 @@ static func build(type: String, params := {}, rng: RandomNumberGenerator = null)
 			push_warning("Unknown prop type: " + type)
 	return body
 
+
+static var _editor := false
+
+
+## Material, toughness and debris colour per movable prop type.
+static func _prop_body(type: String, params: Dictionary, rng: RandomNumberGenerator) -> PhysicsProp:
+	match type:
+		"chair": return make_prop("plastic", 260.0, Color(0.35, 0.7, 0.95))
+		"toy_chest": return make_prop("wood_hollow", 700.0, Color(0.9, 0.28, 0.25))
+		"block":
+			var sz: float = params.get("size", 6.0)
+			return make_prop("wood", 320.0 * pow(sz / 6.0, 2.0), Color(0.8, 0.6, 0.4))
+		"book": return make_prop("paper", 60.0, Color(0.9, 0.3, 0.3))
+		"ball": return make_prop("rubber", 55.0, Color(0.95, 0.3, 0.3))
+		"pencil": return make_prop("wood", 45.0, Color(1.0, 0.8, 0.2))
+		"lamp": return make_prop("plastic", 120.0, Color(0.25, 0.6, 0.95))
+		"cup": return make_prop("plastic", 60.0, Color(0.95, 0.45, 0.6))
+	return make_prop("wood", 100.0, Color(0.8, 0.6, 0.4))
+
+
+static func make_prop(kind: String, hp: float, color: Color) -> PhysicsProp:
+	var p := PhysicsProp.new()
+	p.setup(kind, hp, color)
+	p.editor_mode = _editor
+	return p
 
 ## Mesh + matching box collider.
 static func solid(body: Node3D, size: Vector3, pos: Vector3, mat: Material, r := 0.6, rot := Vector3.ZERO, collide := true) -> MeshInstance3D:
@@ -99,7 +139,7 @@ static func cyl_collider(body: Node3D, radius: float, height: float, pos: Vector
 
 # --- furniture ------------------------------------------------------------------
 
-static func _bed(b: StaticBody3D) -> void:
+static func _bed(b: Node3D) -> void:
 	var frame := painted(Color(0.98, 0.96, 0.92))
 	var w := wood(Color(1.0, 0.95, 0.9))
 	solid(b, Vector3(36, 6, 70), Vector3(0, 7, 0), w, 0.8)
@@ -125,7 +165,7 @@ static func _bed(b: StaticBody3D) -> void:
 	MeshGen.sphere(4.0, Mats.plastic(Color(1.0, 0.82, 0.25)), Vector3(0, 28, -34.8), b, 16).scale = Vector3(1, 1, 0.25)
 
 
-static func _desk(b: StaticBody3D) -> void:
+static func _desk(b: Node3D) -> void:
 	var w := wood()
 	solid(b, Vector3(50, 2.4, 24), Vector3(0, 27, 0), w, 0.8)
 	for x in [-23.0, 23.0]:
@@ -136,7 +176,7 @@ static func _desk(b: StaticBody3D) -> void:
 	solid(b, Vector3(46, 2, 1.5), Vector3(0, 8, -10.5), w, 0.4)
 
 
-static func _chair(b: StaticBody3D) -> void:
+static func _chair(b: Node3D) -> void:
 	var w := painted(Color(0.35, 0.7, 0.95))
 	solid(b, Vector3(16, 1.6, 16), Vector3(0, 15.2, 0), w, 0.7)
 	for x in [-6.8, 6.8]:
@@ -145,28 +185,43 @@ static func _chair(b: StaticBody3D) -> void:
 	solid(b, Vector3(16, 16, 1.6), Vector3(0, 24, 7.2), w, 0.7)
 
 
-static func _bookshelf(b: StaticBody3D, rng: RandomNumberGenerator) -> void:
+static func _bookshelf(b: Node3D, rng: RandomNumberGenerator) -> void:
 	var w := painted(Color(0.98, 0.97, 0.94))
 	for x in [-20.0, 20.0]:
 		solid(b, Vector3(1.6, 64, 12), Vector3(x, 32, 0), w, 0.5)
 	solid(b, Vector3(40, 64, 1.0), Vector3(0, 32, -5.5), w, 0.3)
 	for y in [0.8, 16.0, 32.0, 48.0, 63.2]:
 		solid(b, Vector3(40, 1.6, 12), Vector3(0, y, 0), w, 0.4)
-	for shelf_y in [1.6, 16.8, 32.8, 48.8]:
+	var shelves := [1.6, 16.8, 32.8, 48.8]
+	if Settings.quality == 0:
+		shelves = [1.6, 16.8] # low profile: fewer physical books (upper shelves stay decorative)
+		for y in [32.8, 48.8]:
+			_static_books(b, y, rng)
+	for shelf_y in shelves:
 		var x := -18.6
 		while x < 17.0:
-			var bw := rng.randf_range(1.4, 2.6)
+			var bw := rng.randf_range(1.5, 2.6)
 			var bh := rng.randf_range(8.5, 12.5)
+			var bd := rng.randf_range(7.5, 9.5)
 			var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()].lerp(Color(0.9, 0.88, 0.85), rng.randf() * 0.4)
-			var tilt := 0.0
-			if rng.randf() < 0.08 and x < 14.0:
-				tilt = -0.25
-			var book := MeshGen.rbox(Vector3(bw, bh, rng.randf_range(7.5, 9.5)), 0.25, Mats.plastic(c, 0.7), Vector3(x + bw * 0.5, shelf_y + bh * 0.5, 0.5), b)
-			book.rotation.z = tilt
-			x += bw + 0.15 + (2.0 if tilt != 0.0 else 0.0)
+			var book := make_prop("paper", 30.0, c)
+			book.position = Vector3(x + bw * 0.5, shelf_y + bh * 0.5 + 0.02, 0.5)
+			solid(book, Vector3(bw, bh, bd), Vector3.ZERO, Mats.plastic(c, 0.7), 0.25)
+			MeshGen.rbox(Vector3(bw - 0.3, bh - 0.4, bd + 0.05), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0, 0, -0.05), book)
+			b.add_child(book)
+			x += bw + 0.18
 
 
-static func _toy_chest(b: StaticBody3D) -> void:
+static func _static_books(b: Node3D, shelf_y: float, rng: RandomNumberGenerator) -> void:
+	var x := -18.6
+	while x < 17.0:
+		var bw := rng.randf_range(1.5, 2.6)
+		var bh := rng.randf_range(8.5, 12.5)
+		var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()].lerp(Color(0.9, 0.88, 0.85), rng.randf() * 0.4)
+		MeshGen.rbox(Vector3(bw, bh, rng.randf_range(7.5, 9.5)), 0.25, Mats.plastic(c, 0.7), Vector3(x + bw * 0.5, shelf_y + bh * 0.5, 0.5), b)
+		x += bw + 0.18
+
+static func _toy_chest(b: Node3D) -> void:
 	var body_mat := painted(Color(0.9, 0.28, 0.25))
 	var trim := painted(Color(1.0, 0.82, 0.25))
 	solid(b, Vector3(34, 18, 18), Vector3(0, 9, 0), body_mat, 1.2)
@@ -178,7 +233,7 @@ static func _toy_chest(b: StaticBody3D) -> void:
 	MeshGen.sphere(1.6, Mats.plastic(Color(0.6, 0.4, 0.9)), Vector3(12, 9, 9.6), b, 10).scale = Vector3(1, 1, 0.4)
 
 
-static func _rug(b: StaticBody3D, params: Dictionary) -> void:
+static func _rug(b: Node3D, params: Dictionary) -> void:
 	var s: Array = params.get("size", [64, 44])
 	var w := float(s[0])
 	var d := float(s[1])
@@ -201,7 +256,7 @@ static func _rug(b: StaticBody3D, params: Dictionary) -> void:
 	cs.shape = sh
 	b.add_child(cs)
 
-static func _block(b: StaticBody3D, params: Dictionary, rng: RandomNumberGenerator) -> void:
+static func _block(b: Node3D, params: Dictionary, rng: RandomNumberGenerator) -> void:
 	var sz: float = params.get("size", 6.0)
 	var c: Color = BLOCK_COLORS[int(params.get("color", rng.randi() % BLOCK_COLORS.size())) % BLOCK_COLORS.size()]
 	var m := wood(c.lerp(Color.WHITE, 0.1))
@@ -215,16 +270,18 @@ static func _block(b: StaticBody3D, params: Dictionary, rng: RandomNumberGenerat
 		dot.scale = Vector3(1, 1, 1) - d.abs() * 0.8
 
 
-static func _book(b: StaticBody3D, rng: RandomNumberGenerator) -> void:
+static func _book(b: Node3D, rng: RandomNumberGenerator) -> void:
 	var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()]
 	var w := rng.randf_range(12, 16)
 	var d := rng.randf_range(9, 11)
 	var t := rng.randf_range(1.6, 2.6)
 	solid(b, Vector3(w, t, d), Vector3(0, t * 0.5, 0), Mats.plastic(c, 0.6), 0.3)
 	MeshGen.rbox(Vector3(w - 0.4, t * 0.8, d - 0.2), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0.6, t * 0.5, 0), b)
+	if b is PhysicsProp:
+		(b as PhysicsProp).debris_color = c
 
 
-static func _book_stack(b: StaticBody3D, params: Dictionary, rng: RandomNumberGenerator) -> void:
+static func _book_stack(b: Node3D, params: Dictionary, rng: RandomNumberGenerator) -> void:
 	var n: int = int(params.get("count", 4))
 	var y := 0.0
 	for i in n:
@@ -232,15 +289,16 @@ static func _book_stack(b: StaticBody3D, params: Dictionary, rng: RandomNumberGe
 		var w := rng.randf_range(12, 16)
 		var d := rng.randf_range(9, 11)
 		var t := rng.randf_range(1.6, 2.6)
-		var rot := Vector3(0, rng.randf_range(-0.25, 0.25), 0)
-		solid(b, Vector3(w, t, d), Vector3(0, y + t * 0.5, 0), Mats.plastic(c, 0.6), 0.3, rot)
-		var pages := MeshGen.rbox(Vector3(w - 0.4, t * 0.8, d - 0.2), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0.6, y + t * 0.5, 0), b)
-		pages.rotation = rot
-		y += t
-
+		var book := make_prop("paper", 60.0, c)
+		book.position = Vector3(0, y + t * 0.5 + 0.01, 0)
+		book.rotation = Vector3(0, rng.randf_range(-0.25, 0.25), 0)
+		solid(book, Vector3(w, t, d), Vector3.ZERO, Mats.plastic(c, 0.6), 0.3)
+		MeshGen.rbox(Vector3(w - 0.4, t * 0.8, d - 0.2), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0.6, 0, 0), book)
+		b.add_child(book)
+		y += t + 0.02
 
 ## Ramp rising along +Z from the origin: length (horizontal) and height.
-static func _ramp(b: StaticBody3D, params: Dictionary, is_track: bool) -> void:
+static func _ramp(b: Node3D, params: Dictionary, is_track: bool) -> void:
 	var length: float = params.get("length", 30.0)
 	var height: float = params.get("height", 12.0)
 	var width: float = params.get("width", 9.0 if is_track else 5.0)
@@ -277,7 +335,7 @@ static func _ramp(b: StaticBody3D, params: Dictionary, is_track: bool) -> void:
 			tk.rotation.x = -ang
 
 
-static func _ball(b: StaticBody3D, params: Dictionary) -> void:
+static func _ball(b: Node3D, params: Dictionary) -> void:
 	var r: float = params.get("radius", 6.0)
 	var colors := [Color(0.95, 0.25, 0.25), Color(1, 1, 1), Color(0.25, 0.55, 0.95), Color(1.0, 0.85, 0.2)]
 	var center := Vector3(0, r, 0)
@@ -295,7 +353,7 @@ static func _ball(b: StaticBody3D, params: Dictionary) -> void:
 	b.add_child(cs)
 
 
-static func _pencil(b: StaticBody3D, rng: RandomNumberGenerator) -> void:
+static func _pencil(b: Node3D, rng: RandomNumberGenerator) -> void:
 	var c: Color = [Color(1.0, 0.8, 0.1), Color(0.2, 0.55, 0.95), Color(0.9, 0.25, 0.3)][rng.randi() % 3]
 	var r := 0.9
 	var body := MeshGen.cylinder(r, 22.0, Mats.plastic(c, 0.4), Vector3(0, r, 0), b, -1.0, 6)
@@ -309,7 +367,7 @@ static func _pencil(b: StaticBody3D, rng: RandomNumberGenerator) -> void:
 	cyl_collider(b, r, 26.0, Vector3(0, r, 0), Vector3(0, 0, PI * 0.5))
 
 
-static func _lamp(b: StaticBody3D) -> void:
+static func _lamp(b: Node3D) -> void:
 	var m := Mats.plastic(Color(0.25, 0.6, 0.95), 0.3)
 	MeshGen.cylinder(5.0, 1.6, m, Vector3(0, 0.8, 0), b, 4.6, 24)
 	cyl_collider(b, 5.0, 1.6, Vector3(0, 0.8, 0))
@@ -333,7 +391,7 @@ static func _lamp(b: StaticBody3D) -> void:
 	b.add_child(light)
 
 
-static func _cup(b: StaticBody3D, rng: RandomNumberGenerator) -> void:
+static func _cup(b: Node3D, rng: RandomNumberGenerator) -> void:
 	var m := Mats.plastic(Color(0.95, 0.45, 0.6), 0.35)
 	MeshGen.cylinder(3.2, 9.0, m, Vector3(0, 4.5, 0), b, 3.6, 24)
 	cyl_collider(b, 3.4, 9.0, Vector3(0, 4.5, 0))
@@ -343,8 +401,8 @@ static func _cup(b: StaticBody3D, rng: RandomNumberGenerator) -> void:
 		p.rotation = Vector3(rng.randf_range(-0.2, 0.2), 0, rng.randf_range(-0.2, 0.2))
 
 
-static func _castle(b: StaticBody3D, rng: RandomNumberGenerator) -> void:
-	# a small fort of toy blocks: cover with a ramp-free walkable top via the low steps
+static func _castle(b: Node3D, rng: RandomNumberGenerator) -> void:
+	# a small fort of toy blocks; every block is a real physics body (blast it apart!)
 	var s := 6.0
 	var layout := [
 		Vector3(-2, 0, -2), Vector3(-1, 0, -2), Vector3(1, 0, -2), Vector3(2, 0, -2),
@@ -354,7 +412,19 @@ static func _castle(b: StaticBody3D, rng: RandomNumberGenerator) -> void:
 	]
 	for cell in layout:
 		var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()]
-		solid(b, Vector3(s, s, s) * 0.98, Vector3(cell.x * s, cell.y * s + s * 0.5, cell.z * s), wood(c), s * 0.08)
+		var blk := make_prop("wood", 300.0, c)
+		blk.position = Vector3(cell.x * s, cell.y * s + s * 0.5 + 0.01, cell.z * s)
+		solid(blk, Vector3(s, s, s) * 0.98, Vector3.ZERO, wood(c), s * 0.08)
+		b.add_child(blk)
 	for cell in [Vector3(-2, 2, -2), Vector3(2, 2, -2), Vector3(-2, 2, 2), Vector3(2, 2, 2)]:
-		var roof := MeshGen.cylinder(s * 0.55, s * 0.9, Mats.plastic(Color(0.9, 0.25, 0.25), 0.4), Vector3(cell.x * s, cell.y * s + s * 0.45, cell.z * s), b, 0.05, 4)
-		roof.rotation.y = PI * 0.25
+		var roof := make_prop("plastic", 80.0, Color(0.9, 0.25, 0.25))
+		roof.position = Vector3(cell.x * s, cell.y * s + s * 0.45 + 0.02, cell.z * s)
+		var cone := MeshGen.cylinder(s * 0.55, s * 0.9, Mats.plastic(Color(0.9, 0.25, 0.25), 0.4), Vector3.ZERO, roof, 0.05, 4)
+		cone.rotation.y = PI * 0.25
+		var cs := CollisionShape3D.new()
+		var sh := CylinderShape3D.new()
+		sh.radius = s * 0.45
+		sh.height = s * 0.9
+		cs.shape = sh
+		roof.add_child(cs)
+		b.add_child(roof)

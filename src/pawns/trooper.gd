@@ -37,6 +37,7 @@ func _init() -> void:
 	display_name = "Trooper"
 	max_health = 100.0
 	is_toy = false
+	body_mass = 0.02
 	fps_anchor = Vector3(0, 1.58, -0.12)
 	tps_pivot = Vector3(0, 2.05, 0)
 	tps_distance = 4.2
@@ -140,23 +141,156 @@ func _simulate(delta: float) -> void:
 	var wish := input.world_move()
 	var speed := SPRINT_SPEED if input.sprint and input.move.y > 0.3 else WALK_SPEED
 	var accel := ACCEL_GROUND if on_floor else ACCEL_AIR
+	var jump_edge := input.jump and not _jump_was_down
+	_jump_was_down = input.jump
+	_update_chute(delta, on_floor, jump_edge)
+	if chute_state == CHUTE_OPEN:
+		# under canopy: steer with the stick, slow controlled descent
+		speed = CHUTE_STEER_SPEED
+		accel = CHUTE_STEER_ACCEL
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
 	hv = hv.move_toward(wish * speed, accel * delta)
 	velocity.x = hv.x
 	velocity.z = hv.z
 	if on_floor:
-		if input.jump:
+		if input.jump and chute_state == CHUTE_NONE:
 			velocity.y = JUMP_VEL
-	else:
+	elif chute_state == CHUTE_NONE:
 		velocity.y -= gravity * delta
+	else:
+		# opening: drag ramps up as the canopy fills; open: terminal descent speed
+		var fill := clampf(chute_t / CHUTE_OPEN_TIME, 0.0, 1.0)
+		var target_vy := lerpf(-60.0, -CHUTE_FALL_SPEED, fill * fill)
+		velocity.y = move_toward(velocity.y - gravity * delta, target_vy, (20.0 + 90.0 * fill) * delta)
 	rotation.y = input.aim_yaw
+	var fall_speed := -velocity.y
 	move_and_slide()
+	push_props()
 	try_step_up(wish * speed, delta, 0.75)
+	if is_on_floor() and not on_floor:
+		_land(fall_speed)
 	if global_position.y < -30.0:
 		take_damage(9999.0, -1)
 		return
 	_weapons(delta)
 
+
+# --- parachute -----------------------------------------------------------------------------
+
+const CHUTE_NONE := 0
+const CHUTE_OPENING := 1
+const CHUTE_OPEN := 2
+const CHUTE_OPEN_TIME := 0.9       ## seconds for the canopy to fill
+const CHUTE_FALL_SPEED := 5.0      ## units/s descent under a full canopy
+const CHUTE_STEER_SPEED := 9.0
+const CHUTE_STEER_ACCEL := 9.0
+const CHUTE_MIN_HEIGHT := 7.0      ## need this much air below you to open it
+const FALL_DAMAGE_SPEED := 34.0    ## landing faster than this hurts (no parachute)
+
+var chute_state := CHUTE_NONE
+var chute_t := 0.0
+var _jump_was_down := false
+var _chute_request := 0.0
+var _chute_node: Node3D
+var _chute_canopy: Node3D
+var _chute_mat: StandardMaterial3D
+
+
+## Can the parachute be opened right now? (falling with enough air below)
+func can_open_chute() -> bool:
+	if chute_state != CHUTE_NONE or is_on_floor() or velocity.y > 3.0:
+		return false
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(global_position, global_position + Vector3.DOWN * CHUTE_MIN_HEIGHT, Layers.SOLID, [get_rid()])
+	return space.intersect_ray(q).is_empty()
+
+
+func _update_chute(delta: float, on_floor: bool, jump_edge: bool) -> void:
+	if chute_state == CHUTE_NONE:
+		# a press while still rising is remembered briefly (opens at the top of the arc)
+		if jump_edge and not on_floor:
+			_chute_request = 1.0
+		_chute_request -= delta
+		if _chute_request > 0.0 and can_open_chute():
+			_chute_request = 0.0
+			chute_state = CHUTE_OPENING
+			chute_t = 0.0
+			Sfx.play_at("chute_open", global_position)
+		return
+	chute_t += delta
+	if chute_state == CHUTE_OPENING and chute_t >= CHUTE_OPEN_TIME:
+		chute_state = CHUTE_OPEN
+	# cut away (crouch), or touch down
+	if on_floor or (input.crouch and chute_t > 0.5):
+		chute_state = CHUTE_NONE
+		chute_t = 0.0
+
+
+func _land(fall_speed: float) -> void:
+	_land_squash = 1.0
+	if fall_speed > FALL_DAMAGE_SPEED and chute_state == CHUTE_NONE:
+		take_damage((fall_speed - FALL_DAMAGE_SPEED) * 4.0, -1)
+		Fx.burst(global_position, Color(0.85, 0.8, 0.7), 0.6)
+		Sfx.play_at("trooper_down", global_position)
+
+
+## Parachute visuals, built once on demand (team-coloured canopy with white panels + lines).
+func _build_chute() -> void:
+	_chute_node = Node3D.new()
+	_chute_node.position = Vector3(0, 1.9, 0)
+	model.add_child(_chute_node)
+	_chute_canopy = Node3D.new()
+	_chute_canopy.position = Vector3(0, 3.6, 0)
+	_chute_node.add_child(_chute_canopy)
+	_chute_mat = Mats.plastic(tint_color.lightened(0.15), 0.6, true)
+	_chute_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	var white := Mats.plastic(Color(0.97, 0.97, 0.95), 0.6)
+	var dome := MeshGen.sphere(2.6, _chute_mat, Vector3.ZERO, _chute_canopy, 20)
+	dome.scale = Vector3(1.0, 0.45, 1.0)
+	for k in 4:
+		var stripe := MeshGen.sphere(2.62, white, Vector3.ZERO, _chute_canopy, 20)
+		stripe.scale = Vector3(0.18, 0.46, 1.0)
+		stripe.rotation.y = k * PI / 4.0
+	var line_mat := Mats.matte(Color(0.95, 0.95, 0.9))
+	for k in 6:
+		var a := TAU * k / 6.0
+		var top := Vector3(cos(a) * 2.3, 3.4, sin(a) * 2.3)
+		var bottom := Vector3(cos(a) * 0.25, 0.0, sin(a) * 0.25)
+		var line := MeshGen.cylinder(0.025, top.distance_to(bottom), line_mat, (top + bottom) * 0.5, _chute_node, -1.0, 4)
+		var dir := (top - bottom).normalized()
+		line.basis = Basis(Vector3.UP.cross(dir).normalized(), Vector3.UP.angle_to(dir))
+	_chute_node.visible = false
+
+
+func _animate_chute(delta: float) -> void:
+	if chute_state == CHUTE_NONE:
+		if _chute_node and _chute_node.visible:
+			# collapse: shrink and drop away
+			_chute_canopy.scale = _chute_canopy.scale.move_toward(Vector3.ZERO, delta * 4.0)
+			if _chute_canopy.scale.x < 0.05:
+				_chute_node.visible = false
+		return
+	if _chute_node == null:
+		_build_chute()
+	_chute_node.visible = true
+	_chute_mat.albedo_color = tint_color.lightened(0.15)
+	var fill := clampf(chute_t / CHUTE_OPEN_TIME, 0.0, 1.0)
+	# canopy bursts open from a thin bundle, with a little overshoot, then breathes
+	var s := ease(fill, 0.4) * (1.0 + 0.12 * sin(fill * PI)) if fill < 1.0 else 1.0 + 0.03 * sin(chute_t * 3.0)
+	_chute_canopy.scale = Vector3(maxf(s, 0.08), maxf(0.3 + 0.7 * s, 0.3), maxf(s, 0.08))
+	# swing with steering
+	var local_v := global_basis.inverse() * velocity
+	_chute_node.rotation.x = lerpf(_chute_node.rotation.x, clampf(-local_v.z * 0.03, -0.35, 0.35), 0.1)
+	_chute_node.rotation.z = lerpf(_chute_node.rotation.z, clampf(local_v.x * 0.03, -0.35, 0.35), 0.1)
+
+
+func net_extra() -> Vector2:
+	return Vector2(chute_state, chute_t)
+
+
+func apply_net_extra(v: Vector2, _b: bool) -> void:
+	chute_state = int(v.x)
+	chute_t = v.y
 
 func _weapons(delta: float) -> void:
 	fire_cd -= delta
@@ -220,6 +354,8 @@ func _throw_grenade() -> void:
 func _animate(delta: float) -> void:
 	if not alive:
 		return
+	_animate_chute(delta)
+	tps_distance = 7.0 if chute_state != CHUTE_NONE else 4.2
 	var on_floor := grounded()
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
 	var spd := hv.length()
@@ -257,7 +393,9 @@ func _animate(delta: float) -> void:
 	_head.rotation.x = pitch * 0.35
 	_gun.rotation.x = pitch * 0.7 + _recoil * 0.12
 	_gun.position.z = _recoil * 0.06
-	if reload_left > 0.0:
+	if chute_state != CHUTE_NONE:
+		_gun.rotation.x = lerpf(_gun.rotation.x, 1.25, 0.2) # hands up on the risers
+	elif reload_left > 0.0:
 		_gun.rotation.x = -0.6
 		_gun.rotation.z = sin(reload_left * 12.0) * 0.1
 	else:

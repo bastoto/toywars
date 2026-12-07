@@ -40,6 +40,7 @@ static func play(kind: String, args: Array) -> void:
 		"explosion": explosion(args[0], args[1], false)
 		"muzzle": muzzle(args[0], args[1], args[2], false)
 		"burst": burst(args[0], args[1], args[2], false)
+		"prop_break": Game.match_node.client_break_prop(int(args[0]))
 
 
 static func tracer(from: Vector3, to: Vector3, replicate := true, color := Color(1.0, 0.92, 0.45, 0.85), width := 0.06) -> void:
@@ -122,60 +123,32 @@ static func explosion(pos: Vector3, radius := 4.0, replicate := true) -> void:
 	var root := _root()
 	if root == null:
 		return
+	# particle layers: fireball, rolling smoke, sparks, dust kicked off the floor
+	Particles.fireball(pos, radius * 0.75)
+	Particles.smoke(pos + Vector3.UP * radius * 0.25, radius * 0.6, 18, 3.4, 0.22)
+	Particles.sparks(pos, Vector3.UP, int(clampf(radius * 6.0, 12.0, 40.0)), radius * 3.5)
+	Particles.dust(pos, radius * 0.5, Color(0.75, 0.7, 0.62), 8)
 	var n := Node3D.new()
 	root.add_child(n)
 	n.global_position = pos
-	# fireball core
-	var core_mat := Mats.fx(Color(1.0, 0.75, 0.25, 1.0))
-	core_mat.emission_enabled = true
-	core_mat.emission = Color(1.0, 0.55, 0.1)
-	core_mat.emission_energy_multiplier = 3.0
-	var core := MeshGen.sphere(1.0, core_mat, Vector3.ZERO, n, 16)
-	core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	core.scale = Vector3.ONE * 0.1
+	# shockwave ring on the ground
+	var ring_mat := Mats.fx(Color(1.0, 0.85, 0.6, 0.35), true)
+	var ring := MeshGen.torus(0.93, 1.0, ring_mat, Vector3.ZERO, n)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var tw := n.create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(core, "scale", Vector3.ONE * radius * 0.55, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(core_mat, "albedo_color:a", 0.0, 0.25).set_delay(0.1)
-	# cartoon smoke puffs
-	if _puff_mesh == null:
-		_puff_mesh = SphereMesh.new()
-		_puff_mesh.radius = 1.0
-		_puff_mesh.height = 2.0
-		_puff_mesh.radial_segments = 12
-		_puff_mesh.rings = 6
-	var puffs := 7
-	for i in puffs:
-		var a := TAU * float(i) / float(puffs) + randf() * 0.5
-		var dir := Vector3(cos(a), randf_range(0.2, 0.9), sin(a)).normalized()
-		var pm := StandardMaterial3D.new()
-		pm.albedo_color = Color(0.92, 0.9, 0.88, 1.0).lerp(Color(0.55, 0.52, 0.5), randf() * 0.6)
-		pm.roughness = 1.0
-		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		var puff := MeshInstance3D.new()
-		puff.mesh = _puff_mesh
-		puff.material_override = pm
-		puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		n.add_child(puff)
-		puff.scale = Vector3.ONE * radius * 0.15
-		var target := dir * radius * randf_range(0.45, 0.75)
-		var size := radius * randf_range(0.22, 0.35)
-		tw.tween_property(puff, "position", target, 0.5).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.tween_property(puff, "scale", Vector3.ONE * size, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(puff, "scale", Vector3.ONE * 0.01, 0.5).set_delay(0.45)
-		tw.tween_property(pm, "albedo_color:a", 0.0, 0.4).set_delay(0.55)
+	tw.tween_property(ring, "scale", Vector3(radius * 1.5, 0.2, radius * 1.5), 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ring_mat, "albedo_color:a", 0.0, 0.25)
 	# flash light
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.65, 0.3)
-	light.light_energy = 6.0
+	light.light_energy = 7.0
 	light.omni_range = radius * 3.0
 	n.add_child(light)
-	tw.tween_property(light, "light_energy", 0.0, 0.35)
-	tw.chain().tween_callback(n.queue_free).set_delay(0.6)
-	burst(pos, Color(1.0, 0.8, 0.3), radius * 0.5, false)
+	tw.tween_property(light, "light_energy", 0.0, 0.4)
+	tw.chain().tween_callback(n.queue_free).set_delay(0.2)
 	if Game.match_node:
 		Game.match_node.shake_at(pos, radius)
-
 
 ## Generic colourful particle burst (possession sparkle, pickups...).
 static func burst(pos: Vector3, color: Color, size := 1.0, replicate := true) -> void:
@@ -255,4 +228,4 @@ static func _free_after(n: Node, sec: float) -> void:
 
 ## Budget guard: skip purely cosmetic effects when too many are alive (keeps Switch/low-end safe).
 static func _over_budget(root: Node) -> bool:
-	return root.get_child_count() > MAX_LIVE_FX
+	return root.get_child_count() > (MAX_LIVE_FX if Settings.quality >= 1 else 110)

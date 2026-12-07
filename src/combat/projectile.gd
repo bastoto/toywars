@@ -44,7 +44,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if is_instance_valid(shooter) and _age < 0.25:
 		excl = shooter._exclude_rids()
-	var q := PhysicsRayQueryParameters3D.create(from, to, Layers.WORLD | Layers.PAWNS, excl)
+	var q := PhysicsRayQueryParameters3D.create(from, to, Layers.SOLID | Layers.PAWNS, excl)
 	var hit := space.intersect_ray(q)
 	if not hit.is_empty():
 		var col: Object = hit.collider
@@ -79,8 +79,13 @@ func _impact(pos: Vector3, normal: Vector3, col: Object) -> void:
 		return
 	if col is Pawn and damage > 0.0 and Game.is_authority():
 		Combat.deal(col as Pawn, damage, attacker_id, pos, velocity.normalized() * knockback * 0.5)
+	elif col is PhysicsProp and Game.is_authority():
+		(col as PhysicsProp).hit(damage, velocity.normalized() * damage * 0.6, pos, attacker_id)
 	if splash_radius > 0.0:
-		Combat.explode(Game.match_node, pos + normal * 0.3, splash_radius, splash_damage, attacker_id, knockback, fx_scale)
+		var at := pos + normal * 0.3
+		if col is PhysicsProp:
+			at = pos + velocity.normalized() * 1.2 # punches into the object, then detonates
+		Combat.explode(Game.match_node, at, splash_radius, splash_damage, attacker_id, knockback, fx_scale)
 	else:
 		Fx.impact(pos, normal, col is Pawn)
 	queue_free()

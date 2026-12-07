@@ -21,6 +21,7 @@ var _fur: StandardMaterial3D
 
 func _init() -> void:
 	super._init()
+	body_mass = 0.5
 	kind = "teddy"
 	display_name = "Teddy Bear"
 	max_health = 480.0
@@ -139,12 +140,15 @@ func _do_punch() -> void:
 	var params := PhysicsShapeQueryParameters3D.new()
 	params.shape = shape
 	params.transform = Transform3D(Basis.IDENTITY, origin + fwd * (PUNCH_RANGE * 0.6))
-	params.collision_mask = Layers.PAWNS
+	params.collision_mask = Layers.PAWNS | Layers.PROPS
 	params.exclude = _exclude_rids()
 	var hit_any := false
 	for r in space.intersect_shape(params, 8):
 		var o: Object = r.collider
-		if o is Pawn and o != self:
+		if o is PhysicsProp:
+			(o as PhysicsProp).hit(PUNCH_DAMAGE, (fwd + Vector3.UP * 0.3).normalized() * 28.0, (o as PhysicsProp).global_position, participant.id if participant else -1)
+			hit_any = true
+		elif o is Pawn and o != self:
 			var v := o as Pawn
 			var aid := participant.id if participant else -1
 			if Combat.deal(v, PUNCH_DAMAGE, aid, v.global_position + Vector3.UP, (fwd + Vector3.UP * 0.5).normalized() * 15.0):

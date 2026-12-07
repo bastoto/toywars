@@ -29,6 +29,7 @@ func _simulate(delta: float) -> void:
 		velocity += _knock
 		_knock = _knock.move_toward(Vector3.ZERO, 40.0 * delta)
 		move_and_slide()
+		push_props()
 		return
 	var wish := input.world_move()
 	var speed := run_speed if input.sprint and input.move.y > 0.3 else walk_speed
@@ -54,6 +55,7 @@ func _simulate(delta: float) -> void:
 	_knock = _knock.move_toward(Vector3.ZERO, 40.0 * delta)
 	rotation.y = input.aim_yaw
 	move_and_slide()
+	push_props()
 	try_step_up(wish * speed, delta, step_height)
 	process_ram(Vector3(velocity.x, 0, velocity.z).length())
 	if global_position.y < -30.0:

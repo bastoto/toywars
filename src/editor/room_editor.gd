@@ -95,7 +95,7 @@ func _spawn_item(list: String, e: Dictionary) -> Node3D:
 	var n: Node3D
 	match list:
 		"props":
-			n = PropCatalog.build(str(e.get("type")), e.get("params", {}))
+			n = PropCatalog.build(str(e.get("type")), e.get("params", {}), null, true)
 		"toys":
 			var toy := ToyRegistry.create(str(e.get("type")))
 			toy.process_mode = Node.PROCESS_MODE_DISABLED
@@ -417,9 +417,11 @@ func _process(delta: float) -> void:
 
 
 func _ray(from: Vector3, dir: Vector3) -> Dictionary:
-	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 2000.0, Layers.WORLD)
-	if _held and _held is CollisionObject3D:
-		q.exclude = [(_held as CollisionObject3D).get_rid()]
+	var q := PhysicsRayQueryParameters3D.create(from, from + dir * 2000.0, Layers.SOLID)
+	if _held:
+		var rids: Array[RID] = []
+		_rids_of(_held, rids)
+		q.exclude = rids
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 
@@ -491,8 +493,6 @@ func _place_new() -> void:
 func _pick(n: Node3D) -> void:
 	_held = n
 	_rot = rad_to_deg(n.rotation.y)
-	if n is CollisionObject3D:
-		(n as CollisionObject3D).collision_layer = 0
 	_item_label.text = "Moving: %s  (click to drop)" % _label_of(n)
 	Sfx.play_ui("ui_move", -4.0, false)
 
@@ -504,11 +504,16 @@ func _drop() -> void:
 	var p := _held.global_position
 	e["pos"] = [p.x, p.y, p.z]
 	e["rot"] = _rot
-	if _held is CollisionObject3D:
-		(_held as CollisionObject3D).collision_layer = Layers.WORLD
 	_held = null
 	_select_palette(_sel)
 	Sfx.play_ui("ui_select", -4.0, false)
+
+
+func _rids_of(n: Node, out: Array[RID]) -> void:
+	if n is CollisionObject3D:
+		out.append((n as CollisionObject3D).get_rid())
+	for c in n.get_children():
+		_rids_of(c, out)
 
 
 func _rotate(deg: float) -> void:

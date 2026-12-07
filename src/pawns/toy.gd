@@ -124,6 +124,7 @@ func _physics_process(delta: float) -> void:
 		var target_db := -10.0 + clampf(spd / engine_top_speed, 0.0, 1.0) * 6.0 if awake and alive else -60.0
 		_engine.volume_db = lerpf(_engine.volume_db, target_db, 1.0 - exp(-6.0 * delta))
 		_engine.pitch_scale = lerpf(_engine.pitch_scale, 0.8 + clampf(spd / engine_top_speed, 0.0, 1.5) * 0.7, 1.0 - exp(-8.0 * delta))
+	_update_damage_fx(delta)
 	if _zzz and _zzz.visible:
 		_zzz_t += delta
 		_zzz.position.y = eject_height + 0.8 + sin(_zzz_t * 2.0) * 0.25
@@ -156,7 +157,7 @@ func eject_position() -> Vector3:
 	# prefer straight up; if blocked, try the sides
 	for off in [Vector3.ZERO, global_basis.x * 4.0, -global_basis.x * 4.0, global_basis.z * 5.0]:
 		var p: Vector3 = base + off
-		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.0, p + Vector3.UP * 1.8, Layers.WORLD)
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 1.0, p + Vector3.UP * 1.8, Layers.SOLID)
 		if space.intersect_ray(q).is_empty():
 			return p
 	return base
@@ -169,24 +170,69 @@ func _on_destroyed() -> void:
 		_zzz.visible = false
 	if _ring:
 		_ring.visible = false
+	if _engine:
+		_engine.stop()
 	Combat.explode(Game.match_node, global_position + Vector3.UP * 1.0, 6.0, 30.0, last_attacker_id, 10.0, 1.2)
 	Sfx.play_at("toy_wreck", global_position)
-	# cartoon wreck: parts pop off and tumble, then everything shrinks away
-	var tw := create_tween()
-	tw.set_parallel(true)
-	var parts := model.get_children()
-	for c in parts:
-		if c is Node3D:
-			var n := c as Node3D
-			var dir := Vector3(randf_range(-1, 1), randf_range(0.6, 1.6), randf_range(-1, 1)).normalized()
-			var dist := randf_range(2.0, 5.0)
-			tw.tween_property(n, "position", n.position + dir * dist, 0.6).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			tw.tween_property(n, "rotation", n.rotation + Vector3(randf_range(-3, 3), randf_range(-3, 3), randf_range(-3, 3)), 0.6)
-			tw.tween_property(n, "scale", Vector3.ONE * 0.01, 0.4).set_delay(1.2)
-	for m in _team_mats:
-		m.albedo_color = Color(0.25, 0.22, 0.2)
-	tw.chain().tween_callback(queue_free).set_delay(1.8)
+	# the toy breaks into its real parts: physical, charred, tumbling debris
+	var blast_center := global_position + Vector3.UP * 0.5
+	for mi in _mesh_parts(model):
+		var away := (mi.global_position - blast_center).normalized()
+		var vel := velocity * 0.6 + (away + Vector3.UP * 1.2).normalized() * randf_range(6.0, 13.0)
+		Debris.mesh_piece(mi, vel, true, 9.0)
+	model.visible = false
+	# a smoking, burning wreck spot for a few seconds
+	var root := Game.match_node.fx_root if Game.match_node else null
+	if root and DisplayServer.get_name() != "headless":
+		var spot := Node3D.new()
+		root.add_child(spot)
+		spot.global_position = global_position
+		var sm := Particles.smoke_trail(spot, Vector3.UP * 0.5, 1.6, 0.18)
+		var fi := Particles.fire(spot, Vector3.UP * 0.3, 1.0)
+		var tw := spot.create_tween()
+		tw.tween_interval(5.0)
+		tw.tween_callback(func() -> void:
+			if sm: sm.emitting = false
+			if fi: fi.emitting = false)
+		tw.tween_interval(2.5)
+		tw.tween_callback(spot.queue_free)
+	var t2 := create_tween()
+	t2.tween_interval(0.5)
+	t2.tween_callback(queue_free)
 
+
+static func _mesh_parts(n: Node) -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for c in n.get_children():
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh and (c as MeshInstance3D).is_visible_in_tree():
+			out.append(c)
+		out.append_array(_mesh_parts(c))
+	return out
+
+
+# --- damage smoke & fire --------------------------------------------------------------
+
+var _dmg_smoke: GPUParticles3D
+var _dmg_fire: GPUParticles3D
+var _dmg_check := 0.0
+
+
+func _update_damage_fx(delta: float) -> void:
+	_dmg_check -= delta
+	if _dmg_check > 0.0:
+		return
+	_dmg_check = 0.3
+	var r := health_ratio()
+	var want_smoke := alive and r < 0.5
+	var want_fire := alive and r < 0.25
+	if want_smoke and _dmg_smoke == null:
+		_dmg_smoke = Particles.smoke_trail(self, Vector3.UP * eject_height * 0.55, 0.9, 0.3)
+	if _dmg_smoke:
+		_dmg_smoke.emitting = want_smoke
+	if want_fire and _dmg_fire == null:
+		_dmg_fire = Particles.fire(self, Vector3.UP * eject_height * 0.45, 0.7)
+	if _dmg_fire:
+		_dmg_fire.emitting = want_fire
 
 func ammo_text() -> String:
 	return ""

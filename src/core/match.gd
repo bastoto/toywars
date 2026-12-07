@@ -35,6 +35,8 @@ var _next_pid := 0
 var map_data := {}
 var client_mode := false            ## online client: no simulation, state comes from the server
 var _pawn_by_net := {}               ## client: net id -> Pawn
+var props_by_id := {}                ## physics props (same ids on server and clients)
+var _prop_was_awake := {}
 var _views_root: Control
 var _pause_menu: Control
 var _end_timer := -1.0
@@ -55,6 +57,8 @@ func _ready() -> void:
 	else:
 		map_data = MapLibrary.get_map(str(map_cfg))
 	info = MapBuilder.build(map_data, world_root)
+	for pp in info.get("props", []):
+		props_by_id[(pp as PhysicsProp).prop_id] = pp
 	_create_views_root()
 	Game.play_music("res://assets/audio/music/toybox_battle_theme.ogg")
 	get_tree().create_timer(0.6).timeout.connect(func() -> void: Sfx.play_ui("vo_fight", -2.0, false))
@@ -396,7 +400,7 @@ func _spawn_blocked(p: Vector3) -> bool:
 	cap.height = 1.8
 	q.shape = cap
 	q.transform = Transform3D(Basis.IDENTITY, p + Vector3.UP * 1.0)
-	q.collision_mask = Layers.WORLD
+	q.collision_mask = Layers.SOLID
 	return not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 # --- possession -----------------------------------------------------------------
@@ -451,11 +455,17 @@ func eject(toy: Pawn, violent := false) -> void:
 	trooper.visible = true
 	trooper.process_mode = Node.PROCESS_MODE_INHERIT
 	trooper.collision_layer = Layers.PAWNS
-	trooper.collision_mask = Layers.WORLD | Layers.PAWNS
+	trooper.collision_mask = Layers.WORLD | Layers.PAWNS | Layers.PROPS
 	var pos: Vector3 = toy.call("eject_position") if toy.has_method("eject_position") else toy.global_position + Vector3.UP * 3.0
 	trooper.global_position = pos
 	trooper.reset_physics_interpolation()
-	trooper.velocity = Vector3(0, 7, 0) + toy.velocity * 0.3
+	if toy.kind == "plane" and not toy.grounded():
+		# ejection seat: pop up and clear of the plane, keep some of its momentum
+		trooper.velocity = Vector3(0, 16, 0) + toy.velocity * 0.45
+		Fx.burst(pos, Color(1, 0.9, 0.6), 1.2)
+		Sfx.play_at("whoosh", pos)
+	else:
+		trooper.velocity = Vector3(0, 7, 0) + toy.velocity * 0.3
 	if violent:
 		trooper.invulnerable_time = 1.0
 	if p:
@@ -469,6 +479,10 @@ func possess_prompt(p: Participant) -> String:
 	if pawn == null or not pawn.alive:
 		return ""
 	var key := "E" if p.device < 0 else "Y"
+	if pawn is Trooper and (pawn as Trooper).can_open_chute():
+		return "[%s] Open parachute!" % ("Space" if p.device < 0 else "A")
+	if pawn.kind == "plane" and not pawn.grounded():
+		return "[%s] Eject" % key if pawn.health_ratio() < 0.5 else ""
 	if pawn is Trooper and pawn.host_toy == null:
 		var toy := find_possessable_toy(pawn)
 		if toy and mode.can_possess(p, toy):
@@ -914,3 +928,59 @@ func spawn_cosmetic_projectile(a: Array) -> void:
 	p.add_child(vis)
 	p.visual = vis
 	proj_root.add_child(p)
+
+# --- physics props (online) ----------------------------------------------------------
+
+func unregister_prop(p: PhysicsProp) -> void:
+	props_by_id.erase(p.prop_id)
+	_prop_was_awake.erase(p.prop_id)
+
+
+## Client: the server says this prop broke.
+func client_break_prop(id: int) -> void:
+	var v: Variant = props_by_id.get(id, null)
+	props_by_id.erase(id)
+	if is_instance_valid(v):
+		var p := v as PhysicsProp
+		p.broken = true
+		p.shatter_local()
+		p.queue_free()
+
+
+## Server: transforms of moving props (plus one final row when a prop falls asleep). full = all.
+func net_props_rows(full: bool) -> PackedFloat32Array:
+	var rows := PackedFloat32Array()
+	for id in props_by_id:
+		var v: Variant = props_by_id[id]
+		if not is_instance_valid(v):
+			continue
+		var p := v as PhysicsProp
+		var awake := not p.sleeping
+		if full or awake or _prop_was_awake.get(id, false):
+			var q := p.global_basis.get_rotation_quaternion()
+			var o := p.global_position
+			rows.append_array([float(id), o.x, o.y, o.z, q.x, q.y, q.z, q.w])
+		if not full:
+			_prop_was_awake[id] = awake
+	return rows
+
+
+func client_apply_props(rows: PackedFloat32Array, full: bool) -> void:
+	var seen := {}
+	var i := 0
+	while i + 8 <= rows.size():
+		var id := int(rows[i])
+		seen[id] = true
+		var v: Variant = props_by_id.get(id, null)
+		if is_instance_valid(v):
+			var xf := Transform3D(Basis(Quaternion(rows[i + 4], rows[i + 5], rows[i + 6], rows[i + 7]).normalized()), Vector3(rows[i + 1], rows[i + 2], rows[i + 3]))
+			(v as PhysicsProp).net_set(xf)
+		i += 8
+	if full:
+		# props already broken on the server before we joined
+		for id in props_by_id.keys():
+			if not seen.has(id):
+				var v: Variant = props_by_id[id]
+				props_by_id.erase(id)
+				if is_instance_valid(v):
+					(v as Node).queue_free()
