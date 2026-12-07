@@ -19,6 +19,9 @@
 | Room editor | Place/move/rotate/delete furniture, toys, spawns, flags, hill; wallpapers; save/test/host |
 | Audio | Generated music (menu/battle/victory), synthesized toy SFX, engines, footsteps, announcer |
 | Menus | 3D diorama main menu, match setup, settings, online, pause — all gamepad navigable |
+| Physics | 108 physical props with realistic mass (books 2 kg, blocks 2.6–6 kg, chest 20 kg); weapons push by impulse, toys by momentum; breakable into debris |
+| Effects | Particle fireballs, smoke, sparks, dust, splinters, paper; burning/smoking damaged toys; physical charred wrecks |
+| Parachute | Eject from planes any time (ejection seat), parachute with opening delay + steering, fall damage |
 | Perf | Mesh merging (draws ~1230 → ~640), Low "Switch" profile (mobile renderer: 450 MB VRAM) |
 
 **Known gaps / next:** CTF bot flag-running needs tuning · client-side prediction for online movement ·
