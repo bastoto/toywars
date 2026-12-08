@@ -404,7 +404,7 @@ func _build_cells(shadow_src: Dictionary, proxies_on: bool, occluders_on: bool) 
 
 ## Merges items (mesh surfaces with transforms into `inv` space) into one indexed surface.
 ## Returns {mesh, ranges: [[first vertex, count] per item]} or {} when empty.
-## positions_only: shadow proxy (vertex + index only).
+## positions_only: shadow proxy (vertex + normal + index only).
 static func _merge(list: Array, inv: Transform3D, positions_only := false, keep_parts := false) -> Dictionary:
 	var parts: Array = []        ## keep_parts: per item [mesh-space vertices, mesh-space normals]
 	var verts := PackedVector3Array()
@@ -435,18 +435,19 @@ static func _merge(list: Array, inv: Transform3D, positions_only := false, keep_
 		var xf: Transform3D = inv * (it.xf as Transform3D)
 		verts.append_array(xf * v)
 		var flip := xf.basis.determinant() < 0.0
+		# normals for every mesh, shadow proxies included (the shadow pass offsets casters along them)
+		var nxf := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
+		var nn: Variant = a[Mesh.ARRAY_NORMAL]
+		var src_n := PackedVector3Array()
+		if nn is PackedVector3Array and (nn as PackedVector3Array).size() == n:
+			src_n = nn
+		else:
+			src_n.resize(n)
+			src_n.fill(Vector3.UP)
+		norms.append_array(nxf * src_n)
+		if keep_parts:
+			parts.append([v, src_n])
 		if not positions_only:
-			var nxf := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
-			var nn: Variant = a[Mesh.ARRAY_NORMAL]
-			var src_n := PackedVector3Array()
-			if nn is PackedVector3Array and (nn as PackedVector3Array).size() == n:
-				src_n = nn
-			else:
-				src_n.resize(n)
-				src_n.fill(Vector3.UP)
-			norms.append_array(nxf * src_n)
-			if keep_parts:
-				parts.append([v, src_n])
 			if want_uv:
 				var uu: Variant = a[Mesh.ARRAY_TEX_UV]
 				if uu is PackedVector2Array and (uu as PackedVector2Array).size() == n:
@@ -497,8 +498,8 @@ static func _merge(list: Array, inv: Transform3D, positions_only := false, keep_
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
 	if not positions_only:
-		arrays[Mesh.ARRAY_NORMAL] = norms
 		if want_uv:
 			arrays[Mesh.ARRAY_TEX_UV] = uvs
 		if want_col:
