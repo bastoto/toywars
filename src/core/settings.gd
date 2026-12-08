@@ -418,7 +418,7 @@ func apply_graphics() -> void:
 	for n in tree.get_nodes_in_group("tt_sun"):
 		_apply_sun(n as DirectionalLight3D)
 	for n in tree.get_nodes_in_group("tt_decal"):
-		(n as Decal).visible = decals
+		(n as Decal).visible = decals or n.has_meta("tt_keep")   # contact shadows stay on every tier
 	for n in tree.get_nodes_in_group("tt_particles"):
 		(n as GPUParticles3D).amount_ratio = particle_density
 	for n in tree.get_nodes_in_group("tt_viewport"):
@@ -475,7 +475,7 @@ func _on_node_added(n: Node) -> void:
 		(n as GPUParticles3D).amount_ratio = particle_density
 	elif n is Decal:
 		n.add_to_group("tt_decal")
-		(n as Decal).visible = decals
+		(n as Decal).visible = decals or n.has_meta("tt_keep")   # contact shadows stay on every tier
 	elif n is WorldEnvironment:
 		n.add_to_group("tt_env")
 		_apply_env(n as WorldEnvironment)
@@ -497,10 +497,12 @@ func _apply_env(we: WorldEnvironment) -> void:
 	var b: Dictionary = env.get_meta("tt_base")
 	var mobile := is_mobile_renderer()
 	env.ssao_enabled = ssao > 0 and not mobile
-	if env.ssao_enabled and not b.ssao:
-		env.ssao_radius = 2.5
-		env.ssao_intensity = 1.6
-		env.ssao_power = 1.3
+	if env.ssao_enabled and not b.ssao:   # same toy-scale values as Lighting.build
+		env.ssao_radius = 1.5
+		env.ssao_intensity = 2.4
+		env.ssao_power = 1.6
+		env.ssao_detail = 1.4
+		env.ssao_light_affect = 0.3
 	env.ssil_enabled = ssil > 0 and not mobile
 	if env.ssil_enabled and not b.ssil:
 		env.ssil_radius = 8.0

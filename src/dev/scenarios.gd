@@ -3478,7 +3478,9 @@ func _a2_gaits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 #   shot.ps1 -Scenario grounding [-Low] [-Extra "--tod=afternoon,--views=desk_legs+crayon,--gaps"]
 
 const GROUND_VIEWS := {
-	"desk_legs": [Vector3(6, 3.0, -21), Vector3(15, 1.2, -32.5)],
+	"desk_legs": [Vector3(10, 2.6, -25), Vector3(15, 1.2, -32.5)],
+	"book_stack": [Vector3(-12, 4.0, -4), Vector3(-22, 3.5, -14)],
+	"castle": [Vector3(44, 4.0, 46), Vector3(38, 2.0, 38)],
 	"chair_legs": [Vector3(19, 2.5, -9), Vector3(25.2, 1.0, -15.2)],
 	"chest": [Vector3(6, 3.0, 31), Vector3(-6, 2.0, 41)],
 	"blocks": [Vector3(-1, 2.8, -19), Vector3(-8, 2.0, -30)],
@@ -3607,6 +3609,9 @@ func sc_grounding(dev: Node) -> void:
 		await dev.wait(2.5)   # props settle
 		if dev.args.has("gaps") and tod == _light_list(dev, "tod", ["afternoon", "golden", "night"])[0]:
 			_ground_gaps(dev, m)
+		var csn := m.world_root.get_node_or_null("ContactShadows")
+		if csn and dev.args.has("contactdump"):
+			csn.call("dump", dev.shots_dir)
 		await _ground_shoot(dev, m, tod, views)
 		# the trooper standing on the floor, then mid-jump
 		var p := m.local_participants()[0]
