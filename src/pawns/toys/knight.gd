@@ -626,3 +626,44 @@ func bot_combat(bot: Node, out: InputState, target: Pawn, dist: float, _aim_err:
 		_bot_block_t = randf_range(0.3, 0.6)
 	if dist < 6.0:
 		out.fire = out.fire or (_aim_err < 0.5 and FighterToy.bot_ready(bot))
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## Timber! The armoured knight goes over stiff as a tree (legs locked), arms and head limp, the
+## visor slams shut, sword and shield clatter away.
+func death_time() -> float:
+	return 1.6
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.lin = d.lin * 0.4 + Vector3.UP * 0.5
+	d.ang = (d.ang as Vector3) * 0.55
+	d.mass = 2.0
+	d.bounce = 0.12
+	for i in 2:
+		d.limbs.append([_uarms[i], Vector3.DOWN, 1.4, 0.95, 2.0, 0.3])
+		d.limbs.append([_farms[i], Vector3.DOWN, 1.2, 0.85, 2.4, 0.32, -1.0])
+	d.limbs.append([_head, Vector3.UP, 0.45, 1.2, 1.8, 0.3])
+	d.limbs.append([_crest, Vector3.UP, 0.9, 0.6, 2.4, 0.2])
+	var side := global_basis.x
+	d.drops = [[_blade_base.get_parent(), side * 4.0 + Vector3.UP * 5.0], [_shield_face.get_parent(), -side * 3.5 + Vector3.UP * 4.0]]
+	return d
+
+
+func _death_begin() -> void:
+	Sfx.play_at("shield_block", global_position + Vector3.UP * 3.0, 0.0, 0.15, 80.0, false)
+
+
+func _death_pose(dt: float, t: float) -> void:
+	_visor.rotation.x = clampf(_visor_s.step(0.0, dt), -0.1, VISOR_UP + 0.2)
+	ft_legs.crouch = 0.0
+	if t < 0.05:
+		_visor_s.kick(-8.0)
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"parts": [[_farms[0], -1.0], [_farms[1], 1.0]], "anchor": _chest, "aim_w": 0.35,
+		"offset": Vector3(0, 1.45, -2.0), "inward": 0.35}

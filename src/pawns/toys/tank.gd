@@ -533,3 +533,43 @@ func ammo_text() -> String:
 	if _cannon_cd > 0.0:
 		return "CANNON %d%%" % int((1.0 - _cannon_cd / CANNON_RELOAD) * 100.0)
 	return "CANNON READY"
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## Knocked out: the hull jumps, the turret pops off like a jack-in-the-box and the antenna whips away;
+## the belts and wheels coast to a stop while it smokes.
+func death_time() -> float:
+	return 1.35
+
+
+func death_face() -> Face:
+	return _face
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.lin = Vector3(velocity.x, 0.0, velocity.z) * 0.6 + Vector3.UP * 6.0
+	d.ang = global_basis * Vector3(randf_range(-1.2, 1.2), randf_range(-0.8, 0.8), randf_range(-1.5, 1.5))
+	d.mass = 4.0
+	d.bounce = 0.3
+	d.drops = [[_turret, Vector3.UP * 14.0 + global_basis * Vector3(randf_range(-3, 3), 0, randf_range(-3, 3))]]
+	if not _antenna.is_empty():
+		d.drops.append([_antenna[0].get_parent(), Vector3.UP * 6.0 + global_basis.z * 4.0])
+	return d
+
+
+func _death_pose(dt: float, _t: float) -> void:
+	# the belts coast down (no more drive)
+	var fwd := velocity.dot(-global_basis.z)
+	for i in 2:
+		_travel[i] = float(_travel[i]) + fwd * dt * 0.3
+	for i in 10:
+		_wheels[i].rotation.x = -float(_travel[0 if i < 5 else 1]) / WHEEL_R
+	if anim_lod == AnimLod.NEAR:
+		_place_links()
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"mode": "world", "parts": [[_barrel_pivot, 0.0]]}

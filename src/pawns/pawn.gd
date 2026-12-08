@@ -47,6 +47,14 @@ var _pose_acc := 0.0
 static var pose_usec := 0               ## profiling: total microseconds spent posing (all pawns)
 static var pose_calls := 0
 var hit_dir := Vector3.ZERO             ## last hit direction (local, for hit reactions)
+var hit_impulse := Vector3.ZERO         ## world impulse of the last hit (death throws the body along it)
+## Cartoon squash & stretch of the whole skinned body (0 = rigid). Volume-preserving vertical scale of
+## the Skeleton3D about the feet: stretch on take-off and fast falls, squash on landings and big hits.
+var squash_k := 0.6
+var hitstop := 0.0                      ## seconds left of a melee hit-stop (pose frozen, body shakes)
+var _sq := Spring.new(3.4, 0.32)
+var _sq_ground := true
+var _sq_vy := 0.0
 
 var _flash_time := -1.0
 var _flash_materials: Array[StandardMaterial3D] = []
@@ -83,6 +91,16 @@ func _process(delta: float) -> void:
 	if rig == null or not is_visible_in_tree():
 		return
 	_pose_acc += delta
+	if not alive:
+		_dead_follow()
+	if hitstop > 0.0:
+		# hit-stop: the pose holds for a few frames (the impact reads), the body buzzes
+		hitstop -= delta
+		_pose_acc = 0.0
+		if rig.skeleton and anim_lod == AnimLod.NEAR:
+			var j := anim_size * 0.012
+			rig.skeleton.position = Vector3(randf_range(-j, j), randf_range(-j, j) * 0.5, randf_range(-j, j))
+		return
 	var lvl := AnimLod.level(global_position, anim_size, self)
 	if _pose_acc < AnimLod.interval(lvl):
 		return
@@ -90,10 +108,44 @@ func _process(delta: float) -> void:
 	_pose_acc = 0.0
 	anim_lod = lvl
 	var t0 := Time.get_ticks_usec()
-	_pose(dt)
+	if alive:
+		_pose(dt)
+	else:
+		_pose_dead(dt)
+	_squash(dt)
 	rig.sync()
 	pose_usec += Time.get_ticks_usec() - t0
 	pose_calls += 1
+
+
+## Squash & stretch of the skeleton (see squash_k). Runs on every peer from replicated state.
+func _squash(dt: float) -> void:
+	if rig.skeleton == null:
+		return
+	var s := 1.0
+	if squash_k > 0.0:
+		var g := grounded() if alive else true
+		var vy := velocity.y if alive else 0.0
+		if g and not _sq_ground:
+			_sq.kick(-clampf(-_sq_vy * 0.35, 1.5, 9.0) * squash_k)       # landing squash
+		elif not g and _sq_ground and vy > 3.0:
+			_sq.kick(clampf(vy * 0.45, 0.0, 6.0) * squash_k)            # take-off stretch
+		_sq_ground = g
+		_sq_vy = vy
+		var air := 0.0 if g else clampf(absf(vy) * 0.005, 0.0, 0.09) * squash_k
+		s = clampf(1.0 + _sq.step(air, dt), 0.62, 1.4)
+	var w := 1.0 / sqrt(s)
+	rig.skeleton.transform = Transform3D(Basis.from_scale(Vector3(w, s, w)), Vector3.ZERO)
+
+
+## Kick the squash spring (negative = squash). Hits, slams, wake-ups.
+func squash_kick(v: float) -> void:
+	_sq.kick(v * maxf(squash_k, 0.3))
+
+
+## Freeze the pose for `t` seconds (melee impact). Cosmetic only.
+func hit_stop(t: float) -> void:
+	hitstop = maxf(hitstop, t)
 
 
 func _physics_process(delta: float) -> void:
@@ -147,6 +199,16 @@ func _animate(_delta: float) -> void:
 
 ## Pose the rig pivots (render rate, LOD-gated). Runs on every peer from replicated state.
 func _pose(_dt: float) -> void:
+	pass
+
+
+## Render rate while dead (death animation). Default: _pose (the trooper animates its own death).
+func _pose_dead(dt: float) -> void:
+	_pose(dt)
+
+
+## Every render frame while dead, before the LOD gate: follow a Corpse body if there is one.
+func _dead_follow() -> void:
 	pass
 
 
@@ -219,6 +281,7 @@ func take_damage(amount: float, attacker_id: int, hit_point := Vector3.ZERO, imp
 	elif hit_point != Vector3.ZERO:
 		from = (hit_point - global_position).normalized()
 	hit_dir = global_basis.inverse() * from if from != Vector3.ZERO else Vector3.ZERO
+	hit_impulse = impulse
 	_hit_react(amount, hit_dir)
 	health_changed.emit(self)
 	if Game.match_node:

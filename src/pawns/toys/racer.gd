@@ -365,3 +365,30 @@ func apply_net_extra(_v: Vector2, b: bool) -> void:
 func ammo_text() -> String:
 	var r := "ROCKETS READY" if _rocket_cd <= 0.0 else "ROCKETS %d%%" % int((1.0 - _rocket_cd / ROCKET_COOLDOWN) * 100.0)
 	return "%s   NITRO %d%%" % [r, int(_nitro * 100.0)]
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## Spin-out: the racer keeps its speed, barrel-rolls and bounces on its springs, a wheel flies off.
+func death_time() -> float:
+	return 1.4
+
+
+func death_face() -> Face:
+	return _face
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.box = Vector3(3.8, 2.4, 5.2)
+	d.center = Vector3(0, 1.2, 0)
+	var fwd := -global_basis.z
+	d.lin = Vector3(velocity.x, 0.0, velocity.z) * 0.85 + Vector3.UP * 7.0
+	d.ang = fwd * randf_range(3.0, 5.0) * (1.0 if randf() < 0.5 else -1.0) + Vector3.UP * randf_range(-3.0, 3.0)
+	d.mass = 1.5
+	d.bounce = 0.45
+	var k := randi() % _wheels.size()
+	var out := global_basis.x * (-1.0 if k < 2 else 1.0)
+	d.drops = [[_wheels[k], out * 8.0 + Vector3.UP * 6.0 + velocity * 0.4]]
+	return d
+

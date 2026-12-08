@@ -486,3 +486,44 @@ func apply_net_extra(_v: Vector2, b: bool) -> void:
 func ammo_text() -> String:
 	var k := "HIGH-KICK READY" if _kick_cd <= 0.0 else "HIGH-KICK %d%%" % int((1.0 - _kick_cd / KICK_COOLDOWN) * 100.0)
 	return "GLAM BLASTER   %s   [Q] HANDBAG" % k
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## A dramatic swoon: a twirl, the back of the hand to the forehead, then she faints; the blaster
+## and the handbag go flying.
+func death_time() -> float:
+	return 1.5
+
+
+func death_face() -> Face:
+	return _face
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.lin = (d.lin as Vector3) * 0.5
+	d.ang = (d.ang as Vector3) * 0.8 + Vector3(0, 3.0, 0)
+	d.bounce = 0.2
+	for i in 2:
+		d.limbs.append([_legs[i], Vector3.DOWN, 1.1, 1.45, 2.4, 0.3])
+		d.limbs.append([_knees[i], Vector3.DOWN, 1.4, 1.3, 2.8, 0.35, 1.0])
+	d.limbs.append([_uarms[1], Vector3.DOWN, 1.8, UPPER, 2.2, 0.28])
+	d.limbs.append([_farms[1], Vector3.DOWN, 1.5, FORE, 2.6, 0.3, -1.0])
+	d.limbs.append([_head, Vector3.UP, 0.7, 1.0, 2.0, 0.3])
+	d.drops = [[_wand_tip.get_parent(), global_basis.x * 3.0 + Vector3.UP * 5.0], [_bag, -global_basis.x * 2.0 + Vector3.UP * 4.0]]
+	return d
+
+
+func _death_pose(_dt: float, t: float) -> void:
+	# the left hand goes to the forehead and stays there while she falls
+	var k := AnimMath.smooth01(t / 0.3)
+	_uarms[0].basis = _uarms[0].basis.slerp(Basis.from_euler(Vector3(2.5, 0.3, -0.7)), k * 0.5)
+	_farms[0].basis = _farms[0].basis.slerp(Basis.from_euler(Vector3(1.9, 0.0, 0.3)), k * 0.5)
+	_face.mood = -1.0
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"parts": [[_farms[0], -1.0], [_farms[1], 1.0]], "anchor": _torso, "aim_w": 0.9,
+		"offset": Vector3(0, 1.0, -1.0), "inward": 0.2}

@@ -16,6 +16,7 @@ var _pivot := Vector3.ZERO
 var _have_pivot := false
 var _fps_blend := 0.0
 var _vm: Viewmodel                  ## first-person rifle + hands (troopers)
+var _tvm: ToyViewmodel              ## first-person arms / weapon / barrel of a possessed toy
 var _pivot_y := 0.0                 ## smoothed third-person pivot height (step-ups, landings)
 var _pivot_vy := 0.0
 var _last_pawn: Pawn
@@ -118,8 +119,21 @@ func _place_tps(b: Basis, pivot: Vector3, want_dist: float, shoulder: float, del
 	camera.global_transform = Transform3D(b, pivot + dir * _dist)
 
 
-## First-person rifle for a local trooper (hidden otherwise, and under a parachute).
+## First-person rifle for a local trooper (hidden otherwise, and under a parachute); a possessed
+## toy shows its own arms / weapon / barrel (ToyViewmodel).
 func _update_viewmodel(p: Pawn, fps: bool, yaw: float, pitch: float, delta: float) -> void:
+	var toy_fps := fps and p != null and p.is_toy and p.alive and p.has_method("vm_spec")
+	if _tvm and (not toy_fps or not _tvm.valid_for(p)):
+		_tvm.queue_free()
+		_tvm = null
+	if toy_fps and _tvm == null:
+		_tvm = ToyViewmodel.new()
+		camera.add_child(_tvm)
+		if not _tvm.setup(p, Layers.vis_viewmodel(local_index)):
+			_tvm.queue_free()
+			_tvm = null
+	if _tvm:
+		_tvm.update_pose(camera.global_transform, yaw, pitch, delta)
 	var tr := p as Trooper
 	var show := fps and tr != null and tr.alive and tr.chute_state == Trooper.CHUTE_NONE
 	if not show:

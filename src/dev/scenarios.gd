@@ -2740,3 +2740,144 @@ func sc_ui_leak(dev: Node) -> void:
 	elif p != "home":
 		_ui_menu().show_panel(p)
 	await dev.wait(1.5)
+
+
+# --- anim2 ---------------------------------------------------------------------------------------
+# Animation showcase of the anim2 branch. Every part films frame sequences into contact sheets
+# (shots/<out>/<part>_<name>.png) so motion can be reviewed from stills.
+#   shot.ps1 -Scenario anim2 [-Extra "--part=deaths"]   (parts: classdb deaths fps squash wake emote gaits vehicles knight)
+
+const A2_KINDS := ["tank", "racer", "plane", "doll", "teddy", "robot", "knight", "dino", "monkey", "ninja", "pirate"]
+
+
+func _a2_map() -> Dictionary:
+	var toys: Array = []
+	var x := -64.0
+	for k in A2_KINDS:
+		toys.append({"type": k, "pos": [x, 0.2, 30], "rot": 0})
+		x += 12.5
+	return {
+		"name": "Anim2 Studio",
+		"room": {"size": [160, 92, 120], "wallpaper": ["#b9d7a8", "#cfe5c0"], "floor": "laminate"},
+		"props": [
+			{"type": "book_stack", "pos": [20, 0, -30], "rot": 10, "params": {"count": 4}},
+			{"type": "block", "pos": [-20, 0, -26], "rot": 15, "params": {"size": 6.0, "color": 0}},
+			{"type": "book", "pos": [-40, 0.3, -12], "rot": 35},
+		],
+		"toys": toys,
+		"spawns": [{"team": 0, "pos": [-60, 0, -10], "rot": 0}, {"team": 1, "pos": [60, 0, 50], "rot": 0}],
+		"flags": [{"team": 0, "pos": [-70, 0, -50]}, {"team": 1, "pos": [70, 0, 50]}],
+		"hill": {"pos": [0, 0.0, -45], "radius": 8.0},
+	}
+
+
+func _a2_studio(dev: Node) -> Match:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": _a2_map(), "time_limit": 900.0})
+	for v in m.views:
+		v.hud.visible = false
+	return m
+
+
+func sc_anim2(dev: Node) -> void:
+	var part := str(dev.args.get("part", "all"))
+	_a2_classdb(dev)
+	var m := await _a2_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	await _gw(0.8)
+	if part == "all" or part == "fps":
+		await _a2_fps(dev, m, p, rc)
+	if part == "all" or part == "deaths":
+		await _a2_deaths(dev, m, p, rc)
+	Engine.time_scale = 1.0
+
+
+## Which SkeletonModifier3D nodes this engine build has (we use our own solvers; see ANIMATION.md).
+func _a2_classdb(dev: Node) -> void:
+	var found: Array[String] = []
+	for c in ["SkeletonModifier3D", "LookAtModifier3D", "SpringBoneSimulator3D", "BoneConstraint3D", "TwoBoneIK3D",
+			"ChainIK3D", "FABRIK3D", "CCDIK3D", "JacobianIK3D", "SkeletonIK3D", "PhysicalBoneSimulator3D", "RetargetModifier3D"]:
+		found.append("%s=%s" % [c, "yes" if ClassDB.class_exists(c) else "no"])
+	dev.log_line("classdb: " + " ".join(found))
+
+
+## Deaths: every toy's knock-out + death throes + break-up, the trooper shot and blasted.
+func _a2_deaths(dev: Node, m: Match, p: Participant, _rc: RemoteController) -> void:
+	_teleport(p.trooper, Vector3(-60, 0.05, -40))
+	await _gw(0.5)
+	for kind in A2_KINDS:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var h := toy.tps_pivot.y * 0.5
+		if kind == "plane":
+			# shot down in flight: lift it into the air first, flying forward
+			_teleport(toy, toy.global_position + Vector3(0, 16, -10))
+			toy.velocity = Vector3(0, 0, -18)
+		var off := Vector3(h * 2.0 + 4.0, h * 0.8 + 2.0, -h * 1.3 - 5.0)
+		var dt_film: float = (toy as Toy).death_time() / 7.5
+		toy.take_damage(9999.0, -1, toy.global_position + Vector3(3, 1.5, 0), Vector3(-9, 2, 0))
+		await _film(dev, toy, off, h * 0.6, 8, dt_film, "deaths_" + kind, 4, true, 0.62)
+		await _gw(2.2) # let the fireball and smoke clear before the next one
+	# trooper: shot from the front (topples back), then blasted by a grenade from the side (flies)
+	for k in 2:
+		var tr := p.trooper
+		if tr == null or not is_instance_valid(tr):
+			await _gw(3.5)
+			tr = p.trooper
+		if tr == null:
+			break
+		_teleport(tr, Vector3(-30 + k * 20, 0.05, -10))
+		await _gw(0.6)
+		tr.invulnerable_time = 0.0
+		var imp := Vector3(0, 1, 6) if k == 0 else Vector3(-16, 9, 4)
+		tr.take_damage(999.0, -1, tr.global_position + Vector3(0, 1.2, -2), imp)
+		await _film(dev, tr, Vector3(5.5, 2.6, 4.5), 0.6, 8, 0.14, "deaths_trooper_%s" % ["shot", "blast"][k], 4, true, 0.55)
+		await _gw(3.6)
+
+
+## First person in every toy: idle, attack frames, alt, walking (the toy's own arms / weapon / barrel).
+func _a2_fps(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var only := str(dev.args.get("kind", ""))
+	p.camera_fps = true
+	for kind in A2_KINDS:
+		if only != "" and kind != only:
+			continue
+		var toy := await _possess(dev, m, p, rc, kind)
+		if toy == null or p.pawn != toy:
+			continue
+		toy.invulnerable_time = 9999.0
+		_teleport(toy, Vector3(-30, 0.3, -5))
+		rc.set_aim(0.0, -0.05)
+		await _gw(1.0)
+		var imgs: Array[Image] = []
+		await _snap(imgs)
+		rc.state.fire = true
+		for k in 3:
+			await _gw(0.11)
+			await _snap(imgs)
+		rc.state.fire = false
+		await _gw(0.5)
+		rc.state.alt_fire = true
+		await _gw(0.18)
+		await _snap(imgs)
+		rc.state.alt_fire = false
+		rc.state.move = Vector2(0, 1)
+		await _gw(0.45)
+		await _snap(imgs)
+		rc.set_aim(0.0, 0.5)
+		await _gw(0.3)
+		await _snap(imgs)
+		rc.set_aim(0.6, -0.4)
+		await _gw(0.05)
+		await _snap(imgs)
+		rc.state.move = Vector2.ZERO
+		rc.set_aim(0.0, 0.0)
+		_save_sheet(dev, imgs, 4, "fps_" + kind)
+		rc.state.possess = true
+		await _gw(0.5)
+		rc.state.possess = false
+		await _gw(0.3)
+	p.camera_fps = false
+
