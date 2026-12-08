@@ -41,7 +41,7 @@ Sources: [Godot volumetric fog & fog volumes](https://docs.godotengine.org/en/st
 | Bounce | `SunBounce` OmniLight3D, no shadow | warm light on the sunlit patch (computed from window + sun), lights the room back up; reduced when SDFGI is on |
 | Lamps | `CeilingLamp`, `NightLight`, `Practical_*` | ceiling lamp (evening / living room), plug-in night-light (bedroom), practicals for TV / fireplace / fridge / lamp props |
 | Desk lamp | in `PropCatalog._lamp` | energy x `Lighting.lamp_gain()` (dim by day, key light at night), bulb spill light, shade tilted at the desk |
-| God rays | `SunShafts` | High: FogVolume aligned with the beam (upper 60 %, fades before the floor). Low/Medium (or fog off): additive shaft cards (`light_shaft.gdshader`) |
+| God rays | `SunShafts` | Mood key `rays`. Morning/afternoon: additive shaft cards (`light_shaft.gdshader`) on every tier, with no volumetric fog in the air (crisp beams, one per window pane, clear room). Golden hour/night on High: a FogVolume aligned with the beam (upper 60 %); on Low/Medium the cards |
 | Dust | `DustMotes` GPUParticles3D | in the beam, every tier (50 / 80 / 110 motes), shares the effect billboard material |
 | Grade | WorldEnvironment | AgX exposure + contrast, glow levels 2-5 (window and lamps bloom), 32^3 LUT: split toning, saturation, S-curve, player gamma baked in |
 | Vignette | `MoodVignette` ColorRect per player view | subtle, strength per theme (canvas shader, no 3D variant) |
@@ -56,7 +56,7 @@ A room can override any mood key with `room.mood = {key: value}`.
 | Time (`time_of_day`) | Look |
 |---|---|
 | `morning` | crisp, near-white sun from the right, cool shadows, busy birds |
-| `afternoon` (default) | warm sun, cool shade, soft god rays, calm birds + distant traffic |
+| `afternoon` (default) | warm sun patch, cool saturated shade, defined beams through each pane, clear air, calm birds + distant traffic |
 | `golden` | low orange sun from the left reaching the far wall, purple shadows, ceiling lamp on |
 | `night` | blue moonlight shaft, desk lamp pool, night-light, glowing ceiling stars, crickets |
 
@@ -110,11 +110,12 @@ a moved window (`LIGHT_STANDINS` in `src/dev/scenarios.gd`).
 | High | peak ws / static / VRAM | 1468 / 167 / 765 MB | 1414-1454 / 168-169 / 753-764 MB (5 runs) |
 | | draws (peak) | 2205 | 1956-2235 |
 | | distinct shader variants | 18 | 17-19 (no new lit variant; FogVolume and lights add none) |
+| | after the afternoon fix (merged with anim2) | | ws 1434, VRAM 744, draws 2296, shaders 17, PASS (the shaft-card shader is now loaded on High in day moods, ~35-45 MB) |
 | | `budget` | PASS | PASS (final run); `pipelines_late` swings 0-28 between runs in both, see below |
 | Low / Switch | peak ws / static / VRAM | 880 / 145 / 246 MB | 938-965 / 145-147 / 248-250 MB (3 runs) |
 | | shader variants | 16 | 17-18 (+1 unshaded shaft-card shader, ~10-15 MB) |
 | | pipelines compiled | 194 | 204 |
-| | `budget` | PASS | PASS |
+| | `budget` | PASS | PASS (after the afternoon fix: ws 964, VRAM 251, shaders 17) |
 | High, static views (`lightfps`) | mean frame time | 8.32 / 8.25 ms (new parts off) | 8.00 / 9.38 ms (on): ~+0.4 ms, ~5 % |
 | High, `bots --dur=60` | fps (census mean, noisy) | ~70 | ~80 |
 | Disk | ambience audio | - | 1.3 MB Ogg (18 files) |
@@ -138,6 +139,12 @@ a moved window (`LIGHT_STANDINS` in `src/dev/scenarios.gd`).
 - Volumetric fog: a global density darkens the whole room (unlit fog absorbs); a beam-aligned FogVolume
   with density ~0.010 gives shafts without haze elsewhere. Looking along the beam accumulates ~2x the haze
   of a side view, hence the volume stops at ~60 % of the beam (the floor where toys fight stays clear).
-- Shaft cards need ~0.2 intensity (additive, eight planes); face-on/edge/along/near/depth fades hide every edge.
+- Shaft cards: eight additive planes; flat core with soft edges across each plane, dark mullion gaps (one beam
+  per pane), fade-in over the first 30 % (all planes meet at the window opening), strong fade for planes seen
+  edge-on (else they read as bright stripes). Clamp before `pow`: an interpolated UV a hair below 0 gave NaNs,
+  which showed as white stripes with dotted black lines (and bloomed) on Forward+.
+- Afternoon review (lead): a fog volume plus wide window bloom made the window half of the room milky. Day moods
+  now use cards + clear air + tight glow (threshold 1.3, short glow radius), lower exposure and more saturation:
+  saturation and contrast are at or above the old look in most gfx views.
 - The bedroom desk lamp faced the wall (rot 200) with its shade 39 deg below the horizon: it now faces the
   desk and the shade points 70 deg down, so its pool lands on the desk.

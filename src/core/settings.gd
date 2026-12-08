@@ -520,7 +520,7 @@ func _apply_env(we: WorldEnvironment) -> void:
 		env.ambient_light_energy = b.ambient
 	else:
 		env.ambient_light_energy = float(env.get_meta("tt_amb_gi", 0.75)) if env.sdfgi_enabled else float(env.get_meta("tt_amb_nogi", 1.1))
-	env.volumetric_fog_enabled = volumetric_fog and not mobile
+	env.volumetric_fog_enabled = volumetric_fog and not mobile and not env.has_meta("tt_no_fog")   # Lighting: clear-air moods
 	if env.volumetric_fog_enabled and not b.fog:
 		var fg: Dictionary = env.get_meta("tt_fog", {"density": 0.0015, "albedo": Color(1.0, 0.97, 0.92), "anisotropy": 0.6, "length": 260.0})
 		env.volumetric_fog_density = fg.density

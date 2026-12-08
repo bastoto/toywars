@@ -20,16 +20,18 @@ float noise(vec2 p) {
 }
 
 void fragment() {
-	float across = sin(3.14159 * clamp(UV.x, 0.0, 1.0));
-	float along = smoothstep(0.0, 0.06, UV.y) * mix(1.0, 0.25, UV.y);
+	// flat bright core with defined (but never hard) edges
+	float across = smoothstep(0.0, 0.16, UV.x) * smoothstep(1.0, 0.84, UV.x);
+	float along = smoothstep(0.02, 0.3, UV.y) * mix(1.0, 0.12, pow(clamp(UV.y, 0.0, 1.0), 0.8));   // fades in off the window: eight planes meet there
 	float facing = abs(dot(normalize(NORMAL), normalize(VIEW)));
-	float grazing = smoothstep(0.05, 0.45, facing);
+	float grazing = pow(smoothstep(0.12, 0.85, facing), 1.5);   // planes seen edge-on would read as bright stripes
 	// window bars cast darker bands into the beam
 	float bars = 1.0;
-	if (mullions.x >= 0.0) { bars *= mix(0.35, 1.0, smoothstep(0.0, 0.035, abs(UV2.x - mullions.x))); }
-	if (mullions.y >= 0.0) { bars *= mix(0.35, 1.0, smoothstep(0.0, 0.035, abs(UV2.y - mullions.y))); }
+	// (dark gaps: each pane reads as its own beam)
+	if (mullions.x >= 0.0) { bars *= mix(0.06, 1.0, smoothstep(0.015, 0.05, abs(UV2.x - mullions.x))); }
+	if (mullions.y >= 0.0) { bars *= mix(0.06, 1.0, smoothstep(0.015, 0.05, abs(UV2.y - mullions.y))); }
 	// slow drifting streaks
-	float streak = 0.75 + 0.5 * noise(vec2(UV2.x * 9.0 + TIME * 0.05, UV.y * 2.0 - TIME * 0.03));
+	float streak = 0.8 + 0.4 * noise(vec2(UV2.x * 9.0 + TIME * 0.05, UV.y * 2.0 - TIME * 0.03));
 	// soft intersection with the room and fade near the camera
 	float depth = texture(depth_tex, SCREEN_UV).r;
 	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);

@@ -19,11 +19,11 @@ const TIME_NAMES := {"morning": "Morning", "afternoon": "Afternoon", "golden": "
 const TIME := {
 	"morning": {
 		"sun_el": 35.0, "sun_az": 24.0, "sun_col": Color(0.98, 0.96, 0.92), "sun_e": 4.2, "sun_soft": 0.9,
-		"amb_col": Color(0.64, 0.76, 1.0), "amb_e": 0.48, "fill_col": Color(0.74, 0.85, 1.0), "fill_e": 2.0,
+		"amb_col": Color(0.62, 0.74, 1.0), "amb_e": 0.4, "fill_col": Color(0.74, 0.85, 1.0), "fill_e": 1.5,
 		"bounce_e": 1.8, "lamp_e": 0.0, "desk": 0.6, "night_light": 0.0, "stars_glow": 0.55,
-		"exposure": 0.94, "agx_contrast": 1.28, "sat": 1.1, "curve": 0.2,
+		"exposure": 0.85, "agx_contrast": 1.3, "sat": 1.22, "curve": 0.22,
 		"shadow_tint": Color(0.9, 0.96, 1.1), "high_tint": Color(1.02, 1.0, 0.96),
-		"fog": 1.0, "shaft": 0.9, "dust": 1.0,
+		"fog": 1.0, "shaft": 0.9, "dust": 1.0, "rays": "cards", "glow_thr": 1.3, "glow_wide": 0.35,
 		"sky_top": Color(0.36, 0.63, 1.0), "sky_bottom": Color(0.86, 0.94, 1.0), "hedge": Color(0.32, 0.64, 0.3),
 		"horizon": Color(1.0, 0.9, 0.78), "horizon_amt": 0.18, "cloud": Color(1.0, 1.0, 1.0), "cloud_shade": Color(0.78, 0.85, 0.96),
 		"clouds": 0.8, "disc_col": Color(1.0, 0.97, 0.88), "disc_e": 3.0, "disc_size": 0.04, "disc_glow": 0.25, "sky_bright": 1.15,
@@ -31,11 +31,11 @@ const TIME := {
 	},
 	"afternoon": {
 		"sun_el": 31.0, "sun_az": 19.0, "sun_col": Color(1.0, 0.85, 0.64), "sun_e": 4.6, "sun_soft": 0.8,
-		"amb_col": Color(0.62, 0.71, 1.0), "amb_e": 0.44, "fill_col": Color(0.8, 0.88, 1.0), "fill_e": 1.7,
-		"bounce_e": 2.2, "lamp_e": 0.0, "desk": 0.7, "night_light": 0.0, "stars_glow": 0.55,
-		"exposure": 0.9, "agx_contrast": 1.3, "sat": 1.12, "curve": 0.22,
+		"amb_col": Color(0.58, 0.68, 1.0), "amb_e": 0.36, "fill_col": Color(0.78, 0.87, 1.0), "fill_e": 1.2,
+		"bounce_e": 2.0, "lamp_e": 0.0, "desk": 0.7, "night_light": 0.0, "stars_glow": 0.55,
+		"exposure": 0.82, "agx_contrast": 1.32, "sat": 1.28, "curve": 0.24,
 		"shadow_tint": Color(0.88, 0.94, 1.12), "high_tint": Color(1.05, 1.0, 0.93),
-		"fog": 1.0, "shaft": 1.0, "dust": 1.0,
+		"fog": 1.0, "shaft": 1.0, "dust": 1.0, "rays": "cards", "glow_thr": 1.3, "glow_wide": 0.35,
 		"sky_top": Color(0.35, 0.62, 0.98), "sky_bottom": Color(0.82, 0.92, 1.0), "hedge": Color(0.3, 0.62, 0.28),
 		"horizon": Color(1.0, 0.88, 0.7), "horizon_amt": 0.1, "cloud": Color(1.0, 0.99, 0.95), "cloud_shade": Color(0.76, 0.82, 0.94),
 		"clouds": 0.9, "disc_col": Color(1.0, 0.95, 0.82), "disc_e": 3.0, "disc_size": 0.04, "disc_glow": 0.2, "sky_bright": 1.15,
@@ -47,7 +47,7 @@ const TIME := {
 		"bounce_e": 2.0, "lamp_e": 0.35, "desk": 1.0, "night_light": 0.3, "stars_glow": 0.7,
 		"exposure": 1.0, "agx_contrast": 1.3, "sat": 1.16, "curve": 0.22,
 		"shadow_tint": Color(0.95, 0.88, 1.12), "high_tint": Color(1.1, 0.98, 0.84),
-		"fog": 1.3, "shaft": 1.25, "dust": 1.2,
+		"fog": 1.3, "shaft": 1.25, "dust": 1.2, "rays": "fog",
 		"sky_top": Color(0.42, 0.48, 0.86), "sky_bottom": Color(1.0, 0.72, 0.52), "hedge": Color(0.26, 0.42, 0.22),
 		"horizon": Color(1.0, 0.56, 0.3), "horizon_amt": 0.85, "cloud": Color(1.0, 0.74, 0.5), "cloud_shade": Color(0.6, 0.45, 0.62),
 		"clouds": 0.7, "disc_col": Color(1.0, 0.72, 0.38), "disc_e": 3.5, "disc_size": 0.065, "disc_glow": 0.7, "sky_bright": 1.1,
@@ -59,7 +59,7 @@ const TIME := {
 		"bounce_e": 0.7, "lamp_e": 0.0, "desk": 2.0, "night_light": 1.0, "stars_glow": 2.6,
 		"exposure": 1.3, "agx_contrast": 1.25, "sat": 1.08, "curve": 0.16,
 		"shadow_tint": Color(0.86, 0.94, 1.16), "high_tint": Color(1.08, 1.0, 0.9),
-		"fog": 0.8, "shaft": 0.7, "dust": 0.45,
+		"fog": 0.8, "shaft": 0.7, "dust": 0.45, "rays": "fog",
 		"sky_top": Color(0.02, 0.04, 0.12), "sky_bottom": Color(0.08, 0.12, 0.28), "hedge": Color(0.04, 0.08, 0.07),
 		"horizon": Color(0.2, 0.25, 0.5), "horizon_amt": 0.4, "cloud": Color(0.32, 0.38, 0.55), "cloud_shade": Color(0.1, 0.12, 0.22),
 		"clouds": 0.5, "disc_col": Color(0.95, 0.96, 0.88), "disc_e": 2.4, "disc_size": 0.05, "disc_glow": 0.3, "sky_bright": 1.0,
@@ -241,13 +241,15 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	env.glow_intensity = 0.45
 	env.glow_strength = 1.0
 	env.glow_bloom = 0.0   # glow only above the HDR threshold (window, lamps, sun glints): bloom on everything went milky
-	env.glow_hdr_threshold = 0.95
+	# day moods: tight glow above the sky's brightness (a wide window bloom veiled half the room)
+	var wide := float(m.get("glow_wide", 1.0))
+	env.glow_hdr_threshold = float(m.get("glow_thr", 0.95))
 	env.glow_hdr_scale = 2.0
 	env.set("glow_levels/1", 0.0)
 	env.set("glow_levels/2", 0.6)
-	env.set("glow_levels/3", 0.6)
-	env.set("glow_levels/4", 0.35)
-	env.set("glow_levels/5", 0.15)
+	env.set("glow_levels/3", 0.6 * lerpf(0.6, 1.0, wide))
+	env.set("glow_levels/4", 0.35 * wide)
+	env.set("glow_levels/5", 0.15 * wide)
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.0
 	env.adjustment_contrast = 1.0
@@ -266,11 +268,14 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 		env.ssao_light_affect = 0.15
 	var fog := {"density": 0.0, "albedo": Color(1, 1, 1), "anisotropy": 0.15, "length": maxf(size.x, size.z) * 1.6}
 	env.set_meta("tt_fog", fog)
+	var clear_air := str(m.get("rays", "fog")) != "fog"   # morning / afternoon: defined card beams, no fog in the air
+	if clear_air:
+		env.set_meta("tt_no_fog", true)
 	if q >= 2:
 		env.ssil_enabled = true
 		env.ssil_radius = 8.0
 		env.ssil_intensity = 0.9
-		env.volumetric_fog_enabled = true
+		env.volumetric_fog_enabled = not clear_air
 		env.volumetric_fog_density = fog.density
 		env.volumetric_fog_albedo = fog.albedo
 		env.volumetric_fog_anisotropy = fog.anisotropy
@@ -290,7 +295,7 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	we.environment = env
 	parent.add_child(we)
 	# --- the air: god rays (High: fog volume in the beam; else shaft cards), dust in the beam ---
-	if fog_on:
+	if fog_on and str(m.get("rays", "fog")) == "fog":
 		if not off("fog"):
 			_fog_volume(beam, wnd, m, parent)
 	elif not off("shafts"):
@@ -415,7 +420,7 @@ static func _shaft_cards(beam: Dictionary, wnd: Dictionary, m: Dictionary, paren
 	var mat := ShaderMaterial.new()
 	mat.shader = _shaft_shader
 	mat.set_shader_parameter("color", (m.sun_col as Color).lerp(Color(1, 1, 1), 0.15))
-	mat.set_shader_parameter("intensity", 0.2 * float(m.shaft) * minf(float(m.sun_e) / 4.6, 1.3))
+	mat.set_shader_parameter("intensity", 0.5 * float(m.shaft) * minf(float(m.sun_e) / 4.6, 1.3))
 	mat.set_shader_parameter("mullions", Vector2(_frac_of(wnd, "mullion_x", 0.5), _frac_of(wnd, "mullion_y", 0.5)))
 	var mi := MeshInstance3D.new()
 	mi.name = "SunShafts"
