@@ -469,6 +469,48 @@ static func atlas_quad(size: Vector2, region: Rect2) -> ArrayMesh:
 	return m
 
 
+## Rounded box whose six faces each map onto their own atlas rectangle (UV in 0..1 of the atlas).
+## faces order: [+X, -X, +Y, -Y, +Z, -Z]. Each face is mapped as seen from outside: u to the
+## viewer's right, v downwards, so printed text reads correctly (book covers, spines, labels).
+static func uv_box(size: Vector3, r: float, faces: Array) -> ArrayMesh:
+	var ck := "uvb_%.3f_%.3f_%.3f_%.3f_%d" % [size.x, size.y, size.z, r, hash(str(faces))]
+	if _cache.has(ck):
+		return _cache[ck]
+	var src := rounded_box(size, r)
+	var a := src.surface_get_arrays(0)
+	var verts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var uvs := PackedVector2Array()
+	uvs.resize(verts.size())
+	var h := size * 0.5
+	# right / up axes per face, viewed from outside
+	var axes := [
+		[Vector3(0, 0, -1), Vector3.UP, h.z, h.y], [Vector3(0, 0, 1), Vector3.UP, h.z, h.y],
+		[Vector3(1, 0, 0), Vector3(0, 0, -1), h.x, h.z], [Vector3(1, 0, 0), Vector3(0, 0, 1), h.x, h.z],
+		[Vector3(1, 0, 0), Vector3.UP, h.x, h.y], [Vector3(-1, 0, 0), Vector3.UP, h.x, h.y],
+	]
+	for i in verts.size():
+		var n := norms[i]
+		var an := n.abs()
+		var f := 0
+		if an.x >= an.y and an.x >= an.z:
+			f = 0 if n.x > 0.0 else 1
+		elif an.y >= an.z:
+			f = 2 if n.y > 0.0 else 3
+		else:
+			f = 4 if n.z > 0.0 else 5
+		var ax: Array = axes[f]
+		var u := clampf(0.5 + verts[i].dot(ax[0]) / (2.0 * float(ax[2])), 0.0, 1.0)
+		var v := clampf(0.5 - verts[i].dot(ax[1]) / (2.0 * float(ax[3])), 0.0, 1.0)
+		var rect: Rect2 = faces[f]
+		uvs[i] = rect.position + Vector2(u, v) * rect.size
+	a[Mesh.ARRAY_TEX_UV] = uvs
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
+	_cache[ck] = m
+	return m
+
+
 static var _toy_font: Font = null
 
 

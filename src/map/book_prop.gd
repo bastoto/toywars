@@ -18,6 +18,7 @@ var book_w := 10.0
 var book_h := 10.0
 var book_t := 2.0
 var frame := Transform3D()
+var design := 0                        ## cover design (ArtRegions.B cover_N / spine_N)
 var cover_mat: Material
 var page_mat: Material
 
@@ -45,11 +46,12 @@ var _seed := 0.0
 
 
 ## Called by the prop catalogue after the static meshes are added.
-func setup_book(w: float, h: float, t: float, p_frame: Transform3D) -> BookProp:
+func setup_book(w: float, h: float, t: float, p_frame: Transform3D, p_design := 0) -> BookProp:
 	book_w = w
 	book_h = h
 	book_t = t
 	frame = p_frame
+	design = p_design
 	return self
 
 
@@ -64,7 +66,7 @@ func _ready() -> void:
 	if page_mat == null and _static.size() > 1:
 		page_mat = _static[1].material_override
 	if page_mat == null:
-		page_mat = Mats.matte(Color(0.97, 0.95, 0.88))
+		page_mat = Mats.books() # page blocks and sheets are printed from the same book atlas
 
 
 func _physics_process(delta: float) -> void:
@@ -148,15 +150,23 @@ func _build_rig() -> void:
 	var page_t := maxf(book_t * 0.5 - ct, 0.05)
 	var pw := book_w - 0.35
 	var ph := book_h - 0.45
-	# spine
-	MeshGen.rbox(Vector3(ct, book_h, book_t), 0.08, cover_mat, Vector3(ct * 0.5, 0, 0), _rig)
-	# covers, each carrying half of the page block
+	# printed faces from the book atlas: [+X, -X, +Y, -Y, +Z, -Z] (canonical frame)
+	var art := Mats.books()
+	var plain := PropCatalog.book_plain(design)
+	var cover_r: Rect2 = ArtRegions.B["cover_%d" % design]
+	var edge_h: Rect2 = ArtRegions.B["pages"]
+	var edge_v: Rect2 = ArtRegions.B["pages_v"]
+	var page_r: Rect2 = ArtRegions.B["page"]
+	# spine (title on its outer -X face)
+	MeshGen.inst(MeshGen.uv_box(Vector3(ct, book_h, book_t), 0.08, [plain, ArtRegions.B["spine_%d" % design], plain, plain, plain, plain]), art, Vector3(ct * 0.5, 0, 0), _rig)
+	# covers, each carrying half of the page block (front art outside, a printed page inside)
 	for side in [-1.0, 1.0]:
 		var leaf := Node3D.new()
 		leaf.position = Vector3(0, 0, side * (book_t * 0.5 - ct * 0.5))
 		_rig.add_child(leaf)
-		MeshGen.rbox(Vector3(book_w, book_h, ct), 0.08, cover_mat, Vector3(book_w * 0.5, 0, 0), leaf)
-		MeshGen.rbox(Vector3(pw, ph, page_t), 0.06, page_mat, Vector3(pw * 0.5 + 0.12, 0, -side * (ct * 0.5 + page_t * 0.5)), leaf)
+		var cf := [plain, plain, plain, plain, cover_r if side > 0.0 else page_r, page_r if side > 0.0 else plain]
+		MeshGen.inst(MeshGen.uv_box(Vector3(book_w, book_h, ct), 0.08, cf), art, Vector3(book_w * 0.5, 0, 0), leaf)
+		MeshGen.inst(MeshGen.uv_box(Vector3(pw, ph, page_t), 0.06, [edge_v, edge_v, edge_h, edge_h, page_r, page_r]), art, Vector3(pw * 0.5 + 0.12, 0, -side * (ct * 0.5 + page_t * 0.5)), leaf)
 		_leaves.append(leaf)
 	# loose sheets fanning from the spine
 	var sheets := 3 if Settings.quality >= 1 else 1
@@ -164,7 +174,7 @@ func _build_rig() -> void:
 		var leaf := Node3D.new()
 		leaf.position = Vector3(ct, 0, (float(k) - (sheets - 1) * 0.5) * 0.05)
 		_rig.add_child(leaf)
-		var sheet := MeshGen.rbox(Vector3(pw - 0.1, ph - 0.1, 0.05), 0.02, page_mat, Vector3((pw - 0.1) * 0.5, 0, 0), leaf)
+		var sheet := MeshGen.inst(MeshGen.uv_box(Vector3(pw - 0.1, ph - 0.1, 0.05), 0.02, [edge_v, edge_v, edge_h, edge_h, page_r, page_r]), art, Vector3((pw - 0.1) * 0.5, 0, 0), leaf)
 		sheet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_leaves.append(leaf)
 	_ang.resize(_leaves.size())

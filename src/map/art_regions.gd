@@ -60,8 +60,11 @@ const B := {
 	"cover_15": Rect2(0.875000, 0.250000, 0.097656, 0.244141),
 	"spine_15": Rect2(0.972656, 0.250000, 0.019531, 0.244141),
 	"pages": Rect2(0.000000, 0.507812, 0.500000, 0.062500),
+	"pages_v": Rect2(0.507812, 0.507812, 0.031250, 0.390625),
+	"page": Rect2(0.546875, 0.507812, 0.097656, 0.244141),
 }
 const BOOK_COUNT := 16
+const BOOK_COLORS := [Color("#5fae50"), Color("#2a3a8f"), Color("#8a4b2a"), Color("#e8594f"), Color("#7d8a99"), Color("#c06bd6"), Color("#f2a33a"), Color("#2f8fd6"), Color("#f4c430"), Color("#4b2a7a"), Color("#b5503c"), Color("#36a3a0"), Color("#e07a3a"), Color("#2e7d32"), Color("#1d2459"), Color("#6cbf3a")]
 
 
 static func px_aspect(name: String) -> float:

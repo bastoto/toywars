@@ -185,6 +185,23 @@ static func art(rough := 0.6, gloss := false) -> StandardMaterial3D:
 	return m
 
 
+## Every book (covers, spines, page edges, open pages) shares this one atlas material, so a book is a
+## single draw call and its art shows both at rest and on the flapping rig.
+static func books() -> StandardMaterial3D:
+	if _cache.has("books"):
+		return _cache["books"]
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(ArtRegions.BOOKS):
+		m.albedo_texture = load(ArtRegions.BOOKS)
+	m.roughness = 0.62
+	m.metallic_specular = 0.4
+	m.rim_enabled = true
+	m.rim = 0.12
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_cache["books"] = m
+	return m
+
+
 ## Clear window glass: faint tint, sharp reflections.
 static func glass(tint := Color(0.85, 0.93, 1.0, 0.12)) -> StandardMaterial3D:
 	var key := "g_%s" % tint.to_html()

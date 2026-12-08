@@ -785,6 +785,22 @@ def books_atlas():
         d.line([(0, S(k)), (S(1024), S(k))], fill=(200, 190, 165, 120), width=1)
     img.paste(done(pe, 1024, 64), (0, 520))
     regions["pages"] = (0, 520 / 1024, 1024 / A, 64 / 1024)
+    # the same page edges turned 90 degrees (fore-edge of a standing book)
+    pv, d = new(64, 400, C("#f6f0dc"))
+    for k in range(0, 64, 2):
+        d.line([(S(k), 0), (S(k), S(400))], fill=(200, 190, 165, 120), width=1)
+    img.paste(done(pv, 64, 400), (1040, 520))
+    regions["pages_v"] = (1040 / A, 520 / 1024, 64 / A, 400 / 1024)
+    # an open page: a little picture and lines of "text"
+    pg, d = new(200, 250, C("#fbf7ea"))
+    box(d, 24, 22, 176, 104, C("#cfe8f7"), r=8)
+    circ(d, 60, 50, 14, C("#ffd84d"))
+    poly(d, [(30, 104), (90, 60), (130, 90), (150, 74), (176, 104)], C("#7cc46b"))
+    for k in range(8):
+        y = 124 + k * 14
+        box(d, 24, y, 176 - (40 if k % 3 == 2 else 0), y + 6, (120, 112, 100, 150), r=3)
+    img.paste(done(pg, 200, 250), (1120, 520))
+    regions["page"] = (1120 / A, 520 / 1024, 200 / A, 250 / 1024)
     return img, regions
 
 
@@ -921,6 +937,7 @@ def main():
         gd.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (k, x, y, w, h))
     gd.append("}")
     gd.append("const BOOK_COUNT := %d" % len(BOOKS))
+    gd.append("const BOOK_COLORS := [" + ", ".join('Color("%s")' % c for _, c, _ in BOOKS) + "]")
     gd.append("")
     gd.append("")
     gd.append("static func px_aspect(name: String) -> float:")
