@@ -363,6 +363,23 @@ static func _toy_chest(b: Node3D) -> void:
 	# lid with an inset panel and a front lip
 	solid(b, Vector3(35.5, 2.6, 19.5), Vector3(0, 19.3, 0), trim, 1.0)
 	MeshGen.rbox(Vector3(30.5, 0.5, 14.5), 0.25, red, Vector3(0, 20.6, 0), b)
+	# lid art: a smiling sun between two stars
+	var sun := Vector3(0, 21.0, 0)
+	MeshGen.rcyl(3.2, 0.5, 0.2, gloss(Color(1.0, 0.82, 0.2)), sun, b, 24)
+	for k in 10:
+		var ray := MeshGen.inst(MeshGen.extrude(PackedVector2Array([Vector2(-0.6, 0), Vector2(0.6, 0), Vector2(0, 1.6)]), 0.4, 0.12, "chest_ray"), gloss(Color(1.0, 0.82, 0.2)), Vector3.ZERO, b)
+		var ra := TAU * float(k) / 10.0
+		ray.transform = Transform3D(Basis(Vector3.UP, -ra) * Basis(Vector3.RIGHT, -PI * 0.5), sun + Vector3(cos(ra), 0, sin(ra)) * 3.4)
+	for ex in [-1.1, 1.1]:
+		MeshGen.sphere(0.4, gloss(Color(0.15, 0.1, 0.12), 0.2), sun + Vector3(ex, 0.3, -0.7), b, 8)
+	var smile := PackedVector3Array()
+	for k in 9:
+		var t := PI * (0.15 + 0.7 * float(k) / 8.0)
+		smile.append(sun + Vector3(cos(t) * 1.6, 0.32, sin(t) * 1.4 - 0.1))
+	MeshGen.inst(MeshGen.tube(smile, 0.18, 5, "chest_smile"), gloss(Color(0.15, 0.1, 0.12), 0.2), Vector3.ZERO, b)
+	for sx in [-10.0, 10.0]:
+		var st := MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, 2.6, 1.15), 0.5, 0.18, "chest_lid_star"), gloss(Color(0.3, 0.6, 1.0) if sx < 0.0 else Color(0.35, 0.8, 0.4)), Vector3(sx, 21.05, 0), b)
+		st.rotation = Vector3(-PI * 0.5, sx * 0.03, 0)
 	MeshGen.rbox(Vector3(8, 1.2, 1.2), 0.5, trim, Vector3(0, 18.4, 10.1), b)
 	# metal corner brackets with rivets, back hinges
 	for sx in [-1.0, 1.0]:
