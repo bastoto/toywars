@@ -89,6 +89,7 @@ func _build() -> void:
 	_body = WalkerToy.pivot(_hips, Vector3(0, 0.05, 0))
 	MeshGen.rbox(Vector3(2.4, 2.2, 1.7), 0.3, tin, Vector3(0, 1.1, 0), _body)
 	MeshGen.rbox(Vector3(1.5, 1.2, 0.1), 0.15, team, Vector3(0, 1.2, -0.86), _body) # chest panel
+	Livery.add(_body, "hazard", Vector2(1.7, 0.21), Vector3(0, 0.42, -0.865), Vector3(0, PI, 0))
 	for i in 3:
 		var dial := MeshGen.cylinder(0.14, 0.12, [red, gold, Mats.plastic(Color(0.3, 0.7, 0.95))][i], Vector3(-0.45 + i * 0.45, 1.25, -0.93), _body, -1.0, 12)
 		dial.rotation.x = PI * 0.5

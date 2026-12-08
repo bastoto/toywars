@@ -75,7 +75,7 @@ static func bedroom() -> Dictionary:
 			{"type": "pencil", "pos": [14, 0.3, 18], "rot": 60},
 			{"type": "pencil", "pos": [40, 0, 5], "rot": -15},
 			{"type": "ball", "pos": [22, 0, 46], "rot": 0, "params": {"radius": 6.0}},
-			{"type": "crayon_box", "pos": [31, 28.2, -38], "rot": 15},
+			{"type": "crayon_box", "pos": [21, 28.2, -35], "rot": 15},
 			{"type": "crayon", "pos": [44, 28.3, -36], "rot": 70},
 			{"type": "crayon", "pos": [47, 28.3, -34], "rot": 35},
 			{"type": "crayon", "pos": [16, 0.3, -18], "rot": 120},

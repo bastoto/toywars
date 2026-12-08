@@ -115,6 +115,8 @@ func _build() -> void:
 	MeshGen.rbox(Vector3(2.2, 0.85, 2.0), 0.35, body, Vector3(0, 0.95, 0.4), _body_node) # cab
 	MeshGen.rbox(Vector3(2.0, 0.6, 0.12), 0.08, eye_material(), Vector3(0, 1.0, -0.62), _body_node) # windshield (glows awake)
 	MeshGen.rbox(Vector3(2.75, 0.22, 1.2), 0.08, team, Vector3(0, 0.75, -1.6), _body_node) # hood stripe
+	Livery.both_sides(_body_node, "race_7", Vector2(0.6, 0.6), 1.115, 0.95, -0.25)
+	Livery.both_sides(_body_node, "flames", Vector2(2.4, 0.6), 1.365, 0.2, -0.7, true)
 	MeshGen.rbox(Vector3(3.0, 0.3, 0.5), 0.12, chrome, Vector3(0, -0.05, -2.45), _body_node) # bumper
 	MeshGen.rbox(Vector3(2.6, 0.15, 0.7), 0.05, team, Vector3(0, 1.6, 2.1), _body_node) # spoiler
 	for side in [-1.0, 1.0]:

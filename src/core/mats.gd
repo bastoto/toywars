@@ -26,6 +26,17 @@ static func plastic(c: Color, rough := 0.36, unique := false) -> StandardMateria
 	return m
 
 
+## Turns a plastic material into soft, waxy, slightly translucent polyethylene (green army men):
+## light shines through thin parts (backlight), broader sheen, rim from behind.
+static func soft_plastic(m: StandardMaterial3D, c: Color) -> void:
+	m.roughness = 0.52
+	m.backlight_enabled = true
+	m.backlight = c.lightened(0.25) * 0.55
+	m.rim_enabled = true
+	m.rim = 0.4
+	m.rim_tint = 0.35
+
+
 ## Soft matte material (fabric, paper, painted wood without texture).
 static func matte(c: Color, rough := 0.85) -> StandardMaterial3D:
 	var key := "m_%s_%.2f" % [c.to_html(), rough]
@@ -199,6 +210,24 @@ static func books() -> StandardMaterial3D:
 	m.rim = 0.12
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	_cache["books"] = m
+	return m
+
+
+## Printed decals cut out of the art atlas (alpha scissor: stays in the opaque pass, no sorting).
+static func decal() -> StandardMaterial3D:
+	if _cache.has("decal"):
+		return _cache["decal"]
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(ArtRegions.ATLAS):
+		m.albedo_texture = load(ArtRegions.ATLAS)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.roughness = 0.4
+	m.metallic_specular = 0.5
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.3
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_cache["decal"] = m
 	return m
 
 

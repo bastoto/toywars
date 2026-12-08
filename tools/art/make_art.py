@@ -883,6 +883,18 @@ def decal_scorch(s=256, seed=61):
     im = im.filter(ImageFilter.GaussianBlur(SS * 0.9))
     return done(im, s, s)
 
+def polka_tile(s=256):
+    """Tileable tone-on-tone polka dots: white ground, soft grey dots (multiplied by the team colour)."""
+    im, d = new(s, s, (255, 255, 255, 255))
+    for (x, y) in ((64, 64), (192, 192), (192, 64 - 256), (64, 192)):
+        pass
+    for y in range(0, s + 64, 64):
+        for x in range(0, s + 64, 64):
+            ox = 32 if (y // 64) % 2 else 0
+            circ(d, (x + ox) % (s + 64) - 0, y, 13, (196, 188, 200, 255))
+            circ(d, (x + ox) % (s + 64) - 3, y - 3, 4, (232, 228, 236, 255))
+    return done(im, s, s)
+
 # ---------------------------------------------------------------------------------------------
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -895,6 +907,7 @@ def main():
     decal_sticker(kind="heart").save(os.path.join(OUT, "decal_heart.png"))
     decal_sticker(kind="bolt").save(os.path.join(OUT, "decal_bolt.png"))
     decal_scorch().save(os.path.join(OUT, "decal_scorch.png"))
+    polka_tile().convert("RGB").save(os.path.join(OUT, "polka_tile.png"))
 
     A = 2048
     atlas = Image.new("RGBA", (A, A), (255, 255, 255, 255))

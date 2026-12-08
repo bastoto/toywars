@@ -87,6 +87,9 @@ func _build() -> void:
 	add_child(col)
 	var skin := body_material(Color(1.0, 0.82, 0.72), 0.45)
 	var dress := team_material(0.35)
+	if ResourceLoader.exists("res://assets/textures/art/polka_tile.png"): # tone-on-tone polka dots
+		dress.albedo_texture = load("res://assets/textures/art/polka_tile.png")
+		dress.uv1_scale = Vector3(6, 3, 1)
 	var pink := Mats.plastic(Color(1.0, 0.42, 0.72), 0.3)
 	var hair := Mats.plastic(Color(1.0, 0.86, 0.38), 0.4)
 	var white := Mats.plastic(Color(0.98, 0.98, 1.0), 0.3)

@@ -119,6 +119,7 @@ func _build() -> void:
 
 	_mat = Mats.plastic(tint_color, 0.48, true)
 	_mat.clearcoat = 0.15
+	Mats.soft_plastic(_mat, tint_color) # waxy polyethylene army-man look
 	register_flash_material(_mat)
 	var m := _mat
 	var dark := Mats.plastic(Color(0.05, 0.07, 0.05), 0.3)

@@ -118,7 +118,7 @@ func _build() -> void:
 	_belly = WalkerToy.pivot(_body, Vector3(0, 0.95, -0.95))
 	MeshGen.sphere(1.05, light, Vector3.ZERO, _belly, 20).scale = Vector3(1.0, 1.1, 0.45) # tummy
 	# stitched patch on the tummy
-	MeshGen.rbox(Vector3(0.5, 0.5, 0.06), 0.08, Mats.plastic(Color(0.4, 0.65, 0.95), 0.7), Vector3(0.45, -0.25, -0.52), _belly).rotation.z = 0.3
+	Livery.add(_belly, "heart_patch", Vector2(0.62, 0.62), Vector3(0.42, -0.25, -0.47), Vector3(0, PI, 0.3)) # stitched heart patch
 	# bow tie (team colour)
 	for side in [-1.0, 1.0]:
 		var b := MeshGen.sphere(0.4, bow, Vector3(side * 0.38, 2.42, -0.95), _body, 12)

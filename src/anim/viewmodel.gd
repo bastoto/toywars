@@ -26,6 +26,7 @@ func build(color: Color, layer: int) -> void:
 	scale = Vector3.ONE * SCALE
 	position = Vector3.ZERO
 	_mat = Mats.plastic(color, 0.48, true)
+	Mats.soft_plastic(_mat, color)
 	_mat.clearcoat = 0.15
 	var m := _mat
 	_gun = Node3D.new()

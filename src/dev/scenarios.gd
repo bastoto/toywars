@@ -1095,6 +1095,8 @@ func sc_gfx(dev: Node) -> void:
 		"gfx_shelf": [Vector3(36, 30, 14), Vector3(66, 30, 14)],
 		"gfx_door": [Vector3(30, 30, 10), Vector3(44, 40, 56)],
 		"gfx_ceiling": [Vector3(10, 50, 40), Vector3(-18, 80, 6)],
+		"gfx_deskplane": [Vector3(31, 38, -31), Vector3(38, 28.5, -40)],
+		"gfx_racer": [Vector3(16, 6, 28), Vector3(10, 1.5, 36)],
 	}
 	var only := ""
 	for a in OS.get_cmdline_user_args():
