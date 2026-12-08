@@ -957,3 +957,311 @@ func sc_scorch(dev: Node) -> void:
 	dev.camera_at(0, Vector3(-48, 18, -40), Vector3(-72, 8, -30))
 	await dev.wait(0.4)
 	await dev.shot("scorch_wall")
+
+
+# =============================================================================================
+# Toy roster scenarios (toys branch): new walking fighters (knight, dino, monkey, ninja, pirate).
+# =============================================================================================
+
+const ROSTER := ["knight", "dino", "monkey", "ninja", "pirate"]
+
+
+## Open studio with a row of the new fighters (+ a teddy and a doll as sparring partners).
+func _roster_map() -> Dictionary:
+	var toys: Array = []
+	var x := -30.0
+	for k in ROSTER:
+		if ResourceLoader.exists("res://src/pawns/toys/%s.gd" % k):
+			toys.append({"type": k, "pos": [x, 0.2, 30], "rot": 0})
+			x += 13.0
+	toys.append({"type": "teddy", "pos": [40, 0.2, 10], "rot": 90})
+	toys.append({"type": "doll", "pos": [40, 0.2, -10], "rot": 90})
+	return {
+		"name": "Roster Studio",
+		"room": {"size": [144, 92, 112], "wallpaper": ["#f7c9a8", "#fad8c0"], "floor": "laminate"},
+		"props": [
+			{"type": "block", "pos": [-20, 0, -20], "rot": 15, "params": {"size": 6.0, "color": 0}},
+			{"type": "block", "pos": [-12, 0, -22], "rot": -10, "params": {"size": 5.0, "color": 2}},
+			{"type": "book", "pos": [-16, 0.3, -12], "rot": 35},
+			{"type": "book_stack", "pos": [20, 0, -30], "rot": 10, "params": {"count": 4}},
+			{"type": "ball", "pos": [0, 0, -34], "rot": 0, "params": {"radius": 5.0}},
+		],
+		"toys": toys,
+		"spawns": [{"team": 0, "pos": [-50, 0, -10], "rot": 0}, {"team": 1, "pos": [50, 0, 50], "rot": 0}],
+		"flags": [{"team": 0, "pos": [-60, 0, -45]}, {"team": 1, "pos": [60, 0, 45]}],
+		"hill": {"pos": [0, 0.0, -40], "radius": 8.0},
+	}
+
+
+func _roster_studio(dev: Node) -> Match:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": _roster_map(), "time_limit": 900.0})
+	for v in m.views:
+		v.hud.visible = false
+	return m
+
+
+## Close-up portraits of every new fighter: asleep (3/4 front), then awake from the front.
+func sc_roster(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	_teleport(p.trooper, Vector3(-55, 0.05, -40))
+	await _gw(1.0)
+	dev.camera_at(0, Vector3(-4, 9, 58), Vector3(-4, 3.2, 30))
+	await _gw(0.4)
+	await dev.shot("roster_lineup")
+	for kind in ROSTER:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var h := toy.tps_pivot.y * 0.5
+		await _film(dev, toy, Vector3(4.5, h + 1.5, -8.5), h, 1, 0.1, "%s_asleep" % kind, 1, true, 0.62)
+		await _film(dev, toy, Vector3(-1.5, h + 0.6, -5.5), h + 1.5, 1, 0.1, "%s_face" % kind, 1, true, 0.62)
+		toy = await _possess(dev, m, p, rc, kind)
+		rc.set_aim(0.0, 0.0)
+		await _gw(1.4)
+		await _film(dev, toy, Vector3(-4.5, h + 1.2, -8.0), h, 1, 0.1, "%s_awake" % kind, 1, true, 0.62)
+		await _film(dev, toy, Vector3(6.0, h + 0.8, 5.0), h, 1, 0.1, "%s_back" % kind, 1, true, 0.62)
+		rc.state.possess = true
+		await _gw(0.6)
+		_teleport(p.trooper, Vector3(-55, 0.05, -40))
+		await _gw(0.3)
+
+
+## Knight: walk/run cycle, the 3-hit combo, raising the shield and blocking shots, hit + stagger.
+func sc_anim_knight(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var kn := await _possess(dev, m, p, rc, "knight")
+	kn.invulnerable_time = 0.0
+	var east := -PI * 0.5
+	_teleport(kn, Vector3(-50, 0.1, 0))
+	rc.set_aim(east, 0.0)
+	await _gw(1.0)
+	var side := Vector3(0, 2.6, 11.0)
+	Engine.time_scale = 0.3
+	for g in [["walk", 0.55, false], ["run", 1.0, true]]:
+		_teleport(kn, Vector3(-50, 0.1, 0))
+		rc.state.move = Vector2(0, g[1])
+		rc.state.sprint = g[2]
+		await _gw(0.4)
+		dev.log_line("knight %s speed %.2f" % [g[0], Vector2(kn.velocity.x, kn.velocity.z).length()])
+		await _film(dev, kn, side, 3.0, 8, 0.06, "knight_" + g[0])
+		rc.state.move = Vector2.ZERO
+		rc.state.sprint = false
+	await _gw(0.5)
+	# combo against the air, slow motion, camera front-right
+	_teleport(kn, Vector3(-40, 0.1, 0))
+	rc.set_aim(east, 0.0)
+	await _gw(0.6)
+	rc.state.fire = true
+	await _film(dev, kn, Vector3(7.0, 3.5, 7.5), 3.2, 16, 0.04, "knight_combo", 4)
+	rc.state.fire = false
+	await _gw(0.6)
+	# block: raise the shield; get shot by the teddy-side
+	rc.state.alt_fire = true
+	await _gw(0.5)
+	await _film(dev, kn, Vector3(6.0, 3.5, -7.0), 3.2, 1, 0.1, "knight_block", 1)
+	Engine.time_scale = 1.0
+	var hp0 := kn.health
+	for i in 6:
+		kn.take_damage(20.0, -1, kn.global_position + Vector3(4, 3, 0), Vector3(-6, 0, 0))
+		await _gw(0.15)
+	dev.log_line("knight blocked 6x20 frontal: lost %.0f hp, hud '%s'" % [hp0 - kn.health, kn.call("ammo_text")])
+	Engine.time_scale = 0.3
+	kn.take_damage(20.0, -1, kn.global_position + Vector3(4, 3, 0), Vector3(-6, 0, 0))
+	await _film(dev, kn, Vector3(6.0, 3.5, -7.0), 3.2, 4, 0.05, "knight_blockhit", 4)
+	rc.state.alt_fire = false
+	Engine.time_scale = 1.0
+	await _gw(0.5)
+	hp0 = kn.health
+	kn.take_damage(20.0, -1, kn.global_position + Vector3(-4, 3, 0), Vector3(6, 0, 0))
+	dev.log_line("knight unblocked 20 from behind: lost %.0f hp" % (hp0 - kn.health))
+	Engine.time_scale = 0.3
+	await _film(dev, kn, Vector3(6.0, 3.5, -7.0), 3.2, 4, 0.06, "knight_hit", 4)
+	Engine.time_scale = 1.0
+	# swing at the teddy: knockback + damage
+	var ted := _toy(m, "teddy")
+	_teleport(kn, ted.global_position + Vector3(-4.2, 0.1, 0))
+	rc.set_aim(east, 0.0)
+	await _gw(0.5)
+	var t_hp := ted.health
+	rc.state.fire = true
+	await _gw(1.4)
+	rc.state.fire = false
+	dev.log_line("teddy took %.0f from a combo, moved %.1f" % [t_hp - ted.health, ted.global_position.distance_to(Vector3(40, 0.2, 10))])
+	await _film(dev, kn, Vector3(3.0, 5.0, 10.0), 3.0, 1, 0.1, "knight_vs_teddy", 1)
+
+
+## Possess `kind` in the roster studio, park it at `at` facing east. Returns the toy.
+func _roster_take(dev: Node, m: Match, p: Participant, rc: RemoteController, kind: String, at: Vector3) -> Pawn:
+	var toy := await _possess(dev, m, p, rc, kind)
+	toy.invulnerable_time = 0.0
+	_teleport(toy, at)
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.8)
+	return toy
+
+
+## A gait sheet: walk (half stick) and run (sprint), side camera, slow motion.
+func _roster_gaits(dev: Node, rc: RemoteController, toy: Pawn, start: Vector3, cam: Vector3, look_h: float) -> void:
+	Engine.time_scale = 0.3
+	for g in [["walk", 0.55, false], ["run", 1.0, true]]:
+		_teleport(toy, start)
+		await _gw(0.05)
+		_teleport(toy, start)
+		rc.state.move = Vector2(0, g[1])
+		rc.state.sprint = g[2]
+		await _gw(0.5)
+		dev.log_line("%s %s speed %.2f" % [toy.kind, g[0], Vector2(toy.velocity.x, toy.velocity.z).length()])
+		await _film(dev, toy, cam, look_h, 8, 0.06, "%s_%s" % [toy.kind, g[0]])
+		rc.state.move = Vector2.ZERO
+		rc.state.sprint = false
+	Engine.time_scale = 1.0
+	await _gw(0.4)
+
+
+## Dino: stompy walk, bite, roar shoving a teddy and a blocking knight.
+func sc_anim_dino(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var dn := await _roster_take(dev, m, p, rc, "dino", Vector3(-50, 0.1, 0))
+	await _roster_gaits(dev, rc, dn, Vector3(-50, 0.1, 0), Vector3(0, 3.0, 13.0), 2.8)
+	_teleport(dn, Vector3(-40, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.6)
+	Engine.time_scale = 0.3
+	rc.state.fire = true
+	await _gw(0.02)
+	rc.state.fire = false
+	await _film(dev, dn, Vector3(8.0, 4.0, 9.0), 3.0, 12, 0.05, "dino_bite", 4)
+	await _gw(0.3)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _film(dev, dn, Vector3(9.0, 4.0, 9.0), 3.0, 12, 0.11, "dino_roar", 4)
+	Engine.time_scale = 1.0
+	# roar at the teddy and a (sleeping) knight
+	var ted := _toy(m, "teddy")
+	var kn := _toy(m, "knight")
+	var t0 := ted.global_position
+	_teleport(dn, ted.global_position + Vector3(-7.0, 0.1, 0))
+	if kn:
+		_teleport(kn, ted.global_position + Vector3(-1.0, 0.1, 5.0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.8)
+	var hp := ted.health
+	dn.set("_roar_cd", 0.0)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _gw(0.55)
+	await _film(dev, dn, Vector3(4.0, 7.0, 14.0), 2.0, 4, 0.12, "dino_roar_hit", 4)
+	dev.log_line("roar: teddy lost %.0f hp, pushed %.1f; dino hud '%s'" % [hp - ted.health, ted.global_position.distance_to(t0), dn.call("ammo_text")])
+	await _gw(1.0)
+	hp = ted.health
+	rc.state.fire = true
+	await _gw(1.3)
+	rc.state.fire = false
+	dev.log_line("bites: teddy lost %.0f hp" % (hp - ted.health))
+
+
+## Cymbal monkey: waddle, clash sequence, dash into a teddy.
+func sc_anim_monkey(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var mk := await _roster_take(dev, m, p, rc, "monkey", Vector3(-50, 0.1, 0))
+	await _roster_gaits(dev, rc, mk, Vector3(-50, 0.1, 0), Vector3(0, 2.4, 10.0), 2.2)
+	_teleport(mk, Vector3(-40, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.6)
+	Engine.time_scale = 0.3
+	rc.state.fire = true
+	await _gw(0.02)
+	rc.state.fire = false
+	await _film(dev, mk, Vector3(6.5, 3.0, -6.5), 2.6, 12, 0.045, "monkey_clap", 4)
+	Engine.time_scale = 1.0
+	await _gw(0.4)
+	var ted := _toy(m, "teddy")
+	var t0 := ted.global_position
+	_teleport(mk, ted.global_position + Vector3(-5.0, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.6)
+	var hp := ted.health
+	rc.state.fire = true
+	await _gw(0.02)
+	rc.state.fire = false
+	await _gw(0.35)
+	await _film(dev, mk, Vector3(3.0, 6.0, 11.0), 2.0, 1, 0.1, "monkey_clap_hit", 1)
+	dev.log_line("clap: teddy lost %.0f hp, pushed %.1f" % [hp - ted.health, ted.global_position.distance_to(t0)])
+	# dash
+	_teleport(mk, Vector3(-40, 0.1, -20))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.5)
+	Engine.time_scale = 0.3
+	rc.state.move = Vector2(0, 1)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _film(dev, mk, Vector3(0.0, 3.0, 11.0), 2.2, 8, 0.05, "monkey_dash", 4)
+	rc.state.move = Vector2.ZERO
+	Engine.time_scale = 1.0
+
+
+## Ninja: run, star throws, dash, double-jump flip, stars hitting a teddy.
+func sc_anim_ninja(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var nj := await _roster_take(dev, m, p, rc, "ninja", Vector3(-50, 0.1, 0))
+	await _roster_gaits(dev, rc, nj, Vector3(-50, 0.1, 0), Vector3(0, 3.0, 11.0), 2.8)
+	_teleport(nj, Vector3(-40, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.6)
+	Engine.time_scale = 0.25
+	rc.state.fire = true
+	await _film(dev, nj, Vector3(6.0, 3.5, -7.0), 3.4, 12, 0.04, "ninja_throw", 4)
+	rc.state.fire = false
+	Engine.time_scale = 1.0
+	dev.log_line("ninja hud after throwing: '%s'" % nj.call("ammo_text"))
+	await _gw(0.6)
+	# dash sideways, then double jump with a flip
+	Engine.time_scale = 0.3
+	rc.state.move = Vector2(1, 0)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _film(dev, nj, Vector3(-2.0, 3.0, 11.0), 3.0, 4, 0.06, "ninja_dash", 4)
+	rc.state.move = Vector2.ZERO
+	await _gw(0.3)
+	rc.state.jump = true
+	await _gw(0.05)
+	rc.state.jump = false
+	await _gw(0.25)
+	rc.state.jump = true
+	await _gw(0.05)
+	rc.state.jump = false
+	await _film(dev, nj, Vector3(0.0, 2.0, 13.0), 4.5, 8, 0.06, "ninja_flip", 4)
+	Engine.time_scale = 1.0
+	await _gw(1.0)
+	# stars into the teddy from range
+	var ted := _toy(m, "teddy")
+	_teleport(nj, ted.global_position + Vector3(-16.0, 0.1, 0))
+	rc.set_aim(-PI * 0.5, -0.12)
+	await _gw(0.8)
+	var hp := ted.health
+	rc.state.fire = true
+	await _gw(0.3)
+	await _film(dev, nj, Vector3(-3.0, 5.0, 9.0), 3.0, 1, 0.1, "ninja_stars_fly", 1)
+	await _gw(2.0)
+	rc.state.fire = false
+	await _gw(0.4)
+	dev.log_line("stars: teddy lost %.0f hp in ~2.3 s; hud '%s'" % [hp - ted.health, nj.call("ammo_text")])

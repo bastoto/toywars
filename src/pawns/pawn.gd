@@ -295,7 +295,7 @@ func _update_flash() -> void:
 
 # --- networking -------------------------------------------------------------------
 
-const KINDS := ["trooper", "tank", "plane", "racer", "doll", "teddy", "robot", "dino"]
+const KINDS := ["trooper", "tank", "plane", "racer", "doll", "teddy", "robot", "dino", "knight", "monkey", "ninja", "pirate"]
 const NF_ALIVE := 1
 const NF_VISIBLE := 2
 const NF_FLOOR := 4

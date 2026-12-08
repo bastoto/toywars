@@ -300,7 +300,7 @@ func _target_point(me: Pawn, projectile_speed := 0.0) -> Vector3:
 	return p
 
 
-# --- walkers (trooper, doll, teddy, robot) ------------------------------------------
+# --- walkers (trooper, doll, teddy, robot, fighter toys) -----------------------------
 
 func _drive_walker(me: Pawn, out: InputState, delta: float) -> void:
 	# falling from high up: pull the parachute (toggle so the press registers as a new press)
@@ -351,7 +351,10 @@ func _drive_walker(me: Pawn, out: InputState, delta: float) -> void:
 		var in_reach := d < (6.0 if melee else SIGHT_RANGE * 0.9)
 		if _reaction <= 0.0 and err < lerpf(0.12, 0.06, skill) * (3.0 if melee else 1.0) and in_reach:
 			out.fire = true
-		if me is Trooper and d > 8.0 and d < 26.0 and _rng.randf() < delta * 0.25 * skill:
+		if me.has_method("bot_combat"):
+			# toys with their own tactics (FighterToy: knight, dino, monkey, ninja...)
+			me.call("bot_combat", self, out, _target, d, err, delta)
+		elif me is Trooper and d > 8.0 and d < 26.0 and _rng.randf() < delta * 0.25 * skill:
 			out.alt_fire = true
 		elif me.kind == "doll" and d < 11.0 and _rng.randf() < delta * 0.8:
 			out.alt_fire = true # high-kick dash
