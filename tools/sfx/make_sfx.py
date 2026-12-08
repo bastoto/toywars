@@ -257,6 +257,161 @@ def make_all():
     return s
 
 
+
+# --- fighter toys (knight, dino, cymbal monkey, ninja, pirate) ------------------------------
+
+def metal_ring(freqs, sec, decays, amps=None, rng=None):
+    """Sum of (inharmonic) partials, each with its own exponential decay: bells, blades, cymbals."""
+    total = n(sec)
+    out = [0.0] * total
+    amps = amps or [1.0] * len(freqs)
+    for f, d, a in zip(freqs, decays, amps):
+        ph = rng.uniform(0, 1) if rng else 0.0
+        w = 2 * math.pi * f / SR
+        for i in range(total):
+            out[i] += a * math.sin(w * i + ph * 6.283) * math.exp(-i / SR * d)
+    return out
+
+
+def bandnoise(rng, sec, lo, hi):
+    return highpass(lowpass(noise(sec, rng), hi), lo)
+
+
+def sword_swing(rng):
+    w = whoosh(rng, 0.26, 900, 4200)
+    shimmer = gain(apply_env(metal_ring([3200 * rng.uniform(0.95, 1.05), 4700], 0.26, [14, 18], [0.5, 0.3], rng), 0.06, 1.2), 0.25)
+    return normalize(mix(w, shimmer), 0.75)
+
+
+def sword_hit(rng):
+    f0 = rng.uniform(820, 980)
+    ring = metal_ring([f0, f0 * 2.76, f0 * 5.4, f0 * 8.9], 0.55, [7, 10, 16, 24], [1.0, 0.6, 0.35, 0.2], rng)
+    thud = apply_env(lowpass(noise(0.08, rng), 900), 0.001, 2.5)
+    click = apply_env(highpass(noise(0.015, rng), 3000), 0.0005, 2.0)
+    return normalize(soft_clip(mix(gain(ring, 0.6), gain(thud, 0.9), gain(click, 0.6)), 1.4), 0.9)
+
+
+def shield_block(rng):
+    f0 = rng.uniform(300, 360)
+    ring = metal_ring([f0, f0 * 2.3, f0 * 3.9, f0 * 6.1], 0.45, [9, 13, 18, 26], [1.0, 0.55, 0.35, 0.2], rng)
+    thud = apply_env(lowpass(noise(0.1, rng), 600), 0.001, 2.2)
+    return normalize(soft_clip(mix(gain(ring, 0.7), gain(thud, 1.0)), 1.6), 0.9)
+
+
+def armor_step(rng):
+    thud = apply_env(lowpass(noise(0.07, rng), 500), 0.001, 2.5)
+    f0 = rng.uniform(1500, 2100)
+    jingle = metal_ring([f0, f0 * 1.47, f0 * 2.31], 0.16, [30, 36, 45], [0.6, 0.4, 0.3], rng)
+    return normalize(mix(gain(thud, 1.0), gain(jingle, 0.45)), 0.7)
+
+
+def chomp(rng):
+    s = [0.0] * n(0.3)
+    for t0, g in [(0.0, 0.8), (0.055, 1.0)]:
+        c = apply_env(bandnoise(rng, 0.03, 900, 5000), 0.0005, 2.2)
+        for i, v in enumerate(c):
+            s[n(t0) + i] += v * g
+    thump = apply_env(sweep_osc(160, 70, 0.14, "sine", 0.6), 0.001, 2.0)
+    return normalize(mix(s, gain(thump, 0.8)), 0.85)
+
+
+def toy_roar(rng, sec=1.15):
+    total = n(sec)
+    out, ph = [], 0.0
+    for i in range(total):
+        x = i / total
+        f = 115 + 70 * math.sin(math.pi * min(1.0, x * 1.6)) - 40 * x
+        f *= 1.0 + 0.05 * math.sin(2 * math.pi * 7.5 * i / SR)
+        ph += f / SR
+        p = ph % 1.0
+        v = (2 * p - 1) * 0.7 + (1.0 if p < 0.3 else -0.4) * 0.3
+        env = min(1.0, x * 9.0) * (1 - x) ** 0.7
+        out.append(v * env)
+    grit = [v * min(1.0, i / n(0.05)) * (1 - i / total) for i, v in enumerate(bandnoise(rng, sec, 300, 2500))]
+    s = mix(lowpass(out, 1800), gain(grit, 0.35))
+    s = [math.tanh(v * 2.2) for v in s]
+    # a cheap toy speaker: band-limited and a little crunchy
+    s = highpass(lowpass(s, 3400), 140)
+    return normalize(s, 0.92)
+
+
+def stomp(rng):
+    body = apply_env(sweep_osc(95, 38, 0.22, "sine", 0.5), 0.002, 2.2)
+    knock = apply_env(lowpass(noise(0.06, rng), 700), 0.001, 2.5)
+    return normalize(soft_clip(mix(gain(body, 1.0), gain(knock, 0.7)), 1.5), 0.85)
+
+
+def clockwork_loop(rng, sec=1.0, ticks=12):
+    total = n(sec)
+    out = [0.0] * total
+    for k in range(ticks):
+        t0 = int(total * k / ticks)
+        f0 = 3400 if k % 2 == 0 else 2600
+        click = metal_ring([f0, f0 * 1.9], 0.03, [180, 220], [1.0, 0.5], rng)
+        for i, v in enumerate(click):
+            if t0 + i < total:
+                out[t0 + i] += v * (1.0 if k % 2 == 0 else 0.7)
+    whirr = [v * 0.12 for v in bandnoise(rng, sec, 600, 1600)]
+    return normalize(mix(out, whirr), 0.45)
+
+
+def cymbal(rng, sec=1.3):
+    hiss = bandnoise(rng, sec, 3500, 11000)
+    env = [math.exp(-i / SR * 3.2) * (1.0 if i > n(0.002) else i / n(0.002)) for i in range(n(sec))]
+    hiss = [a * b for a, b in zip(hiss, env)]
+    partials = [rng.uniform(380, 420) * r for r in (1.0, 1.59, 2.13, 2.66, 3.31, 4.21, 5.07, 6.2)]
+    ring = metal_ring(partials, sec, [4 + 1.2 * k for k in range(8)], [0.5 / (1 + 0.15 * k) for k in range(8)], rng)
+    crash = apply_env(bandnoise(rng, 0.04, 1500, 8000), 0.0005, 1.5)
+    return normalize(soft_clip(mix(gain(hiss, 0.9), gain(ring, 0.55), gain(crash, 0.9)), 1.3), 0.92)
+
+
+def eek(rng):
+    a = boing(900, 1900, 0.12, 30)
+    b = boing(1100, 2300, 0.14, 34)
+    s = a + [0.0] * n(0.03) + b
+    return normalize(mix(gain(s, 0.7), gain(whoosh(rng, 0.3, 500, 2500), 0.5)), 0.75)
+
+
+def star_throw(rng):
+    sh = apply_env(sweep_osc(5200, 2600, 0.18, "sine", 0.7), 0.002, 1.6)
+    w = whoosh(rng, 0.16, 1500, 5000)
+    return normalize(mix(gain(sh, 0.35), w), 0.7)
+
+
+def poof(rng):
+    puff = apply_env(lowpass(noise(0.35, rng), 1400), 0.01, 2.2)
+    return normalize(mix(gain(puff, 0.9), gain(whoosh(rng, 0.22, 600, 3000), 0.7)), 0.75)
+
+
+def cork_pop(rng):
+    pop = apply_env(sweep_osc(700, 220, 0.05, "sine", 0.4), 0.0005, 2.5)
+    click = apply_env(highpass(noise(0.012, rng), 2500), 0.0003, 1.8)
+    return normalize(mix(gain(pop, 1.0), gain(click, 0.8)), 0.85)
+
+
+def make_roster():
+    rng = random.Random(31)
+    s = {}
+    for k in range(1, 4):
+        s[f"sword_swing_{k}"] = sword_swing(rng)
+        s[f"sword_hit_{k}"] = sword_hit(rng)
+        s[f"shield_block_{k}"] = shield_block(rng)
+        s[f"dino_stomp_{k}"] = stomp(rng)
+        s[f"cymbal_{k}"] = cymbal(rng)
+        s[f"star_throw_{k}"] = star_throw(rng)
+    for k in range(1, 5):
+        s[f"armor_step_{k}"] = armor_step(rng)
+    s["guard_break"] = normalize(mix(shield_block(rng), gain(boing(600, 150, 0.5, 9), 0.6)), 0.9)
+    s["dino_bite_1"] = chomp(rng)
+    s["dino_bite_2"] = chomp(rng)
+    s["dino_roar"] = toy_roar(rng)
+    s["clockwork"] = clockwork_loop(rng)
+    s["monkey_dash"] = eek(rng)
+    s["ninja_dash"] = poof(rng)
+    s["cork_pop_1"] = cork_pop(rng)
+    s["cork_pop_2"] = cork_pop(rng)
+    return s
+
 # Kenney CC0 sounds: our name -> (pack, file stem, variants)
 KENNEY_MAP = {
     "hit": ("kenney_impact-sounds", "impactPlate_light", 5),
@@ -291,9 +446,18 @@ def to_ogg(src, dst):
 
 
 def main():
+    import sys
     os.makedirs(OUT, exist_ok=True)
     os.makedirs(TMP, exist_ok=True)
-    for name, sig in make_all().items():
+    if "--roster" in sys.argv:
+        # only the fighter toys' sounds (no Kenney copies needed)
+        for name, sig in make_roster().items():
+            wav = os.path.join(TMP, name + ".wav")
+            write_wav(wav, sig)
+            to_ogg(wav, os.path.join(OUT, name + ".ogg"))
+            print("synth", name)
+        return
+    for name, sig in list(make_all().items()) + list(make_roster().items()):
         wav = os.path.join(TMP, name + ".wav")
         write_wav(wav, sig)
         to_ogg(wav, os.path.join(OUT, name + ".ogg"))

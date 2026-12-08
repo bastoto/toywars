@@ -100,6 +100,16 @@ static func bedroom() -> Dictionary:
 			{"type": "doll", "pos": [50, 0, 30], "rot": -90},
 			{"type": "teddy", "pos": [-53, 18.4, 22], "rot": 90},
 			{"type": "robot", "pos": [-30, 0, 48], "rot": 180},
+			# fighter figures (toys branch): knights, wind-up dinos, cymbal monkeys, ninjas
+			{"type": "knight", "pos": [-10, 0, -22], "rot": -135},
+			{"type": "knight", "pos": [32, 0.3, 10], "rot": 90},
+			{"type": "dino", "pos": [-30, 0, -4], "rot": -90},
+			{"type": "dino", "pos": [56, 0, 20], "rot": 90},
+			{"type": "monkey", "pos": [16, 0, -24], "rot": 180},
+			{"type": "monkey", "pos": [0, 0, 28], "rot": 0},
+			{"type": "ninja", "pos": [46, 28.3, -43], "rot": 135},
+			{"type": "ninja", "pos": [12, 0, -38], "rot": 180},
+			{"type": "pirate", "pos": [50, 0, -28], "rot": 135},
 		],
 		"spawns": [
 			{"team": 0, "pos": [-40, 0, -46], "rot": 200},

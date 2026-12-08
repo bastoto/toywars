@@ -5,7 +5,8 @@ extends RefCounted
 
 const NAMES := {
 	"tank": "RC Tank", "plane": "Prop Plane", "racer": "Monster Racer", "doll": "Glam Doll",
-	"teddy": "Teddy Bear", "robot": "Wind-up Robot", "dino": "Toy Dino",
+	"teddy": "Teddy Bear", "robot": "Wind-up Robot", "dino": "Wind-up Dino",
+	"knight": "Knight", "monkey": "Cymbal Monkey", "ninja": "Ninja", "pirate": "Pirate Captain",
 }
 
 

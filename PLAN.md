@@ -11,7 +11,7 @@
 |---|---|
 | Room | Kid's bedroom with CC0 PBR textures, wallpaper shader, window sun + soft shadows, GI (High), fog |
 | Trooper | Green soldier, FPS/TPS (V / R3), rifle, grenades, procedural walk/jump/recoil |
-| Toys | RC Tank, Prop Plane, Monster Racer, Glam Doll, Teddy Bear, Wind-up Robot — all possessable |
+| Toys | RC Tank, Prop Plane, Monster Racer, Glam Doll, Teddy Bear, Wind-up Robot, Knight, Wind-up Dino, Cymbal Monkey, Ninja, Pirate Captain — all possessable |
 | Modes | Team Battle, Free-for-all, Capture the Flag, King of the Toybox, Toy Takeover |
 | Bots | Nav-mesh bots that fight, ride every toy type, play objectives; 4 skill levels |
 | Local MP | 1–4 player split-screen (keyboard+mouse + controllers) |
@@ -26,7 +26,7 @@
 
 **Known gaps / next:** CTF bot flag-running needs tuning · client-side prediction for online movement ·
 Windows export + installer · LAN server browser · more rooms · Blender-made hero models (portable
-Blender 5.3 in `D:\tools`) · Toy Dino · controller rumble · options for key rebinding.
+Blender 5.3 in `D:\tools`) · controller rumble · options for key rebinding.
 
 ## 1. The pitch
 
@@ -71,7 +71,11 @@ own art. No brands (a "Glam Doll", never a real doll brand).
 | Glam Doll | agile duelist | sparkle blaster | high-kick dash, double jump | v1 |
 | Teddy Bear | tank on legs | big punch | ground slam (AOE) | v1 |
 | Wind-up Robot | ranged support | laser eyes | hover jump | v1 |
-| Toy Dino | bruiser | chomp | roar knock-back | v1.1 |
+| Wind-up Dino | bruiser | chomping bite | roar shockwave (knock-back, staggers fighters) | v1.1 |
+| Knight | armoured duelist | 3-hit sword combo (bats props) | hold shield: frontal block, guard meter | v1.1 |
+| Cymbal Monkey | crowd control | cymbal clash shockwave | scrambling dash (bowls enemies over) | v1.1 |
+| Ninja | skirmisher | fans of throwing stars (refilling ammo) | dash / air vault, double-jump flip | v1.1 |
+| Pirate Captain | gunslinger | cork flintlock (5 corks, re-cork) | cutlass slash | v1.1 |
 | Toy Helicopter / Jack-in-the-box turret | extra | — | — | backlog |
 
 ### Modes
