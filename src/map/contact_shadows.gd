@@ -51,6 +51,12 @@ var _moving := {}                ## prop instance id -> updates since it last mo
 var _layer_dirty := true
 var _layer_time := -10.0
 const SETTLE_UPDATES := 8        ## a prop still for this many updates rejoins the settled layer
+## perf (switch lane): pawns that stand still (most toys sleep all match) are stamped into the settled
+## layer like resting props instead of live every update: same image, but an update then only redraws
+## and re-uploads the surfaces with something actually moving on them.
+var _pawn_xf := {}               ## pawn instance id -> [transform at the last update, updates still]
+var _settled_pawns := {}         ## pawn instance id -> Pawn (still: belongs in the layer)
+var _layer_pawns := {}           ## pawn instance id -> true: stamped in the current layer
 static var _film_shader: Shader
 
 
@@ -72,8 +78,17 @@ func _physics_process(_dt: float) -> void:
 			_setup()
 			_ready_done = true
 		return
-	if _frame % UPDATE_EVERY == 0:
+	if _frame % _update_every() == 0:
 		_update()
+
+
+## perf (switch lane): 20 Hz; 15 Hz on the Low profile with 3-4 split-screen panes (quarter-size views,
+## where the main thread is busiest).
+func _update_every() -> int:
+	var m := Game.match_node
+	if Settings.quality == 0 and m != null and is_instance_valid(m) and m.views.size() >= 3:
+		return UPDATE_EVERY + 1
+	return UPDATE_EVERY
 
 
 # --- setup ---------------------------------------------------------------------------------------------
@@ -477,6 +492,40 @@ func _update() -> void:
 			if int(_moving[id]) >= SETTLE_UPDATES:
 				_moving.erase(id)
 				_layer_dirty = true   # it rejoins the layer
+	var live_pawns: Array[Pawn] = []
+	if pawn_root:
+		var seen := {}
+		for c in pawn_root.get_children():
+			if not (c is Pawn) or not (c as Pawn).visible or not c.is_inside_tree():
+				continue
+			var pw := c as Pawn
+			var pid := pw.get_instance_id()
+			seen[pid] = true
+			var pxf := pw.global_transform
+			var rec: Array = _pawn_xf.get(pid, [pxf, 0])
+			var still := (rec[0] as Transform3D).origin.distance_squared_to(pxf.origin) <= 0.0025 \
+				and (rec[0] as Transform3D).basis.z.dot(pxf.basis.z) >= 0.9997
+			rec = [pxf, (int(rec[1]) + 1) if still else 0]
+			_pawn_xf[pid] = rec
+			if not still and _settled_pawns.has(pid):
+				_settled_pawns.erase(pid)
+				if _layer_pawns.has(pid):
+					_layer_dirty = true
+					_layer_time = -10.0   # leave the layer now (no ghost while it drives off)
+			elif still and int(rec[1]) >= SETTLE_UPDATES and not _settled_pawns.has(pid):
+				_settled_pawns[pid] = pw
+				_layer_dirty = true
+			live_pawns.append(pw)
+		for pid in _settled_pawns.keys():
+			if not seen.has(pid):
+				_settled_pawns.erase(pid)   # freed, hidden (inside a toy) or gone
+		for pid in _layer_pawns:
+			if not _settled_pawns.has(pid):
+				_layer_dirty = true
+				_layer_time = -10.0
+		for pid in _pawn_xf.keys():
+			if not seen.has(pid):
+				_pawn_xf.erase(pid)
 	var now := Time.get_ticks_msec() / 1000.0
 	var rebuilt := false
 	if _layer_dirty and now - _layer_time > 0.4:
@@ -488,6 +537,12 @@ func _update() -> void:
 		for p in props:
 			if is_instance_valid(p) and p.is_inside_tree() and not _moving.has((p as Node).get_instance_id()):
 				_stamp_body(p, true)
+		_layer_pawns.clear()
+		for pid in _settled_pawns:
+			var sp: Pawn = _settled_pawns[pid]
+			if is_instance_valid(sp):
+				_stamp(_pawn_bounds(sp), true)
+				_layer_pawns[pid] = true
 	var was_dyn := {}
 	for r: Receiver in _receivers:
 		was_dyn[r] = r.dyn
@@ -498,10 +553,9 @@ func _update() -> void:
 		var p: Variant = instance_from_id(id)
 		if p is Node3D and is_instance_valid(p) and (p as Node).is_inside_tree():
 			_stamp_body(p as Node3D, false)
-	if pawn_root:
-		for c in pawn_root.get_children():
-			if c is Pawn and (c as Pawn).visible and c.is_inside_tree():
-				_stamp(_pawn_bounds(c as Pawn))
+	for pw in live_pawns:
+		if not _layer_pawns.has(pw.get_instance_id()):
+			_stamp(_pawn_bounds(pw))
 	for r: Receiver in _receivers:
 		if not r.fresh and (rebuilt or was_dyn[r]):
 			r.img.copy_from(r.layer)   # clear last update's live stamps / show the rebuilt layer
