@@ -2743,7 +2743,7 @@ func sc_ui_leak(dev: Node) -> void:
 
 
 # --- tex ---
-# Texturing showcase (tex branch). shot.ps1 -Scenario tex [-Extra "--part=props+toys+swatch,--views=a+b"]
+# Texturing showcase (tex branch). shot.ps1 -Scenario tex [-Extra "--part=props+toys+swatch,--views=a+b,--tod=golden"]
 #   props  : macro close-ups of key props and room surfaces (2-12 cm from the surface at toy scale)
 #   toys   : every toy type (and the trooper) asleep, portrait + macro
 #   swatch : the material library board (Mats.surface presets on spheres and tiles)
@@ -2780,7 +2780,7 @@ func sc_tex(dev: Node) -> void:
 	var only := str(dev.args.get("views", ""))
 	var m: Match = null
 	if "props" in parts or "toys" in parts or "gpu" in parts:
-		m = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0})
+		m = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0, "time_of_day": str(dev.args.get("tod", "afternoon"))})
 		await dev.wait(1.5)
 		for v in m.views:
 			v.hud.visible = false

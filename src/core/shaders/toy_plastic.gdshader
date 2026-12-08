@@ -139,7 +139,7 @@ void fragment() {
 	// --- dust on top surfaces (cleaner on rubbed edges), grime where it meets the floor ---
 	float dust = smoothstep(0.4, 0.95, wn.y) * smoothstep(0.3, 0.85, nm * 0.6 + n2 * 0.4) * dust_amount * (1.0 - edge * 0.8);
 	float g = max(ground * (0.45 + 0.55 * (nm * 0.6 + n1 * 0.4)), (1.0 - smoothstep(-0.9, -0.45, wn.y)) * grime_amount * 0.55 * nm);
-	base = mix(base, vec3(0.52, 0.5, 0.47) + base * 0.25, dust * 0.42) * (1.0 - g * 0.42);
+	base = mix(base, vec3(0.5, 0.48, 0.45) * 0.8 + base * 0.35, dust * 0.34) * (1.0 - g * 0.42);
 	rough = mix(mix(rough, 0.88, dust * 0.8), 0.82, g * 0.6);
 	clear *= (1.0 - dust) * (1.0 - g * 0.5);
 	// --- soft sheen (plush fibres, waxy polyethylene): darker core, light-catching grazing angles ---

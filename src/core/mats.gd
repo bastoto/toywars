@@ -213,7 +213,7 @@ const RELIEFS := {
 const PAINT_UNDER := Color(0.86, 0.79, 0.67) # pale primer / bare wood under chipped paint
 const FINISHES := {
 	"gloss": {"clearcoat_amount": 0.35, "clearcoat_rough": 0.25, "rim_amount": 0.22, "specular_amount": 0.55, "micro_strength": 0.8, "edge_highlight": 0.22,
-		"relief": "peel", "relief_amount": 1.0, "wear_mode": 0, "wear_amount": 0.6, "smudge_amount": 0.75, "scratch_amount": 0.6, "dust_amount": 0.4, "grime_amount": 0.7},
+		"relief": "peel", "relief_amount": 1.0, "wear_mode": 0, "wear_amount": 0.6, "smudge_amount": 0.75, "scratch_amount": 0.6, "dust_amount": 0.25, "grime_amount": 0.7},
 	"satin": {"clearcoat_amount": 0.12, "clearcoat_rough": 0.45, "rim_amount": 0.14, "specular_amount": 0.45, "micro_strength": 1.3, "edge_highlight": 0.3,
 		"relief": "peel", "relief_amount": 0.7, "wear_mode": 0, "wear_amount": 0.3, "smudge_amount": 0.5, "scratch_amount": 0.3, "dust_amount": 0.3, "grime_amount": 0.6},
 	"paint": {"clearcoat_amount": 0.12, "clearcoat_rough": 0.45, "rim_amount": 0.14, "specular_amount": 0.45, "micro_strength": 1.3, "edge_highlight": 0.3,
