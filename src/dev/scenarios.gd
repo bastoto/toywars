@@ -512,8 +512,7 @@ func sc_move(dev: Node) -> void:
 	await dev.shot("move_grenade")
 
 
-# ======================================================================================
-
+# =============================================================================================
 # Animation scenarios (anim branch). Frames are captured on a tracking camera and composed into
 # contact sheets (shots/<scenario>/<name>.png) so a whole cycle can be judged in one image.
 # =============================================================================================
@@ -886,7 +885,8 @@ func sc_anim_vehicles(dev: Node) -> void:
 	rc.set_aim(plane.rotation.y, 0.6)
 	await _film(dev, plane, Vector3(9.0, 1.0, 4.0), 1.5, 2, 0.2, "plane_climb", 2, false)
 	rc.state.move = Vector2.ZERO
-=======
+
+
 ## Beauty shots for the graphics pass: fixed cameras, HUD hidden. --views=a+b limits the set.
 func sc_gfx(dev: Node) -> void:
 	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
