@@ -904,13 +904,14 @@ func sc_anim_walkers(dev: Node) -> void:
 		var h := toy.tps_pivot.y * 0.5
 		await _film(dev, toy, Vector3(4.0, h + 1.0, -9.0), h, 1, 0.1, kind + "_asleep", 1)
 		toy = await _possess(dev, m, p, rc, kind)
-		_teleport(toy, Vector3(-50, 0.2, 20))
+		var spot := Vector3(-50, 0.2, 20 - 16 * ["doll", "teddy", "robot"].find(kind))
+		_teleport(toy, spot)
 		rc.set_aim(-PI * 0.5, 0.0)
 		await _gw(0.8)
 		await _film(dev, toy, Vector3(-4.0, h + 1.0, -9.0).rotated(Vector3.UP, -PI * 0.5), h, 1, 0.1, kind + "_awake", 1)
 		Engine.time_scale = 0.3
 		for g in [["walk", 0.4, false], ["run", 1.0, false], ["sprint", 1.0, true]]:
-			_teleport(toy, Vector3(-50, 0.2, 20))
+			_teleport(toy, spot)
 			rc.state.move = Vector2(0, g[1])
 			rc.state.sprint = g[2]
 			await _gw(0.5)
@@ -921,14 +922,16 @@ func sc_anim_walkers(dev: Node) -> void:
 		rc.state.move = Vector2.ZERO
 		rc.state.sprint = false
 		await _gw(0.4)
-		# attack (fire) and alt
+		# attack (fire) and alt, seen from the front three-quarters
 		rc.state.fire = true
-		await _film(dev, toy, Vector3(h * 1.4, h, h * 2.0 + 3.0), h, 4, 0.12, kind + "_fire", 4)
+		await _film(dev, toy, Vector3(h * 2.2 + 3.0, h, h * 1.2), h, 4, 0.12, kind + "_fire", 4)
 		rc.state.fire = false
 		await _gw(0.5)
 		rc.state.alt_fire = true
 		await _gw(0.06)
-		await _film(dev, toy, Vector3(h * 1.4, h, h * 2.2 + 4.0), h, 4, 0.14, kind + "_alt", 4)
+		var y0 := toy.global_position.y
+		await _film(dev, toy, Vector3(h * 2.2 + 4.0, h, h * 1.4), h, 4, 0.14, kind + "_alt", 4)
+		dev.log_line("%s alt: rose %.2f, vy %.1f, floor %s" % [kind, toy.global_position.y - y0, toy.velocity.y, toy.grounded()])
 		rc.state.alt_fire = false
 		await _gw(1.0)
 		rc.state.special = true

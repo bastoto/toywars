@@ -181,6 +181,9 @@ func _build() -> void:
 	_face.lid_open = 0.06
 	_face.pupil_range = Vector2(0.03, 0.02)
 	_face.brow_lift = 0.08
+	# rest pose (room editor): right paw on the bazooka grip, left arm relaxed
+	_arms[1].basis = AnimMath.limb_basis(_zooka.transform * ZOOKA_GRIP - _arms[1].position, Vector3.FORWARD)
+	_arms[0].rotation = Vector3(0.0, 0.0, 0.35)
 
 
 func _knockback_scale() -> float:

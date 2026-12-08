@@ -50,8 +50,8 @@ func _simulate(delta: float) -> void:
 		_jumps_left -= 1
 	elif not on_floor:
 		velocity.y -= gravity * delta * _gravity_scale()
-	else:
-		velocity.y = -1.0
+	elif velocity.y <= 0.0:
+		velocity.y = -1.0 # (an ability may have just launched us: keep that upward velocity)
 	velocity += _knock
 	_knock = _knock.move_toward(Vector3.ZERO, 40.0 * delta)
 	rotation.y = input.aim_yaw

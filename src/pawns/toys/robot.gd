@@ -260,8 +260,8 @@ func _pose(dt: float) -> void:
 	# hover: legs together and dangling, slight swing
 	if hover > 0.01 or not on_floor:
 		var dangle := sin(_anim_t * 3.0) * 0.12
-		th[0] = lerpf(th[0], 0.15 + dangle, maxf(hover, 0.6))
-		th[1] = lerpf(th[1], 0.15 - dangle, maxf(hover, 0.6))
+		th[0] = lerpf(th[0], -0.3 + dangle, maxf(hover, 0.6)) # legs trail back like a flying toy
+		th[1] = lerpf(th[1], -0.3 - dangle, maxf(hover, 0.6))
 		rock *= 1.0 - hover
 		heave *= 1.0 - hover
 	var pivot := Vector3((-HIP_X if stance == 0 else HIP_X), 0.0, 0.0)
@@ -271,7 +271,7 @@ func _pose(dt: float) -> void:
 	for i in 2:
 		_legs[i].rotation = Vector3(th[i], 0.0, (1 - 2 * i) * hover * -0.05)
 	# --- body: counter-rock a bit (keeps the head steadier), lean, flinch
-	var lean := clampf(-lv.z * 0.012, -0.08, 0.12) + idle_tick
+	var lean := clampf(-lv.z * (0.012 + hover * 0.025), -0.08, 0.12 + hover * 0.15) + idle_tick
 	_body.rotation = Vector3(-lean + fl.x - fire_w * 0.06 + (0.1 if not awake else 0.0), fl.y, rock * -0.35 + fl.z)
 	# --- arms: stiff swing; both point forward (aimed) while firing; out to the sides when hovering
 	var pitch := input.aim_pitch if awake else 0.0
@@ -281,8 +281,8 @@ func _pose(dt: float) -> void:
 		var rx := lerpf(swing, PI * 0.5 + pitch, fire_w)
 		var rz := side * lerpf(0.06, 0.0, fire_w)
 		if hover > 0.01:
-			rx = lerpf(rx, 0.3, hover * (1.0 - fire_w))
-			rz = lerpf(rz, side * 1.0, hover * (1.0 - fire_w))
+			rx = lerpf(rx, 0.5, hover * (1.0 - fire_w))
+			rz = lerpf(rz, side * 1.25, hover * (1.0 - fire_w))
 		if not awake:
 			rx = 0.05
 			rz = side * 0.12

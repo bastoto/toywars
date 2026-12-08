@@ -219,6 +219,21 @@ func _build() -> void:
 	_face.setup(_lids, _eyes, [], _mouth)
 	_face.lid_open = 0.08
 	_face.pupil_range = Vector2(0.012, 0.007)
+	_rest_pose()
+
+
+## A sensible rest pose before any animation runs (bind pose; what the room editor shows):
+## rifle at the shoulder, hands on it, eyes half open.
+func _rest_pose() -> void:
+	_torso.basis = Basis.from_euler(Vector3(0.0, -0.5, 0.0))
+	var torso_xf := _pelvis.transform * _torso.transform
+	var gun_m := Transform3D(Basis.from_euler(Vector3(-0.2, 0.25, 0.1)), torso_xf.origin + Vector3(0.12, 0.3, -0.02))
+	_gun.transform = torso_xf.affine_inverse() * gun_m
+	_head.basis = Basis.from_euler(Vector3(0.0, 0.5, 0.0))
+	_arm_ik(0, torso_xf, gun_m * FORE, gun_m.basis, torso_xf.basis * Vector3(-0.8, -1.0, 0.35))
+	_arm_ik(1, torso_xf, gun_m * GRIP, gun_m.basis * Basis.from_euler(Vector3(0.25, 0, 0)), torso_xf.basis * Vector3(1.0, -0.9, 0.6))
+	for lid in _lids:
+		lid.scale = Vector3(1.0, 0.3, 1.0)
 
 
 static func _pivot(parent: Node3D, pos: Vector3) -> Node3D:
