@@ -55,6 +55,12 @@ var hitstop := 0.0                      ## seconds left of a melee hit-stop (pos
 var _sq := Spring.new(3.4, 0.32)
 var _sq_ground := true
 var _sq_vy := 0.0
+var _sq_dirty := true
+var _wake_t := 9.0                      ## toy waking up (possessed): squash, pop, wobble; < 0 = pending
+var _wob := Spring.new(2.6, 0.18)       ## whole-body wobble (roll) after a wake-up or a big hit
+## End-of-match emote: +1 cheer (hops), -1 defeated (slumped), 0 none. Set by end_pose().
+var emote := 0
+var emote_t := 0.0
 
 var _flash_time := -1.0
 var _flash_materials: Array[StandardMaterial3D] = []
@@ -97,6 +103,7 @@ func _process(delta: float) -> void:
 		# hit-stop: the pose holds for a few frames (the impact reads), the body buzzes
 		hitstop -= delta
 		_pose_acc = 0.0
+		_sq_dirty = true
 		if rig.skeleton and anim_lod == AnimLod.NEAR:
 			var j := anim_size * 0.012
 			rig.skeleton.position = Vector3(randf_range(-j, j), randf_range(-j, j) * 0.5, randf_range(-j, j))
@@ -135,12 +142,68 @@ func _squash(dt: float) -> void:
 		var air := 0.0 if g else clampf(absf(vy) * 0.005, 0.0, 0.09) * squash_k
 		s = clampf(1.0 + _sq.step(air, dt), 0.62, 1.4)
 	var w := 1.0 / sqrt(s)
-	rig.skeleton.transform = Transform3D(Basis.from_scale(Vector3(w, s, w)), Vector3.ZERO)
+	var b := Basis.from_scale(Vector3(w, s, w))
+	var lift := 0.0
+	# waking up: anticipation squash -> pop up with a little hop -> wobble (cartoon "boing")
+	if _wake_t < 1.2:
+		var was := _wake_t
+		_wake_t += dt
+		if was < 0.0 and _wake_t >= 0.0:
+			_sq.kick(-6.0)
+		if was < 0.13 and _wake_t >= 0.13:
+			_sq.kick(10.0)
+			_wob.kick(4.0 if randf() < 0.5 else -4.0)
+		if _wake_t > 0.13 and _wake_t < 0.5:
+			lift = sin((_wake_t - 0.13) / 0.37 * PI) * anim_size * 0.05
+	# end of match: cheering hops / defeated slump
+	if emote != 0 and alive:
+		emote_t += dt
+		if emote > 0:
+			var hop := absf(sin(emote_t * 5.2))
+			lift += hop * anim_size * 0.05
+			if hop < 0.15 and _sq.x > -0.05:
+				_sq.kick(-1.5)
+			b = Basis(Vector3.BACK, sin(emote_t * 2.6) * 0.08) * b
+		else:
+			b = Basis(Vector3.RIGHT, -0.12 * AnimMath.smooth01(emote_t)) * Basis.from_scale(Vector3(1.03, 0.94, 1.03)) * b
+	var wob := _wob.step(0.0, dt)
+	if absf(wob) > 0.001:
+		b = Basis(Vector3.BACK, wob * 0.12) * b
+	# only touch the node when the body is actually deformed (a transform change re-sends the skinned
+	# instances to the renderer); at rest it stays exactly identity
+	var rest := absf(s - 1.0) < 0.002 and lift == 0.0 and absf(wob) <= 0.001 and (emote == 0 or not alive)
+	if rest:
+		if _sq_dirty:
+			_sq_dirty = false
+			rig.skeleton.transform = Transform3D.IDENTITY
+		return
+	_sq_dirty = true
+	rig.skeleton.transform = Transform3D(b, Vector3(0.0, lift, 0.0))
+
+
+## A toy wakes up (possessed): plays after `delay` seconds (the trooper's dive lands first).
+func wake_pop(delay := 0.0) -> void:
+	_wake_t = -delay
+
+
+## End of the match: cheer (won) or slump (lost). Cosmetic, every peer.
+func end_pose(won: bool) -> void:
+	emote = 1 if won else -1
+	emote_t = 0.0
 
 
 ## Kick the squash spring (negative = squash). Hits, slams, wake-ups.
 func squash_kick(v: float) -> void:
 	_sq.kick(v * maxf(squash_k, 0.3))
+
+
+## Whole-body reaction to a hit (on top of each pawn's own flinch): a squash and a sideways wobble.
+func hit_squash(amount: float, dir: Vector3) -> void:
+	var k := clampf(amount / maxf(max_health, 1.0) * 6.0, 0.0, 1.0)
+	if k < 0.05:
+		return
+	_sq.kick(-4.0 * k * maxf(squash_k, 0.3))
+	_wob.kick(clampf(dir.x * 6.0 * k + randf_range(-1.0, 1.0) * k, -4.0, 4.0))
 
 
 ## Freeze the pose for `t` seconds (melee impact). Cosmetic only.
@@ -283,6 +346,7 @@ func take_damage(amount: float, attacker_id: int, hit_point := Vector3.ZERO, imp
 	hit_dir = global_basis.inverse() * from if from != Vector3.ZERO else Vector3.ZERO
 	hit_impulse = impulse
 	_hit_react(amount, hit_dir)
+	hit_squash(amount, hit_dir)
 	health_changed.emit(self)
 	if Game.match_node:
 		Game.match_node.on_pawn_damaged(self, amount, attacker_id)

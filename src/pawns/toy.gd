@@ -94,7 +94,15 @@ func _on_control_changed() -> void:
 
 
 func _update_awake() -> void:
+	var was := awake
 	awake = participant != null
+	if awake and not was and is_inside_tree():
+		wake_pop(0.3)           # the trooper's dive lands, then the toy jolts awake
+		var f := death_face()
+		if f:
+			f.mood = 0.0
+	elif was and not awake and alive:
+		squash_kick(-3.5)       # slumps back to sleep
 	var c := tint_color if awake else Color(0.85, 0.85, 0.85)
 	for m in _team_mats:
 		m.albedo_color = c
@@ -199,6 +207,13 @@ func _on_destroyed() -> void:
 	var tw := create_tween()
 	tw.tween_interval(t)
 	tw.tween_callback(_break_up)
+
+
+func end_pose(won: bool) -> void:
+	super.end_pose(won)
+	var f := death_face()
+	if f:
+		f.mood = 1.0 if won else -1.0
 
 
 ## Seconds between the knock-out and the break-up. Override per toy.

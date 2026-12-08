@@ -328,6 +328,7 @@ func _animate(delta: float) -> void:
 			fstate &= ~ST_STUN
 	elif _ft_hp >= 0.0 and health < _ft_hp - 0.5:
 		_hit_react(_ft_hp - health, Vector3.ZERO) # clients: flinch from the replicated health
+		hit_squash(_ft_hp - health, Vector3.ZERO)
 	_ft_hp = health
 
 

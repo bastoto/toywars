@@ -90,6 +90,7 @@ var _prev_vel := Vector3.ZERO
 var _net_throw := false
 var _net_reload := false
 var _vm_kick := 0.0                              ## read by the first-person viewmodel
+var _emote_w := Spring.new(2.5, 0.7, 0.0)
 
 
 func _init() -> void:
@@ -528,6 +529,7 @@ func _pose(dt: float) -> void:
 	var near := anim_lod == AnimLod.NEAR
 	var on_floor := grounded()
 	var hang := chute_state != CHUTE_NONE
+	_gun.visible = true
 	# --- inputs derived from replicated state (identical on server and clients)
 	var hv := Vector3(velocity.x, 0, velocity.z)
 	var spd := hv.length()
@@ -602,7 +604,7 @@ func _pose(dt: float) -> void:
 	var pitch := input.aim_pitch
 	var lean := _biped.lean_fwd + crouch * 0.22 + land * 0.1
 	var blade := lerpf(-0.5, -0.2, port) * (1.0 - _chute_w.x)
-	var t_pitch := pitch * 0.28 * aim - lean + breath * 0.5 + hit.x
+	var t_pitch := pitch * 0.28 * aim - lean + breath * 0.5 + hit.x - (0.22 * _emote_w.x if emote < 0 else 0.0)
 	var throw_twist := 0.0
 	if throwing:
 		var tt := _throw_t / THROW_TIME
@@ -632,6 +634,16 @@ func _pose(dt: float) -> void:
 		var fk := sin(clampf(_fidget_t / 1.8, 0.0, 1.0) * PI)
 		gun_m.basis = gun_m.basis * Basis.from_euler(Vector3(0.25 * fk, 0.5 * fk, -0.9 * fk))
 		gun_m.origin += Vector3(-0.1, 0.05, -0.05) * fk
+	# end of the match: rifle pumped overhead (won) or hanging from one hand (lost)
+	var ew := clampf(_emote_w.step(1.0 if emote != 0 else 0.0, dt), 0.0, 1.0)
+	if ew > 0.01:
+		var em: Transform3D
+		if emote > 0:
+			var pump := absf(sin(emote_t * 5.2)) * 0.16
+			em = Transform3D(Basis.from_euler(Vector3(0.15, PI * 0.5, 0.0)), torso_xf * Vector3(0.22, 1.0 + pump, -0.12))
+		else:
+			em = Transform3D(Basis.from_euler(Vector3(-1.25, 0.25, 0.1)), torso_xf * Vector3(0.3, 0.05, -0.12))
+		gun_m = Transform3D(gun_m.basis.slerp(em.basis.orthonormalized(), ew), gun_m.origin.lerp(em.origin, ew))
 	var rc := _recoil.x
 	gun_m.basis = gun_m.basis * Basis(Vector3.RIGHT, rc.x)
 	gun_m.origin += gun_m.basis * Vector3(0, 0, rc.z)
@@ -690,6 +702,9 @@ func _pose(dt: float) -> void:
 		# adjust the helmet
 		var fk := sin(clampf(_fidget_t / 1.4, 0.0, 1.0) * PI)
 		left_target = left_target.lerp(torso_xf * (_head.transform * Vector3(-0.12, 0.2, -0.05)), AnimMath.smooth01(fk * 1.4))
+	if ew > 0.01 and emote < 0:
+		left_target = left_target.lerp(torso_xf * Vector3(-0.3, -0.12, 0.02), ew)
+		left_b = left_b.slerp(torso_xf.basis, ew)
 	var ff := clampf(_freefall_w.x, 0.0, 1.0)
 	if ff > 0.01:
 		left_target = left_target.lerp(torso_xf * Vector3(-0.62, 0.62, -0.05), ff)
@@ -712,6 +727,7 @@ func _pose(dt: float) -> void:
 
 	# --- head: follows the aim, glances during fidgets, flinches
 	var head_pitch := pitch * (0.5 if aim > 0.5 else 0.4) * (1.0 - hang_w * 0.6) - hang_w * 0.25
+	head_pitch = lerpf(head_pitch, 0.35 if emote > 0 else -0.55, ew)
 	var look := _fidget_look()
 	var head_m := heading * Basis.from_euler(Vector3(head_pitch + hit.x * 0.6, look + hit.y * 0.5, hit.z * 0.5 + (0.12 if aim > 0.8 and pitch < 0.6 else 0.0) * aim))
 	var head_parent := torso_xf.basis
@@ -723,6 +739,7 @@ func _pose(dt: float) -> void:
 		_face.focus = clampf(aim * (1.0 if firing else 0.3), 0.0, 1.0)
 		_face.tired = clampf(1.0 - health_ratio() * 2.0, 0.0, 1.0)
 		_face.talk = 0.6 * AnimMath.band(_throw_t, 0.12, 0.2) * (1.0 - AnimMath.band(_throw_t, 0.35, 0.5))
+		_face.mood = float(emote) * ew
 		_face.update(dt, Vector2(look * 0.8, 0.0) if _fidget == 0 else Vector2.ZERO)
 
 
@@ -805,6 +822,52 @@ func _fidget_look() -> float:
 		return 0.0
 	var k := clampf(_fidget_t / 2.6, 0.0, 1.0)
 	return sin(k * TAU) * 0.65 * sin(k * PI)
+
+
+# --- possession dive ---------------------------------------------------------------------------
+
+## Possession: the soldier dives head first into the toy (arms forward, legs together) and vanishes
+## into it; replaces the instant hide. Server side; clients see it through the snapshots.
+func dive_into(toy: Pawn) -> void:
+	var p0 := global_position
+	var up_h: float = float(toy.get("eject_height")) * 0.6 if toy is Toy else 2.0
+	var p1: Vector3 = toy.global_position + Vector3.UP * up_h
+	var flat := Vector3(p1.x - p0.x, 0.0, p1.z - p0.z)
+	var yaw := atan2(-flat.x, -flat.z) if flat.length() > 0.1 else rotation.y
+	# dive pose (the rig won't animate while we are disabled: pose it once)
+	_gun.visible = false
+	_torso.basis = Basis.IDENTITY
+	_head.basis = Basis(Vector3.RIGHT, 0.5)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_uarms[i].basis = Basis.from_euler(Vector3(2.95, 0.0, side * 0.12))
+		_farms[i].basis = Basis.IDENTITY
+		_hands[i].basis = Basis.IDENTITY
+		_thighs[i].basis = Basis.from_euler(Vector3(-0.1, 0.0, -side * 0.04))
+		_shins[i].basis = Basis(Vector3.RIGHT, 0.25)
+		_feet[i].basis = Basis(Vector3.RIGHT, -0.5)
+	_pelvis.position = Vector3(0, 0.92, 0)
+	_pelvis.basis = Basis.IDENTITY
+	if rig:
+		rig.sync()
+	reset_physics_interpolation()
+	var tw := toy.create_tween()
+	tw.set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	var me := self
+	var h: float = p1.y - toy.global_position.y
+	tw.tween_method(func(k: float) -> void:
+		if not is_instance_valid(me) or me.host_toy != toy or not is_instance_valid(toy):
+			return
+		var pos := p0.lerp(toy.global_position + Vector3.UP * h, k) + Vector3.UP * sin(k * PI) * 1.6
+		var pitch := -lerpf(0.4, 1.9, AnimMath.smooth01(k))
+		me.global_transform = Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)).scaled(Vector3.ONE * lerpf(1.0, 0.45, k * k)), pos)
+		, 0.0, 1.0, 0.3)
+	tw.tween_callback(func() -> void:
+		if not is_instance_valid(me) or me.host_toy != toy:
+			return
+		me.visible = false
+		me.global_transform = Transform3D(Basis.IDENTITY, me.global_position)
+		me.reset_physics_interpolation())
 
 
 # --- death -----------------------------------------------------------------------------------

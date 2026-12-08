@@ -51,6 +51,7 @@ var _travel := [0.0, 0.0]                ## distance travelled by each belt
 var _wheel_off := PackedFloat32Array()   ## suspension offset per road wheel (10)
 var _hull := Spring3.new(2.2, 0.32)      ## x pitch, z roll, y heave
 var _barrel_kick := Spring.new(3.5, 0.45)
+var _tur_s := Spring.new(4.5, 0.55)       ## visual turret yaw (follows the replicated one)
 var _ant := Spring3.new(1.6, 0.12)       ## antenna tip sway (x, z)
 var _prev_fwd_speed := 0.0
 var _prev_yaw := 0.0
@@ -455,7 +456,11 @@ func _pose(dt: float) -> void:
 	_body.position = Vector3(0, h.y + idle, 0)
 	_body.rotation = Vector3(h.x + ground_pitch, 0.0, h.z + ground_roll)
 	# turret (smoothed on clients, where the yaw arrives 20 times a second) + barrel recoil
-	_turret_vis = _turret_yaw if Game.is_authority() else AnimMath.damp_angle(_turret_vis, _turret_yaw, 0.05, dt)
+	# the turret eases in and out of its slew and overshoots a touch when it stops (heavy, sprung)
+	var tgt := _turret_vis + wrapf(_turret_yaw - _turret_vis, -PI, PI)
+	_turret_vis = _tur_s.step(tgt, dt) if absf(tgt - _tur_s.x) < 1.2 else tgt
+	if absf(tgt - _tur_s.x) >= 1.2:
+		_tur_s.reset(tgt)
 	_turret.rotation.y = _turret_vis
 	var want_pitch := input.aim_pitch if participant else -0.08
 	_barrel_pivot.rotation.x = AnimMath.damp(_barrel_pivot.rotation.x, clampf(want_pitch, -0.15, 0.6), 0.08, dt)

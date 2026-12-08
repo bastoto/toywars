@@ -2763,6 +2763,7 @@ func _a2_map() -> Dictionary:
 			{"type": "book_stack", "pos": [20, 0, -30], "rot": 10, "params": {"count": 4}},
 			{"type": "block", "pos": [-20, 0, -26], "rot": 15, "params": {"size": 6.0, "color": 0}},
 			{"type": "book", "pos": [-40, 0.3, -12], "rot": 35},
+			{"type": "ramp", "pos": [40, 0, -10], "rot": 0, "params": {"length": 30.0, "height": 9.0}},
 		],
 		"toys": toys,
 		"spawns": [{"team": 0, "pos": [-60, 0, -10], "rot": 0}, {"team": 1, "pos": [60, 0, 50], "rot": 0}],
@@ -2786,6 +2787,14 @@ func sc_anim2(dev: Node) -> void:
 	var rc: RemoteController = dev.script_controller(p)
 	p.trooper.invulnerable_time = 9999.0
 	await _gw(0.8)
+	if part == "all" or part == "wake":
+		await _a2_wake(dev, m, p, rc)
+	if part == "all" or part == "knight":
+		await _a2_knight(dev, m, p, rc)
+	if part == "all" or part == "slope":
+		await _a2_slope(dev, m, p, rc)
+	if part == "all" or part == "emote":
+		await _a2_emote(dev, m, p, rc)
 	if part == "all" or part == "fps":
 		await _a2_fps(dev, m, p, rc)
 	if part == "all" or part == "deaths":
@@ -2880,4 +2889,117 @@ func _a2_fps(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
 		rc.state.possess = false
 		await _gw(0.3)
 	p.camera_fps = false
+
+
+## Possession: the trooper dives head first into the toy, the toy jolts awake (squash, pop, wobble,
+## eyes wide); ejecting, it slumps back to sleep.
+func _a2_wake(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	for kind in ["teddy", "tank", "knight"]:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var h := toy.tps_pivot.y * 0.5
+		_teleport(p.trooper, toy.global_position + toy.global_basis.x * 4.0 + Vector3(0, 0, -1.0))
+		await _gw(0.6)
+		Engine.time_scale = 0.5
+		rc.state.possess = true
+		await _film(dev, toy, Vector3(h * 1.8 + 6.0, h * 0.9 + 1.5, -h * 1.2 - 6.0), h * 0.7, 8, 0.07, "wake_" + kind, 4, true, 0.62)
+		Engine.time_scale = 1.0
+		await _gw(0.8)
+		rc.state.possess = true
+		await _gw(0.8)
+
+
+## Knight close-ups: visor raised when calm, slammed shut to fight; and a swing from the front.
+func _a2_knight(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var toy := await _possess(dev, m, p, rc, "knight")
+	if toy == null:
+		return
+	_teleport(toy, Vector3(0, 0.3, -5))
+	rc.set_aim(0.0, 0.0)
+	await _gw(3.5)
+	var imgs: Array[Image] = []
+	for cam in [Vector3(-3.5, 6.2, -6.5), Vector3(-6.5, 5.8, 0.0)]:
+		_cam_on(dev, toy, cam, 5.2)
+		await _gw(0.1)
+		await _snap(imgs, 0.5)
+	rc.state.fire = true
+	await _gw(0.25)
+	rc.state.fire = false
+	await _gw(0.6)
+	for cam in [Vector3(-3.5, 6.2, -6.5), Vector3(-6.5, 5.8, 0.0)]:
+		_cam_on(dev, toy, cam, 5.2)
+		await _gw(0.1)
+		await _snap(imgs, 0.5)
+	_save_sheet(dev, imgs, 2, "knight_visor")
+	Engine.time_scale = 0.3
+	rc.state.fire = true
+	await _film(dev, toy, Vector3(-5.0, 5.0, -9.0), 3.5, 8, 0.08, "knight_combo", 4)
+	rc.state.fire = false
+	Engine.time_scale = 1.0
+	await _gw(0.5)
+	rc.state.possess = true
+	await _gw(0.6)
+
+
+## Walking up the ruler ramp: feet tilt to the slope; running a circle: the body banks into the turn;
+## a sudden stop: the body rocks back and settles.
+func _a2_slope(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var tr := p.trooper
+	if tr == null:
+		return
+	_teleport(tr, Vector3(22, 0.1, -10))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.8)
+	Engine.time_scale = 0.4
+	rc.state.move = Vector2(0, 0.45)
+	await _gw(0.4)
+	await _film(dev, tr, Vector3(0.0, 1.2, 4.5), 0.6, 8, 0.12, "slope_walk", 4)
+	rc.state.move = Vector2.ZERO
+	_teleport(tr, Vector3(-10, 0.1, 0))
+	await _gw(0.4)
+	rc.state.move = Vector2(0, 1)
+	rc.state.sprint = true
+	var imgs: Array[Image] = []
+	for k in 8:
+		rc.set_aim(-PI * 0.5 + k * 0.35, 0.0)
+		await _gw(0.12)
+		_cam_on(dev, tr, Vector3(0.0, 1.3, 5.0).rotated(Vector3.UP, tr.rotation.y), 0.9)
+		await _gw(0.02)
+		await _snap(imgs, 0.5)
+	_save_sheet(dev, imgs, 4, "slope_bank")
+	await _gw(0.3)
+	rc.set_aim(tr.rotation.y, 0.0)
+	await _gw(0.4)
+	rc.state.move = Vector2.ZERO
+	rc.state.sprint = false
+	await _film(dev, tr, Vector3(4.5, 1.2, 0.0).rotated(Vector3.UP, tr.rotation.y + PI * 0.5), 0.9, 8, 0.07, "slope_stop", 4)
+	Engine.time_scale = 1.0
+
+
+## End of the match: winners cheer, losers slump.
+func _a2_emote(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var tr := p.trooper
+	if tr == null:
+		return
+	_teleport(tr, Vector3(-40, 0.1, 20))
+	rc.set_aim(0.0, 0.0)
+	var teddy := await _possess(dev, m, p, rc, "teddy")
+	await _gw(0.5)
+	rc.state.possess = true
+	await _gw(1.0)
+	tr = p.trooper
+	_teleport(tr, Vector3(-40, 0.1, 20))
+	rc.set_aim(PI, 0.0)
+	await _gw(1.0)
+	for won in [true, false]:
+		tr.end_pose(won)
+		await _film(dev, tr, Vector3(1.8, 1.6, 3.6), 1.0, 4, 0.12, "emote_trooper_%s" % ("win" if won else "lose"), 4)
+		await _gw(0.8)
+	tr.emote = 0
+	if teddy and is_instance_valid(teddy):
+		teddy.end_pose(true)
+		var h := teddy.tps_pivot.y * 0.5
+		await _film(dev, teddy, Vector3(4.0, h + 2.0, -10.0), h, 4, 0.12, "emote_teddy_win", 4)
+		teddy.emote = 0
 

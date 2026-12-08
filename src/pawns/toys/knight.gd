@@ -25,7 +25,7 @@ const GUARD_RECOVER := 45.0
 const GUARD_COST := 0.65                         ## guard lost per point of absorbed damage
 const BLOCK_TAKE := 0.2                          ## fraction of a frontal hit that still hurts
 const BLOCK_ARC := 1.35                          ## radians either side of facing
-const VISOR_UP := 1.0
+const VISOR_UP := 1.55
 
 ## swing keys: [t, wrist angle (+ right), height, radius, blade yaw, blade pitch, blade roll, torso yaw, torso pitch]
 const GUARD_K := [0.0, 0.55, -0.85, 1.0, 0.12, 0.6, 0.7, 0.0, 0.0]
@@ -210,22 +210,36 @@ func _build() -> void:
 		var fe := MeshGen.sphere(0.2 * s, team, Vector3((k - 1) * 0.12, 0.32, 0.18 + absf(k - 1) * 0.05) * s, _crest, 12)
 		fe.scale = Vector3(0.55, 1.9, 0.75)
 		fe.rotation = Vector3(-0.55 - absf(k - 1) * 0.15, 0.0, (k - 1) * -0.35)
-	# hounskull visor: a pointed snout hinged at the temples; slams down to fight, tips up when calm
+	# visor: a rounded face shell hinged at the temples (eye slits, breaths, a centre ridge, gold rim and
+	# a lifting tab): slams down over the face to fight, folds back over the crown when calm
 	_visor = FighterToy.pv(_head, Vector3(0, 0.74, -0.02) * s)
-	var snout := MeshGen.cylinder(0.54 * s, 0.5 * s, steel, Vector3(0, -0.12, -0.68) * s, _visor, 0.1 * s, 16)
-	snout.rotation.x = -PI * 0.5
-	snout.scale = Vector3(1.0, 1.0, 0.86)
-	MeshGen.torus(0.47 * s, 0.57 * s, gold, Vector3(0, -0.12, -0.44) * s, _visor).rotation.x = PI * 0.5
-	MeshGen.sphere(0.1 * s, steel, Vector3(0, -0.12, -0.93) * s, _visor, 8) # rounded tip
+	var shell := PackedVector2Array()
+	var vr := 0.6
+	var vcap := 1.2
+	for k in 9:
+		var a := vcap * k / 8.0
+		shell.append(Vector2(sin(a) * vr, cos(a) * vr))
+	for k in 9:
+		var a := vcap * (8 - k) / 8.0
+		shell.append(Vector2(sin(a) * (vr - 0.06), cos(a) * (vr - 0.06)))
+	var face := MeshGen.inst(MeshGen.lathe(shell, 24, "kn_visor"), steel, Vector3(0, -0.2, 0.0) * s, _visor)
+	face.rotation.x = -PI * 0.5
+	face.scale = Vector3.ONE * s
+	var rim := MeshGen.torus(vr * sin(vcap) - 0.03, vr * sin(vcap) + 0.03, gold, Vector3(0, -0.2, -vr * cos(vcap)) * s, _visor)
+	rim.rotation.x = PI * 0.5
+	rim.scale = Vector3.ONE * s
+	MeshGen.rbox(Vector3(0.07, 0.5, 0.06) * s, 0.03 * s, steel, Vector3(0, -0.2, -0.585) * s, _visor) # centre ridge
+	MeshGen.sphere(0.07 * s, gold, Vector3(0, -0.62, -0.42) * s, _visor, 8) # lifting tab
 	for side in [-1.0, 1.0]:
-		# eye slits on the upper slope, breathing holes on the lower cheek of the snout
-		var slit := MeshGen.rbox(Vector3(0.26, 0.05, 0.1) * s, 0.02 * s, dark, Vector3(side * 0.19, _snout_y(0.19, -0.55, 1.0) - 0.01, -0.55) * s, _visor)
-		slit.rotation = Vector3(0.55, side * -0.25, side * 0.25)
-		MeshGen.sphere(0.08 * s, gold, Vector3(side * 0.53, 0.0, 0.0) * s, _visor, 8) # hinge rivets
-		MeshGen.rbox(Vector3(0.08, 0.12, 0.42) * s, 0.03 * s, steel, Vector3(side * 0.5, -0.04, -0.24) * s, _visor) # hinge arms
+		# eye slits follow the curve of the shell; breathing holes low on the cheek
+		var slit := MeshGen.rbox(Vector3(0.3, 0.05, 0.1) * s, 0.02 * s, dark, Vector3(side * 0.19, -0.13, -0.565) * s, _visor)
+		slit.rotation.y = side * 0.32
 		for k in 3:
-			var hx := 0.12 + k * 0.08
-			MeshGen.sphere(0.03 * s, dark, Vector3(side * hx, _snout_y(hx, -0.58, -1.0) + 0.01, -0.58) * s, _visor, 6)
+			var hx := 0.14 + k * 0.08
+			var hy := -0.42 + k * 0.03
+			MeshGen.sphere(0.028 * s, dark, Vector3(side * hx, hy, -sqrt(maxf(0.36 - hx * hx - (hy + 0.2) * (hy + 0.2), 0.01)) - 0.005) * s, _visor, 6)
+		MeshGen.sphere(0.08 * s, gold, Vector3(side * 0.53, 0.0, 0.0) * s, _visor, 8) # hinge rivets
+		MeshGen.rbox(Vector3(0.08, 0.12, 0.42) * s, 0.03 * s, steel, Vector3(side * 0.56, -0.04, -0.2) * s, _visor) # hinge arms
 	# arms: pauldrons ride on the upper arms; couters, vambraces, gauntlets
 	for side in [-1.0, 1.0]:
 		var ua := FighterToy.pv(_chest, Vector3(side * 0.95, 0.92, 0))
@@ -298,12 +312,6 @@ func _build() -> void:
 	_farms[1].rotation = Vector3(-0.5, 0, 0)
 	_uarms[0].rotation = Vector3(0.1, 0, -0.18)
 	_hands[0].rotation = Vector3(0, -1.2, 0)
-
-
-## Height of the visor snout's surface at (x, z) in visor space (unscaled), upper (+1) or lower (-1).
-static func _snout_y(x: float, z: float, up: float) -> float:
-	var r := lerpf(0.54, 0.1, clampf((-0.43 - z) / 0.5, 0.0, 1.0))
-	return -0.12 + up * 0.86 * sqrt(maxf(r * r - x * x, 0.0))
 
 
 func _ready() -> void:
