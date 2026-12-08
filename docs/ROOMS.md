@@ -64,16 +64,16 @@ accents (trims, toilet, basins, grout). Measured on the showcase shots (Rec.709 
 
 | View | Before | After |
 |---|---|---|
-| Bathroom overview / tub / floor | 0.76 / 0.79 / 0.76, 12-25 % near-white, saturation 0.11-0.14 | 0.33 / 0.39 / 0.37, ~0 % near-white, saturation 0.43-0.57 |
+| Bathroom overview / tub / floor | 0.76 / 0.79 / 0.76, 12-25 % near-white, saturation 0.11-0.14 | 0.34 / 0.40 / 0.38, ~0 % near-white, saturation 0.43-0.56 |
 | Kitchen overview / table / floor | 0.65 / 0.67 / 0.72 | 0.36 / 0.41 / 0.48 |
-| Living room overview / sofa | 0.46 / 0.47 | 0.35 / 0.33 |
+| Living room overview / sofa | 0.46 / 0.47 | 0.38 / 0.42 |
 | Bedroom gfx reference | 0.49-0.55, ~1 % | (unchanged) |
 
 Palettes: bathroom teal tile wainscot (library `tile_mint`, world-mapped panels) under dusty terracotta
 paint, slate-blue hex floor with dark grout, mustard tub panel, wooden vanity, saturated towels and mats,
 pastel toilet paper; kitchen ochre paint over teal panelling, teal cabinets, deep-red/sand checker, oak
-worktop, powder-blue fridge; living room sage paint, cream panelling, herringbone parquet, blue velvet
-sofa, leather armchair; doors painted per room. The `bathroom` and `kitchen` light moods
+worktop, powder-blue fridge; living room sage paint, cream panelling, herringbone parquet, blue fabric
+sofa, orange armchair; doors painted per room. The `bathroom` and `kitchen` light moods
 (`src/map/lighting.gd`) were retuned the same way: lower exposure and fill, warmer, subtler window beam,
 higher glow threshold and a weaker reflection probe (no glare on glazed tiles). Golden hour and night
 were checked in every room (`rooms -Extra "--tod=golden"`).
@@ -91,9 +91,22 @@ Practical lights come from `Lighting.practicals` by prop type (`tv_stand`, `fire
 |---|---|
 | `shot.ps1 -Scenario rooms [-Extra "--rooms=kitchen,--views=top+table"]` | showcase: two overviews, a top-down plan, gameplay-height views, hero props per room |
 | `shot.ps1 -Scenario navcheck [-Extra "--rooms=bathroom,--probe=x:y:z,--paths=a:b:c>d:e:f"]` | nav reachability from every spawn |
-| `shot.ps1 -Scenario roomdiff -Headless` | the bedroom shell compared with the pre-refactor builder (`shots/old_map_builder.gd`) |
+| `shot.ps1 -Scenario roomdiff -Headless` | the bedroom shell compared with main's monolithic builder (`git show main:src/map/map_builder.gd` minus `class_name`, saved as `shots/old_map_builder.gd`) |
+| `shot.ps1 -Scenario contact` | every prop and toy touches its support (rays under each body) |
 | `shot.ps1 -Scenario buildtime -Headless [-Extra "--props=1"]` | map build time per room, cold and warm (per-prop cost) |
 | `shot.ps1 -Scenario roomsui [-Extra "--lang=fr"]` | match-setup preview of each room, loading card, editor starting from each room |
 | `shot.ps1 -Scenario rooms -Extra "--tod=night"` | the showcase at another time of day |
 | any match scenario `-Extra "--map=living_room"` | `bots`, `budget`, `split`, `perf`, … on that room |
 | `nettest.ps1 -Port 24705 -Map kitchen` | dedicated server on a given room |
+
+## Measured (final state, 1280x720, RTX 3060, machine shared with other test games)
+
+| Room | `budget` High: ws / static / VRAM, draws, nodes, shader variants | `budget -Low`: ws / VRAM | Physics props / toys | Build (headless cold / warm) |
+|---|---|---|---|---|
+| Kitchen | PASS 1423 / 169 / 755 MB, 1500, 2392, 15 | PASS 868 / 260 MB | 49 / 19 | 530 / 99 ms |
+| Bathroom | PASS 1421 / 165 / 739 MB, 994, 1705, 16 | PASS 876 / 248 MB | 35 / 11 | 416 / 70 ms |
+| Living room | PASS 1392 / 172 / 766 MB, 1585, 2714, 16 | PASS 898 / 267 MB (limit 270) | 70 / 23 | 872 / 209 ms |
+
+In-game builds take 0.6-2.5 s on the shared machine (the living room's bookcase and fireplace cost the most;
+the loading card covers it). The living room's Low VRAM is close to its limit: its armchair, cushions and
+curtains use the plain `fabric` preset and the fireplace a procedural brick so no extra texture set loads.
