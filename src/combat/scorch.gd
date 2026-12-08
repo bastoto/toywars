@@ -33,7 +33,13 @@ static func place(root: Node3D, pos: Vector3, radius: float) -> void:
 		return
 	var n: Vector3 = hit.normal
 	var p: Vector3 = hit.position
-	_marks = _marks.filter(func(d: Decal) -> bool: return is_instance_valid(d))
+	# drop marks freed with the previous match (the typed filter lambda errored on freed objects)
+	var alive: Array[Decal] = []
+	for i in _marks.size():
+		var d: Variant = _marks[i]
+		if is_instance_valid(d):
+			alive.append(d)
+	_marks = alive
 	var dc: Decal
 	if _marks.size() >= MAX_MARKS:
 		dc = _marks.pop_front()

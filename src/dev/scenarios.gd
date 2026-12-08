@@ -1428,7 +1428,7 @@ func sc_cycle(dev: Node) -> void:
 	at_menu.append(last)
 	dev.log_line("cycle end menu  %s" % dev.fmt_snapshot(last))
 	if dev.args.has("keys"):
-		dev.log_line("meshgen keys: " + ", ".join(PackedStringArray(MeshGen._cache.keys().slice(-40))))
+		dev.log_line("meshgen keys: " + ", ".join(PackedStringArray(MeshGen._cache.keys().slice(-60))))
 		dev.log_line("mats keys: " + ", ".join(PackedStringArray(Mats._cache.keys().slice(-30))))
 	var a: Dictionary = at_menu[1] if at_menu.size() > 2 else at_menu[0]
 	dev.log_line("CYCLE GROWTH (menu after match 1 -> menu after match %d): ws %+.0f MB, mem %+.1f MB, vid %+.0f MB, objs %+d, nodes %+d, res %+d, orphans %d" % [
