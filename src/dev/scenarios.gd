@@ -3752,3 +3752,62 @@ func _a2_gaits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 	rc.state.sprint = false
 	await _film(dev, tr, Vector3(0.0, 1.0, 4.6), 0.9, 8, 0.07, "gaits_stop", 4)
 	Engine.time_scale = 1.0
+
+
+## Contact check: every prop (and pile member) and every toy must touch what holds it up. Casts a ray
+## down under the centre of each body's visual bounds (ignoring the body itself) and reports gaps.
+## Wall-hung props are skipped. --rooms=kitchen+... ; physics props are checked as placed (they sleep).
+func sc_contact(dev: Node) -> void:
+	var rooms: Array = str(dev.args.get("rooms", "kitchen+bathroom+living_room")).split("+", false)
+	var hung := ["wall_cabinet", "range_hood", "towel_rail", "wall_shelf", "lamp"]
+	for room in rooms:
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": room})
+		await dev.frames(3)
+		var bodies: Array = []
+		var props := m.world_root.get_node_or_null("Props")
+		for c in props.get_children():
+			if c is PhysicsBody3D:
+				bodies.append(c)
+			for cc in c.get_children():
+				if cc is PhysicsProp:
+					bodies.append(cc)
+		for n in m.get_tree().get_nodes_in_group("toys"):
+			bodies.append(n)
+		var space := m.get_world_3d().direct_space_state
+		var bad := 0
+		for body: Node3D in bodies:
+			var t := str(body.get_meta("prop_type", (body as Pawn).kind if body is Pawn else body.name))
+			if t in hung:
+				continue
+			var box := AABB()
+			var first := true
+			for mi in body.find_children("*", "MeshInstance3D", true, false):
+				var gi := mi as MeshInstance3D
+				if gi.mesh == null or not gi.visible:
+					continue
+				var a := gi.global_transform * gi.get_aabb()
+				box = a if first else box.merge(a)
+				first = false
+			if first:
+				continue
+			var exclude: Array[RID] = []
+			for pb in [body] + body.find_children("*", "PhysicsBody3D", true, false):
+				exclude.append((pb as PhysicsBody3D).get_rid())
+			var c := box.get_center()
+			var bottom := box.position.y
+			if bottom < 0.15:
+				continue # on (or sunk into) the floor
+			# supported if any of five points under the footprint (centre + inset corners) finds support
+			var gap := 99.0
+			var hx := box.size.x * 0.3
+			var hz := box.size.z * 0.3
+			for o in [Vector2.ZERO, Vector2(hx, hz), Vector2(-hx, hz), Vector2(hx, -hz), Vector2(-hx, -hz)]:
+				var q := PhysicsRayQueryParameters3D.create(Vector3(c.x + o.x, bottom + 0.6, c.z + o.y), Vector3(c.x + o.x, bottom - 6.0, c.z + o.y), Layers.SOLID)
+				q.exclude = exclude
+				var hit := space.intersect_ray(q)
+				if not hit.is_empty():
+					gap = minf(gap, bottom - float(hit.position.y))
+			if gap > 0.12:
+				bad += 1
+				dev.log_line("  %s: %s at %s bottom %.2f, support %.2f below (gap %.2f)" % [room, t, str(body.global_position.snapped(Vector3.ONE * 0.1)), bottom, bottom - gap, gap])
+		dev.log_line("contact %s: %d bodies checked, %d with a gap > 0.12" % [room, bodies.size(), bad])

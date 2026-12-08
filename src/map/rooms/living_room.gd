@@ -172,7 +172,7 @@ static func _tv_stand(b: Node3D) -> void:
 	var black := RoomMats.piano_black()
 	PropCatalog.solid(b, Vector3(W, H - 3.0, D), Vector3(0, 3.0 + (H - 3.0) * 0.5, 0), white, 0.8)
 	PropCatalog.box_col(b, Vector3(W, H, D), Vector3(0, H * 0.5, 0))
-	MeshGen.rbox(Vector3(W + 1.0, 1.6, D + 1.0), 0.6, wd, Vector3(0, H - 0.6, 0), b)
+	PropCatalog.solid(b, Vector3(W + 1.0, 1.6, D + 1.0), Vector3(0, H - 0.6, 0), wd, 0.6) # top 18.2
 	for x in [-1.0, 1.0]:
 		for z in [-1.0, 1.0]:
 			HouseProps.lathe(b, [Vector2(0, 0), Vector2(0.8, 0), Vector2(1.1, 3.0), Vector2(0, 3.0)], wd, Vector3(x * (W * 0.5 - 3.0), 0, z * (D * 0.5 - 2.5)), "tv_leg", 10)
@@ -426,10 +426,7 @@ static func _big_rug(b: Node3D, params: Dictionary) -> void:
 	MeshGen.rbox(Vector3(w, h, d), h * 0.5, RoomMats.living_rug(Vector2(w, d)), Vector3(0, h * 0.5, 0), b)
 	var fringe := Mats.toy(Color(0.96, 0.92, 0.82), 0.8, "matte")
 	for side in [-1.0, 1.0]:
-		var x := -w * 0.5 + 1.0
-		while x < w * 0.5 - 0.5:
-			MeshGen.rbox(Vector3(0.5, 0.15, 2.2), 0.06, fringe, Vector3(x, 0.08, side * (d * 0.5 + 1.0)), b)
-			x += 1.4
+		MeshGen.rbox(Vector3(w - 1.0, 0.15, 2.2), 0.06, fringe, Vector3(0, 0.08, side * (d * 0.5 + 1.0)), b)
 	var bev := 1.2
 	var cs := CollisionShape3D.new()
 	var sh := ConvexPolygonShape3D.new()

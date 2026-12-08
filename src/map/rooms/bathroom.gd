@@ -98,8 +98,8 @@ static func _bathtub(b: Node3D, params: Dictionary) -> void:
 	for s in [-1.0, 1.0]:
 		PropCatalog.solid(b, Vector3(t, H, D - t * 2.0 + 0.2), Vector3(s * (L * 0.5 - t * 0.5), H * 0.5, 0), enamel, 1.0)
 	for s in [-1.0, 1.0]:
-		MeshGen.rbox(Vector3(L + 0.6, 1.4, t + 0.8), 0.65, enamel, Vector3(0, H - 0.3, s * (D * 0.5 - t * 0.5)), b)
-		MeshGen.rbox(Vector3(t + 0.8, 1.4, D), 0.65, enamel, Vector3(s * (L * 0.5 - t * 0.5), H - 0.3, 0), b)
+		PropCatalog.solid(b, Vector3(L + 0.6, 1.4, t + 0.8), Vector3(0, H - 0.3, s * (D * 0.5 - t * 0.5)), enamel, 0.65)
+		PropCatalog.solid(b, Vector3(t + 0.8, 1.4, D), Vector3(s * (L * 0.5 - t * 0.5), H - 0.3, 0), enamel, 0.65) # rim top 20.4
 	# painted outer panels (front apron, the +X end) + plinth: the tub reads as a coloured block
 	var panel := RoomMats.tub_panel()
 	MeshGen.rbox(Vector3(L - 1.2, H - 2.2, 0.5), 0.3, panel, Vector3(0, (H - 2.2) * 0.5 + 0.6, D * 0.5 + 0.2), b)

@@ -196,6 +196,7 @@ static func _counter(b: Node3D, params: Dictionary) -> void:
 	if has_stove:
 		var hob := RoomMats.black_glass()
 		MeshGen.rbox(Vector3(tw - 0.4, 0.5, D - 3.0), 0.2, hob, Vector3(tx, H + 0.2, -0.3), b)
+		PropCatalog.box_col(b, Vector3(tw - 0.4, 0.5, D - 3.0), Vector3(tx, H + 0.2, -0.3)) # top 33.45
 		var ring := Mats.toy(Color(0.25, 0.25, 0.27), 0.4, "metal")
 		for bx in [-5.0, 5.0]:
 			for bz in [-5.0, 4.0]:
@@ -297,11 +298,12 @@ static func _fridge(b: Node3D) -> void:
 		MeshGen.sphere(0.6, Mats.toy(dots[di % 4], 0.3, "gloss"), q.position + Vector3(0, qh * 0.5 - 0.8, 0.25), b, 10).scale = Vector3(1, 1, 0.5)
 		di += 1
 	# a box of cereal and a fruit basket on top (out of reach: plane perch)
-	HouseProps.label_box(b, Vector3(7.6, 10.8, 2.8), HouseArt.cereal_faces(1), Vector3(-5.0, H + 5.4, -3.0))
+	var top := H - 1.0 # top of the fridge body
+	HouseProps.label_box(b, Vector3(7.6, 10.8, 2.8), HouseArt.cereal_faces(1), Vector3(-5.0, top + 5.4, -3.0))
 	var basket := RoomMats.wicker()
-	HouseProps.lathe(b, [Vector2(0, 0), Vector2(4.0, 0), Vector2(5.2, 3.4), Vector2(5.5, 3.6), Vector2(4.9, 3.6), Vector2(3.8, 0.6), Vector2(0, 0.6)], basket, Vector3(5.0, H, 3.0), "fridge_basket")
+	HouseProps.lathe(b, [Vector2(0, 0), Vector2(4.0, 0), Vector2(5.2, 3.4), Vector2(5.5, 3.6), Vector2(4.9, 3.6), Vector2(3.8, 0.6), Vector2(0, 0.6)], basket, Vector3(5.0, top, 3.0), "fridge_basket")
 	for k in 3:
-		MeshGen.sphere(1.5, Mats.toy([Color(0.95, 0.55, 0.15), Color(0.9, 0.22, 0.2), Color(0.6, 0.8, 0.25)][k], 0.5, "satin"), Vector3(4.0 + k * 1.4, H + 2.8 + (k % 2) * 0.8, 2.4 + (k - 1) * 1.6), b, 12)
+		MeshGen.sphere(1.5, Mats.toy([Color(0.95, 0.55, 0.15), Color(0.9, 0.22, 0.2), Color(0.6, 0.8, 0.25)][k], 0.5, "satin"), Vector3(4.0 + k * 1.4, top + 2.0 + (k % 2) * 0.8, 2.4 + (k - 1) * 1.6), b, 12)
 
 
 ## Kitchen table (oak top, turned legs) with a gingham runner. Top at 27.
@@ -568,6 +570,7 @@ static func _trash_bin(b: Node3D) -> void:
 static func _toaster(b: Node3D) -> void:
 	var red := Mats.toy(Color(0.9, 0.3, 0.27), 0.25, "gloss")
 	PropCatalog.solid(b, Vector3(8.4, 5.8, 4.8), Vector3(0, 2.9 + 0.4, 0), red, 1.6)
+	PropCatalog.box_col(b, Vector3(6.6, 0.4, 1.0), Vector3(0, 0.2, 0)) # the feet: rests on them
 	var chrome := RoomMats.chrome()
 	for x in [-1.8, 1.8]:
 		MeshGen.rbox(Vector3(3.0, 0.3, 1.0), 0.12, RoomMats.soot(), Vector3(x, 6.35, 0), b)

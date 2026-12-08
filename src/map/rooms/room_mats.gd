@@ -215,8 +215,9 @@ static func sofa_fabric() -> Material:
 	return Mats.surface("velvet", Color.WHITE, {"tint": Color("#3d5f86")})
 
 
+## Velvet like the sofa (shares its texture set: Low VRAM budget in the big living room).
 static func armchair_fabric() -> Material:
-	return Mats.surface("leather", Color.WHITE, {"tint": Color("#b0602e")})
+	return Mats.surface("velvet", Color.WHITE, {"tint": Color("#b8652c")})
 
 
 static func throw_blanket() -> Material:
@@ -235,9 +236,11 @@ static func piano_black() -> Material:
 	return Mats.toy(Color(0.08, 0.07, 0.08), 0.12, "gloss")
 
 
-## Fireplace surround (brick photo texture from the library).
+## Fireplace surround: the library's running-bond tile pattern tinted as brick and mortar (procedural:
+## no photo texture to load, Low VRAM budget in the big living room).
 static func brick() -> Material:
-	return Mats.surface("brick")
+	return Mats.surface("tile_wall", Color.WHITE, {"tint": Color("#9c4a36"), "tint3": Color("#c9bba5"), "pattern_size": Vector2(5.6, 2.4),
+		"grout_width": 0.12, "tile_jitter": 0.12, "roughness_value": 0.85, "clearcoat_value": 0.0, "relief_amount": 0.3})
 
 
 static func soot() -> Material:

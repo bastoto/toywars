@@ -49,11 +49,41 @@ dispatch it from `HouseProps.decor/build`, add its surfaces to `RoomMats`, its m
 (`BUILTIN`, `NAMES`, `get_map`) and its name to `tools/i18n/make_csv.py`. Then run `navcheck`, `rooms`,
 `bots -Extra "--map=<room>,--mode=ctf"` and `budget` (High and `-Low`).
 
-Rules that kept the rooms cheap: no new shader variant (Mats.toy finishes, Mats.textured with
-albedo + normal + roughness, Mats.fabric, the wallpaper shader's new uniforms, an atlas material with
-Mats.art's feature set); `HouseProps.compact` merges each prop per material and frees the emptied
-parts (a detailed sofa would otherwise cost hundreds of nodes); decor that never moves is static and
-merged with the shell; only things worth knocking over are physics props.
+Rules that kept the rooms cheap: no new shader variant (library `Mats.surface` presets, `Mats.toy`
+finishes, `Mats.fabric`, `Mats.wallpaper_shader()` patterns, the house atlas printed through
+`Mats.surface_material` like `Mats.art`); `HouseProps.compact` merges each prop per material and frees
+the emptied parts (a detailed sofa would otherwise cost hundreds of nodes); decor that never moves is
+static and merged with the shell; only things worth knocking over are physics props.
+
+## Readability (values and palette)
+
+Play feedback on the first bathroom ("way too bright and white, difficult to focus") set the rule for
+every room: backgrounds mid-to-dark and moderately saturated, so the bright toys pop; white only for small
+accents (trims, toilet, basins, grout). Measured on the showcase shots (Rec.709 luma of the PNG,
+`mean` and share of pixels above 0.85), afternoon:
+
+| View | Before | After |
+|---|---|---|
+| Bathroom overview / tub / floor | 0.76 / 0.79 / 0.76, 12-25 % near-white, saturation 0.11-0.14 | 0.33 / 0.39 / 0.37, ~0 % near-white, saturation 0.43-0.57 |
+| Kitchen overview / table / floor | 0.65 / 0.67 / 0.72 | 0.36 / 0.41 / 0.48 |
+| Living room overview / sofa | 0.46 / 0.47 | 0.35 / 0.33 |
+| Bedroom gfx reference | 0.49-0.55, ~1 % | (unchanged) |
+
+Palettes: bathroom teal tile wainscot (library `tile_mint`, world-mapped panels) under dusty terracotta
+paint, slate-blue hex floor with dark grout, mustard tub panel, wooden vanity, saturated towels and mats,
+pastel toilet paper; kitchen ochre paint over teal panelling, teal cabinets, deep-red/sand checker, oak
+worktop, powder-blue fridge; living room sage paint, cream panelling, herringbone parquet, blue velvet
+sofa, leather armchair; doors painted per room. The `bathroom` and `kitchen` light moods
+(`src/map/lighting.gd`) were retuned the same way: lower exposure and fill, warmer, subtler window beam,
+higher glow threshold and a weaker reflection probe (no glare on glazed tiles). Golden hour and night
+were checked in every room (`rooms -Extra "--tod=golden"`).
+
+## Lighting hooks
+
+Practical lights come from `Lighting.practicals` by prop type (`tv_stand`, `fireplace`, `fridge`,
+`floor_lamp`); the props carry no lights of their own (the vanity mirror bar is the one exception).
+`room.ceiling_lamp` points the mood's ceiling lamp at the kitchen pendant and the living-room drum lamp;
+`room.clock` puts the clock sound on the kitchen wall clock and the mantel clock.
 
 ## Scenarios
 
@@ -62,6 +92,8 @@ merged with the shell; only things worth knocking over are physics props.
 | `shot.ps1 -Scenario rooms [-Extra "--rooms=kitchen,--views=top+table"]` | showcase: two overviews, a top-down plan, gameplay-height views, hero props per room |
 | `shot.ps1 -Scenario navcheck [-Extra "--rooms=bathroom,--probe=x:y:z,--paths=a:b:c>d:e:f"]` | nav reachability from every spawn |
 | `shot.ps1 -Scenario roomdiff -Headless` | the bedroom shell compared with the pre-refactor builder (`shots/old_map_builder.gd`) |
-| `shot.ps1 -Scenario buildtime -Headless` | map build time per room, cold and warm |
+| `shot.ps1 -Scenario buildtime -Headless [-Extra "--props=1"]` | map build time per room, cold and warm (per-prop cost) |
+| `shot.ps1 -Scenario roomsui [-Extra "--lang=fr"]` | match-setup preview of each room, loading card, editor starting from each room |
+| `shot.ps1 -Scenario rooms -Extra "--tod=night"` | the showcase at another time of day |
 | any match scenario `-Extra "--map=living_room"` | `bots`, `budget`, `split`, `perf`, … on that room |
 | `nettest.ps1 -Port 24705 -Map kitchen` | dedicated server on a given room |
