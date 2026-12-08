@@ -2740,3 +2740,107 @@ func sc_ui_leak(dev: Node) -> void:
 	elif p != "home":
 		_ui_menu().show_panel(p)
 	await dev.wait(1.5)
+
+
+# --- switch ---
+# Switch 1 optimisation (switch agent). See docs/PERFORMANCE.md, section "Switch 1".
+#   shot.ps1 -Scenario switchbench -Low [-Resolution 960x540] [-Extra "--players=4"] -OutName sb_low_1p_720
+# Fixed seed, 8 bots, fixed spectator cameras (each split-screen pane shows a different one), then a
+# third-person view following a bot. Prints a per-view table and one "SWITCHBENCH SUMMARY" line.
+
+const SB_CAMS := [
+	["overview", Vector3(40, 72, 42), Vector3(-10, 4, -10)],
+	["floor_north", Vector3(-6, 3.5, 44), Vector3(4, 4, -20)],
+	["bed", Vector3(-22, 30, 32), Vector3(-52, 14, 4)],
+	["floor_west", Vector3(62, 3.0, 8), Vector3(-40, 5, -2)],
+	["desk", Vector3(30, 36, -18), Vector3(40, 28, -46)],
+	["castle", Vector3(12, 10, 52), Vector3(30, 6, 30)],
+	["shelf", Vector3(36, 30, 14), Vector3(66, 30, 14)],
+	["floor_south", Vector3(-34, 4, -44), Vector3(20, 3, 40)],
+]
+
+
+func sc_switchbench(dev: Node) -> void:
+	var players := int(dev.args.get("players", "1"))
+	var hold := float(dev.args.get("hold", "3.5"))
+	var seed_v := int(dev.args.get("seed", "1234"))
+	seed(seed_v)
+	var t0 := Time.get_ticks_msec()
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "8")), "bot_skill": 0.6, "seed": seed_v,
+		"locals": _locals(players), "time_limit": 999.0, "score_limit": 99999})
+	var load_ms := Time.get_ticks_msec() - t0
+	for p in m.local_participants():
+		dev.script_controller(p)
+		p.trooper.invulnerable_time = 99999.0
+	var bench := SwitchBench.new()
+	dev.add_child(bench)
+	var vps: Array = [get_viewport()]
+	for v in m.views:
+		vps.append(v.viewport)
+	bench.watch(vps)
+	var ncam := SB_CAMS.size()
+	for i in m.views.size():
+		var c: Array = SB_CAMS[(i * 2) % ncam]
+		dev.camera_at(i, c[1], c[2])
+	await dev.wait(float(dev.args.get("warm", "6")))
+	var all: Array = []
+	var all_ticks: Array = []
+	var rows: Array[String] = []
+	var views := ncam + 1
+	for k in views:
+		var label := "follow_bot"
+		if k < ncam:
+			label = SB_CAMS[k][0]
+			for i in m.views.size():
+				var c: Array = SB_CAMS[(k + i * 2) % ncam]
+				dev.camera_at(i, c[1], c[2])
+		else:
+			var bots: Array = m.participants.filter(func(p: Participant) -> bool: return p.is_bot)
+			for i in m.views.size():
+				m.views[i].rig.participant = bots[i % bots.size()]
+				dev.camera_release(i)
+		for p in m.local_participants():
+			if p.trooper:
+				p.trooper.invulnerable_time = 99999.0
+		await dev.wait(0.6)
+		bench.reset()
+		bench.recording = true
+		await dev.wait(hold if k < ncam else hold * 2.0)
+		bench.recording = false
+		var fr: Array = bench.frames.duplicate()
+		var tk: Array = bench.ticks_log.duplicate()
+		all.append_array(fr)
+		all_ticks.append_array(tk)
+		rows.append(SwitchBench.row(label, fr, tk))
+		if not dev.args.has("noshots"):
+			await dev.shot("sb_%d_%s" % [k, label])
+	dev.ws_now()
+	var s: Dictionary = dev.snapshot()
+	var bd: Dictionary = dev.breakdown("switchbench")
+	var res := get_window().size
+	dev.log_line("SWITCHBENCH renderer=%s quality=%d players=%d window=%dx%d render_scale=%.2f bots=%d load_ms=%d frames=%d" % [
+		RenderingServer.get_current_rendering_method(), Settings.quality, players, res.x, res.y, Settings.render_scale,
+		int(m.config.get("bots", 0)), load_ms, all.size()])
+	dev.log_line(SwitchBench.HEADER)
+	for r in rows:
+		dev.log_line(r)
+	dev.log_line(SwitchBench.row("ALL", all, all_ticks))
+	dev.log_line("SWITCHBENCH SUMMARY q=%d p=%d res=%dx%d | draws=%d vis=%d shadow=%d canvas=%d peak=%d | prims=%dk vis=%dk shadow=%dk peak=%dk | objs=%d | cpu=%.2f proc=%.2f scene_proc=%.2f phys_script=%.2f phys_engine=%.2f render_cpu=%.2f gpu=%.2f (p90 proc=%.2f phys=%.2f gpu=%.2f) fps=%.0f | mem=%.0f vid=%.0f tex=%.0f buf=%.0f ws=%.0f | nodes=%d objs_total=%d pipelines=%d shaders=%d meshes=%d mesh_inst=%d verts=%dk | load_ms=%d" % [
+		Settings.quality, players, res.x, res.y,
+		roundi(SwitchBench.mean(all, "draws")), roundi(SwitchBench.mean(all, "d_vis")), roundi(SwitchBench.mean(all, "d_shadow")), roundi(SwitchBench.mean(all, "d_canvas")), roundi(SwitchBench.peak(all, "draws")),
+		roundi(SwitchBench.mean(all, "prims") / 1000.0), roundi(SwitchBench.mean(all, "p_vis") / 1000.0), roundi(SwitchBench.mean(all, "p_shadow") / 1000.0), roundi(SwitchBench.peak(all, "prims") / 1000.0),
+		roundi(SwitchBench.mean(all, "objs")),
+		SwitchBench.cpu_ms(all, all_ticks), SwitchBench.median(all, "proc"), SwitchBench.median(all, "scene_proc"), SwitchBench.median(all_ticks, "scene_phys"),
+		SwitchBench.median(all_ticks, "phys_eng"), SwitchBench.median(all, "render_cpu"), SwitchBench.median(all, "gpu"),
+		_sb_pct(all, "proc", 0.9), _sb_pct(all_ticks, "phys", 0.9), _sb_pct(all, "gpu", 0.9), all.size() / maxf(float(views - 1) * hold + hold * 2.0, 1.0),
+		s.mem, s.vid, s.tex, s.buf, s.ws, s.nodes, s.objs, s.pipelines, bd.draw_shaders, bd.meshes, bd.mesh_instances, bd.verts / 1000, load_ms])
+
+
+func _sb_pct(list: Array, key: String, q: float) -> float:
+	if list.is_empty():
+		return 0.0
+	var vals: Array = []
+	for f: Dictionary in list:
+		vals.append(float(f[key]))
+	vals.sort()
+	return vals[clampi(int(vals.size() * q), 0, vals.size() - 1)]

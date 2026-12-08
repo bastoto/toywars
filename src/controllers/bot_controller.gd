@@ -34,7 +34,12 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
-	_rng.randomize()
+	# fixed match seed (benchmarks, e.g. sc_switchbench): every bot makes the same choices each run
+	var match_seed := int(Game.match_node.config.get("seed", 0)) if Game.match_node else 0
+	if match_seed != 0:
+		_rng.seed = hash(match_seed * 7919 + (participant.id if participant else 0))
+	else:
+		_rng.randomize()
 	_think_t = _rng.randf() * THINK_INTERVAL
 	if participant:
 		skill = participant.bot_skill
