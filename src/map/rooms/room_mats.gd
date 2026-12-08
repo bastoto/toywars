@@ -89,7 +89,7 @@ static func curtain(theme: String) -> Material:
 	match theme:
 		"kitchen": return gingham()
 		"bathroom": return Mats.surface("fabric", Color.WHITE, {"tint": Color("#d29a42")})
-		"living_room": return Mats.surface("velvet", Color.WHITE, {"tint": Color("#b8742e")})
+		"living_room": return Mats.surface("fabric", Color.WHITE, {"tint": Color("#d99440")})
 	return Mats.fabric(Color(1.0, 0.72, 0.5), "", 1, 0.04, Vector2.ONE, "denim_fabric", 0.1, 0.5)
 
 
@@ -212,12 +212,12 @@ static func tp_paper(i: int) -> Material:
 # --- living room ------------------------------------------------------------------------------
 
 static func sofa_fabric() -> Material:
-	return Mats.surface("velvet", Color.WHITE, {"tint": Color("#3d5f86")})
+	return Mats.surface("fabric", Color.WHITE, {"tint": Color("#4f7fc0"), "sheen": 0.5})
 
 
-## Velvet like the sofa (shares its texture set: Low VRAM budget in the big living room).
+## Woven fabric like the sofa (no extra texture set: Low VRAM budget in the big living room).
 static func armchair_fabric() -> Material:
-	return Mats.surface("velvet", Color.WHITE, {"tint": Color("#b8652c")})
+	return Mats.surface("fabric", Color.WHITE, {"tint": Color("#e0843f"), "sheen": 0.5})
 
 
 static func throw_blanket() -> Material:
@@ -225,7 +225,7 @@ static func throw_blanket() -> Material:
 
 
 static func cushion(c: Color) -> Material:
-	return Mats.surface("velvet", Color.WHITE, {"tint": c})
+	return Mats.surface("fabric", Color.WHITE, {"tint": c, "sheen": 0.45})
 
 
 static func dark_wood() -> Material:
