@@ -99,7 +99,7 @@ static func _bathtub(b: Node3D, params: Dictionary) -> void:
 	# sloped end inside at -X: from the water floor up to the rim
 	var run := 10.0
 	var foot := Vector3(-L * 0.5 + t + run, wl - 0.6, 0)
-	var top := Vector3(-L * 0.5 + t * 0.5, H, 0)
+	var top := Vector3(-L * 0.5 + t, H, 0) # meets the end wall's top at its inner face (nav: no step)
 	var d := top - foot
 	var ang := atan2(d.y, -d.x)
 	var mid := (top + foot) * 0.5 + Vector3(-sin(ang), -cos(ang), 0) * 0.8

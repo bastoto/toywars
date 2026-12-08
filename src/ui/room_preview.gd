@@ -49,7 +49,8 @@ func _draw() -> void:
 		draw_line(Vector2(floor_r.position.x, y), Vector2(floor_r.end.x, y), Color(0.4, 0.55, 0.8, 0.12), 1.0)
 		y += step
 	# window (north wall)
-	draw_rect(Rect2(origin + Vector2(-w * 0.18, -d * 0.5) * k - Vector2(0, 4), Vector2(w * 0.36 * k, 6)), Color(0.75, 0.9, 1.0))
+	var wnd := MapBuilder.window_of(room)
+	draw_rect(Rect2(origin + Vector2(float(wnd.x) - float(wnd.w) * 0.5, -d * 0.5) * k - Vector2(0, 4), Vector2(float(wnd.w) * k, 6)), Color(0.75, 0.9, 1.0))
 	# props (rugs first)
 	var props: Array = data.get("props", [])
 	props = props.duplicate()
@@ -78,6 +79,15 @@ func _draw() -> void:
 				col = Color(0.55, 0.65, 0.95)
 			"desk", "bookshelf", "chair", "toy_chest":
 				col = Color(0.72, 0.55, 0.4)
+		var hp := HouseProps.preview(t, params) # kitchen / bathroom / living-room furniture
+		if not hp.is_empty():
+			f = hp[0]
+			col = hp[1]
+		if t in ["track", "ramp", "board_ramp", "drape"]:
+			# ramps rise along their local +Z from the origin (tracks add a landing)
+			var run := f.y + (8.0 if t == "track" else 0.0)
+			f.y = run
+			pos += Vector2(sin(rot), cos(rot)) * run * 0.5
 		var xf := Transform2D(-rot, to.call(pos))
 		var hs := f * 0.5 * k
 		var pts := PackedVector2Array([xf * Vector2(-hs.x, -hs.y), xf * Vector2(hs.x, -hs.y), xf * Vector2(hs.x, hs.y), xf * Vector2(-hs.x, hs.y)])

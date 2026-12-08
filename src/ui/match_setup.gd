@@ -146,7 +146,7 @@ func _build_rows(rows: VBoxContainer, last: Dictionary) -> void:
 		rows.add_child(port)
 		_rows["port"] = port
 	var rooms: Array = MapLibrary.BUILTIN.duplicate()
-	var names: Array = ["Kid's Bedroom"]
+	var names: Array = rooms.map(func(r: String) -> String: return MapLibrary.display_name(r))
 	for f in MapLibrary.saved_rooms():
 		rooms.append(f)
 		names.append(str(f).capitalize())

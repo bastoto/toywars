@@ -137,14 +137,18 @@ func sc_bots(dev: Node) -> void:
 	var me := m.local_participants()[0]
 	var rc: RemoteController = dev.script_controller(me)
 	me.trooper.invulnerable_time = 9999.0
-	_teleport(me.trooper, Vector3(0, 0.5, -54))
+	# out of the way (other rooms of the house give a spectator spot); cameras scale with the room
+	var spot: Variant = m.map_data.get("spectator")
+	_teleport(me.trooper, MapBuilder.v3(spot) if spot is Array else Vector3(0, 0.5, -54))
 	Engine.time_scale = float(dev.args.get("speed", "1"))
 	var possessions := {}
 	var t := 0.0
 	var shot_i := 0
+	var rs: Vector3 = m.info.get("size", Vector3(144, 92, 112))
+	var k := Vector3(rs.x / 144.0, 1.0, rs.z / 112.0)
 	var cams := [
-		[Vector3(66, 70, 52), Vector3(-10, 5, -10)],
-		[Vector3(-66, 60, -50), Vector3(20, 0, 20)],
+		[Vector3(66, 70, 52) * k, Vector3(-10, 5, -10) * k],
+		[Vector3(-66, 60, -50) * k, Vector3(20, 0, 20) * k],
 		[Vector3(0, 85, 0.1), Vector3(0, 0, 0)],
 	]
 	while t < dur:
@@ -2821,3 +2825,128 @@ func sc_rooms(dev: Node) -> void:
 		cam.far = 900.0
 		dev.log_line("%s: %d physics props, %d toys, nav polys %d" % [room, (m.info.get("props", []) as Array).size(), m.toy_spawners.size(),
 			m.nav_region.navigation_mesh.get_polygon_count() if m.nav_region else -1])
+
+
+## Bedroom identity check for the shell refactor: builds the pre-refactor _room (shots/old_map_builder.gd,
+## from `git show 9acee07:src/map/map_builder.gd` minus its class_name) and the current one, merges both
+## like MapBuilder.build, and compares meshes per material, colliders, lights, decals and particles.
+func sc_roomdiff(dev: Node) -> void:
+	var old: Script = load(str(dev.args.get("old", "res://shots/old_map_builder.gd")))
+	var room: Dictionary = MapLibrary.bedroom().room
+	var size := MapBuilder.v3(room.size)
+	var a := Node3D.new()
+	var b := Node3D.new()
+	get_tree().root.add_child(a)
+	get_tree().root.add_child(b)
+	old.call("_room", room, size, a)
+	MapBuilder._room(room, size, b)
+	MeshMerge.merge(a.get_child(0) as Node3D)
+	MeshMerge.merge(b.get_child(0) as Node3D)
+	var sa := _shell_sig(a)
+	var sb := _shell_sig(b)
+	var diffs := 0
+	for k in sa:
+		if not sb.has(k) or str(sa[k]) != str(sb[k]):
+			diffs += 1
+			dev.log_line("DIFF %s\n  old %s\n  new %s" % [k, str(sa[k]), str(sb.get(k, "-"))])
+	for k in sb:
+		if not sa.has(k):
+			diffs += 1
+			dev.log_line("DIFF %s only in new: %s" % [k, str(sb[k])])
+	dev.log_line("roomdiff: %d signature groups old, %d new, %d differences -> %s" % [sa.size(), sb.size(), diffs, "IDENTICAL" if diffs == 0 else "DIFFERENT"])
+	a.queue_free()
+	b.queue_free()
+	await dev.wait(0.5)
+
+
+static func _mat_sig(m: Material) -> String:
+	if m is ShaderMaterial:
+		var sm := m as ShaderMaterial
+		var parts: Array[String] = [sm.shader.resource_path]
+		for p in sm.shader.get_shader_uniform_list():
+			parts.append("%s=%s" % [p.name, str(sm.get_shader_parameter(p.name))])
+		return ",".join(parts)
+	if m is StandardMaterial3D:
+		var s := m as StandardMaterial3D
+		return "std %s %s %.3f %.3f %s %s" % [s.albedo_color, s.albedo_texture.resource_path if s.albedo_texture else "-", s.roughness, s.emission_energy_multiplier, s.emission, s.shading_mode]
+	return str(m)
+
+
+func _shell_sig(root: Node) -> Dictionary:
+	var out := {}
+	var meshes := {}
+	for n in root.find_children("*", "", true, false):
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and (n as MeshInstance3D).visible:
+			var mi := n as MeshInstance3D
+			var key := "mesh:" + _mat_sig(mi.material_override) + " shadow=%d" % mi.cast_shadow
+			var xf := mi.global_transform
+			var acc: Array = meshes.get(key, [0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+			for s in mi.mesh.get_surface_count():
+				var arr := mi.mesh.surface_get_arrays(s)
+				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var cols: Variant = arr[Mesh.ARRAY_COLOR]
+				acc[0] += v.size()
+				for p in v:
+					var w := xf * p
+					acc[1] += float(w.x)
+					acc[2] += float(w.y)
+					acc[3] += float(w.z)
+					acc[4] += float(w.length_squared()) * 0.001
+				if cols is PackedColorArray:
+					for c in cols:
+						acc[5] += float(c.r)
+						acc[6] += float(c.g)
+						acc[7] += float(c.b)
+			meshes[key] = acc
+		elif n is CollisionShape3D:
+			var cs := n as CollisionShape3D
+			var k := "col:%s" % str(cs.global_position.snapped(Vector3.ONE * 0.001))
+			out[k] = str(cs.shape.get("size") if cs.shape is BoxShape3D else cs.shape)
+		elif n is Light3D or n is Decal or n is GPUParticles3D:
+			out["%s:%s" % [n.get_class(), str((n as Node3D).global_position.snapped(Vector3.ONE * 0.001))]] = str((n as Node3D).global_basis)
+	for k in meshes:
+		var acc: Array = meshes[k]
+		out[k] = "verts=%d sum=(%.2f, %.2f, %.2f) sq=%.2f col=(%.2f, %.2f, %.2f)" % acc
+	return out
+
+
+## Nav reachability per room: paths from every spawn to the hill, both flag bases and every toy.
+## A target counts as reachable when the path ends within 3 units of it (same level).
+func sc_navcheck(dev: Node) -> void:
+	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room")).split("+", false)
+	for room in rooms:
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": room})
+		await dev.wait(0.6)
+		var targets := {"hill": m.info.hill.pos}
+		for f in m.info.flags:
+			targets["flag%d" % f.team] = f.pos
+		for i in m.toy_spawners.size():
+			var sp: Dictionary = m.toy_spawners[i]
+			targets["toy%d_%s" % [i, sp.type]] = (sp.xform as Transform3D).origin
+		var bad := 0
+		var total := 0
+		for s in m.info.spawns:
+			var from: Vector3 = (s.xform as Transform3D).origin
+			for k in targets:
+				var to: Vector3 = targets[k]
+				var path := m.nav_path(from, to)
+				total += 1
+				var end: Vector3 = path[path.size() - 1] if path.size() > 0 else from
+				var miss := end.distance_to(to)
+				if miss > 3.0:
+					bad += 1
+					if s.team <= 0 or bad < 40:
+						dev.log_line("  %s: spawn t%d %s -> %s %s ends at %s (miss %.1f)" % [room, s.team, str(from.snapped(Vector3.ONE)), k, str(to.snapped(Vector3.ONE)), str(end.snapped(Vector3.ONE)), miss])
+		dev.log_line("navcheck %s: %d/%d paths reach their target (%d polys)" % [room, total - bad, total, m.nav_region.navigation_mesh.get_polygon_count()])
+		for probe in str(dev.args.get("probe", "")).split("/", false):
+			var pv := MapBuilder.v3(Array(probe.split(":")).map(func(x: String) -> float: return float(x)))
+			dev.log_line("  probe %s closest nav point %s" % [str(pv), str(m.nav_closest(pv).snapped(Vector3.ONE * 0.1))])
+		for pp in str(dev.args.get("paths", "")).split("/", false):
+			var ends: Array = pp.split(">")
+			var a := MapBuilder.v3(Array(ends[0].split(":")).map(func(x: String) -> float: return float(x)))
+			var z := MapBuilder.v3(Array(ends[1].split(":")).map(func(x: String) -> float: return float(x)))
+			var path := m.nav_path(a, z)
+			var pts: Array[String] = []
+			for q in path:
+				pts.append(str(q.snapped(Vector3.ONE * 0.5)))
+			dev.log_line("  path %s -> %s: %s" % [str(a), str(z), " ".join(pts)])
