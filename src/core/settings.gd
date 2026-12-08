@@ -51,6 +51,11 @@ func _exit_tree() -> void:
 	Mats._cache.clear()
 	Mats._toy_shader = null
 	MeshGen._cache.clear()
+	# fonts held in static vars own glyph-atlas textures: freed after the renderer they were reported as
+	# "7 RIDs of type Texture leaked" / "2 resources still in use at exit" (order-dependent, intermittent)
+	MeshGen._toy_font = null
+	UiTheme._font = null
+	UiTheme._tried = false
 
 
 func apply_window() -> void:

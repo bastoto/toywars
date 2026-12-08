@@ -51,6 +51,10 @@ texture={
 [physics]
 
 3d/physics_engine="Jolt Physics"
+jolt_physics_3d/limits/max_bodies=4096
+jolt_physics_3d/limits/max_body_pairs=16384
+jolt_physics_3d/limits/max_contact_constraints=8192
+jolt_physics_3d/limits/temporary_memory_buffer_size=16
 common/physics_interpolation=true
 
 [rendering]

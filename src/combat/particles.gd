@@ -44,6 +44,8 @@ static func _soft_texture() -> Texture2D:
 
 ## Billboard quad with a soft round texture. additive = fire/sparks, else smoke/dust.
 static func _quad(additive: bool, shaded := false) -> QuadMesh:
+	if shaded and Settings.quality == 0:
+		shaded = false # Low/Switch: lit smoke would be one more (transparent, lit) shader variant in memory
 	if additive and _quad_soft_add:
 		return _quad_soft_add
 	if not additive and not shaded and _quad_soft_alpha:

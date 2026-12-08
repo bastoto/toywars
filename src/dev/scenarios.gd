@@ -752,6 +752,9 @@ func sc_cycle(dev: Node) -> void:
 	var last: Dictionary = dev.snapshot()
 	at_menu.append(last)
 	dev.log_line("cycle end menu  %s" % dev.fmt_snapshot(last))
+	if dev.args.has("keys"):
+		dev.log_line("meshgen keys: " + ", ".join(PackedStringArray(MeshGen._cache.keys().slice(-40))))
+		dev.log_line("mats keys: " + ", ".join(PackedStringArray(Mats._cache.keys().slice(-30))))
 	var a: Dictionary = at_menu[1] if at_menu.size() > 2 else at_menu[0]
 	dev.log_line("CYCLE GROWTH (menu after match 1 -> menu after match %d): ws %+.0f MB, mem %+.1f MB, vid %+.0f MB, objs %+d, nodes %+d, res %+d, orphans %d" % [
 		cycles, last.ws - a.ws, last.mem - a.mem, last.vid - a.vid, last.objs - a.objs, last.nodes - a.nodes, last.res - a.res, last.orphans])
@@ -765,7 +768,11 @@ func sc_shadercost(dev: Node) -> void:
 	var root := Node3D.new()
 	get_tree().root.add_child(root)
 	var size := Vector3(144, 92, 112)
-	MapBuilder._lighting(size, root)
+	if not dev.args.has("nolight"):
+		MapBuilder._lighting(size, root)
+		for n in root.get_children():
+			if (n is ReflectionProbe and dev.args.has("noprobe")) or (n is DirectionalLight3D and dev.args.has("nosun")) 					or (n is WorldEnvironment and dev.args.has("noenv")) or (n is OmniLight3D and dev.args.has("noomni")):
+				n.free()
 	var cam := Camera3D.new()
 	root.add_child(cam)
 	cam.position = Vector3(0, 6, 14)
@@ -774,7 +781,7 @@ func sc_shadercost(dev: Node) -> void:
 	var floor_mi := MeshGen.rbox(Vector3(40, 1, 40), 0.2, Mats.matte(Color(0.8, 0.8, 0.8)), Vector3(0, -0.5, 0), root)
 	floor_mi.name = "Floor"
 	await dev.wait(3.0)
-	var kinds: Array = str(dev.args.get("kinds", "plastic+matte+metal+emissive+fx+fx_add+textured+textured_obj+toy+toy_sphere+fabric+art+glass+wallpaper+particles")).split("+")
+	var kinds: Array = str(dev.args.get("kinds", "plastic+matte+metal+emissive+fx+fx_add+textured+textured_obj+toy+toy_sphere+fabric+art+glass+wallpaper")).split("+", false)
 	dev.ws_now()
 	var prev: Dictionary = dev.snapshot()
 	dev.log_line("shadercost baseline %s" % dev.fmt_snapshot(prev))
