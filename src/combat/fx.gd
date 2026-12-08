@@ -8,7 +8,40 @@ static var _chip_mat: ParticleProcessMaterial
 static var _spark_mesh: Mesh
 static var _chip_mesh: Mesh
 static var _puff_mesh: SphereMesh
+static var _burst_mats := {}     ## colour+size -> shared burst process material
+static var _fx_mats := {}        ## colour+blend -> shared unshaded effect material
+static var _unit_box_mesh: BoxMesh
 const MAX_LIVE_FX := 220
+
+
+## Shared unshaded effect material per colour (instances fade with GeometryInstance3D.transparency).
+static func _fx_mat(c: Color, additive: bool) -> StandardMaterial3D:
+	var key := "%s_%s" % [c.to_html(), additive]
+	var m: StandardMaterial3D = _fx_mats.get(key)
+	if m == null:
+		m = Mats.fx(c, additive)
+		_fx_mats[key] = m
+	return m
+
+
+static func _unit_box() -> BoxMesh:
+	if _unit_box_mesh == null:
+		_unit_box_mesh = BoxMesh.new()
+		_unit_box_mesh.size = Vector3.ONE
+	return _unit_box_mesh
+
+
+## Drops every cached effect resource (called on quit so no GPU resource outlives the renderer).
+static func clear_caches() -> void:
+	_burst_mats.clear()
+	_fx_mats.clear()
+	_unit_box_mesh = null
+	_spark_mat = null
+	_chip_mat = null
+	_spark_mesh = null
+	_chip_mesh = null
+	_puff_mesh = null
+	Particles.clear_caches()
 
 
 static func _root() -> Node3D:
@@ -52,19 +85,18 @@ static func tracer(from: Vector3, to: Vector3, replicate := true, color := Color
 	var len := from.distance_to(to)
 	if len < 0.5:
 		return
+	# one shared unit box + one shared material per colour; the fade uses the instance transparency,
+	# so a tracer allocates no mesh/material (they used to be created and freed for every shot)
 	var mi := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(width, width, len)
-	mi.mesh = bm
-	var mat := Mats.fx(color, true)
-	mi.material_override = mat
+	mi.mesh = _unit_box()
+	mi.material_override = _fx_mat(color, true)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(mi)
 	var mid := (from + to) * 0.5
 	var up := Vector3.UP if absf((to - from).normalized().y) < 0.98 else Vector3.RIGHT
-	mi.global_transform = Transform3D(Basis.looking_at(to - from, up), mid)
+	mi.global_transform = Transform3D(Basis.looking_at(to - from, up) * Basis.from_scale(Vector3(width, width, len)), mid)
 	var tw := mi.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.08)
+	tw.tween_property(mi, "transparency", 1.0, 0.08)
 	tw.tween_callback(mi.queue_free)
 
 
@@ -77,8 +109,7 @@ static func muzzle(pos: Vector3, dir: Vector3, scale := 1.0, replicate := true) 
 	var n := Node3D.new()
 	root.add_child(n)
 	n.global_position = pos
-	var mat := Mats.fx(Color(1.0, 0.85, 0.35, 1.0), true)
-	var s := MeshGen.sphere(0.18 * scale, mat, Vector3.ZERO, n, 8)
+	var s := MeshGen.sphere(0.18 * scale, _fx_mat(Color(1.0, 0.85, 0.35, 1.0), true), Vector3.ZERO, n, 8)
 	s.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	s.scale = Vector3(1, 1, 2.2)
 	var up := Vector3.UP if absf(dir.y) < 0.98 else Vector3.RIGHT
@@ -90,7 +121,7 @@ static func muzzle(pos: Vector3, dir: Vector3, scale := 1.0, replicate := true) 
 	light.shadow_enabled = false
 	n.add_child(light)
 	var tw := n.create_tween()
-	tw.tween_property(mat, "albedo_color:a", 0.0, 0.06)
+	tw.tween_property(s, "transparency", 1.0, 0.06)
 	tw.parallel().tween_property(light, "light_energy", 0.0, 0.06)
 	tw.tween_callback(n.queue_free)
 
@@ -131,14 +162,13 @@ static func explosion(pos: Vector3, radius := 4.0, replicate := true) -> void:
 	var n := Node3D.new()
 	root.add_child(n)
 	n.global_position = pos
-	# shockwave ring on the ground
-	var ring_mat := Mats.fx(Color(1.0, 0.85, 0.6, 0.35), true)
-	var ring := MeshGen.torus(0.93, 1.0, ring_mat, Vector3.ZERO, n)
+	# shockwave ring on the ground (shared material, faded per instance)
+	var ring := MeshGen.torus(0.93, 1.0, _fx_mat(Color(1.0, 0.85, 0.6, 0.35), true), Vector3.ZERO, n)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var tw := n.create_tween()
 	tw.set_parallel(true)
 	tw.tween_property(ring, "scale", Vector3(radius * 1.5, 0.2, radius * 1.5), 0.3).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.tween_property(ring_mat, "albedo_color:a", 0.0, 0.25)
+	tw.tween_property(ring, "transparency", 1.0, 0.25)
 	# flash light
 	var light := OmniLight3D.new()
 	light.light_color = Color(1.0, 0.65, 0.3)
@@ -164,11 +194,17 @@ static func burst(pos: Vector3, color: Color, size := 1.0, replicate := true) ->
 	p.explosiveness = 0.9
 	p.amount = 16
 	p.lifetime = 0.7
-	var pm: ParticleProcessMaterial = _spark_mat.duplicate()
-	pm.color = color
-	pm.initial_velocity_min = 3.0 * size
-	pm.initial_velocity_max = 7.0 * size
-	pm.spread = 180.0
+	size = snappedf(size, 0.1)
+	var key := "%s_%.1f" % [color.to_html(), size]
+	var pm: ParticleProcessMaterial = _burst_mats.get(key)
+	if pm == null:
+		pm = _spark_mat.duplicate()
+		pm.color = color
+		pm.initial_velocity_min = 3.0 * size
+		pm.initial_velocity_max = 7.0 * size
+		pm.spread = 180.0
+		if _burst_mats.size() < 96:
+			_burst_mats[key] = pm
 	p.process_material = pm
 	p.draw_pass_1 = _spark_mesh
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -215,6 +251,7 @@ static func _ensure_particle_resources() -> void:
 	var bmat := StandardMaterial3D.new()
 	bmat.vertex_color_use_as_albedo = true
 	bmat.roughness = 0.7
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED # same shader variant as the debris chips (one shader less)
 	bm.material = bmat
 	_chip_mesh = bm
 

@@ -233,7 +233,12 @@ func _set_layers_recursive(n: Node, layer: int) -> void:
 # --- hit flash ----------------------------------------------------------------
 
 ## Register materials that should flash white when hit.
+## Emission stays enabled (energy 0 when idle): toggling emission_enabled switches the material to
+## another shader variant, which the engine compiled and freed again on every hit (perf).
 func register_flash_material(m: StandardMaterial3D) -> void:
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.95, 0.85)
+	m.emission_energy_multiplier = 0.0
 	_flash_materials.append(m)
 
 
@@ -242,7 +247,6 @@ func _update_flash() -> void:
 	if _flash_time > 0.0:
 		e = 0.55
 	for m in _flash_materials:
-		m.emission_enabled = e > 0.0
 		m.emission = Color(1.0, 0.95, 0.85)
 		m.emission_energy_multiplier = e
 

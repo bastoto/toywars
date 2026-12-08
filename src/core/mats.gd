@@ -5,6 +5,18 @@ extends RefCounted
 static var _cache := {}
 
 
+## Perf (shared shader): every distinct StandardMaterial3D feature set compiles its own shader, and
+## each one costs ~35-45 MB of driver memory on High (~10-15 MB on Low). plastic(), matte(), metal(),
+## hit-flash and toy-eye materials therefore share ONE feature set: rim + clearcoat + emission on,
+## with zero amounts where a look doesn't use them (mathematically identical result).
+static func lit_base(m: StandardMaterial3D) -> StandardMaterial3D:
+	m.rim_enabled = true
+	m.clearcoat_enabled = true
+	m.emission_enabled = true
+	m.emission_energy_multiplier = 0.0
+	return m
+
+
 ## Glossy toy plastic. Shared instance per colour unless unique = true.
 static func plastic(c: Color, rough := 0.36, unique := false) -> StandardMaterial3D:
 	var key := "p_%s_%.2f" % [c.to_html(), rough]
@@ -21,6 +33,7 @@ static func plastic(c: Color, rough := 0.36, unique := false) -> StandardMateria
 	m.clearcoat_enabled = true
 	m.clearcoat = 0.35
 	m.clearcoat_roughness = 0.25
+	lit_base(m)
 	if not unique:
 		_cache[key] = m
 	return m
@@ -35,6 +48,9 @@ static func matte(c: Color, rough := 0.85) -> StandardMaterial3D:
 	m.albedo_color = c
 	m.roughness = rough
 	m.metallic_specular = 0.3
+	m.rim = 0.0
+	m.clearcoat = 0.0
+	lit_base(m)
 	_cache[key] = m
 	return m
 
@@ -47,6 +63,9 @@ static func metal(c: Color, rough := 0.3) -> StandardMaterial3D:
 	m.albedo_color = c
 	m.roughness = rough
 	m.metallic = 0.85
+	m.rim = 0.0
+	m.clearcoat = 0.0
+	lit_base(m)
 	_cache[key] = m
 	return m
 
@@ -177,10 +196,9 @@ static func art(rough := 0.6, gloss := false) -> StandardMaterial3D:
 	m.roughness = rough
 	m.metallic_specular = 0.4
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	if gloss:
-		m.clearcoat_enabled = true
-		m.clearcoat = 0.5
-		m.clearcoat_roughness = 0.15
+	m.clearcoat_enabled = true # also when not glossy (amount 0): one shader for both looks (perf)
+	m.clearcoat = 0.5 if gloss else 0.0
+	m.clearcoat_roughness = 0.15
 	_cache[key] = m
 	return m
 

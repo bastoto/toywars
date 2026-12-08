@@ -1,6 +1,8 @@
 # Run a dev scenario and save screenshots + log to shots/<scenario>/
 #   powershell -File tools/shot.ps1 -Scenario room
 #   powershell -File tools/shot.ps1 -Scenario bots -Extra "--dur=60"
+#   powershell -File tools/shot.ps1 -Scenario budget -Low      Low/"Switch" profile: Mobile renderer + --switch-profile
+#   -OutName <name> writes to shots/<name>/ instead of shots/<scenario>/ (keep before/after runs side by side)
 # SAFETY: the game process is watched and killed if its RAM goes above -MaxMemMB
 # (a runaway test once froze the whole PC) or if it outlives -Timeout + 30 s.
 param(
@@ -10,12 +12,18 @@ param(
     [string]$Resolution = "1280x720",
     [int]$MaxMemMB = 3000,
     [string[]]$Extra = @(),
-    [string]$Engine = ""
+    [string]$Engine = "",
+    [switch]$Low,
+    [string]$OutName = ""
 )
 $godot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 $root = Split-Path -Parent $PSScriptRoot
-$out = Join-Path $root "shots\$Scenario"
+if (-not $OutName) { $OutName = $Scenario }
+$out = Join-Path $root ("shots\" + $OutName)
 New-Item -ItemType Directory -Force $out | Out-Null
+# keep Godot from importing screenshots as textures (slow imports, bloated .godot/imported)
+$ignore = Join-Path $root "shots\.gdignore"
+if (-not (Test-Path $ignore)) { New-Item -ItemType File $ignore | Out-Null }
 Get-ChildItem $out -Filter *.png -ErrorAction SilentlyContinue | Remove-Item -Force
 Remove-Item (Join-Path $out "ram_curve.txt") -ErrorAction SilentlyContinue
 
@@ -23,6 +31,7 @@ Remove-Item (Join-Path $out "ram_curve.txt") -ErrorAction SilentlyContinue
 & $godot --path $root --headless --import 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match 'ERROR' } | Select-Object -First 20
 
 $Extra = @($Extra | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+if ($Low) { $Engine = ("$Engine --rendering-method mobile").Trim(); $Extra += "--switch-profile" }
 $argList = @("--path", "`"$root`"")
 if ($Engine) { $argList += ($Engine -split ' ') }
 if ($Headless) { $argList += "--headless" } else { $argList += @("--resolution", $Resolution, "--position", "40,40") }
@@ -31,21 +40,26 @@ $argList += @("--", "--scenario=$Scenario", "--shots=`"$out`"", "--timeout=$Time
 $stdout = Join-Path $out "stdout.txt"
 $stderr = Join-Path $out "stderr.txt"
 $proc = Start-Process -FilePath $godot -ArgumentList $argList -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+$null = $proc.Handle   # keep the handle so ExitCode is available after exit
 $start = Get-Date
 $peak = 0
+$peakPriv = 0
 $killed = ""
 while (-not $proc.HasExited) {
     Start-Sleep -Milliseconds 500
     # the _console.exe is only a launcher: measure it plus its child (the real game process)
     $ids = @($proc.Id) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($proc.Id)" -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessId })
-    $mb = [int]((Get-Process -Id $ids -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
+    $procs = @(Get-Process -Id $ids -ErrorAction SilentlyContinue)
+    $mb = [int](($procs | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
+    $priv = [int](($procs | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)
     if ($mb -gt $peak) { $peak = $mb }
-    "$([int]((Get-Date) - $start).TotalSeconds)s $mb MB" | Add-Content (Join-Path $out "ram_curve.txt")
+    if ($priv -gt $peakPriv) { $peakPriv = $priv }
+    "$([int]((Get-Date) - $start).TotalSeconds)s $mb MB (private $priv MB)" | Add-Content (Join-Path $out "ram_curve.txt")
     if ($mb -gt $MaxMemMB) { $killed = "KILLED: memory $mb MB > $MaxMemMB MB"; Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; break }
     if (((Get-Date) - $start).TotalSeconds -gt $Timeout + 30) { $killed = "KILLED: wall-clock timeout"; Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; break }
 }
 $proc.WaitForExit(5000) | Out-Null
 Get-Content $stdout, $stderr -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^\s*$' } | Select-Object -Last 80
 if ($killed) { $killed }
-"EXIT: $($proc.ExitCode)   peak RAM: $peak MB   time: $([int]((Get-Date) - $start).TotalSeconds)s"
+"EXIT: $($proc.ExitCode)   peak RAM: $peak MB (private $peakPriv MB)   time: $([int]((Get-Date) - $start).TotalSeconds)s"
 Get-ChildItem $out -Filter *.png | ForEach-Object { $_.FullName }

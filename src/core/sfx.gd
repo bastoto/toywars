@@ -82,3 +82,9 @@ static func play_ui(name: String, vol_db := 0.0, replicate := true) -> void:
 	tree.root.add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()
+
+
+## Drops the loaded streams (called on quit).
+static func clear_caches() -> void:
+	_streams.clear()
+	_last.clear()

@@ -67,6 +67,9 @@ func eye_material() -> StandardMaterial3D:
 	m.albedo_color = Color(0.15, 0.15, 0.18)
 	m.roughness = 0.2
 	m.metallic_specular = 0.9
+	m.rim = 0.0
+	m.clearcoat = 0.0
+	Mats.lit_base(m) # emission always on (energy 0 while asleep) and the shared plastic shader (perf)
 	_eye_mats.append(m)
 	return m
 
@@ -96,9 +99,8 @@ func _update_awake() -> void:
 	for m in _team_mats:
 		m.albedo_color = c
 	for m in _eye_mats:
-		m.emission_enabled = awake
 		m.emission = tint_color
-		m.emission_energy_multiplier = 3.0
+		m.emission_energy_multiplier = 3.0 if awake else 0.0
 		m.albedo_color = tint_color if awake else Color(0.15, 0.15, 0.18)
 	if _ring:
 		_ring.visible = awake

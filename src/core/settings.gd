@@ -4,7 +4,11 @@ extends Node
 
 const PATH := "user://settings.cfg"
 
-var quality := 2
+var quality := 2:
+	set(v):
+		quality = v
+		if is_node_ready():
+			apply_render_memory()
 var render_scale := 1.0
 var master_volume := 0.8
 var music_volume := 0.6
@@ -21,8 +25,37 @@ func _ready() -> void:
 	if "--switch-profile" in OS.get_cmdline_user_args():
 		quality = 0
 		render_scale = 0.75
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--quality="): # testing: force a quality level (0 low, 1 medium, 2 high)
+			quality = clampi(int(a.get_slice("=", 1)), 0, 2)
 	apply_audio()
 	apply_window()
+	apply_render_memory()
+
+
+## Renderer memory per quality level (see docs/PERFORMANCE.md). The directional shadow atlas is
+## global: 4096 (32 MB) on Medium/High, 2048 (8 MB) on Low/Switch.
+func apply_render_memory() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	RenderingServer.directional_shadow_atlas_set_size(4096 if quality >= 1 else 2048, true)
+
+
+## Quit: release the session-wide static caches (effects, debris, sounds, procedural meshes and
+## materials) while the renderer still exists; otherwise their GPU resources are reported as leaked
+## RIDs at exit. Autoloads leave the tree after the scenes, before the servers shut down.
+func _exit_tree() -> void:
+	Fx.clear_caches()
+	Debris.clear_caches()
+	Sfx.clear_caches()
+	Mats._cache.clear()
+	Mats._toy_shader = null
+	MeshGen._cache.clear()
+	# fonts held in static vars own glyph-atlas textures: freed after the renderer they were reported as
+	# "7 RIDs of type Texture leaked" / "2 resources still in use at exit" (order-dependent, intermittent)
+	MeshGen._toy_font = null
+	UiTheme._font = null
+	UiTheme._tried = false
 
 
 func apply_window() -> void:
