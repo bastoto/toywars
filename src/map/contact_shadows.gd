@@ -15,7 +15,7 @@ const MAX_TEX := 480          ## longest texture side
 const NEAR_H := 7.0           ## occluders whose bottom is this far above a surface no longer darken it
 const STRENGTH := 0.75        ## darkness right under a resting object
 const MAX_SUPPORTS := 6
-const UPDATE_EVERY := 2       ## physics frames between dynamic updates (30 Hz)
+const UPDATE_EVERY := 3       ## physics frames between dynamic updates (20 Hz)
 const BRUSH_PX := [2, 3, 4, 6, 8, 11, 15, 20, 27, 36]
 const LEVELS := 4
 
@@ -466,7 +466,8 @@ func _update() -> void:
 		var xf := (p as Node3D).global_transform
 		var last: Variant = _last_xf.get(id)
 		_last_xf[id] = xf
-		var moved: bool = last == null or (last as Transform3D).origin.distance_squared_to(xf.origin) > 0.0004 				or not (last as Transform3D).basis.is_equal_approx(xf.basis)
+		# moved = more than 0.05 units or ~1.5 deg since the last update (physics jitter is not movement)
+		var moved: bool = last == null or (last as Transform3D).origin.distance_squared_to(xf.origin) > 0.0025 				or (last as Transform3D).basis.x.dot(xf.basis.x) < 0.9997 or (last as Transform3D).basis.z.dot(xf.basis.z) < 0.9997
 		if moved:
 			if not _moving.has(id):
 				_layer_dirty = true   # it leaves the layer

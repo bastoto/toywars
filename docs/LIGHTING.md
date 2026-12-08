@@ -172,6 +172,13 @@ What grounds things now:
 | Sun | `Lighting.build` | bias 0.03, normal bias 0.7, shadow range fitted to the room (1.5 x size, 180-340) for denser splits |
 | SSAO | `Lighting.build`, `Settings._apply_env` | radius 1.5, intensity 2.4, power 1.6, detail 1.4, horizon 0.1, light affect 0.3 |
 
+Cost (bedroom, measured): setup 45-130 ms once at map build; update 1.4-1.6 ms every 3rd physics frame (20 Hz,
+~0.5 ms per frame on the test PC; was 7.2 ms before resting props were baked into a settled layer) with ~85 live
+stamps (pawns + moving props); High: +28 MB VRAM (decal atlas), no new shader variant, budget PASS (ws 1419,
+VRAM 777, draws 1998); Low: +1 small shader (the film), working set within run-to-run noise of the "off" runs
+(off 884 / 936 MB, on 928 / 939 / 939 MB), budget PASS; static frame time on/off within noise.
+`bots --dur=60`: no SCRIPT ERROR, flat census; `split --players=4` OK.
+
 Settings keeps decals with meta `tt_keep` visible when the player turns decals off (they are part of the
 lighting, not decoration). `--light_off=contact` builds the old look (no contact shadows, old bias and SSAO)
 for comparisons. Proof: `shot.ps1 -Scenario grounding [-Low] [-Extra "--quality=1,--tod=...,--map=kitchen"]`
