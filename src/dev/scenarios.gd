@@ -2994,6 +2994,8 @@ func sc_roomsui(dev: Node) -> void:
 	LoadingScreen.open({"mode": "koth", "map": "living_room"})
 	await dev.wait(0.5)
 	await dev.shot("loading_living_room")
+	if LoadingScreen._current:
+		LoadingScreen._current.queue_free() # no match follows: close the card by hand
 	get_tree().change_scene_to_file("res://src/editor/room_editor.tscn")
 	await dev.wait(1.5)
 	var ed := get_tree().current_scene
