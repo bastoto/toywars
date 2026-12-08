@@ -54,7 +54,7 @@ static func bedroom() -> Dictionary:
 			{"type": "bed", "pos": [-53, 0, 8], "rot": 0},
 			{"type": "desk", "pos": [38, 0, -43], "rot": 0},
 			{"type": "chair", "pos": [32, 0, -22], "rot": 0},
-			{"type": "lamp", "pos": [52, 28.2, -48], "rot": 200},
+			{"type": "lamp", "pos": [52, 28.2, -48], "rot": -20},  # faces the desk (light branch: at 200 it lit the wall it stands against)
 			{"type": "cup", "pos": [25, 28.2, -49], "rot": 0},
 			{"type": "bookshelf", "pos": [65, 0, 14], "rot": -90},
 			{"type": "toy_chest", "pos": [-8, 0, 46], "rot": 180},

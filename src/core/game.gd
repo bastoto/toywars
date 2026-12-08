@@ -58,6 +58,7 @@ static func default_config() -> Dictionary:
 		"score_limit": 25,
 		"time_limit": 600.0,
 		"friendly_fire": false,
+		"time_of_day": "afternoon", # morning | afternoon | golden | night (Lighting.TIMES)
 		"locals": [{"name": "Player", "device": -1}],
 		"seed": 0,
 	}

@@ -36,6 +36,9 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 		_merge_bodies(body)
 		props.add_child(body)
 		_collect_props(body, phys)
+	Lighting.practicals(map, props, parent)
+	if Game.match_node != null and DisplayServer.get_name() != "headless":
+		Ambience.build(map, size, parent)
 	for i in phys.size():
 		(phys[i] as PhysicsProp).prop_id = i # same order on every machine -> stable network ids
 	print("[map] '%s' built in %d ms (%d physics props)" % [map.get("name", "?"), (Time.get_ticks_usec() - t0) / 1000, phys.size()])
@@ -307,41 +310,10 @@ static func _garden(shell: Node3D, win_x: float, hd: float) -> void:
 			MeshGen.sphere(0.9, Mats.toy(flower_cols[(i + k) % 4], 0.4, "gloss"), bp + Vector3(rng.randf_range(-6, 6), rng.randf_range(2, 6), 4.5), shell, 8)
 
 
-## A few slow dust motes floating in the window's sunbeam (one static emitter, High quality only).
-static func _dust_motes(shell: Node3D) -> void:
-	var sun_dir := Vector3(0.28, -0.52, 0.81).normalized()
-	var p := GPUParticles3D.new()
-	p.name = "DustMotes"
-	p.amount = 90
-	p.lifetime = 14.0
-	p.preprocess = 14.0
-	p.fixed_fps = 30
-	p.position = Vector3(4, 53, -56) + sun_dir * 52.0
-	p.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 60, 80))
-	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(26, 20, 26)
-	pm.direction = Vector3(0.3, 1, 0)
-	pm.spread = 180.0
-	pm.initial_velocity_min = 0.05
-	pm.initial_velocity_max = 0.35
-	pm.gravity = Vector3(0, -0.03, 0)
-	pm.turbulence_enabled = true
-	pm.turbulence_noise_strength = 0.6
-	pm.turbulence_noise_scale = 6.0
-	pm.scale_min = 0.07
-	pm.scale_max = 0.14
-	var ramp := Gradient.new()
-	ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.8, 1.0])
-	ramp.colors = PackedColorArray([Color(0.55, 0.52, 0.45, 0), Color(0.55, 0.52, 0.45, 0.8), Color(0.55, 0.52, 0.45, 0.8), Color(0.55, 0.52, 0.45, 0)])
-	var gt := GradientTexture1D.new()
-	gt.gradient = ramp
-	pm.color_ramp = gt
-	p.process_material = pm
-	# shares the effect system's soft additive billboard (no extra shader variant)
-	p.draw_pass_1 = Particles._quad(true)
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	shell.add_child(p)
+## Dust motes now follow the actual sun beam of the room and time of day: see Lighting._dust.
+## Kept so older room builders that still call it keep working.
+static func _dust_motes(_shell: Node3D) -> void:
+	pass
 
 
 ## Glow-in-the-dark stars on the ceiling and a slowly turning space mobile above the play-mat.
@@ -471,88 +443,7 @@ static func _decals(parent: Node3D, hw: float, hd: float) -> void:
 		parent.add_child(dc)
 
 
+## Lights, environment, god rays, practical lights and colour grade of a room: see Lighting (lighting.gd).
+## Kept as the entry point used by the room editor and the scenarios.
 static func _lighting(room: Dictionary, size: Vector3, parent: Node3D) -> void:
-	var _theme := theme_of(room)
-	var q: int = Settings.quality
-	var sun := DirectionalLight3D.new()
-	sun.name = "Sun"
-	var dir := Vector3(0.28, -0.52, 0.81).normalized()
-	sun.basis = Basis.looking_at(dir, Vector3.UP)
-	sun.light_color = Color(1.0, 0.92, 0.78)
-	sun.light_energy = 2.6
-	sun.shadow_enabled = true
-	sun.shadow_bias = 0.05
-	sun.shadow_normal_bias = 1.2
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 320.0
-	sun.shadow_blur = 1.5
-	sun.light_angular_distance = 0.8
-	sun.light_volumetric_fog_energy = 1.4
-	parent.add_child(sun)
-
-	# soft interior fill (no shadows): a big warm bounce from the floor and a cool one from the ceiling
-	var fill := OmniLight3D.new()
-	fill.position = Vector3(0, size.y * 0.75, 6)
-	fill.omni_range = size.x * 1.1
-	fill.omni_attenuation = 0.6
-	fill.light_energy = 0.55
-	fill.light_color = Color(1.0, 0.94, 0.86)
-	fill.light_specular = 0.15
-	fill.shadow_enabled = false
-	parent.add_child(fill)
-
-	var we := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.75, 0.86, 1.0)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.78, 0.8, 0.88)
-	env.ambient_light_energy = 0.75 if q >= 2 else 1.1
-	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.02
-	env.glow_enabled = true
-	env.glow_intensity = 0.35
-	env.glow_bloom = 0.05
-	env.glow_hdr_threshold = 1.1
-	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.08
-	if q >= 1:
-		env.ssao_enabled = true
-		env.ssao_radius = 2.5
-		env.ssao_intensity = 1.6
-		env.ssao_power = 1.3
-	if q >= 2:
-		env.ssil_enabled = true
-		env.ssil_radius = 8.0
-		env.ssil_intensity = 0.8
-		env.volumetric_fog_enabled = true
-		env.volumetric_fog_density = 0.0015
-		env.volumetric_fog_albedo = Color(1.0, 0.97, 0.92)
-		env.volumetric_fog_anisotropy = 0.6
-		env.volumetric_fog_length = 260.0
-		env.volumetric_fog_ambient_inject = 0.0
-		env.volumetric_fog_sky_affect = 0.0
-		env.ssr_enabled = false # tried: barely visible on the laminate, not worth the cost
-		env.sdfgi_enabled = true
-		env.sdfgi_use_occlusion = true
-		env.sdfgi_cascades = 3 # 3 cover the whole room from anywhere (cell 0.6 -> 307 units); the 4th only covered outside: -72 MB VRAM per viewport, same image (perf)
-		env.sdfgi_min_cell_size = 0.6
-		env.sdfgi_bounce_feedback = 0.6
-		env.sdfgi_energy = 1.2
-		env.sdfgi_normal_bias = 1.1
-		env.sdfgi_probe_bias = 1.1
-	we.environment = env
-	parent.add_child(we)
-
-	# Reflection probe so glossy plastic and the floor pick up the room.
-	var probe := ReflectionProbe.new()
-	probe.size = size + Vector3(2, 2, 2)
-	probe.position = Vector3(0, size.y * 0.5, 0)
-	probe.origin_offset = Vector3(0, -size.y * 0.3, 0)
-	probe.box_projection = true
-	probe.interior = true
-	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT
-	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	probe.intensity = 0.7
-	parent.add_child(probe)
+	Lighting.build(room, size, parent)

@@ -2740,3 +2740,112 @@ func sc_ui_leak(dev: Node) -> void:
 	elif p != "home":
 		_ui_menu().show_panel(p)
 	await dev.wait(1.5)
+
+
+# --- light ---
+# Lighting & ambience showcase (light branch). Same fixed cameras for every time of day, then each room
+# theme on a stand-in room (the bedroom map with the theme overridden, a bigger size and a moved window,
+# proving the lighting adapts to data). Run per tier: High (default), --quality=1 (Medium), -Low.
+#   shot.ps1 -Scenario light [-Low] [-Extra "--tod=night+golden,--themes=kitchen,--views=overview+window"]
+
+const LIGHT_VIEWS := {
+	"overview": [Vector3(40, 72, 42), Vector3(-10, 4, -10)],
+	"window": [Vector3(4, 20, -18), Vector3(4, 46, -56)],
+	"floor": [Vector3(-4, 5, 30), Vector3(20, 3, -10)],
+	"beam": [Vector3(-52, 18, 30), Vector3(22, 22, -24)],
+	"desk": [Vector3(30, 36, -18), Vector3(40, 28, -46)],
+	"south": [Vector3(-10, 40, -40), Vector3(30, 24, 56)],
+	"bed": [Vector3(-22, 30, 32), Vector3(-52, 14, 4)],
+	"toys": [Vector3(16, 6, 28), Vector3(10, 1.5, 36)],
+}
+
+## Stand-in rooms for the other house themes: [theme, size, window]
+const LIGHT_STANDINS := [
+	["kitchen", [170, 96, 124], {"x": -26.0, "w": 40.0, "sill": 34.0, "top": 74.0},
+		[{"type": "fridge", "pos": [76, 0, -50], "rot": -90}]],
+	["bathroom", [150, 92, 116], {"x": 30.0, "w": 30.0, "sill": 40.0, "top": 72.0}, []],
+	["living_room", [220, 100, 150], {"x": -40.0, "w": 72.0, "sill": 26.0, "top": 82.0},
+		[{"type": "fire", "pos": [-108, 0, 10], "rot": 90}, {"type": "tv", "pos": [104, 14, 30], "rot": -90}]],
+]
+
+
+func _light_list(dev: Node, key: String, all: Array) -> Array:
+	var s := str(dev.args.get(key, ""))
+	if s == "":
+		return all
+	return all.filter(func(x: String) -> bool: return x in s.split("+"))
+
+
+func _light_shoot(dev: Node, m: Match, tag: String, views: Array, scale := Vector3.ONE) -> void:
+	for v in m.views:
+		v.hud.visible = false
+	for k in views:
+		var c: Array = LIGHT_VIEWS[k]
+		dev.camera_at(0, (c[0] as Vector3) * scale, (c[1] as Vector3) * scale)
+		await dev.wait(0.6)
+		await dev.shot("light_%s_%s" % [tag, k])
+
+
+func _light_report(dev: Node, m: Match, tag: String) -> void:
+	var mood := Lighting.current
+	var lights := []
+	for n in m.world_root.get_children():
+		if n is Light3D:
+			lights.append("%s(%.2f)" % [n.name, (n as Light3D).light_energy])
+	var amb := m.world_root.get_node_or_null("Ambience") as Ambience
+	var em: Array = amb.emitters.map(func(e: Dictionary) -> String: return e.kind) if amb else []
+	# the room's reverb zone must be found by a 3D sound in the room
+	var q := PhysicsPointQueryParameters3D.new()
+	q.position = Vector3(0, 10, 0)
+	q.collide_with_areas = true
+	q.collide_with_bodies = false
+	q.collision_mask = Ambience.ZONE_LAYER
+	var hits := m.get_world_3d().direct_space_state.intersect_point(q)
+	if dev.args.has("lightdump"):
+		for n in m.find_children("*", "Light3D", true, false):
+			var l := n as Light3D
+			dev.log_line("  light %s e=%.2f pos=%s vis=%s shadow=%s range=%s" % [l.get_path(), l.light_energy, str(l.global_position.snapped(Vector3.ONE * 0.1)),
+				l.is_visible_in_tree(), l.shadow_enabled, str(l.get("omni_range") if l is OmniLight3D else l.get("spot_range"))])
+		for n in m.find_children("SunShafts", "", true, false):
+			dev.log_line("  shafts %s vis=%s aabb=%s" % [n.get_class(), (n as Node3D).is_visible_in_tree(), str((n as VisualInstance3D).get_aabb())])
+	dev.log_line("LIGHT %s theme=%s tod=%s sun_dir=%s lights=%s ambience=%s reverb_zone=%d fps=%d" % [tag, mood.get("theme"), mood.get("tod"),
+		str((mood.get("sun_dir", Vector3.ZERO) as Vector3).snapped(Vector3.ONE * 0.01)), ", ".join(lights), em, hits.size(), Engine.get_frames_per_second()])
+
+
+func sc_light(dev: Node) -> void:
+	var views := _light_list(dev, "views", LIGHT_VIEWS.keys())
+	for tod in _light_list(dev, "tod", Lighting.TIMES):
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_of_day": tod, "time_limit": 900.0})
+		await dev.wait(1.5)
+		_light_report(dev, m, tod)
+		await _light_shoot(dev, m, tod, views)
+	for sd in LIGHT_STANDINS:
+		var theme: String = sd[0]
+		if not theme in _light_list(dev, "themes", ["kitchen", "bathroom", "living_room"]):
+			continue
+		var map := MapLibrary.bedroom()
+		map.room["theme"] = theme
+		map.room["size"] = sd[1]
+		map.room["window"] = sd[2]
+		map.room["lights"] = sd[3]
+		map["name"] = "Stand-in " + theme
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": map, "time_limit": 900.0,
+			"time_of_day": str(dev.args.get("theme_tod", "afternoon"))})
+		await dev.wait(1.5)
+		_light_report(dev, m, theme)
+		var s := Vector3(float(sd[1][0]) / 144.0, float(sd[1][1]) / 92.0, float(sd[1][2]) / 112.0)
+		var wx: float = sd[2].x
+		for k in ["overview", "window", "floor"]:
+			if not k in views:
+				continue
+			var c: Array = LIGHT_VIEWS[k]
+			var from: Vector3 = (c[0] as Vector3) * s
+			var to: Vector3 = (c[1] as Vector3) * s
+			if k == "window":
+				from.x = wx
+				to.x = wx
+			for v in m.views:
+				v.hud.visible = false
+			dev.camera_at(0, from, to)
+			await dev.wait(0.6)
+			await dev.shot("light_%s_%s" % [theme, k])
