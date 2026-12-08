@@ -174,8 +174,8 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	sun.light_energy = m.sun_e
 	sun.shadow_enabled = true
 	# grounding: contact shadows must stay attached at toy scale (was bias 0.05 / normal bias 1.2)
-	sun.shadow_bias = 0.03
-	sun.shadow_normal_bias = 0.7
+	sun.shadow_bias = 0.03 if not off("contact") else 0.05   # (--light_off=contact = the old look, for comparisons)
+	sun.shadow_normal_bias = 0.7 if not off("contact") else 1.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = clampf(maxf(size.x, size.z) * 1.5, 180.0, 340.0)   # room-sized: denser splits
 	sun.shadow_blur = 1.5
@@ -277,6 +277,13 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 		env.ssao_detail = 1.4
 		env.ssao_horizon = 0.1
 		env.ssao_light_affect = 0.3
+		if off("contact"):   # the old values, for before/after comparisons
+			env.ssao_radius = 2.2
+			env.ssao_intensity = 1.8
+			env.ssao_power = 1.35
+			env.ssao_detail = 0.7
+			env.ssao_horizon = 0.06
+			env.ssao_light_affect = 0.15
 	var fog := {"density": 0.0, "albedo": Color(1, 1, 1), "anisotropy": 0.15, "length": maxf(size.x, size.z) * 1.6}
 	env.set_meta("tt_fog", fog)
 	var clear_air := str(m.get("rays", "fog")) != "fog"   # morning / afternoon: defined card beams, no fog in the air

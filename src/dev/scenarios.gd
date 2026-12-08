@@ -3798,16 +3798,34 @@ func _ground_auto_views(m: Match) -> Dictionary:
 				break
 			var b: Node3D = list[i][0]
 			var bottom: float = list[i][1]
-			var c := b.global_position
+			var bb := _vis_aabb(b)
+			var c := bb.get_center()
+			var ext := maxf(bb.size.x, bb.size.z)
+			if ext > 60.0:
+				continue   # rugs and the like
 			var d := Vector3(-c.x, 0, -c.z).normalized()
 			if d == Vector3.ZERO:
 				d = Vector3(0, 0, 1)
-			var dist := 9.0
+			var dist := clampf(ext * 0.9 + 5.0, 7.0, 32.0)
 			var name := "%s_%d_%s" % [tag, k, str(b.get_meta("prop_type", b.name))]
-			out[name] = [Vector3(c.x, bottom, c.z) + d * dist + Vector3(0, 2.6, 0), Vector3(c.x, bottom + 0.8, c.z)]
+			out[name] = [Vector3(c.x, bottom, c.z) + d * dist + Vector3(0, clampf(ext * 0.18, 1.8, 5.0), 0), Vector3(c.x, bottom + clampf(ext * 0.08, 0.5, 2.5), c.z)]
 			k += 1
 	pick.call(floor_items, 5, "floor")
 	pick.call(raised, 5, "raised")
+	return out
+
+
+func _vis_aabb(n: Node) -> AABB:
+	var out := AABB()
+	var first := true
+	var stack: Array = [n]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh:
+			var a := (c as MeshInstance3D).global_transform * (c as MeshInstance3D).get_aabb()
+			out = a if first else out.merge(a)
+			first = false
+		stack.append_array(c.get_children())
 	return out
 
 
