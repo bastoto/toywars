@@ -3482,7 +3482,7 @@ const GROUND_VIEWS := {
 	"book_stack": [Vector3(-12, 4.0, -4), Vector3(-22, 3.5, -14)],
 	"castle": [Vector3(44, 4.0, 46), Vector3(38, 2.0, 38)],
 	"chair_legs": [Vector3(19, 2.5, -9), Vector3(25.2, 1.0, -15.2)],
-	"chest": [Vector3(6, 3.0, 31), Vector3(-6, 2.0, 41)],
+	"chest": [Vector3(-33, 3.2, 29), Vector3(-22, 1.0, 37.5)],
 	"blocks": [Vector3(-1, 2.8, -19), Vector3(-8, 2.0, -30)],
 	"book_rug": [Vector3(31, 2.2, 12), Vector3(24, 0.6, 4)],
 	"crayon": [Vector3(21, 1.6, -11), Vector3(16, 0.3, -18)],
@@ -3617,7 +3617,7 @@ func sc_grounding(dev: Node) -> void:
 		var p := m.local_participants()[0]
 		var rc: RemoteController = dev.script_controller(p)
 		p.trooper.invulnerable_time = 9999.0
-		var spot := Vector3(36, 0.5, 18)
+		var spot := Vector3(-36, 0.5, -36)
 		_teleport(p.trooper, spot)
 		await dev.wait(1.0)
 		var tp := p.trooper.global_position
