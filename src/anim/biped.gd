@@ -281,7 +281,9 @@ func _neutral_world(i: int, space_xf: Transform3D, lower_basis := Basis.IDENTITY
 	var b := lower_basis
 	if lower_basis == Basis.IDENTITY:
 		b = Basis(Vector3.UP, atan2(-space_xf.basis.z.x, -space_xf.basis.z.z))
-	var p := space_xf.origin + b * Vector3(side * (absf(hip_rest[i].x) + stance_width), 0.0, 0.0)
+	# crouched: a staggered stance (left foot forward, right back) instead of feet together
+	var stagger := crouch * leg * (-0.28 if i == 0 else 0.18)
+	var p := space_xf.origin + b * Vector3(side * (absf(hip_rest[i].x) + stance_width + crouch * leg * 0.06), 0.0, stagger)
 	return p
 
 

@@ -44,6 +44,8 @@ var rig: RigSkin
 var anim_lod := AnimLod.NEAR
 var anim_size := 2.0                    ## rough size for LOD distance bands
 var _pose_acc := 0.0
+static var pose_usec := 0               ## profiling: total microseconds spent posing (all pawns)
+static var pose_calls := 0
 var hit_dir := Vector3.ZERO             ## last hit direction (local, for hit reactions)
 
 var _flash_time := -1.0
@@ -87,8 +89,11 @@ func _process(delta: float) -> void:
 	var dt := minf(_pose_acc, 0.1)
 	_pose_acc = 0.0
 	anim_lod = lvl
+	var t0 := Time.get_ticks_usec()
 	_pose(dt)
 	rig.sync()
+	pose_usec += Time.get_ticks_usec() - t0
+	pose_calls += 1
 
 
 func _physics_process(delta: float) -> void:

@@ -498,7 +498,7 @@ func _hit_react(amount: float, dir: Vector3) -> void:
 	var k := clampf(amount / 30.0, 0.15, 1.0)
 	var d := dir if dir != Vector3.ZERO else Vector3(randf_range(-1, 1), 0, -1).normalized()
 	# pushed away from the hit: pitch back from frontal hits, twist and roll from side hits
-	_hit.kick(Vector3(-d.z * 8.0, -d.x * 7.0, d.x * 6.0) * k + Vector3(-2.5, 0, 0) * k)
+	_hit.kick(Vector3(-d.z * 13.0, -d.x * 11.0, d.x * 9.0) * k + Vector3(-2.5, 0, 0) * k)
 	_face.hurt = minf(_face.hurt + 0.6 + k, 1.0)
 
 

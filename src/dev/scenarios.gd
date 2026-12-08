@@ -1131,3 +1131,46 @@ func sc_scorch(dev: Node) -> void:
 	dev.camera_at(0, Vector3(-48, 18, -40), Vector3(-72, 8, -30))
 	await dev.wait(0.4)
 	await dev.shot("scorch_wall")
+
+
+## Animation cost in a full bot match: microseconds of posing per rendered frame (all pawns),
+## with the camera overview (most pawns MID/FAR) and following a bot (some NEAR).
+func sc_anim_perf(dev: Node) -> void:
+	var dur := float(dev.args.get("dur", "30"))
+	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "tdm")), "bots": int(dev.args.get("n", "12")), "bot_skill": 0.6})
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 9999.0
+	_teleport(me.trooper, Vector3(0, 0.5, -54))
+	await _gw(3.0)
+	var t := 0.0
+	var worst := 0.0
+	var sum := 0.0
+	var n := 0
+	while t < dur:
+		if int(t) % 10 == 5:
+			for p in m.participants:
+				if p.is_bot and p.pawn:
+					m.views[0].rig.participant = p
+					dev.camera_release(0)
+					break
+		elif int(t) % 10 == 0:
+			dev.camera_at(0, Vector3(66, 70, 52), Vector3(-10, 5, -10))
+		Pawn.pose_usec = 0
+		Pawn.pose_calls = 0
+		var f0 := Engine.get_process_frames()
+		await _gw(1.0)
+		var frames := maxi(Engine.get_process_frames() - f0, 1)
+		var per_frame := float(Pawn.pose_usec) / frames / 1000.0
+		worst = maxf(worst, per_frame)
+		sum += per_frame
+		n += 1
+		t += 1.0
+		if int(t) % 5 == 0:
+			var lods := [0, 0, 0, 0]
+			for c in m.pawns_root.get_children():
+				var pw := c as Pawn
+				if pw and pw.visible:
+					lods[clampi(pw.anim_lod, 0, 3)] += 1
+			dev.log_line("t=%2.0f anim %.3f ms/frame (%d pose calls/frame) fps=%d pawns=%d lod near/mid/far/hidden=%s" % [t, per_frame, Pawn.pose_calls / frames, Engine.get_frames_per_second(), m.pawns_root.get_child_count(), str(lods)])
+	dev.log_line("ANIM COST: mean %.3f ms/frame, worst %.3f ms/frame" % [sum / maxf(n, 1), worst])

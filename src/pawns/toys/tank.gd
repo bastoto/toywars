@@ -431,7 +431,7 @@ func _pose(dt: float) -> void:
 		_rollers[i * 2].rotation.x = -float(_travel[i]) / 0.1
 		_rollers[i * 2 + 1].rotation.x = -float(_travel[i]) / 0.1
 	# belt links travel around the loop (the bottom run follows the suspended wheels)
-	if anim_lod != AnimLod.FAR or _t < 0.2:
+	if anim_lod < AnimLod.FAR or _t < 0.2:
 		_place_links()
 	# hull: ground tilt from the suspension, squat/dive with acceleration, roll in turns, recoil rock
 	var front := (_wheel_off[0] + _wheel_off[5]) * 0.5
