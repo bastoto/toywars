@@ -25,7 +25,10 @@ class Receiver:
 	var w := 1
 	var h := 1
 	var base: Image
+	var layer: Image                ## base + every resting prop (rebuilt only when a prop starts / stops moving)
 	var img: Image
+	var dyn := false                ## had moving stamps in the last update (must be refreshed next time)
+	var fresh := false              ## img re-copied from the layer during this update
 	var tex: ImageTexture
 	var decal: Decal
 	var film: MeshInstance3D       ## Mobile renderer: multiply overlay instead of a decal
@@ -43,6 +46,11 @@ var _ready_done := false
 var stamps_last := 0            ## stamps drawn by the last update (scenario log)
 var update_us := 0.0            ## smoothed cost of one update (scenario log)
 var _mobile := false
+var _last_xf := {}               ## prop instance id -> transform at the last update
+var _moving := {}                ## prop instance id -> updates since it last moved
+var _layer_dirty := true
+var _layer_time := -10.0
+const SETTLE_UPDATES := 8        ## a prop still for this many updates rejoins the settled layer
 static var _film_shader: Shader
 
 
@@ -105,6 +113,7 @@ func _add_receiver(y: float, rect: Rect2, collider_id: int) -> Receiver:
 	r.h = maxi(8, ceili(r.rect.size.y / px))
 	r.base = Image.create(r.w, r.h, false, Image.FORMAT_LA8)
 	r.base.fill(Color(0, 0, 0, 0))
+	r.layer = r.base.duplicate()
 	r.img = r.base.duplicate()
 	r.tex = ImageTexture.create_from_image(r.img)
 	if _mobile:
@@ -445,23 +454,59 @@ func _pawn_bounds(p: Pawn) -> Dictionary:
 	return {"center": c, "bottom": c.y, "hx": rr, "hz": rr, "round": true, "dir": Vector2.RIGHT, "long": rr, "short": rr}
 
 
+## Per update: props that moved since the last update are "moving" (stamped live, left out of the settled
+## layer so they leave no ghost); a prop still for SETTLE_UPDATES updates rejoins the layer, which is then
+## rebuilt (at most every 0.4 s). Live stamps = pawns + moving props only; surfaces upload only on change.
 func _update() -> void:
 	var t0 := Time.get_ticks_usec()
-	for r: Receiver in _receivers:
-		r.img.copy_from(r.base)
-	stamps_last = 0
 	for p in props:
-		if is_instance_valid(p) and p.is_inside_tree():
-			var id := (p as Node).get_instance_id()
-			if not _bodies.has(id):
-				_bodies[id] = _shape_bounds(p)
-			for lb: Array in _bodies[id]:
-				_stamp(_world_bounds(p, lb))
+		if not is_instance_valid(p) or not p.is_inside_tree():
+			continue
+		var id := (p as Node).get_instance_id()
+		var xf := (p as Node3D).global_transform
+		var last: Variant = _last_xf.get(id)
+		_last_xf[id] = xf
+		var moved: bool = last == null or (last as Transform3D).origin.distance_squared_to(xf.origin) > 0.0004 				or not (last as Transform3D).basis.is_equal_approx(xf.basis)
+		if moved:
+			if not _moving.has(id):
+				_layer_dirty = true   # it leaves the layer
+			_moving[id] = 0
+		elif _moving.has(id):
+			_moving[id] += 1
+			if int(_moving[id]) >= SETTLE_UPDATES:
+				_moving.erase(id)
+				_layer_dirty = true   # it rejoins the layer
+	var now := Time.get_ticks_msec() / 1000.0
+	var rebuilt := false
+	if _layer_dirty and now - _layer_time > 0.4:
+		_layer_dirty = false
+		_layer_time = now
+		rebuilt = true
+		for r: Receiver in _receivers:
+			r.layer.copy_from(r.base)
+		for p in props:
+			if is_instance_valid(p) and p.is_inside_tree() and not _moving.has((p as Node).get_instance_id()):
+				_stamp_body(p, true)
+	var was_dyn := {}
+	for r: Receiver in _receivers:
+		was_dyn[r] = r.dyn
+		r.dyn = false
+		r.fresh = false
+	stamps_last = 0
+	for id in _moving:
+		var p: Variant = instance_from_id(id)
+		if p is Node3D and is_instance_valid(p) and (p as Node).is_inside_tree():
+			_stamp_body(p as Node3D, false)
 	if pawn_root:
 		for c in pawn_root.get_children():
 			if c is Pawn and (c as Pawn).visible and c.is_inside_tree():
 				_stamp(_pawn_bounds(c as Pawn))
 	for r: Receiver in _receivers:
+		if not r.fresh and (rebuilt or was_dyn[r]):
+			r.img.copy_from(r.layer)   # clear last update's live stamps / show the rebuilt layer
+			r.fresh = true
+		if not r.fresh:
+			continue   # nothing changed on this surface
 		r.tex.update(r.img)
 		if r.decal:
 			# the decal atlas copies a texture when it is assigned, not when its content changes: re-assign
@@ -470,7 +515,15 @@ func _update() -> void:
 	update_us = lerpf(update_us, float(Time.get_ticks_usec() - t0), 0.1) if update_us > 0.0 else float(Time.get_ticks_usec() - t0)
 
 
-func _stamp(b: Dictionary) -> void:
+func _stamp_body(p: Node3D, to_layer: bool) -> void:
+	var id := p.get_instance_id()
+	if not _bodies.has(id):
+		_bodies[id] = _shape_bounds(p)
+	for lb: Array in _bodies[id]:
+		_stamp(_world_bounds(p, lb), to_layer)
+
+
+func _stamp(b: Dictionary, to_layer := false) -> void:
 	var c: Vector3 = b.center
 	var bottom: float = b.bottom
 	# the highest surface under it
@@ -488,6 +541,9 @@ func _stamp(b: Dictionary) -> void:
 	if fade <= 0.05:
 		return
 	var level := clampi(int(fade * LEVELS + 0.5) - 1, 0, LEVELS - 1)
+	if not to_layer and not best.fresh:
+		best.img.copy_from(best.layer)
+		best.fresh = true
 	var sx := float(best.w) / best.rect.size.x
 	var sy := float(best.h) / best.rect.size.y
 	var cx := (c.x - best.rect.position.x) * sx
@@ -511,8 +567,10 @@ func _stamp(b: Dictionary) -> void:
 		for j in ns:
 			var ts := 0.0 if ns == 1 else (float(j) / (ns - 1) - 0.5) * 2.0 * maxf(short - rd * 0.8, 0.0)
 			var off := dir * tl + perp * ts
-			best.img.blend_rect(brush, rect, Vector2i(roundi(cx + off.x * sx) - bh, roundi(cy + off.y * sy) - bh))
+			(best.layer if to_layer else best.img).blend_rect(brush, rect, Vector2i(roundi(cx + off.x * sx) - bh, roundi(cy + off.y * sy) - bh))
 			stamps_last += 1
+	if not to_layer:
+		best.dyn = true
 
 
 func _brush_index(rad_px: float) -> int:

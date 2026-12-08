@@ -3948,11 +3948,14 @@ func sc_grounding(dev: Node) -> void:
 		var csn := m.world_root.get_node_or_null("ContactShadows")
 		if csn and dev.args.has("contactdump"):
 			csn.call("dump", dev.shots_dir)
+
 		if str(dev.args.get("map", "bedroom")) != "bedroom":
 			var auto := _ground_auto_views(m)
 			await _ground_shoot(dev, m, "%s_%s" % [dev.args.map, tod], auto.keys(), auto)
 		else:
 			await _ground_shoot(dev, m, tod, views)
+		if csn:   # steady state (after the views: props have settled into the layer)
+			dev.log_line("CONTACT %s: update %.2f ms (every 2nd physics frame), %d live stamps" % [tod, float(csn.get("update_us")) / 1000.0, int(csn.get("stamps_last"))])
 		# the trooper standing on the floor, then mid-jump
 		var p := m.local_participants()[0]
 		var rc: RemoteController = dev.script_controller(p)

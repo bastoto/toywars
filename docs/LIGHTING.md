@@ -148,3 +148,32 @@ a moved window (`LIGHT_STANDINS` in `src/dev/scenarios.gd`).
   saturation and contrast are at or above the old look in most gfx views.
 - The bedroom desk lamp faced the wall (rot 200) with its shade 39 deg below the horizon: it now faces the
   desk and the shade points 70 deg down, so its pool lands on the desk.
+
+## Grounding (contact shadows) — every tier
+
+User report: objects on the floor looked like they floated. Diagnosis (`grounding` scenario, `--gaps`):
+
+- **Real gaps were negligible.** A ray under ~16 bottom points of every prop and pawn (minimum gap) found
+  nothing floating in the bedroom beyond mesh-vs-collider slop: ball facets 0.26 above the sphere collider,
+  toy chest bevel 0.19. Larger readings were overhangs (rounded-box corners of stacked books / castle blocks)
+  or wall-hung things. Waking every prop at match start to "settle" them changed nothing and was dropped.
+  New rooms (rooms lane data): fruit bowl 0.92, shampoo 0.98, fruit 0.20 above their support.
+- **The cause is perceptual: no contact darkening.** SSAO (High/Medium) had radius 2.2 and light affect 0.15,
+  so in sunlight a block's base got almost nothing; Low (Mobile) has no SSAO and decals were off. Sun shadow
+  bias 0.05 / normal bias 1.2 with a 320 shadow range also detached small contact shadows.
+
+What grounds things now:
+
+| Part | Where | What |
+|---|---|---|
+| `ContactShadows` (`src/map/contact_shadows.gd`) | every tier, any room (MapBuilder.build) | one projector per receiving surface: the floor plus furniture tops that props or toys rest on (found by raycast: desk, shelves, bed, counters, tub rim, sofa, table, TV stand...; up to 6), and on Mobile also rugs/mats. Each has a small occlusion map (0.34 units per texel, LA8): static colliders (walls, furniture feet) rasterised once with a tight and a wide blur; physics props (per collision shape: a chair is 4 leg spots, not a square) and pawns stamped every 2 physics frames with pre-blurred brushes over their oriented footprint, fading with height (a jumping toy's spot shrinks and fades). Nothing leaves a ghost when props move. |
+| Forward+ (High/Medium) | Decal per surface | albedo darkening, fades up the first ~1.5 units of whatever stands on it (contact line on the object too). The decal atlas copies textures on assignment only, so the texture is re-assigned after each update. |
+| Mobile (Low/Switch) | `contact_overlay.gdshader` film per surface | a multiply plane 0.025 above the surface. Decals made Mobile compile a decal variant of every object they touched (+33 pipelines, ~+100 MB). |
+| Sun | `Lighting.build` | bias 0.03, normal bias 0.7, shadow range fitted to the room (1.5 x size, 180-340) for denser splits |
+| SSAO | `Lighting.build`, `Settings._apply_env` | radius 1.5, intensity 2.4, power 1.6, detail 1.4, horizon 0.1, light affect 0.3 |
+
+Settings keeps decals with meta `tt_keep` visible when the player turns decals off (they are part of the
+lighting, not decoration). `--light_off=contact` builds the old look (no contact shadows, old bias and SSAO)
+for comparisons. Proof: `shot.ps1 -Scenario grounding [-Low] [-Extra "--quality=1,--tod=...,--map=kitchen"]`
+(bedroom: fixed cameras; other rooms: automatic toy-height views of floor and raised items), `--contactdump`
+saves the occlusion maps.
