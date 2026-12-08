@@ -3484,7 +3484,7 @@ const TEXCLOSE_VIEWS := {
 	"bed_leg": [Vector3(-31.0, 2.4, 46.5), Vector3(-37.0, 2.4, 41.0)],
 	"bed_side": [Vector3(-8.0, 3.0, 31.0), Vector3(-20.0, 4.0, 20.0)],
 	"desk_leg": [Vector3(55.5, 2.4, -27.0), Vector3(61.0, 3.4, -32.5)],
-	"book_cover": [Vector3(28.5, 4.6, 9.5), Vector3(24.0, 1.4, 4.0)],
+	"book_cover": [Vector3(26.5, 6.5, 9.0), Vector3(23.5, 2.2, 3.5)],
 	"chest_side": [Vector3(15.0, 2.6, 39.0), Vector3(9.0, 4.5, 44.0)],
 	"shelf_spines": [Vector3(55.0, 3.0, 10.0), Vector3(60.0, 5.5, 14.0)],
 	"books_floor": [Vector3(-15.5, 2.2, -8.5), Vector3(-22.0, 3.5, -14.0)],
