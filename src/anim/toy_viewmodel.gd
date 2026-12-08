@@ -100,7 +100,7 @@ func update_pose(cam_xf: Transform3D, yaw: float, pitch: float, dt: float) -> vo
 		return
 	if _mode == "world":
 		# exactly where the parts are on the toy (vehicles)
-		global_transform = toy.get_global_transform_interpolated() * toy.model.transform * _src.transform
+		global_transform = toy.get_global_transform_interpolated() * toy.model.transform
 	else:
 		if not _have_last:
 			_last_yaw = yaw
@@ -121,7 +121,7 @@ func update_pose(cam_xf: Transform3D, yaw: float, pitch: float, dt: float) -> vo
 		var aim_frame := Transform3D(Basis.from_euler(Vector3(a_pitch, 0.0, 0.0)), _eye)
 		var lag := Basis.from_euler(Vector3(sw.x, sw.y, -sw.y * 0.5))
 		transform = Transform3D(lag.scaled(Vector3.ONE * _scale), Vector3.ZERO) \
-			* Transform3D(Basis.IDENTITY, _offset) * aim_frame.affine_inverse() * _src.transform
+			* Transform3D(Basis.IDENTITY, _offset) * aim_frame.affine_inverse()
 	var shift := Vector3.ZERO
 	for k in _bones.size():
 		var i := _bones[k]

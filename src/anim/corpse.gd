@@ -16,6 +16,7 @@ var speed := 0.0
 var age := 0.0
 var must_fall := false                ## a tall body must not end up standing: tip it over when it settles
 var _settled := false
+var asleep := false                   ## settled and frozen: nothing left to follow
 var _prev_v := Vector3.ZERO
 var _ray_t := 0.0
 var _rid_excl: Array[RID] = []
@@ -38,7 +39,7 @@ static func spawn(pawn: Node3D, size: Vector3, center: Vector3, lin: Vector3, an
 	b.collision_layer = Layers.DEBRIS
 	b.collision_mask = Layers.WORLD | Layers.PROPS
 	b.mass = mass
-	b.continuous_cd = true
+	b.continuous_cd = lin.length() > 9.0 # only blasts are fast enough to tunnel
 	b.angular_damp = 0.6
 	var bk := snappedf(bounce, 0.05)
 	if not _phys.has(bk):
@@ -114,6 +115,9 @@ func tick(dt: float) -> void:
 		elif not _settled and age > 0.7:
 			_settled = true
 			body.angular_damp = 5.0 # lying: no rolling around like a log
+		elif _settled and age > 1.6 and speed < 0.15:
+			asleep = true
+			body.freeze = true      # at rest: stop simulating it (and stop moving the pawn)
 	_ray_t -= dt
 	if _ray_t <= 0.0:
 		_ray_t = 0.15

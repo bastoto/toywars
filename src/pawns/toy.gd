@@ -313,7 +313,7 @@ func drop_part(pivot: Node3D, vel: Vector3) -> void:
 
 
 func _dead_follow() -> void:
-	if _corpse and _corpse.valid():
+	if _corpse and not _corpse.asleep and _corpse.valid():
 		global_transform = _corpse.pawn_xf()
 
 
@@ -334,7 +334,7 @@ func _pose_dead(dt: float) -> void:
 				Sfx.play_at("crash", global_position, -6.0, 0.15, 60.0, false)
 	_death_pose(dt, dying_t)
 	if _limp:
-		_limp.update(global_transform, dt, floor_y)
+		_limp.update(global_transform, dt, floor_y, _corpse != null and _corpse.asleep)
 	var f := death_face()
 	if f and near:
 		f.awake = true

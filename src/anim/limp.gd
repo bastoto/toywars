@@ -23,6 +23,7 @@ var _d0 := PackedVector3Array()
 var _d := PackedVector3Array()
 var _v := PackedVector3Array()
 var gravity_w := 1.0                  ## 0 = limbs keep their last pose (stiff toy), 1 = fully limp
+var _max_v := 1.0
 
 
 func setup(p_model: Node3D) -> Limp:
@@ -52,14 +53,17 @@ func add(p: Node3D, axis := Vector3.DOWN, limit := 1.2, length := 1.0, freq := 2
 
 
 func kick(strength: float) -> void:
+	_max_v = 1.0
 	for i in _v.size():
 		_v[i] += Vector3(randf_range(-1, 1), randf_range(-0.5, 1.0), randf_range(-1, 1)) * strength
 
 
 ## pawn_xf: world transform of the pawn (model parent). floor_y: ground height.
-func update(pawn_xf: Transform3D, dt: float, floor_y: float) -> void:
-	if dt <= 0.0 or _piv.is_empty():
+## body_still: the body has come to rest; once the limbs have settled too, nothing is computed.
+func update(pawn_xf: Transform3D, dt: float, floor_y: float, body_still := false) -> void:
+	if dt <= 0.0 or _piv.is_empty() or (body_still and _max_v < 0.03):
 		return
+	_max_v = 0.0
 	var steps := clampi(ceili(dt / 0.012), 1, 6)
 	var h := dt / float(steps)
 	for i in _piv.size():
@@ -99,6 +103,7 @@ func update(pawn_xf: Transform3D, dt: float, floor_y: float) -> void:
 		d = _bent(_cone(d, _rest[i], _limit[i] + 0.15), _bend[i])
 		_d[i] = d
 		_v[i] = v
+		_max_v = maxf(_max_v, v.length())
 		p.basis = Basis(Quaternion(_d0[i], d)) * _b0[i] if _d0[i].dot(d) > -0.999 else _b0[i]
 
 

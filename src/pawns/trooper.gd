@@ -928,7 +928,7 @@ var _limp: Limp
 
 
 func _dead_follow() -> void:
-	if _corpse and _corpse.valid():
+	if _corpse and not _corpse.asleep and _corpse.valid():
 		global_transform = _corpse.pawn_xf()
 
 
@@ -941,7 +941,7 @@ func _pose_death(dt: float, _xf: Transform3D) -> void:
 		if _corpse.impact > 2.0:
 			_limp.kick(clampf(_corpse.impact * 0.8, 0.0, 10.0))
 			squash_kick(-clampf(_corpse.impact * 0.4, 0.0, 5.0))
-		_limp.update(global_transform, dt, _corpse.floor_y)
+		_limp.update(global_transform, dt, _corpse.floor_y, _corpse.asleep)
 	else:
 		_pose_topple(dt)
 	# melts away after a while (plastic soldiers don't bleed)

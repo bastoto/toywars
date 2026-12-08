@@ -106,7 +106,7 @@ func _process(delta: float) -> void:
 		_sq_dirty = true
 		if rig.skeleton and anim_lod == AnimLod.NEAR:
 			var j := anim_size * 0.012
-			rig.skeleton.position = Vector3(randf_range(-j, j), randf_range(-j, j) * 0.5, randf_range(-j, j))
+			rig.skeleton.set_bone_pose(0, Transform3D(Basis.IDENTITY, Vector3(randf_range(-j, j), randf_range(-j, j) * 0.5, randf_range(-j, j))))
 		return
 	var lvl := AnimLod.level(global_position, anim_size, self)
 	if _pose_acc < AnimLod.interval(lvl):
@@ -169,16 +169,16 @@ func _squash(dt: float) -> void:
 	var wob := _wob.step(0.0, dt)
 	if absf(wob) > 0.001:
 		b = Basis(Vector3.BACK, wob * 0.12) * b
-	# only touch the node when the body is actually deformed (a transform change re-sends the skinned
-	# instances to the renderer); at rest it stays exactly identity
+	# the deformation rides on the skeleton's root bone (every pivot hangs under it): no node transform
+	# changes, it is uploaded with the rest of the pose; at rest the root stays exactly identity
 	var rest := absf(s - 1.0) < 0.002 and lift == 0.0 and absf(wob) <= 0.001 and (emote == 0 or not alive)
 	if rest:
 		if _sq_dirty:
 			_sq_dirty = false
-			rig.skeleton.transform = Transform3D.IDENTITY
+			rig.skeleton.set_bone_pose(0, Transform3D.IDENTITY)
 		return
 	_sq_dirty = true
-	rig.skeleton.transform = Transform3D(b, Vector3(0.0, lift, 0.0))
+	rig.skeleton.set_bone_pose(0, Transform3D(b, Vector3(0.0, lift, 0.0)))
 
 
 ## A toy wakes up (possessed): plays after `delay` seconds (the trooper's dive lands first).
