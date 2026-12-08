@@ -97,33 +97,30 @@ static func _streak_mesh() -> QuadMesh:
 	return _streak
 
 
-## Small solid pieces (splinters, shards, pages) for mesh particles.
-static func _chip(kind: String) -> Mesh:
-	if _chip_cache.has(kind):
-		return _chip_cache[kind]
-	var m: Mesh
-	var mat := StandardMaterial3D.new()
-	mat.vertex_color_use_as_albedo = true
-	mat.roughness = 0.6
-	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+## Small solid pieces (splinters, shards, pages) for mesh particles, one mesh per kind + colour.
+## They use the shared lit plastic/matte shader (Mats.matte) instead of a vertex-colour material of their
+## own: one lit shader variant less (~40 MB of driver memory on High). The colour is the old particle
+## colour (it was applied as linear vertex colour, hence linear_to_srgb for the albedo).
+static func _chip(kind: String, color: Color) -> Mesh:
+	var key := "%s_%s" % [kind, color.to_html()]
+	if _chip_cache.has(key):
+		return _chip_cache[key]
+	var b := BoxMesh.new()
+	var rough := 0.6
 	match kind:
 		"splinter":
-			var b := BoxMesh.new()
 			b.size = Vector3(0.12, 0.12, 0.7)
-			m = b
 		"page":
-			var q := QuadMesh.new()
-			q.size = Vector2(0.9, 1.2)
-			m = q
-			mat.roughness = 0.9
+			b.size = Vector3(0.9, 1.2, 0.03) # thin box, visible from both sides (was a double-sided quad)
+			rough = 0.9
+			color = Color(0.97, 0.95, 0.88)
 		_:
-			var b := BoxMesh.new()
 			b.size = Vector3(0.3, 0.08, 0.3)
-			m = b
-			mat.roughness = 0.35
-	m.surface_set_material(0, mat)
-	_chip_cache[kind] = m
-	return m
+			rough = 0.35
+	b.material = Mats.matte(color.linear_to_srgb(), rough)
+	if _chip_cache.size() < 96:
+		_chip_cache[key] = b
+	return b
 
 
 static func _curve(points: Array) -> CurveTexture:
@@ -273,19 +270,17 @@ static func _dust_pm(size: float, color: Color) -> ParticleProcessMaterial:
 		return pm)
 
 
-static func _chips_pm(kind: String, color: Color, speed: float) -> ParticleProcessMaterial:
-	return _cached("ch_%s_%s_%.1f" % [kind, color.to_html(), speed], func() -> ParticleProcessMaterial:
+static func _chips_pm(kind: String, speed: float) -> ParticleProcessMaterial:
+	return _cached("ch_%s_%.1f" % [kind, speed], func() -> ParticleProcessMaterial:
 		var pm := _pm(Vector3.UP, 120.0, Vector2(speed * 0.4, speed), Vector3(0, -22, 0), Vector2(0.7, 1.3))
 		pm.angular_velocity_min = -720.0
 		pm.angular_velocity_max = 720.0
 		pm.particle_flag_rotate_y = true
-		pm.color = color
 		pm.scale_curve = _curve([Vector2(0, 1), Vector2(0.8, 1), Vector2(1, 0)])
 		if kind == "page":
 			pm.gravity = Vector3(0, -4, 0)   # paper flutters down slowly
 			pm.damping_min = 3.0
 			pm.damping_max = 6.0
-			pm.color = Color(0.97, 0.95, 0.88)
 			pm.turbulence_enabled = true
 			pm.turbulence_noise_strength = 2.0
 			pm.turbulence_influence_min = 0.1
@@ -343,7 +338,7 @@ static func dust(pos: Vector3, size: float, color: Color, amount := 10) -> void:
 
 ## Material chips flying out of a break: "splinter" (wood), "page" (paper), "shard" (plastic).
 static func chips(pos: Vector3, kind: String, color: Color, amount := 16, speed := 9.0) -> void:
-	emit(pos, amount, 2.6 if kind == "page" else 1.4, _chip(kind), _chips_pm(kind, color, _q(speed, 1.0)))
+	emit(pos, amount, 2.6 if kind == "page" else 1.4, _chip(kind, color), _chips_pm(kind, _q(speed, 1.0)))
 
 
 ## Continuous emitters (attach to a damaged toy or leave on a wreck). Caller frees them.

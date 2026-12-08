@@ -18,6 +18,9 @@ var pad_look_speed := 3.4
 var invert_y := false
 var fullscreen := false
 var player_name := "Player"
+## Rendering memory (perf): directional shadow atlas size in pixels, 0 = automatic from `quality`
+## (4096 on Medium/High = 32 MB, 2048 on Low = 8 MB). A menu may expose it; call apply_render_memory().
+var shadow_atlas_size := 0
 
 
 func _ready() -> void:
@@ -38,7 +41,8 @@ func _ready() -> void:
 func apply_render_memory() -> void:
 	if DisplayServer.get_name() == "headless":
 		return
-	RenderingServer.directional_shadow_atlas_set_size(4096 if quality >= 1 else 2048, true)
+	var size := shadow_atlas_size if shadow_atlas_size > 0 else (4096 if quality >= 1 else 2048)
+	RenderingServer.directional_shadow_atlas_set_size(size, true)
 
 
 ## Quit: release the session-wide static caches (effects, debris, sounds, procedural meshes and

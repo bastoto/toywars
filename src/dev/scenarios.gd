@@ -920,3 +920,24 @@ func sc_budget(dev: Node) -> void:
 	var profile := MemBudget.profile_name(players)
 	if not MemBudget.check(dev, profile, measured):
 		dev.exit_code = 4
+
+
+## Close-up of the small effect meshes (chips, pages, impact chips, sparks, burst) for look checks.
+func sc_chipshot(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	await dev.wait(0.5)
+	for v in m.views:
+		v.hud.visible = false
+	var at := Vector3(6, 2, 6)
+	dev.camera_at(0, at + Vector3(0, 2.5, 9), at + Vector3(0, 1.0, 0))
+	await dev.wait(0.3)
+	Particles.chips(at + Vector3(-3, 0, 0), "splinter", Color(0.8, 0.6, 0.4), 24, 6.0)
+	Particles.chips(at, "page", Color.WHITE, 24, 5.0)
+	Particles.chips(at + Vector3(3, 0, 0), "shard", Color(0.2, 0.55, 0.95), 24, 6.0)
+	Fx.impact(at + Vector3(-1.5, 2.5, 0), Vector3.UP, false, false)
+	Fx.impact(at + Vector3(1.5, 2.5, 0), Vector3.UP, true, false)
+	Fx.burst(at + Vector3(0, 3.5, 0), Color(1.0, 0.3, 0.8), 0.6, false)
+	await dev.wait(0.18)
+	await dev.shot("chips_a")
+	await dev.wait(0.25)
+	await dev.shot("chips_b")
