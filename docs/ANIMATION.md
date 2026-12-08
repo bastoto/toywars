@@ -1,0 +1,191 @@
+# Toybox Takeover — Animation
+
+How every moving thing in the game is animated, why, and how to add more.
+Everything is procedural GDScript (no authored clips): toys are articulated plastic figures, so
+rigid parts on joints driven by code is both the authentic look and the cheapest pipeline.
+
+## 1. Research summary (2023–2026 practice, applied to code-driven toy rigs)
+
+| Topic | What the state of the art does | What we use |
+|---|---|---|
+| Locomotion | Distance matching / stride wheels (gait phase advanced by distance travelled, not time), foot planting + IK, motion matching for mocap-heavy games (Clavet GDC 2016, Valve "The Right Foot in the Wrong Place" SIGGRAPH 2021), few-key procedural gaits (Rosen, GDC 2014 "An Indie Approach to Procedural Animation") | `Biped`: distance-driven cycle, world-space planted feet, Hermite swing curves whose start/end velocity equals the ground speed (no pops at lift-off/touch-down), analytic two-bone IK |
+| Walk vs run vs sprint | Different duty factor (walk > 0.5 with double support, run < 0.5 with a flight phase), stride length grows faster than cadence, more lean and knee lift with speed; Froude number decides the walk→run switch | Per-gait duty / contact length / lift / bob / sway / twist / lean blended by speed bands |
+| Secondary motion | Second-order dynamics (t3ssel8r 2022 "Giving Personality to Procedural Animations using Math": frequency, damping, response), critically damped springs (Holden "Spring-It-On") | `Spring`/`Spring3` (stable sub-stepped semi-implicit), exact critically-damped follow for the pelvis and camera, `Pendulum` chains driven by felt gravity (g − a) |
+| Animation principles on toys | Anticipation, squash & stretch, follow-through/overlap, arcs, exaggeration | Wind-ups before punches/throws (the hit/release happens at the extension), squash on landings and slams, overshooting springs, Hermite arcs |
+| Additive layers | Base locomotion + additive breathing, aim offsets, recoil, hit reactions | Trooper: legs (Biped) + spine counter-twist + aim pitch split over spine/head/rifle + recoil spring + flinch spring + breathing + fidgets |
+| Hit reactions / ragdoll | Physics-blended or procedural flinches; full ragdolls cost CPU | Directional spring flinch from the hit direction; trooper death = stiff "toy soldier" topple around the boot edge with bounces (reads better than a ragdoll for rigid plastic) |
+| Faces | Blink ~15–20/min, 100–400 ms, faster close than open, double blinks, blinks on big gaze shifts; saccades 20–30 ms + ~2.5 ms/deg, 50–100 ms minimum gap; expressions by state (Disney Research "Modeling and Animating Eye Blinks"; Lee et al. "Eyes Alive") | `Face`: random-interval blinks (~17/min, 190 ms, 15% doubles), saccades + fixational jitter, look-at, lids/brows/mouth/pupils for asleep / awake / wake-up surprise / focus / hurt / tired |
+| Tracked vehicles | Belt path as a convex hull of wheels, links moved one pitch per travel, per-wheel vertical suspension, hull pitch/roll from acceleration | Belt path (lines + arcs around sprocket/idler) built once; 30 links per side travel at each track's own speed (`v ± ω·half_width`, so they counter-rotate when pivoting); per-wheel raycast suspension; bottom run follows the wheels; sprung hull |
+| Cars / planes | Suspension + body roll/pitch from accelerations, steering, wheel spin; planes: bank ≈ atan(v·ω/g), control surfaces from rates, gear retract, prop blur disc | Racer: per-wheel suspension with droop, articulated solid axles, stretching shocks, sprung body; Plane: banking spring, ailerons/elevator/rudder, gear, rpm with blur disc |
+
+### Godot 4.6/4.7 features considered
+* `SkeletonModifier3D` family: `LookAtModifier3D` (4.4), `SpringBoneSimulator3D` + `BoneConstraint3D` (4.5),
+  the IK modifiers `TwoBoneIK3D`, `ChainIK3D`, `FABRIK3D`, `CCDIK3D`, `JacobianIK3D` (4.6).
+  Excellent for imported skinned characters. We kept our own GDScript solvers because the rigs are
+  built in code, the maths is a few lines (analytic two-bone IK), and it lets every peer derive the
+  same pose from replicated state without configuring modifier nodes per toy.
+* **Skinning** (`Skeleton3D` + `Skin` + an `ArrayMesh` with `ARRAY_BONES/WEIGHTS`) **is** used: see below.
+
+### Decision: pivots for authoring, a skeleton for rendering
+Pawns are still authored as `Node3D` pivots holding primitive meshes (easy to write and read).
+`RigSkin.bake()` then turns the pivot tree into one `Skeleton3D` + one rigidly skinned mesh
+(a surface per material; every vertex 100% on its pivot's bone). Animation code keeps setting pivot
+transforms; `rig.sync()` copies them into bone poses.
+* Draw calls: a trooper went from 8 (one per pivot) to 1 (+1 shadow) while gaining feet, hands,
+  elbows, eyelids, a mouth, a magazine and a grenade. Toys: one draw per material.
+* Bone poses are set in `_process` at render rate (smooth on high-refresh screens) and never fight
+  physics interpolation (the skinned instance itself does not move relative to the pawn).
+* Geometry is baked once per rig key (`kind`) and shared by all instances; materials stay per
+  instance (team tint, hit flash, glowing eyes). A hidden part = pivot `visible = false` (bone
+  scaled to ~0). Wrecked toys break into per-bone pieces (`RigSkin.spawn_pieces`).
+
+## 2. Architecture
+
+```
+Pawn._ready      -> _build() (pivots + meshes)  -> RigSkin.bake(model, kind)
+Pawn._physics_process -> _simulate() (gameplay, server)  -> _animate() (things that move real nodes)
+Pawn._process    -> AnimLod gate -> _pose(dt) (all bone/pivot posing) -> rig.sync()
+```
+* `_pose(dt)` runs on every peer from replicated state only: velocity, `grounded()`, aim yaw/pitch,
+  fire/alt/crouch flags and `net_extra()`/`net_extra_bool()`. Use `get_global_transform_interpolated()`
+  for anything world-space (planted feet!).
+* Never move a `MeshInstance3D`'s ancestors in `_pose` unless it is skinned — non-skinned nodes under
+  moving pivots would fight physics interpolation. Use skinned parts (the default) or move them in
+  `_animate` (physics tick), like the trooper's parachute.
+* Cosmetic events that clients can't see in the input flags ride on existing snapshot fields:
+  trooper `net_extra.x` bits (chute | reload | throw), tank/racer/teddy/doll `net_extra_bool`
+  ("just fired"/"slamming"/"bag swing"). No extra network traffic.
+
+### Level of detail (`AnimLod`)
+Distance to the nearest local camera (scaled by `anim_size`): NEAR = every frame, faces, secondary
+motion, foot ground rays; MID = 30 Hz; FAR = 12 Hz, no faces/pendulums/belt links. The Low
+("Switch") profile pulls every band closer. A dedicated server has no camera → always FAR.
+
+### Files (`src/anim/`)
+| File | What |
+|---|---|
+| `rig_skin.gd` | pivot rig → Skeleton3D + skinned mesh, per-kind cache, `sync()`, `spawn_pieces()` |
+| `biped.gd` | legs: gait blend, phase, planting, swing, idle steps, air poses, leg IK, outputs for the spine |
+| `face.gd` | blinks, gaze, lids/pupils/brows/mouth expressions |
+| `pendulum.gd` | dangling/springy chains (ponytail, ears, antennas, handbag) |
+| `spring.gd`, `spring3.gd` | damped springs (overlap, recoil, flinch) |
+| `anim_math.gd` | damping, easing, `two_bone_mid`, `limb_basis`, `look_basis`, noise |
+| `anim_lod.gd` | camera-distance LOD |
+| `viewmodel.gd` | first-person rifle + hands (trooper) |
+
+## 3. Per pawn
+
+* **Trooper** — feet, knees, elbows, fists, blinking eyes, mouth. Walk (heel-toe, pendulum bob),
+  run (flight phase, heel kick), sprint (rifle at port arms, big lean), strafe/backpedal (lower body
+  turns toward the movement, spine counter-twists), crouch walk, turn-in-place steps, jump (tuck /
+  split stride / reach for the floor), free-fall spread, landing dip, rifle low-ready ↔ shouldered
+  aim, aim pitch split over spine/head/rifle, recoil, reload (magazine out with the left hand),
+  grenade throw (wind-up behind the head with the grenade visible, release, follow-through), hit
+  flinch by direction, toy-soldier topple death, parachute hang with steering pulls, idle breathing
+  (faster after sprinting), weight shift and fidgets. First person: viewmodel with stride bob,
+  look sway, recoil, reload, throw; subtle camera bob + landing dip (no roll); sprint FOV.
+* **Tank** — travelling belt links, road wheels/sprockets/idlers/rollers, per-wheel suspension,
+  sprung hull, barrel recoil + hull rock, whip antenna, headlight eyes.
+* **Racer** — suspension with droop, axles, shocks, steering, spin, body squat/dive/roll/wheelie,
+  windshield eyes with a visor lid.
+* **Plane** — banking, control surfaces, gear retract, prop blur disc, canopy eyes.
+* **Doll** — catwalk gait on heels, hip sway, arm swing, aimed weapon arm (IK), double-jump flip,
+  chambered high kick, ponytail / skirt / handbag secondary motion, lashes and brows.
+* **Teddy** — waddle with big hip roll, belly jiggle, ears, wind-up → snap → overshoot punches,
+  slam stretch/squash, stitched face with lids and brows.
+* **Robot** — rigid-leg clockwork waddle (planted leg pivots, body rocks over it), stiff arm swing,
+  arms point while lasering, dangling hover, visor shutters, springy antenna, ratcheting key.
+* **Books** — see section 5.
+
+## 4. How to add a new walking toy
+
+A walking toy is a `WalkerToy` (movement, jumps, step-up, knockback) whose script lives in
+`src/pawns/toys/<kind>.gd` and registers itself through `ToyRegistry` like the others. Use
+`doll.gd` (two-bone legs, IK arm, pendulums, face) or `teddy.gd` (short legs, FK punches) as the
+template.
+
+**1. `_init()`** — gameplay numbers as usual, plus `anim_size` (rough height, for LOD).
+
+**2. `_build()` — rig layout.** Build with `WalkerToy.pivot(parent, pos)` (empty pivot) and
+`WalkerToy.limb(parent, pos, length, radius, mat)` (pivot + capsule hanging along −Y):
+```
+model
+ └ _root            (identity; whole-body tricks: flips, death)
+    └ _pelvis       (at hip height)               <- Biped moves/rotates it
+       ├ thigh[L,R] (at ±hip_x, mesh hangs −Y)    <- Biped IK
+       │  └ shin    (at (0, −thigh_len, 0))       <- Biped IK
+       │     └ foot (at (0, −shin_len, 0), toe toward −Z)
+       └ torso / body ── head ── eyes, lids, brows, mouth, ears...
+                     └ arms (shoulder pivots; add elbow/hand pivots for IK)
+```
+Rules: limbs hang along local −Y, the character faces −Z; every moving part is its own pivot;
+meshes need a `material_override` (use `body_material()` / `team_material()` / `eye_material()` /
+`Mats.*`). Pivots with no geometry below them (muzzles, projectile origins) stay plain nodes.
+The rig is skinned automatically after `_build()` — nothing to do. Pose the rest pose sensibly:
+the room editor shows toys unanimated.
+
+**3. Legs:** create `var _biped := Biped.new()` and, at the end of `_build()`:
+```gdscript
+_biped.setup(_pelvis, thighs, shins, feet)   # Array[Node3D] each, left first
+_biped.ankle_height = 0.15                   # ankle above the floor with the foot flat
+_biped.walk_speed = 3.6; _biped.run_speed = 7.0; _biped.sprint_speed = 9.0  # gait bands (units/s)
+_biped.stance_width = 0.1                    # + wide waddle, − catwalk (feet in line)
+# optional per-gait Vector3(walk, run, sprint): duty, contact, lift, bob, sway, hip_twist, hip_roll, lean
+```
+Legs need two segments (hip→knee→ankle). Stiff one-piece legs: write your own cycle like `robot.gd`.
+
+**4. `_pose(dt)`** (render rate, every peer). Typical body:
+```gdscript
+func _pose(dt: float) -> void:
+	if not alive: return
+	_anim_t += dt
+	var near := anim_lod == AnimLod.NEAR
+	var xf := get_global_transform_interpolated()
+	_biped.space = get_world_3d().direct_space_state if near else null   # ground rays at touchdown
+	_biped.exclude = [get_rid()]
+	_biped.update(xf * _root.transform, velocity, grounded(), dt)
+	if _biped.step_event >= 0 and near: Sfx.play_at("step", _biped.foot_world(_biped.step_event), ...)
+	var fl := _flinch.step(Vector3.ZERO, dt)              # hit flinch (WalkerToy._hit_react kicks it)
+	var dip := landing_dip(dt)                             # landing compression
+	_body.rotation = Vector3(-_biped.lean_fwd + fl.x, _biped.torso_yaw + fl.y, -_biped.lean_side + fl.z)
+	# arms: FK swing with _biped.arm_swing(i), or IK with AnimMath.two_bone_mid + limb_basis
+	# secondary: Pendulum.update(xf * model_xf(attach_pivot), dt)
+	# face: _face.awake = awake; _face.update(dt, look_or_null)
+```
+Useful outputs: `_biped.moving`, `speed`, `run_w`, `sprint_w`, `phase`, `torso_yaw`, `lean_fwd`,
+`lean_side`, `airborne`, `land_impact`, `arm_swing(i)`. Inputs: `crouch`, `extra_offset`, `air_spread`.
+
+**5. Face** (`var _face := Face.new()`): `_face.setup(lids, pupils, brows, mouth)`. Lids are pivots
+whose mesh hangs down from the pivot (closed at scale.y 1, open at `lid_open`); pupils move within
+`pupil_range`; brows tilt/lift; mouth scales open. Each frame set `awake`, `focus` (attacking),
+`hurt` (add on hits), `tired`, `talk`, then `update(dt, Vector2 gaze or null)`.
+
+**6. Secondary motion:** `Pendulum.new().setup([seg1, seg2], freq, zeta)`; hanging parts keep
+`gravity_w = 1`; upright springy parts (ears, antennas) use `gravity_w = 0`, `stiffness = 0`.
+
+**7. Attacks:** put the wind-up in the animation and, for melee, delay the hit slightly so it lands
+at full extension (see `teddy.gd` `PUNCH_WINDUP`). Clients can't see input edges: replay attacks
+from the `fire`/`alt_fire` flags with a local cooldown, or publish a flag through `net_extra_bool()`
+/ `net_extra()` (see doll bag swing, teddy slam, tank recoil).
+
+**8. Hit reactions:** `WalkerToy._hit_react()` already kicks `_flinch`; override to add face hurt,
+pendulum kicks, etc. (call `super`).
+
+**9. Test:** add a `sc_anim_<kind>` scenario (see `sc_anim_walkers` in `src/dev/scenarios.gd`):
+possess it in the studio map with `_possess()`, drive it with the RemoteController and capture
+contact sheets with `_film()`; Read the PNGs.
+
+Legacy: `WalkerToy.walk_cycle()` / `_walk_phase` / `_land_squash` (sine walk) still exist for old
+scripts that pose in `_animate`; new toys should use `Biped` in `_pose`.
+
+## 5. Books
+(See `src/map/book_prop.gd`.) Shelf and floor books start as cheap static meshes. When a book is
+knocked loose it swaps to a hinged rig (spine, two covers, page block, loose sheets). Each cover and
+sheet is a 1-DOF hinge with gravity + inertial forces from the body's motion, air drag, binding
+stiffness, damping, angle limits and ground contact, so books flap open while tumbling and settle
+open or closed depending on how they land. Only moving books simulate; clients derive the motion
+from the replicated transforms.
+
+## 6. Verifying
+`powershell -File tools/shot.ps1 -Scenario anim_trooper` (also `anim_fps`, `anim_tank`,
+`anim_vehicles`, `anim_walkers`, `anim_books`) writes contact sheets to `shots/<scenario>/`.

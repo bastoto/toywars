@@ -885,3 +885,66 @@ func sc_anim_vehicles(dev: Node) -> void:
 	rc.set_aim(plane.rotation.y, 0.6)
 	await _film(dev, plane, Vector3(9.0, 1.0, 4.0), 1.5, 2, 0.2, "plane_climb", 2, false)
 	rc.state.move = Vector2.ZERO
+
+
+## Walking toys: asleep, wake, walk / run, attack, jump, from the side.
+func sc_anim_walkers(dev: Node) -> void:
+	var m := await _studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var only := str(dev.args.get("kind", ""))
+	for kind in ["doll", "teddy", "robot"]:
+		if only != "" and kind != only:
+			continue
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		await _gw(0.3)
+		var h := toy.tps_pivot.y * 0.5
+		await _film(dev, toy, Vector3(4.0, h + 1.0, -9.0), h, 1, 0.1, kind + "_asleep", 1)
+		toy = await _possess(dev, m, p, rc, kind)
+		_teleport(toy, Vector3(-50, 0.2, 20))
+		rc.set_aim(-PI * 0.5, 0.0)
+		await _gw(0.8)
+		await _film(dev, toy, Vector3(-4.0, h + 1.0, -9.0).rotated(Vector3.UP, -PI * 0.5), h, 1, 0.1, kind + "_awake", 1)
+		Engine.time_scale = 0.3
+		for g in [["walk", 0.4, false], ["run", 1.0, false], ["sprint", 1.0, true]]:
+			_teleport(toy, Vector3(-50, 0.2, 20))
+			rc.state.move = Vector2(0, g[1])
+			rc.state.sprint = g[2]
+			await _gw(0.5)
+			var spd: float = Vector2(toy.velocity.x, toy.velocity.z).length()
+			dev.log_line("%s %s speed %.1f" % [kind, g[0], spd])
+			var cycle := 0.6 if kind != "robot" else 0.4
+			await _film(dev, toy, Vector3(0, h, h * 2.6 + 4.0), h, 8, cycle / 8.0, "%s_%s" % [kind, g[0]], 4)
+		rc.state.move = Vector2.ZERO
+		rc.state.sprint = false
+		await _gw(0.4)
+		# attack (fire) and alt
+		rc.state.fire = true
+		await _film(dev, toy, Vector3(h * 1.4, h, h * 2.0 + 3.0), h, 4, 0.12, kind + "_fire", 4)
+		rc.state.fire = false
+		await _gw(0.5)
+		rc.state.alt_fire = true
+		await _gw(0.06)
+		await _film(dev, toy, Vector3(h * 1.4, h, h * 2.2 + 4.0), h, 4, 0.14, kind + "_alt", 4)
+		rc.state.alt_fire = false
+		await _gw(1.0)
+		rc.state.special = true
+		await _gw(0.06)
+		await _film(dev, toy, Vector3(h * 1.4, h, h * 2.2 + 4.0), h, 4, 0.12, kind + "_special", 4)
+		await _gw(0.8)
+		# jump (+ double jump for the doll)
+		rc.state.jump = true
+		await _gw(0.1)
+		rc.state.jump = false
+		await _gw(0.25)
+		rc.state.jump = true
+		await _gw(0.06)
+		rc.state.jump = false
+		await _film(dev, toy, Vector3(0, h, h * 2.6 + 4.0), h, 8, 0.08, kind + "_jump", 4)
+		Engine.time_scale = 1.0
+		await _gw(0.8)
+		rc.state.possess = true
+		await _gw(0.6)
