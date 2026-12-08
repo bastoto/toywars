@@ -48,6 +48,22 @@ static func plastic_detail(m: StandardMaterial3D, normal_map := "plastic_n.png",
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 
 
+## A UV-mapped print on a StandardMaterial3D toy part (the doll's polka dress): drops the triplanar
+## plastic detail (a mesh-UV texture can't share the triplanar mapping) and keeps every other setting,
+## so team recolouring and hit flashes still work. One variant: lit_base + albedo texture.
+static func printed(m: StandardMaterial3D, tex_path: String, uv_scale: Vector3) -> void:
+	if m.normal_texture != null:
+		m.normal_enabled = false
+		m.normal_texture = null
+		m.roughness_texture = null
+		m.roughness *= DETAIL_ROUGH_BASE
+		m.uv1_triplanar = false
+	if ResourceLoader.exists(tex_path):
+		m.albedo_texture = load(tex_path)
+	m.uv1_scale = uv_scale
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+
+
 ## Plush fur for the teddy (StandardMaterial3D, so the pawn's hit flash keeps working): combed-strand
 ## normal map, matte, broad fuzzy rim and a little light through the fuzz. Same feature set as
 ## plastic() + plastic_detail(), i.e. the SAME shader variant (no fur variant any more: ~-40 MB High).
@@ -104,6 +120,19 @@ static func soft_plastic(m: StandardMaterial3D, c: Color) -> void:
 		# army men are tiny: finer, deeper mould texture (soft polyethylene shows every flow line)
 		m.normal_scale = 1.1
 		m.uv1_scale = Vector3.ONE * 2.4
+
+
+## Soft vinyl doll skin: satin, warm light bleeding through thin parts (backlight), a peachy rim at
+## grazing angles (the cheap stand-in for subsurface scattering), smoother than hard plastic.
+static func vinyl_skin(m: StandardMaterial3D, c: Color) -> void:
+	m.roughness = 0.5 / (DETAIL_ROUGH_BASE if m.roughness_texture != null else 1.0)
+	m.clearcoat = 0.12
+	m.clearcoat_roughness = 0.4
+	m.backlight = Color(c.r, c.g * 0.6, c.b * 0.5) * 0.45
+	m.rim = 0.35
+	m.rim_tint = 0.75
+	if m.normal_texture != null:
+		m.normal_scale = 0.25
 
 
 ## Soft matte material (fabric, paper, painted wood without texture).

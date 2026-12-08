@@ -141,11 +141,10 @@ vec4 pattern_eval(vec2 uv) {
 		return vec4(hx.x, hx.zw, 0.0);
 	}
 	vec2 q = uv / pattern_size;
-	float row = floor(q.y);
 	if (pattern == 5) {
-		q.x += th_hash21(vec2(row, 3.0)); // planks: random end joints per row
+		q.y += th_hash21(vec2(floor(q.x), 3.0)); // planks (long along y): random end joints per board line
 	} else if (pattern == 4) {
-		q.x += 0.5 * row;
+		q.x += 0.5 * floor(q.y); // running bond
 	}
 	vec2 id = floor(q);
 	vec2 f = fract(q) - 0.5;

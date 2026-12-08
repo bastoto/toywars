@@ -683,7 +683,7 @@ static func _lamp(b: Node3D) -> void:
 
 
 static func _cup(b: Node3D, rng: RandomNumberGenerator) -> void:
-	var m := gloss(Color(0.95, 0.45, 0.6), 0.3)
+	var m := Mats.surface("ceramic", Color(0.97, 0.5, 0.64)) # glazed ceramic, chipped glaze on the rim
 	# hollow cup: outer wall, rolled rim, inner wall, floor
 	mesh(b, MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(3.0, 0), Vector2(3.25, 0.25), Vector2(3.6, 8.6), Vector2(3.75, 9.0), Vector2(3.5, 9.25), Vector2(3.25, 9.0), Vector2(2.95, 1.0), Vector2(0, 1.0)]), 28, "pencil_cup"), m)
 	cyl_collider(b, 3.4, 9.0, Vector3(0, 4.5, 0))
