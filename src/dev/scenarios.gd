@@ -948,3 +948,75 @@ func sc_anim_walkers(dev: Node) -> void:
 		await _gw(0.8)
 		rc.state.possess = true
 		await _gw(0.6)
+
+
+## Books: a blast on the shelf (books fly, covers flap, pages flutter), a tossed book tumbling
+## open, and how they settle on the floor.
+func sc_anim_books(dev: Node) -> void:
+	var m := await _studio(dev)
+	var p := m.local_participants()[0]
+	p.trooper.invulnerable_time = 9999.0
+	_teleport(p.trooper, Vector3(-60, 0.1, 40))
+	await _gw(1.0)
+	var books: Array = []
+	for v in m.props_by_id.values():
+		if v is BookProp:
+			books.append(v)
+	dev.log_line("books: %d" % books.size())
+	# 1) tossed floor book, slow motion, fixed camera watching the arc
+	var book: BookProp = _prop_near(m, Vector3(44, 0, -28), 10.0) as BookProp
+	if book:
+		dev.camera_at(0, book.global_position + Vector3(-26, 12, 18), book.global_position + Vector3(-8, 6, 0))
+		await _gw(0.2)
+		book.sleeping = false
+		book.linear_velocity = Vector3(-9.0, 18.0, 2.0)
+		book.angular_velocity = Vector3(2.0, 1.0, 9.0)
+		Engine.time_scale = 0.3
+		var imgs: Array[Image] = []
+		for k in 12:
+			await _gw(0.11)
+			await _snap(imgs, 0.8)
+		_save_sheet(dev, imgs, 4, "book_toss")
+		Engine.time_scale = 1.0
+		await _gw(2.0)
+		await _film(dev, book, Vector3(-8.0, 10.0, 9.0), 0.0, 1, 0.1, "book_toss_rest", 1, true, 0.6)
+		dev.log_line("toss: active=%s angles=%s" % [book._active, str(book._ang)])
+	# 2) books knocked off the shelf (as a shell blast would), watched from the side
+	var shelf_books: Array = []
+	for b in books:
+		var bp := b as BookProp
+		if bp.global_position.x > 58.0 and bp.global_position.y > 15.0 and bp.global_position.y < 30.0 and absf(bp.global_position.z + 30.0) < 12.0:
+			shelf_books.append(bp)
+	dev.log_line("knocking %d shelf books" % shelf_books.size())
+	dev.camera_at(0, Vector3(30, 22, 4), Vector3(56, 8, -28))
+	await _gw(0.3)
+	Engine.time_scale = 0.3
+	for b in shelf_books:
+		var bp := b as BookProp
+		bp.sleeping = false
+		bp.linear_velocity = Vector3(randf_range(-22, -12), randf_range(4, 12), randf_range(-6, 6))
+		bp.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-4, 4), randf_range(-8, 8))
+	var imgs2: Array[Image] = []
+	for k in 8:
+		await _gw(0.12)
+		await _snap(imgs2, 0.8)
+	_save_sheet(dev, imgs2, 4, "book_shelf_fall")
+	Engine.time_scale = 1.0
+	await _gw(3.0)
+	imgs2.clear()
+	dev.camera_at(0, Vector3(30, 20, -10), Vector3(48, 0, -30))
+	await _gw(0.3)
+	await _snap(imgs2, 0.8)
+	dev.camera_at(0, Vector3(40, 9, -50), Vector3(50, 0, -30))
+	await _gw(0.3)
+	await _snap(imgs2, 0.8)
+	_save_sheet(dev, imgs2, 2, "book_shelf_after")
+	var shown := 0
+	var open := 0
+	for b in books:
+		if is_instance_valid(b) and (b as BookProp)._shown:
+			shown += 1
+			var bp := b as BookProp
+			if bp._ang.size() > 1 and (absf(bp._ang[0]) > 0.5 or absf(bp._ang[1]) > 0.5):
+				open += 1
+	dev.log_line("after: rigs shown %d, lying open %d" % [shown, open])
