@@ -3470,3 +3470,101 @@ func _a2_gaits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 	await _film(dev, tr, Vector3(0.0, 1.0, 4.6), 0.9, 8, 0.07, "gaits_stop", 4)
 	Engine.time_scale = 1.0
 
+
+
+# --- sfx ---
+
+## Weapon sound board (bedroom): every weapon fired through its real code path, logging which sound
+## played ([sfx] lines: level, unit/max range, distance shelf, priority), then the hearing range per
+## sound, near/far at 5/30/80/180 units, a voice-cap stress test and a voice census at the end.
+##   powershell -File tools/shot.ps1 -Scenario sfxboard -Timeout 240
+func sc_sfxboard(dev: Node) -> void:
+	Sfx.log_plays = true
+	Sfx.log_sink = func(s: String) -> void: dev.log_line(s)
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0})
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	await _gw(1.0)
+	dev.log_line("== hearing range from weapon power: unit_size (full level) / max_distance (silent) ==")
+	for nm in ["step", "rifle_trooper", "robot_laser", "pillow_launch", "pirate_flintlock", "rocket_launch", "tank_mg", "plane_gun", "tank_cannon"]:
+		var pf := Sfx.profile(nm)
+		var rg := Sfx.range_for(float(pf.power))
+		dev.log_line("  %-17s power %6.1f -> unit %5.1f, max %5.0f, level %+.1f dB" % [nm, float(pf.power), rg.x, rg.y, float(pf.db)])
+	for e in [["explo_rocket", 3.5], ["explo_grenade", 5.5], ["explo_shell", 6.5], ["explo_bomb", 7.0], ["explo_wreck", 7.2]]:
+		var pw: float = 1.1 * pow(float(e[1]), 3.0)
+		var rg2 := Sfx.range_for(pw)
+		dev.log_line("  %-17s r %.1f -> power %5.0f, unit %5.1f, max %5.0f" % [e[0], float(e[1]), pw, rg2.x, rg2.y])
+	dev.log_line("== near / far (what AudioStreamPlayer3D does): heard dB, distance shelf, reverb minus dry ==")
+	for nm in ["rifle_trooper", "tank_mg", "tank_cannon", "explo_bomb", "step"]:
+		var row := []
+		for d in [5.0, 30.0, 80.0, 180.0]:
+			var x := Sfx.describe(nm, d, 0.0, 377.0 if nm == "explo_bomb" else -1.0)
+			row.append("%3.0fu: %6.1f dB, shelf %5.1f dB@%.0f, wet-dry %+5.1f" % [d, float(x.dry_db), float(x.shelf_db), float(x.shelf_hz), float(x.wet_minus_dry)])
+		dev.log_line("  %-14s %s" % [nm, " | ".join(row)])
+	# trooper: a burst, a reload, a grenade (its blast follows the 1.8 s fuse)
+	dev.log_line("== trooper ==")
+	rc.set_aim(0.0, -0.05)
+	rc.state.fire = true
+	await _gw(0.5)
+	rc.state.fire = false
+	rc.state.reload = true
+	await _gw(0.15)
+	rc.state.reload = false
+	await _gw(1.7)
+	rc.state.alt_fire = true
+	await _gw(0.1)
+	rc.state.alt_fire = false
+	await _gw(3.0)
+	for kind in ["tank", "plane", "racer", "robot", "pirate", "teddy", "doll", "ninja", "knight", "dino", "monkey"]:
+		if _toy(m, kind) == null:
+			dev.log_line("== %s: not in this map" % kind)
+			continue
+		dev.log_line("== %s ==" % kind)
+		var toy := await _possess(dev, m, p, rc, kind)
+		rc.state.possess = false
+		rc.set_aim(toy.rotation.y if toy else 0.0, -0.08)
+		rc.state.fire = true
+		await _gw(3.8 if kind == "robot" else 0.7)   # the robot holds the trigger until it overheats
+		rc.state.fire = false
+		await _gw(0.9)
+		rc.state.alt_fire = true
+		await _gw(0.4)
+		rc.state.alt_fire = false
+		await _gw(2.4 if kind == "plane" else 1.4)   # the bomb has to land
+		rc.state.possess = true
+		await _gw(0.6)
+		rc.state.possess = false
+		await _gw(0.4)
+	dev.log_line("== toy wreck ==")
+	var victim := _toy(m, "racer", 1)
+	if victim:
+		victim.take_damage(99999.0, -1)
+		await _gw(4.0)
+	dev.log_line("== same rifle shot heard at 5 / 30 / 80 / 180 units ==")
+	var ears := Sfx.listeners()
+	if not ears.is_empty():
+		var ear: Vector3 = ears[0]
+		for d in [5.0, 30.0, 80.0, 180.0]:
+			Sfx.play_at("rifle_trooper", ear + Vector3(d, 0.0, 0.0), 0.0, -1.0, -1.0, false)
+			await _gw(0.05)
+			Sfx.play_at("explo_bomb", ear + Vector3(0.0, 0.0, d), 0.0, -1.0, -1.0, false, 377.0)
+			await _gw(0.05)
+	await _gw(1.0)
+	dev.log_line("== voice cap stress: 60 requests in one frame ==")
+	Sfx.log_plays = false
+	var names := ["imp_wood", "imp_tile", "step", "rifle_trooper", "tank_mg", "explo_grenade", "explo_bomb", "hit"]
+	for i in 60:
+		Sfx._last.clear()   # bypass the same-name throttle to really stress the cap
+		Sfx.play_at(names[i % names.size()], Vector3(randf_range(-50, 50), 2.0, randf_range(-40, 40)), 0.0, -1.0, -1.0, false)
+	Sfx._prune()
+	var counts := {}
+	for v in Sfx._voices:
+		var k: String = (v as Node).get_meta("sfx_name", "?")
+		counts[k] = int(counts.get(k, 0)) + 1
+	dev.log_line("  live voices %d (cap %d): %s" % [Sfx._voices.size(), Sfx.MAX_ACTIVE, counts])
+	await _gw(4.0)
+	Sfx._prune()
+	dev.log_line("  live voices after 4 s: %d, cached sound names: %d" % [Sfx._voices.size(), Sfx._streams.size()])
+	Sfx.log_sink = Callable()
+	dev.log_line("sfxboard done")

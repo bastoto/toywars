@@ -35,7 +35,8 @@ static var _last_pick := {}    ## name -> index of the last variant played
 static var _voices: Array = [] ## live players, oldest first
 static var _bus_ready := false
 static var _lp_fx: AudioEffectLowPassFilter = null
-static var log_plays := false  ## dev: print every play (sfxboard scenario)
+static var log_plays := false  ## dev: log every play (sfxboard scenario)
+static var log_sink := Callable() ## dev: where those lines go (default: print)
 const MAX_ACTIVE := 28
 const OWN_DB := 1.5            ## own weapon, 2D: a touch louder than others hear it
 
@@ -357,6 +358,8 @@ static func play_at(name: String, pos: Vector3, vol_db := 0.0, pitch_jitter := -
 		_play_own(m, name, list, vol + OWN_DB, jit, float(pf.prio) + 20.0, int(pf.cap))
 		return
 	if ear.x < INF and dist > rg.y:
+		if log_plays:
+			_log("[sfx] %s at %.0f u: beyond max %.0f, not played" % [name, dist, rg.y])
 		return # out of everyone's hearing range: no voice at all
 	var prio: float = float(pf.prio) - 25.0 * clampf(dist / rg.y, 0.0, 1.0)
 	if not _make_room(name, prio, int(pf.cap)):
@@ -383,8 +386,8 @@ static func play_at(name: String, pos: Vector3, vol_db := 0.0, pitch_jitter := -
 	_track(p, name, prio, p.stream.get_length() / maxf(p.pitch_scale, 0.5))
 	p.play()
 	if log_plays:
-		var d := describe(name, dist, vol_db, power)
-		print("[sfx] %s at %.0f u: vol %.1f dB, unit %.1f, max %.0f, heard %.1f dB, shelf %.1f dB @%.0f Hz, prio %.0f%s" % [
+		var d := describe(name, dist, vol_db - (5.0 if occl else 0.0), power)
+		_log("[sfx] %s at %.0f u: vol %.1f dB, unit %.1f, max %.0f, heard %.1f dB, shelf %.1f dB @%.0f Hz, prio %.0f%s" % [
 			name, dist, p.volume_db, rg.x, rg.y, float(d.dry_db), float(d.shelf_db), p.attenuation_filter_cutoff_hz, prio, " OCCLUDED" if occl else ""])
 
 
@@ -472,7 +475,14 @@ static func _play_own(m: Match, name: String, list: Array, vol: float, jit: floa
 	_track(p, name, prio, p.stream.get_length() / maxf(p.pitch_scale, 0.5))
 	p.play()
 	if log_plays:
-		print("[sfx] %s own weapon (2D) vol %.1f dB" % [name, vol])
+		_log("[sfx] %s own weapon (2D) vol %.1f dB" % [name, vol])
+
+
+static func _log(line: String) -> void:
+	if log_sink.is_valid():
+		log_sink.call(line)
+	else:
+		print(line)
 
 
 ## Replicated sound from the server (Fx.play "sfx"): [name, pos, vol_db(, power, owner_id)].
