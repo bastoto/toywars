@@ -12,12 +12,29 @@ const GUN_INTERVAL := 0.075
 const BOMB_COOLDOWN := 2.2
 
 var _prop: Node3D
+var _body: Node3D
+var _blades: Node3D
+var _disc: Node3D
+var _ailerons: Array[Node3D] = []
+var _elevator: Node3D
+var _rudder: Node3D
+var _gear: Array[Node3D] = []
+var _gear_wheels: Array[Node3D] = []
+var _face := Face.new()
+var _gear_down := 1.0
+var _prop_angle := 0.0
+var _rpm := 0.0
+var _pitch_rate := 0.0
+var _prev_pitch := 0.0
+var _prev_yaw_v := 0.0
+var _have_prev := false
+var _roll_spring := Spring.new(1.3, 0.7)
+var _t := 0.0
+var _wheel_roll := 0.0
 var _speed := 0.0
 var _gun_cd := 0.0
 var _bomb_cd := 0.0
 var _gun_side := 1.0
-var _roll := 0.0
-var _pitch_vis := 0.0
 var _yaw_rate := 0.0
 var _airborne := false
 var _crash_cd := 0.0
@@ -32,6 +49,7 @@ func _init() -> void:
 	kind = "plane"
 	display_name = "Prop Plane"
 	max_health = 160.0
+	anim_size = 7.0
 	fps_anchor = Vector3(0, 1.75, -0.6)
 	tps_pivot = Vector3(0, 3.2, 0)
 	tps_distance = 12.5
@@ -54,37 +72,84 @@ func _build() -> void:
 	var team := team_material(0.3)
 	var white := Mats.plastic(Color(0.97, 0.97, 0.97), 0.3)
 	var dark := Mats.plastic(Color(0.15, 0.15, 0.18), 0.5)
+	var pupil_mat := Mats.plastic(Color(0.04, 0.04, 0.05), 0.15)
+	# everything that banks and pitches hangs off _body (the plane's visual attitude)
+	_body = _pivot(model, Vector3(0, 1.2, 0))
+	var o := Vector3(0, -1.2, 0)   # build in the old model coordinates
 	# fuselage
-	var fus := MeshGen.capsule(0.85, 5.6, body, Vector3(0, 1.25, 0.1), model)
+	var fus := MeshGen.capsule(0.85, 5.6, body, o + Vector3(0, 1.25, 0.1), _body)
 	fus.rotation.x = PI * 0.5
 	fus.scale = Vector3(1.0, 1.0, 0.9)
-	MeshGen.cylinder(0.86, 0.4, team, Vector3(0, 1.25, -1.9), model).rotation.x = PI * 0.5 # nose ring
-	# cockpit canopy = the "eyes"
-	var canopy := MeshGen.sphere(0.62, eye_material(), Vector3(0, 1.95, -0.6), model, 16)
+	MeshGen.cylinder(0.86, 0.4, team, o + Vector3(0, 1.25, -1.9), _body).rotation.x = PI * 0.5 # nose ring
+	# cockpit canopy (glows team colour when awake) with cartoon eyes on its windscreen
+	var canopy := MeshGen.sphere(0.62, eye_material(), o + Vector3(0, 1.95, -0.6), _body, 16)
 	canopy.scale = Vector3(0.85, 0.65, 1.3)
-	# wings
-	MeshGen.rbox(Vector3(7.6, 0.24, 1.6), 0.12, body, Vector3(0, 1.0, -0.4), model)
+	var pupils: Array[Node3D] = []
+	var lids: Array[Node3D] = []
 	for side in [-1.0, 1.0]:
-		MeshGen.rbox(Vector3(1.6, 0.26, 1.62), 0.12, team, Vector3(side * 3.0, 1.01, -0.4), model) # wingtip stripes
-		var gun := MeshGen.cylinder(0.08, 0.8, dark, Vector3(side * 1.6, 0.92, -1.3), model, -1.0, 8)
+		var eye := _pivot(_body, o + Vector3(side * 0.25, 2.02, -1.28))
+		eye.rotation.x = -0.45
+		MeshGen.sphere(0.24, white, Vector3.ZERO, eye, 14).scale = Vector3(0.95, 1.1, 0.3)
+		var pup := _pivot(eye, Vector3(0, 0, -0.07))
+		MeshGen.sphere(0.11, pupil_mat, Vector3.ZERO, pup, 10).scale = Vector3(1, 1.1, 0.3)
+		pupils.append(pup)
+		var lid := _pivot(eye, Vector3(0, 0.27, 0.02))
+		MeshGen.sphere(0.26, body, Vector3(0, -0.26, 0), lid, 12).scale = Vector3(1.0, 1.0, 0.42)
+		lids.append(lid)
+	# wings with ailerons on the outer trailing edge
+	MeshGen.rbox(Vector3(7.6, 0.24, 1.25), 0.12, body, o + Vector3(0, 1.0, -0.55), _body)
+	for side in [-1.0, 1.0]:
+		MeshGen.rbox(Vector3(1.6, 0.26, 1.27), 0.12, team, o + Vector3(side * 3.0, 1.01, -0.55), _body) # wingtip stripes
+		var gun := MeshGen.cylinder(0.08, 0.8, dark, o + Vector3(side * 1.6, 0.92, -1.3), _body, -1.0, 8)
 		gun.rotation.x = PI * 0.5
-	# tail
-	MeshGen.rbox(Vector3(2.8, 0.18, 0.9), 0.08, body, Vector3(0, 1.45, 2.55), model)
-	MeshGen.rbox(Vector3(0.18, 1.2, 1.0), 0.08, team, Vector3(0, 2.0, 2.6), model)
-	# landing gear
+		var ail := _pivot(_body, o + Vector3(side * 2.6, 1.0, 0.08))
+		MeshGen.rbox(Vector3(2.6, 0.16, 0.5), 0.07, body, Vector3(0, 0, 0.24), ail)
+		_ailerons.append(ail)
+		# inboard flap stub (static) so the trailing edge stays continuous
+		MeshGen.rbox(Vector3(1.6, 0.2, 0.42), 0.08, body, o + Vector3(side * 0.85, 1.0, 0.25), _body)
+	# tail: stabiliser + elevator, fin + rudder
+	MeshGen.rbox(Vector3(2.8, 0.18, 0.6), 0.08, body, o + Vector3(0, 1.45, 2.4), _body)
+	_elevator = _pivot(_body, o + Vector3(0, 1.45, 2.7))
+	MeshGen.rbox(Vector3(2.7, 0.14, 0.45), 0.06, body, Vector3(0, 0, 0.21), _elevator)
+	MeshGen.rbox(Vector3(0.18, 1.2, 0.62), 0.08, team, o + Vector3(0, 2.0, 2.45), _body)
+	_rudder = _pivot(_body, o + Vector3(0, 2.0, 2.76))
+	MeshGen.rbox(Vector3(0.14, 1.1, 0.45), 0.06, team, Vector3(0, 0, 0.21), _rudder)
+	# landing gear: legs fold up into the wings in flight, wheels roll on the ground
 	for side in [-1.0, 1.0]:
-		MeshGen.cylinder(0.06, 0.9, dark, Vector3(side * 0.9, 0.55, -0.7), model, -1.0, 6)
-		var w := MeshGen.cylinder(0.3, 0.2, dark, Vector3(side * 0.9, 0.3, -0.7), model, -1.0, 12)
+		var leg := _pivot(_body, o + Vector3(side * 0.9, 1.0, -0.7))
+		MeshGen.cylinder(0.06, 0.75, dark, Vector3(0, -0.38, 0), leg, -1.0, 6)
+		var wheel := _pivot(leg, Vector3(0, -0.7, 0))
+		var w := MeshGen.cylinder(0.3, 0.2, dark, Vector3.ZERO, wheel, -1.0, 12)
 		w.rotation.z = PI * 0.5
-	MeshGen.sphere(0.15, dark, Vector3(0, 0.75, 2.6), model, 8)
-	# propeller
-	_prop = Node3D.new()
-	_prop.position = Vector3(0, 1.25, -2.25)
-	model.add_child(_prop)
+		MeshGen.rbox(Vector3(0.22, 0.08, 0.36), 0.03, white, Vector3.ZERO, wheel)
+		_gear.append(leg)
+		_gear_wheels.append(wheel)
+	var tail_wheel := _pivot(_body, o + Vector3(0, 0.75, 2.6))
+	MeshGen.sphere(0.15, dark, Vector3.ZERO, tail_wheel, 8)
+	# propeller: spinner + blades; a translucent disc replaces the blades at high rpm
+	_prop = _pivot(_body, o + Vector3(0, 1.25, -2.25))
 	MeshGen.sphere(0.32, Mats.plastic(Color(0.95, 0.25, 0.25), 0.3), Vector3.ZERO, _prop, 12).scale = Vector3(1, 1, 1.4)
+	_blades = _pivot(_prop, Vector3.ZERO)
 	for i in 2:
-		var blade := MeshGen.rbox(Vector3(0.28, 2.6, 0.08), 0.06, Mats.plastic(Color(0.3, 0.3, 0.32), 0.4), Vector3.ZERO, _prop)
+		var blade := MeshGen.rbox(Vector3(0.28, 2.6, 0.08), 0.06, Mats.plastic(Color(0.3, 0.3, 0.32), 0.4), Vector3.ZERO, _blades)
 		blade.rotation.z = i * PI * 0.5 + 0.3
+		blade.rotation.y = 0.25 if i == 0 else -0.25
+	_disc = _pivot(_prop, Vector3(0, 0, 0.02))
+	var disc_mat := Mats.fx(Color(0.32, 0.32, 0.36, 0.28))
+	var disc := MeshGen.cylinder(1.35, 0.02, disc_mat, Vector3.ZERO, _disc, -1.0, 28)
+	disc.rotation.x = PI * 0.5
+	disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_disc.visible = false
+	_face.setup(lids, pupils)
+	_face.lid_open = 0.08
+	_face.pupil_range = Vector2(0.1, 0.07)
+
+
+static func _pivot(parent: Node3D, pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	parent.add_child(n)
+	return n
 
 
 func _on_control_changed() -> void:
@@ -237,19 +302,92 @@ func _weapons(aim: Vector3) -> void:
 		Sfx.play_at("bomb_drop", global_position)
 
 
-func _animate(delta: float) -> void:
+func _animate(_delta: float) -> void:
 	if not alive:
 		return
 	if not Game.is_authority():
 		_airborne = not grounded() or velocity.length() > 15.0
 		_speed = velocity.length()
-		_yaw_rate = 0.0
-	_prop.rotation.z += delta * (6.0 + _speed * 1.6)
-	var target_roll := -_yaw_rate * 0.45 if _airborne else 0.0
-	_roll = lerpf(_roll, target_roll, 1.0 - exp(-5.0 * delta))
-	model.rotation.z = _roll
 	if _ring:
 		_ring.visible = awake and not _airborne
+
+
+func _hit_react(amount: float, dir: Vector3) -> void:
+	var k := clampf(amount / 40.0, 0.1, 1.0)
+	_roll_spring.kick((1.0 if dir.x <= 0.0 else -1.0) * 3.0 * k)
+	_face.hurt = minf(_face.hurt + k, 1.0)
+
+
+func _pose(dt: float) -> void:
+	if not alive:
+		return
+	_t += dt
+	var near := anim_lod == AnimLod.NEAR
+	var xf := get_global_transform_interpolated()
+	var fwd := -xf.basis.z
+	var yaw := atan2(-fwd.x, -fwd.z)
+	var pitch := asin(clampf(fwd.y, -1.0, 1.0))
+	if not _have_prev:
+		_prev_yaw_v = yaw
+		_prev_pitch = pitch
+		_have_prev = true
+	var yaw_rate := wrapf(yaw - _prev_yaw_v, -PI, PI) / maxf(dt, 0.001)
+	_pitch_rate = AnimMath.damp(_pitch_rate, (pitch - _prev_pitch) / maxf(dt, 0.001), 0.06, dt)
+	_prev_yaw_v = yaw
+	_prev_pitch = pitch
+	var spd := velocity.length()
+	# bank into turns (coordinated turn: tan(bank) ~ v * yaw_rate / g), a little overshoot on roll-out
+	var bank_goal := 0.0
+	if _airborne:
+		bank_goal = clampf(-atan(spd * yaw_rate / 40.0), -0.85, 0.85)
+	var roll := _roll_spring.step(bank_goal, dt)
+	var wobble := 0.0
+	if _airborne and near:
+		wobble = AnimMath.noise1(_t * 1.3, 3.0) * 0.03 # light turbulence
+	var taxi_bump := 0.0
+	if not _airborne and spd > 1.0:
+		taxi_bump = sin(_t * 23.0) * 0.012 * clampf(spd / 15.0, 0.0, 1.0)
+	_body.rotation = Vector3(taxi_bump + wobble * 0.5, 0.0, roll + wobble)
+	# propeller: rpm follows the throttle; a blur disc above ~10 turns a second
+	var rpm_goal := 0.0
+	if awake:
+		rpm_goal = 6.0 + spd * 0.9 + (8.0 if input.sprint else 0.0)
+	elif spd > 2.0:
+		rpm_goal = spd * 0.6 # windmilling
+	_rpm = AnimMath.damp(_rpm, rpm_goal, 0.35, dt)
+	_prop_angle = fposmod(_prop_angle + _rpm * TAU * dt * 0.25, TAU)
+	_prop.rotation.z = _prop_angle
+	var blur := _rpm > 9.0
+	_blades.visible = not blur
+	_disc.visible = blur
+	# control surfaces from the motion (works for any pilot, and on clients)
+	var ail := clampf(-yaw_rate * 0.35 + (roll - bank_goal) * 0.6, -0.5, 0.5) if _airborne else 0.0
+	_ailerons[0].rotation.x = ail
+	_ailerons[1].rotation.x = -ail
+	var elev := clampf(_pitch_rate * 0.5 + (input.aim_pitch - pitch) * 0.6 * (1.0 if participant else 0.0), -0.5, 0.5)
+	_elevator.rotation.x = AnimMath.damp(_elevator.rotation.x, elev, 0.05, dt)
+	_rudder.rotation.y = AnimMath.damp(_rudder.rotation.y, clampf(yaw_rate * 0.4, -0.5, 0.5), 0.05, dt)
+	# landing gear: up in flight, down near the ground / when slow
+	var want_down := 1.0 if (not _airborne or spd < 14.0) else 0.0
+	_gear_down = move_toward(_gear_down, want_down, dt / 0.7)
+	var g := AnimMath.smoother01(_gear_down)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_gear[i].rotation = Vector3(0.0, 0.0, side * (1.0 - g) * 1.45)
+		_gear_wheels[i].rotation.x = 0.0
+	if not _airborne:
+		_wheel_roll += velocity.dot(fwd) * dt / 0.3
+	for w in _gear_wheels:
+		w.rotation.x = -_wheel_roll
+	# face
+	if near:
+		_face.awake = awake
+		_face.focus = 1.0 if input.fire and awake else 0.0
+		_face.tired = clampf(1.0 - health_ratio() * 2.0, 0.0, 1.0)
+		var look: Variant = null
+		if awake:
+			look = Vector2(clampf(-yaw_rate * 0.8 + wrapf(input.aim_yaw - yaw, -PI, PI) * -1.0, -1, 1), clampf((input.aim_pitch - pitch) * 1.5, -1, 1))
+		_face.update(dt, look)
 
 
 func ammo_text() -> String:

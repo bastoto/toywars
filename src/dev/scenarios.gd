@@ -774,3 +774,114 @@ func sc_anim_fps(dev: Node) -> void:
 	await _gw(0.05)
 	await _snap(imgs)
 	_save_sheet(dev, imgs, 3, "fps")
+
+
+## Possess a toy in the studio (teleports the trooper next to it). Returns the toy.
+func _possess(dev: Node, m: Match, p: Participant, rc: RemoteController, kind: String) -> Pawn:
+	var toy := _toy(m, kind)
+	_teleport(p.trooper, toy.global_position + toy.global_basis.x * 3.5)
+	await _gw(0.3)
+	rc.state.possess = true
+	await _gw(0.4)
+	dev.log_line("possessed %s -> pawn %s" % [kind, p.pawn.kind if p.pawn else "none"])
+	return toy
+
+
+## Tank: asleep face, wake-up, driving (belts, squat), pivot turn, cannon recoil, suspension on a book.
+func sc_anim_tank(dev: Node) -> void:
+	var m := await _studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var tank := _toy(m, "tank")
+	await _gw(0.8)
+	await _film(dev, tank, Vector3(3.0, 3.5, -9.0), 1.6, 2, 0.6, "tank_asleep", 2)
+	tank = await _possess(dev, m, p, rc, "tank")
+	await _film(dev, tank, Vector3(3.0, 3.5, -9.0), 1.6, 4, 0.12, "tank_wake", 4)
+	_teleport(tank, Vector3(-40, 0.3, 0))
+	tank.rotation.y = -PI * 0.5
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.5)
+	Engine.time_scale = 0.3
+	rc.state.move = Vector2(0, 1)
+	await _film(dev, tank, Vector3(0.0, 3.0, 11.0), 1.2, 8, 0.12, "tank_drive", 4)
+	rc.state.move = Vector2(0, 0)
+	await _film(dev, tank, Vector3(0.0, 3.0, 11.0), 1.2, 4, 0.12, "tank_brake", 4)
+	# pivot turn in place (belts run opposite ways)
+	rc.state.move = Vector2(-1, 0)
+	await _gw(0.3)
+	await _film(dev, tank, Vector3(5.0, 9.0, 8.0), 1.0, 4, 0.15, "tank_pivot", 4)
+	rc.state.move = Vector2.ZERO
+	await _gw(0.6)
+	# fire: barrel recoil + hull rock
+	rc.set_aim(tank.rotation.y, 0.05)
+	await _gw(0.8)
+	rc.state.fire = true
+	await _gw(0.06)
+	rc.state.fire = false
+	await _film(dev, tank, Vector3(9.0, 3.0, 3.0), 1.5, 8, 0.05, "tank_fire", 4)
+	Engine.time_scale = 1.0
+	# turret looking sideways + eyes following
+	rc.set_aim(tank.rotation.y + 1.2, 0.3)
+	await _gw(1.2)
+	await _film(dev, tank, Vector3(-4.0, 3.5, -9.0) .rotated(Vector3.UP, tank.rotation.y + PI * 0.5), 1.6, 1, 0.1, "tank_look", 1)
+	# drive over the book (suspension)
+	var book := _prop_near(m, Vector3(44, 0, -28), 10.0)
+	if book:
+		_teleport(tank, book.global_position + Vector3(-14, 0.3, 0))
+		tank.rotation.y = -PI * 0.5
+		rc.set_aim(-PI * 0.5, 0.0)
+		await _gw(0.4)
+		Engine.time_scale = 0.3
+		rc.state.move = Vector2(0, 0.7)
+		await _gw(0.6)
+		await _film(dev, tank, Vector3(0.0, 2.5, 10.0), 1.0, 8, 0.15, "tank_bump", 4)
+		rc.state.move = Vector2.ZERO
+		Engine.time_scale = 1.0
+
+
+## Racer (suspension, steering, roll, hop) and plane (prop disc, gear, banking, control surfaces).
+func sc_anim_vehicles(dev: Node) -> void:
+	var m := await _studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var racer := _toy(m, "racer")
+	await _gw(0.6)
+	await _film(dev, racer, Vector3(3.5, 3.0, -8.5), 1.8, 1, 0.1, "racer_asleep", 1)
+	racer = await _possess(dev, m, p, rc, "racer")
+	_teleport(racer, Vector3(-50, 0.3, -20))
+	racer.rotation.y = -PI * 0.5
+	rc.set_aim(-PI * 0.5, -0.1)
+	await _gw(0.4)
+	Engine.time_scale = 0.3
+	rc.state.move = Vector2(0, 1)
+	await _gw(0.4)
+	await _film(dev, racer, Vector3(0.0, 2.5, 10.0), 1.5, 4, 0.1, "racer_accel", 4)
+	rc.state.move = Vector2(0.9, 1)
+	await _film(dev, racer, Vector3(-6.0, 3.5, 8.0), 1.5, 4, 0.12, "racer_turn", 4)
+	rc.state.move = Vector2(0, 1)
+	rc.state.alt_fire = true
+	await _gw(0.06)
+	rc.state.alt_fire = false
+	await _film(dev, racer, Vector3(0.0, 2.0, 11.0), 2.0, 8, 0.1, "racer_hop", 4)
+	rc.state.move = Vector2(0, -1)
+	await _film(dev, racer, Vector3(0.0, 2.5, 10.0), 1.5, 4, 0.1, "racer_brake", 4)
+	rc.state.move = Vector2.ZERO
+	Engine.time_scale = 1.0
+	await _gw(0.6)
+	await _film(dev, racer, Vector3(-3.0, 3.2, -8.0) .rotated(Vector3.UP, racer.rotation.y), 2.0, 1, 0.1, "racer_awake", 1)
+	rc.state.possess = true
+	await _gw(0.6)
+	# plane
+	var plane := _toy(m, "plane")
+	await _film(dev, plane, Vector3(4.0, 3.5, -10.0), 1.5, 1, 0.1, "plane_asleep", 1)
+	plane = await _possess(dev, m, p, rc, "plane")
+	rc.set_aim(plane.rotation.y, 0.35)
+	rc.state.move = Vector2(0, 1)
+	await _film(dev, plane, Vector3(6.0, 2.0, 9.0), 1.5, 4, 0.25, "plane_takeoff", 4)
+	rc.set_aim(plane.rotation.y + 1.4, 0.1)
+	await _film(dev, plane, Vector3(0.0, 4.0, 14.0), 1.5, 4, 0.2, "plane_bank", 4, false)
+	rc.set_aim(plane.rotation.y, 0.6)
+	await _film(dev, plane, Vector3(9.0, 1.0, 4.0), 1.5, 2, 0.2, "plane_climb", 2, false)
+	rc.state.move = Vector2.ZERO
