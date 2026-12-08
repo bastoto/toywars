@@ -147,6 +147,7 @@ static func explosion(pos: Vector3, radius := 4.0, replicate := true) -> void:
 	n.add_child(light)
 	tw.tween_property(light, "light_energy", 0.0, 0.4)
 	tw.chain().tween_callback(n.queue_free).set_delay(0.2)
+	Scorch.place(root, pos, radius) # soot mark on the surface the blast touched (pooled decals)
 	if Game.match_node:
 		Game.match_node.shake_at(pos, radius)
 

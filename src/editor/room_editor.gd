@@ -14,6 +14,7 @@ const WALLPAPERS := [
 const PALETTE := [
 	["Furniture", ["bed", "desk", "chair", "bookshelf", "toy_chest", "rug", "lamp", "cup"]],
 	["Obstacles", ["block", "book", "book_stack", "ramp", "track", "ball", "pencil", "castle"]],
+	["Knick-knacks", ["crayon", "crayon_box", "piggy", "trophy", "plant"]],
 	["Toys", ["toy:tank", "toy:plane", "toy:racer", "toy:doll", "toy:teddy", "toy:robot"]],
 	["Teams", ["spawn:0", "spawn:1", "flag:0", "flag:1", "hill"]],
 ]

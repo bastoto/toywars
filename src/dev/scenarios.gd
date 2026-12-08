@@ -512,7 +512,8 @@ func sc_move(dev: Node) -> void:
 	await dev.shot("move_grenade")
 
 
-# =============================================================================================
+# ======================================================================================
+
 # Animation scenarios (anim branch). Frames are captured on a tracking camera and composed into
 # contact sheets (shots/<scenario>/<name>.png) so a whole cycle can be judged in one image.
 # =============================================================================================
@@ -885,3 +886,74 @@ func sc_anim_vehicles(dev: Node) -> void:
 	rc.set_aim(plane.rotation.y, 0.6)
 	await _film(dev, plane, Vector3(9.0, 1.0, 4.0), 1.5, 2, 0.2, "plane_climb", 2, false)
 	rc.state.move = Vector2.ZERO
+=======
+## Beauty shots for the graphics pass: fixed cameras, HUD hidden. --views=a+b limits the set.
+func sc_gfx(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	await dev.wait(1.2)
+	for v in m.views:
+		v.hud.visible = false
+	var cams := {
+		"gfx_overview": [Vector3(40, 72, 42), Vector3(-10, 4, -10)],
+		"gfx_bed": [Vector3(-22, 30, 32), Vector3(-52, 14, 4)],
+		"gfx_desk": [Vector3(30, 36, -18), Vector3(40, 28, -46)],
+		"gfx_window": [Vector3(4, 20, -18), Vector3(4, 46, -56)],
+		"gfx_floor": [Vector3(-4, 5, 30), Vector3(20, 3, -10)],
+		"gfx_castle": [Vector3(12, 10, 52), Vector3(30, 6, 30)],
+		"gfx_shelf": [Vector3(36, 30, 14), Vector3(66, 30, 14)],
+		"gfx_door": [Vector3(30, 30, 10), Vector3(44, 40, 56)],
+		"gfx_ceiling": [Vector3(10, 50, 40), Vector3(-18, 80, 6)],
+	}
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--views="):
+			only = a.substr(8)
+	for k in cams:
+		if only != "" and not (k.trim_prefix("gfx_") in only.split("+")):
+			continue
+		dev.camera_at(0, cams[k][0], cams[k][1])
+		await dev.wait(0.5)
+		await dev.shot(k)
+
+
+## Game-mode objects: CTF flag + base, KOTH zone + crown.
+func sc_gfxmodes(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "ctf", "bots": 0})
+	await dev.wait(1.0)
+	for v in m.views:
+		v.hud.visible = false
+	var fpos: Vector3 = m.info.flags[0].pos
+	dev.camera_at(0, fpos + Vector3(7, 4.5, 7), fpos + Vector3(0, 3.5, 0))
+	await dev.wait(0.6)
+	await dev.shot("ctf_flag")
+	dev.camera_at(0, fpos + Vector3(3, 6.5, 9), fpos + Vector3(0, 4.5, 0))
+	await dev.wait(0.35)
+	await dev.shot("ctf_flag_wave")
+	m = await dev.start_match({"mode": "koth", "bots": 0})
+	await dev.wait(1.0)
+	for v in m.views:
+		v.hud.visible = false
+	var hp: Vector3 = m.info.hill.pos
+	dev.camera_at(0, hp + Vector3(-4, 16, 24), hp + Vector3(0, 3, 0))
+	await dev.wait(0.6)
+	await dev.shot("koth_zone_far")
+	dev.camera_at(0, Vector3(-4, 3, 14), Vector3(0, 0.6, 20))
+	await dev.wait(0.6)
+	await dev.shot("crayon_close")
+
+## Explosion soot marks on the floor and against a wall.
+func sc_scorch(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	await dev.wait(0.8)
+	for v in m.views:
+		v.hud.visible = false
+	Fx.explosion(Vector3(-20, 1.0, -14), 5.0)
+	Fx.explosion(Vector3(-6, 1.0, -20), 3.0)
+	Fx.explosion(Vector3(-69, 8.0, -30), 5.0)
+	await dev.wait(2.5)
+	dev.camera_at(0, Vector3(-4, 26, -44), Vector3(-16, 0, -16))
+	await dev.wait(0.4)
+	await dev.shot("scorch_marks")
+	dev.camera_at(0, Vector3(-48, 18, -40), Vector3(-72, 8, -30))
+	await dev.wait(0.4)
+	await dev.shot("scorch_wall")
