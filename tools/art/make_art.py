@@ -51,8 +51,22 @@ def new(w, h, bg):
     return im, ImageDraw.Draw(im, "RGBA")
 
 
+OUTK = 1  # output scale of done(): the same design at OUTK x the pixels (close-range HD outputs)
+
+
 def done(im, w, h):
-    return im.resize((w, h), Image.LANCZOS)
+    return im.resize((w * OUTK, h * OUTK), Image.LANCZOS)
+
+
+def hd(fn, *args, ss=4, out=2):
+    """Runs a generator on a finer supersampling canvas and returns the same design `out` x larger."""
+    global SS, OUTK
+    old = (SS, OUTK)
+    SS, OUTK = ss, out
+    try:
+        return fn(*args)
+    finally:
+        SS, OUTK = old
 
 
 def S(v):
@@ -756,16 +770,18 @@ def book_icon(d, kind, cx, cy, s, rnd):
             poly(d, [(cx + k * s * 0.5, cy - s * 0.55), (cx + k * s * 0.85, cy - s * 1.0), (cx + k * s * 0.3, cy - s * 0.7)], w)
 
 
-def books_atlas():
-    """16 designs: front cover (200x250) + spine (40x250) each, plus a page-edge strip."""
+def books_atlas(k=1.6, per_row=5, A=2048, H=2048):
+    """16 designs: front cover (200x250 design units) + spine (40x250) each, rendered k x larger, plus
+    page-edge strips and an open page. Close-range pass: k = 1.6 in a 2048 x 2048 atlas (books_hd.png,
+    High); books.png is the same layout downscaled to 1024 x 1024 (Low), so the UV regions are shared."""
     rnd = random.Random(51)
-    A = 2048
-    img = Image.new("RGBA", (A, 1024), (255, 255, 255, 255))
+    img = Image.new("RGBA", (A, H), (255, 255, 255, 255))
     regions = {}
     cw, sw, hh = 200, 40, 250
+    TW, TH, CW = int((cw + sw) * k), int(hh * k), int(cw * k)
     for i, (title, col, icon) in enumerate(BOOKS):
-        row, colx = divmod(i, 8)
-        x0, y0 = colx * (cw + sw + 16), row * (hh + 6)
+        row, colx = divmod(i, per_row)
+        x0, y0 = colx * (TW + 16), row * (TH + 4)
         im, d = new(cw + sw, hh, C(col))
         dark = tuple(int(v * 0.72) for v in C(col)[:3]) + (255,)
         # cloth texture streaks
@@ -786,22 +802,26 @@ def books_atlas():
         box(d, 10, 10, cw - 10, hh - 10, None, r=10, outline=(255, 255, 255, 120), width=3)
         book_icon(d, icon, cw / 2, hh * 0.42, 52, rnd)
         text(d, cw / 2, hh * 0.82, title, min(30, 320 / max(len(title), 1)), C("#ffffff"), outline=dark, ow=3)
-        tile = done(grain(im, 6, i), cw + sw, hh)
+        tile = done(grain(im, 6, i), TW, TH)
         img.paste(tile, (x0, y0))
-        regions["cover_%d" % i] = (x0 / A, y0 / 1024, cw / A, hh / 1024)
-        regions["spine_%d" % i] = ((x0 + cw) / A, y0 / 1024, sw / A, hh / 1024)
+        regions["cover_%d" % i] = (x0 / A, y0 / H, CW / A, TH / H)
+        regions["spine_%d" % i] = ((x0 + CW) / A, y0 / H, (TW - CW) / A, TH / H)
+    last_row, last_col = divmod(len(BOOKS) - 1, per_row)
+    bx, by = (last_col + 1) * (TW + 16), last_row * (TH + 4)  # free space after the last book
     # page edges: cream with fine lines (used on the three open sides of the page block)
     pe, d = new(1024, 64, C("#f6f0dc"))
     for k in range(0, 64, 2):
         d.line([(0, S(k)), (S(1024), S(k))], fill=(200, 190, 165, 120), width=1)
-    img.paste(done(pe, 1024, 64), (0, 520))
-    regions["pages"] = (0, 520 / 1024, 1024 / A, 64 / 1024)
+    pw, ph = int(1024 * k), int(64 * k)
+    img.paste(done(pe, pw, ph), (bx, by))
+    regions["pages"] = (bx / A, by / H, pw / A, ph / H)
     # the same page edges turned 90 degrees (fore-edge of a standing book)
     pv, d = new(64, 400, C("#f6f0dc"))
     for k in range(0, 64, 2):
         d.line([(S(k), 0), (S(k), S(400))], fill=(200, 190, 165, 120), width=1)
-    img.paste(done(pv, 64, 400), (1040, 520))
-    regions["pages_v"] = (1040 / A, 520 / 1024, 64 / A, 400 / 1024)
+    vw, vh = int(64 * k), int(400 * k)
+    img.paste(done(pv, vw, vh), (bx, by + ph + 8))
+    regions["pages_v"] = (bx / A, (by + ph + 8) / H, vw / A, vh / H)
     # an open page: a little picture and lines of "text"
     pg, d = new(200, 250, C("#fbf7ea"))
     box(d, 24, 22, 176, 104, C("#cfe8f7"), r=8)
@@ -810,8 +830,9 @@ def books_atlas():
     for k in range(8):
         y = 124 + k * 14
         box(d, 24, y, 176 - (40 if k % 3 == 2 else 0), y + 6, (120, 112, 100, 150), r=3)
-    img.paste(done(pg, 200, 250), (1120, 520))
-    regions["page"] = (1120 / A, 520 / 1024, 200 / A, 250 / 1024)
+    gw, gh = int(200 * k), int(250 * k)
+    img.paste(done(pg, gw, gh), (bx + vw + 16, by + ph + 8))
+    regions["page"] = ((bx + vw + 16) / A, (by + ph + 8) / H, gw / A, gh / H)
     return img, regions
 
 
@@ -1214,8 +1235,15 @@ def main():
     put("hazard", lv["hazard"].resize((448, 56), Image.LANCZOS), 1592, 1810)
     put("stencil", lv["stencil"], 1592, 1874)
     atlas.save(os.path.join(OUT, "atlas.png"))
-    bimg, bregions = books_atlas()
-    bimg.convert("RGB").save(os.path.join(OUT, "books.png"))
+    bimg, bregions = hd(books_atlas, out=1)
+    bimg.convert("RGB").save(os.path.join(OUT, "books_hd.png"))
+    bimg.convert("RGB").resize((1024, 1024), Image.LANCZOS).save(os.path.join(OUT, "books.png"))
+    # close-range HD prints (High profile; Mats.hd() picks them, Low keeps the files above)
+    hd(duvet).convert("RGB").save(os.path.join(OUT, "duvet_hd.png"))
+    hd(pillow).convert("RGB").save(os.path.join(OUT, "pillow_hd.png"))
+    pm = hd(playmat).convert("RGB")
+    for qi, (qx, qy) in enumerate(((0, 0), (1, 0), (0, 1), (1, 1))):
+        pm.crop((qx * 2048, qy * 1408, qx * 2048 + 2048, qy * 1408 + 1408)).save(os.path.join(OUT, "playmat_q%d.png" % qi))
     limg, lregions = labels_atlas()
     limg.save(os.path.join(OUT, "labels.png"))
 

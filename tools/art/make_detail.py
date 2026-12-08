@@ -7,6 +7,8 @@ Outputs (assets/textures/detail/):
   plastic_r.png   plastic roughness detail (R): oily fingerprints, smudges, scratches (base 0.7 -> Mats scales)
   fur_n.png       plush fur normal: combed strands in clumps
   fur_a.png       plush fur shading (grey): darker roots between clumps, lighter tips
+  wood_detail_a.png / _n.png   close-range wood detail (grain lines + open pores along v), grey centred on
+                  0.5 so it fades to neutral in the small mips; *_low.png = 512 versions for the Low profile
 All maps tile seamlessly (periodic noise). Needs numpy + Pillow.
 """
 import math
@@ -138,6 +140,21 @@ def fur(n=512):
     return nrm, aimg
 
 
+def wood_detail(n=1024):
+    # fine grain lines (long along y), a few darker latewood bands, open pores = short dark dashes
+    lines = periodic_noise(n, 180, 500, 3) * 0.55 + periodic_noise(n, 90, 501, 2) * 0.3 + periodic_noise(n, 360, 502, 6) * 0.15
+    bands = periodic_noise(n, 24, 503, 1)
+    late = np.clip((bands - 0.55) * 4.0, 0, 1)
+    pores_f = periodic_noise(n, 300, 504, 40)
+    pores = np.clip((pores_f - 0.82) * 10.0, 0, 1)
+    tone = (lines - 0.5) * 0.6 - late * 0.12 - pores * 0.22
+    tone -= tone.mean()
+    a = np.clip(0.5 + tone, 0, 1)
+    h = lines * 0.6 - pores * 0.9 - late * 0.2
+    nrm = normal_from_height(h, 2.5)
+    return Image.fromarray((a * 255).astype(np.uint8), "L"), nrm
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     n, r = plastic()
@@ -146,6 +163,11 @@ def main():
     fn, fa = fur()
     fn.save(os.path.join(OUT, "fur_n.png"))
     fa.save(os.path.join(OUT, "fur_a.png"))
+    wa, wn = wood_detail()
+    wa.save(os.path.join(OUT, "wood_detail_a.png"))
+    wn.save(os.path.join(OUT, "wood_detail_n.png"))
+    wa.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "wood_detail_a_low.png"))
+    wn.resize((512, 512), Image.LANCZOS).save(os.path.join(OUT, "wood_detail_n_low.png"))
     print("detail maps written to", OUT)
 
 
