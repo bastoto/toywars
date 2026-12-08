@@ -1058,6 +1058,8 @@ func sc_netanim(dev: Node) -> void:
 	var seen := {}
 	for round in 6:
 		for n in m.pawns_root.get_children():
+			if not is_instance_valid(n):
+				continue # freed while we were filming the previous one
 			var pw := n as Pawn
 			if pw == null or not pw.alive or not pw.visible or seen.has(pw.kind):
 				continue
