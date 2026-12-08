@@ -164,7 +164,7 @@ static func _prop_body(type: String, params: Dictionary, rng: RandomNumberGenera
 		"block":
 			var sz: float = params.get("size", 6.0)
 			return make_prop("wood", 320.0 * pow(sz / 6.0, 2.0), Color(0.8, 0.6, 0.4))
-		"book": return make_prop("paper", 60.0, Color(0.9, 0.3, 0.3))
+		"book": return make_book(60.0, Color(0.9, 0.3, 0.3))
 		"ball": return make_prop("rubber", 55.0, Color(0.95, 0.3, 0.3))
 		"pencil": return make_prop("wood", 45.0, Color(1.0, 0.8, 0.2))
 		"lamp": return make_prop("plastic", 120.0, Color(0.25, 0.6, 0.95))
@@ -175,6 +175,36 @@ static func _prop_body(type: String, params: Dictionary, rng: RandomNumberGenera
 		"trophy": return make_prop("metal", 220.0, Color(1.0, 0.8, 0.3))
 		"plant": return make_prop("plastic", 50.0, Color(0.85, 0.45, 0.3))
 	return make_prop("wood", 100.0, Color(0.8, 0.6, 0.4))
+
+
+## A book: a PhysicsProp that swaps to a hinged, flapping rig when knocked loose (see BookProp).
+static func make_book(hp: float, color: Color) -> BookProp:
+	var p := BookProp.new()
+	p.setup("paper", hp, color)
+	p.editor_mode = _editor
+	return p
+
+
+## Atlas rectangles for a book's faces in its canonical frame (+X fore-edge, +Y top, +Z front cover),
+## in MeshGen.uv_box order [+X, -X, +Y, -Y, +Z, -Z]. design = one of ArtRegions.BOOK_COUNT covers.
+static func book_faces(design: int) -> Array:
+	var cover: Rect2 = ArtRegions.B["cover_%d" % design]
+	var spine: Rect2 = ArtRegions.B["spine_%d" % design]
+	return [ArtRegions.B["pages_v"], spine, ArtRegions.B["pages"], ArtRegions.B["pages"], cover, book_plain(design)]
+
+
+## A few texels of plain cover colour (inside the border, before the printed frame line).
+static func book_plain(design: int) -> Rect2:
+	var cover: Rect2 = ArtRegions.B["cover_%d" % design]
+	return Rect2(cover.position + cover.size * 0.02, cover.size * 0.02)
+
+
+## The closed book as ONE mesh (cover art, spine title, page edges), placed through the book's
+## canonical frame (origin at the spine centre).
+static func book_mesh(b: Node3D, w: float, h: float, t: float, design: int, frame: Transform3D) -> MeshInstance3D:
+	var mi := MeshGen.inst(MeshGen.uv_box(Vector3(w, h, t), minf(0.25, t * 0.2), book_faces(design)), Mats.books(), Vector3.ZERO, b)
+	mi.transform = frame * Transform3D(Basis.IDENTITY, Vector3(w * 0.5, 0, 0))
+	return mi
 
 
 static func make_prop(kind: String, hp: float, color: Color) -> PhysicsProp:
@@ -331,11 +361,14 @@ static func _bookshelf(b: Node3D, rng: RandomNumberGenerator) -> void:
 			var bw := rng.randf_range(1.5, 2.6)
 			var bh := rng.randf_range(8.5, 12.5)
 			var bd := rng.randf_range(7.5, 9.5)
-			var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()].lerp(Color(0.9, 0.88, 0.85), rng.randf() * 0.4)
-			var book := make_prop("paper", 30.0, c)
+			var design := rng.randi() % ArtRegions.BOOK_COUNT
+			var book := make_book(30.0, ArtRegions.BOOK_COLORS[design])
 			book.position = Vector3(x + bw * 0.5, shelf_y + bh * 0.5 + 0.02, 0.5)
-			solid(book, Vector3(bw, bh, bd), Vector3.ZERO, Mats.plastic(c, 0.7), 0.25)
-			MeshGen.rbox(Vector3(bw - 0.3, bh - 0.4, bd + 0.05), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0, 0, -0.05), book)
+			# hinge frame: spine faces out of the shelf (+Z), pages toward the back, covers on +-X
+			var fr := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(0, 0, bd * 0.5))
+			book_mesh(book, bd, bh, bw, design, fr)
+			box_col(book, Vector3(bw, bh, bd), Vector3.ZERO)
+			book.setup_book(bd, bh, bw, fr, design)
 			b.add_child(book)
 			x += bw + 0.18
 
@@ -345,8 +378,9 @@ static func _static_books(b: Node3D, shelf_y: float, rng: RandomNumberGenerator)
 	while x < 17.0:
 		var bw := rng.randf_range(1.5, 2.6)
 		var bh := rng.randf_range(8.5, 12.5)
-		var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()].lerp(Color(0.9, 0.88, 0.85), rng.randf() * 0.4)
-		MeshGen.rbox(Vector3(bw, bh, rng.randf_range(7.5, 9.5)), 0.25, Mats.plastic(c, 0.7), Vector3(x + bw * 0.5, shelf_y + bh * 0.5, 0.5), b)
+		var bd := rng.randf_range(7.5, 9.5)
+		var design := rng.randi() % ArtRegions.BOOK_COUNT
+		book_mesh(b, bd, bh, bw, design, Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(x + bw * 0.5, shelf_y + bh * 0.5, 0.5 + bd * 0.5)))
 		x += bw + 0.18
 
 static func _toy_chest(b: Node3D) -> void:
@@ -468,29 +502,35 @@ static func block_model(b: Node3D, sz: float, ci: int, rng: RandomNumberGenerato
 
 
 static func _book(b: Node3D, rng: RandomNumberGenerator) -> void:
-	var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()]
+	var design := rng.randi() % ArtRegions.BOOK_COUNT
 	var w := rng.randf_range(12, 16)
 	var d := rng.randf_range(9, 11)
 	var t := rng.randf_range(1.6, 2.6)
-	solid(b, Vector3(w, t, d), Vector3(0, t * 0.5, 0), Mats.plastic(c, 0.6), 0.3)
-	MeshGen.rbox(Vector3(w - 0.4, t * 0.8, d - 0.2), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0.6, t * 0.5, 0), b)
+	# lying flat: spine on -X, front cover on top
+	var fr := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(-w * 0.5, t * 0.5, 0))
+	book_mesh(b, w, d, t, design, fr)
+	box_col(b, Vector3(w, t, d), Vector3(0, t * 0.5, 0))
 	if b is PhysicsProp:
-		(b as PhysicsProp).debris_color = c
+		(b as PhysicsProp).debris_color = ArtRegions.BOOK_COLORS[design]
+	if b is BookProp:
+		(b as BookProp).setup_book(w, d, t, fr, design)
 
 
 static func _book_stack(b: Node3D, params: Dictionary, rng: RandomNumberGenerator) -> void:
 	var n: int = int(params.get("count", 4))
 	var y := 0.0
 	for i in n:
-		var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()]
+		var design := rng.randi() % ArtRegions.BOOK_COUNT
 		var w := rng.randf_range(12, 16)
 		var d := rng.randf_range(9, 11)
 		var t := rng.randf_range(1.6, 2.6)
-		var book := make_prop("paper", 60.0, c)
+		var book := make_book(60.0, ArtRegions.BOOK_COLORS[design])
 		book.position = Vector3(0, y + t * 0.5 + 0.01, 0)
 		book.rotation = Vector3(0, rng.randf_range(-0.25, 0.25), 0)
-		solid(book, Vector3(w, t, d), Vector3.ZERO, Mats.plastic(c, 0.6), 0.3)
-		MeshGen.rbox(Vector3(w - 0.4, t * 0.8, d - 0.2), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0.6, 0, 0), book)
+		var fr := Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(-w * 0.5, 0, 0))
+		book_mesh(book, w, d, t, design, fr)
+		box_col(book, Vector3(w, t, d), Vector3.ZERO)
+		book.setup_book(w, d, t, fr, design)
 		b.add_child(book)
 		y += t + 0.02
 

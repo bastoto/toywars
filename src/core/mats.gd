@@ -7,13 +7,15 @@ static var _cache := {}
 
 ## Perf (shared shader): every distinct StandardMaterial3D feature set compiles its own shader, and
 ## each one costs ~35-45 MB of driver memory on High (~10-15 MB on Low). plastic(), matte(), metal(),
-## hit-flash and toy-eye materials therefore share ONE feature set: rim + clearcoat + emission on,
-## with zero amounts where a look doesn't use them (mathematically identical result).
+## soft_plastic(), hit-flash and toy-eye materials therefore share ONE feature set: rim + clearcoat +
+## emission + backlight on, with zero amounts where a look doesn't use them (identical result).
+## art(), books() and decal() use the same set plus their texture (one variant per texture setup).
 static func lit_base(m: StandardMaterial3D) -> StandardMaterial3D:
 	m.rim_enabled = true
 	m.clearcoat_enabled = true
 	m.emission_enabled = true
 	m.emission_energy_multiplier = 0.0
+	m.backlight_enabled = true # backlight colour stays black unless a look sets it (soft_plastic)
 	return m
 
 
@@ -37,6 +39,17 @@ static func plastic(c: Color, rough := 0.36, unique := false) -> StandardMateria
 	if not unique:
 		_cache[key] = m
 	return m
+
+
+## Turns a plastic material into soft, waxy, slightly translucent polyethylene (green army men):
+## light shines through thin parts (backlight), broader sheen, rim from behind.
+static func soft_plastic(m: StandardMaterial3D, c: Color) -> void:
+	m.roughness = 0.52
+	m.backlight_enabled = true
+	m.backlight = c.lightened(0.25) * 0.55
+	m.rim_enabled = true
+	m.rim = 0.4
+	m.rim_tint = 0.35
 
 
 ## Soft matte material (fabric, paper, painted wood without texture).
@@ -199,7 +212,48 @@ static func art(rough := 0.6, gloss := false) -> StandardMaterial3D:
 	m.clearcoat_enabled = true # also when not glossy (amount 0): one shader for both looks (perf)
 	m.clearcoat = 0.5 if gloss else 0.0
 	m.clearcoat_roughness = 0.15
+	m.rim = 0.0
+	lit_base(m) # same shader variant as books() (perf)
 	_cache[key] = m
+	return m
+
+
+## Every book (covers, spines, page edges, open pages) shares this one atlas material, so a book is a
+## single draw call and its art shows both at rest and on the flapping rig.
+static func books() -> StandardMaterial3D:
+	if _cache.has("books"):
+		return _cache["books"]
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(ArtRegions.BOOKS):
+		m.albedo_texture = load(ArtRegions.BOOKS)
+	m.roughness = 0.62
+	m.metallic_specular = 0.4
+	m.rim_enabled = true
+	m.rim = 0.12
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.clearcoat = 0.0
+	lit_base(m) # same shader variant as art() (perf)
+	_cache["books"] = m
+	return m
+
+
+## Printed decals cut out of the art atlas (alpha scissor: stays in the opaque pass, no sorting).
+static func decal() -> StandardMaterial3D:
+	if _cache.has("decal"):
+		return _cache["decal"]
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(ArtRegions.ATLAS):
+		m.albedo_texture = load(ArtRegions.ATLAS)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.roughness = 0.4
+	m.metallic_specular = 0.5
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.3
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.rim = 0.0
+	lit_base(m) # charred copies of wrecked toys' decals then stay on this variant too (perf)
+	_cache["decal"] = m
 	return m
 
 

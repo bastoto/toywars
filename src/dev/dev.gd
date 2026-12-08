@@ -420,7 +420,7 @@ func _add_mat(m: Material, mats: Dictionary, texs: Dictionary, shaders: Dictiona
 			var t := bm.get_texture(slot)
 			if t:
 				texs[t.get_instance_id()] = t
-		var k := "std:" + std_key(bm)
+		var k := "std:" + ShaderKeepAlive.std_key(bm)
 		shaders[k] = int(shaders.get(k, 0)) + 1
 	elif m is ShaderMaterial:
 		var sm := m as ShaderMaterial
@@ -443,25 +443,8 @@ func _add_mat(m: Material, mats: Dictionary, texs: Dictionary, shaders: Dictiona
 		_add_mat(m.next_pass, mats, texs, shaders)
 
 
-## Approximate shader key of a BaseMaterial3D: the engine compiles one shader per distinct set of
-## these flags (parameters like colours don't matter). Each distinct lit shader costs ~35-45 MB of
-## driver memory on High (SDFGI/TAA variants), ~10-15 MB on Medium/Low.
-static func std_key(m: BaseMaterial3D) -> String:
-	var tex := ""
-	for slot in BaseMaterial3D.TEXTURE_MAX:
-		tex += "1" if m.get_texture(slot) else "0"
-	var feats := ""
-	for f in BaseMaterial3D.FEATURE_MAX:
-		feats += "1" if m.get_feature(f) else "0"
-	var flags := ""
-	for f in BaseMaterial3D.FLAG_MAX:
-		flags += "1" if m.get_flag(f) else "0"
-	return "t%d b%d c%d d%d s%d df%d sp%d bb%d tf%d px%d dfm%d %s %s %s" % [m.transparency, m.blend_mode, m.cull_mode, m.depth_draw_mode, m.shading_mode,
-		m.diffuse_mode, m.specular_mode, m.billboard_mode, m.texture_filter, int(m.proximity_fade_enabled), m.distance_fade_mode, feats, flags, tex]
-
-
 ## Sizes of the session-wide static caches (they must stop growing after the first match).
 static func cache_sizes() -> String:
-	return "caches: mats=%d meshgen=%d particle_pm=%d fx_burst=%d fx_mats=%d debris_charred=%d debris_chunk=%d sfx=%d" % [
+	return "caches: mats=%d meshgen=%d particle_pm=%d fx_burst=%d fx_mats=%d debris_charred=%d debris_chunk=%d sfx=%d shader_keepalive=%d" % [
 		Mats._cache.size(), MeshGen._cache.size(), Particles._pm_cache.size(), Fx._burst_mats.size(), Fx._fx_mats.size(),
-		Debris._charred.size(), Debris._chunk_mats.size(), Sfx._streams.size()]
+		Debris._charred.size(), Debris._chunk_mats.size(), Sfx._streams.size(), ShaderKeepAlive.count()]

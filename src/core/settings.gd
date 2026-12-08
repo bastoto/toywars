@@ -38,6 +38,9 @@ var pad_look_speed := 3.4
 var invert_y := false
 var fullscreen := false              ## legacy (pre-window_mode configs); kept in sync with window_mode
 var player_name := "Player"
+## Rendering memory (perf): directional shadow atlas size in pixels, 0 = automatic from `quality`
+## (4096 on Medium/High = 32 MB, 2048 on Low = 8 MB). A menu may expose it; call apply_render_memory().
+var shadow_atlas_size := 0
 
 # --- display ---
 var window_mode := 0                 ## 0 windowed, 1 borderless window, 2 fullscreen (borderless), 3 exclusive fullscreen
@@ -179,7 +182,10 @@ func _ready() -> void:
 			load_path = a.get_slice("=", 1)
 			save_path = load_path
 	load_settings()
-	if "--switch-profile" in args:
+	# Switch-class export: add the custom feature tag "low_mem" to the export preset (project.godot has
+	# matching .low_mem overrides: Mobile renderer, smaller atlases/buffers, 4 worker threads)
+	if "--switch-profile" in args or OS.has_feature("low_mem"):
+		quality = 0
 		render_scale = 0.75
 		_set_preset_values(0)
 		gfx_preset = 0
@@ -203,12 +209,23 @@ func _ready() -> void:
 	get_tree().node_added.connect(_on_node_added)
 	# see every event before any node can consume it (menus mark their input handled)
 	get_tree().root.window_input.connect(_track_device)
+	# perf: keep the shader variants of every scene alive across scene changes (see ShaderKeepAlive)
+	get_tree().scene_changed.connect(_keep_shaders)
+	get_tree().process_frame.connect(_keep_shaders, CONNECT_ONE_SHOT) # first scene (no scene_changed)
 
 
 func _copy(v: Variant) -> Variant:
 	if v is Dictionary or v is Array:
 		return v.duplicate(true)
 	return v
+
+
+func _keep_shaders() -> void:
+	_scan_shaders.call_deferred()
+
+
+func _scan_shaders() -> void:
+	ShaderKeepAlive.scan(get_tree().root)
 
 
 ## Renderer memory per quality level (see docs/PERFORMANCE.md). The directional shadow atlas is
@@ -221,6 +238,8 @@ func apply_render_memory() -> void:
 		size = 2048
 	elif shadow_quality >= 3:
 		size = 8192
+	if shadow_atlas_size > 0:
+		size = shadow_atlas_size   # explicit override (perf)
 	RenderingServer.directional_shadow_atlas_set_size(size, true)
 
 
@@ -228,6 +247,7 @@ func apply_render_memory() -> void:
 ## materials) while the renderer still exists; otherwise their GPU resources are reported as leaked
 ## RIDs at exit. Autoloads leave the tree after the scenes, before the servers shut down.
 func _exit_tree() -> void:
+	ShaderKeepAlive.clear()
 	Fx.clear_caches()
 	Debris.clear_caches()
 	Sfx.clear_caches()
@@ -240,6 +260,10 @@ func _exit_tree() -> void:
 	UiTheme.release()
 	GpuInfo.finish()
 	_gamma_lut = null
+	Hud._vignette_shader = null
+	Scorch._marks.clear()
+	Scorch._tex = null
+	RigSkin._cache.clear()
 
 
 # --- persistence ----------------------------------------------------------------------------------

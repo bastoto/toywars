@@ -10,7 +10,7 @@ if (-not (Test-Path $godot)) { Write-Host "Godot 4.7.2 not found. Install it wit
 & (Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe") --path $root --headless --import 2>&1 | Out-Null
 $argList = @("--path", "`"$root`"")
 $user = @()
-if ($Low) { $user += "--switch-profile" }
+if ($Low) { $argList += @("--rendering-method", "mobile"); $user += "--switch-profile" }  # Switch-like: Mobile renderer + low quality
 if ($Server) { $argList += "--headless"; $user += "--server" }
 if ($user.Count) { $argList += @("--") + $user }
 $proc = Start-Process -FilePath $godot -ArgumentList $argList -PassThru

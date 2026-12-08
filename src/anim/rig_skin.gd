@@ -1,0 +1,349 @@
+class_name RigSkin
+extends RefCounted
+## Turns a procedural pivot rig (Node3D pivots holding MeshInstance3D parts, built by a pawn's
+## _build()) into ONE Skeleton3D + one rigid-skinned mesh (a surface per material).
+## Every pivot that carries geometry becomes a bone; every part is 100% weighted to its pivot's bone,
+## so the toy still moves like a real articulated plastic figure. Animation code keeps posing the
+## Node3D pivots exactly as before and calls sync() to copy their local transforms into the bones.
+##
+## Why: a pivot rig costs one draw call per (pivot x material) and every moved pivot pushes its
+## meshes to the RenderingServer. Skinned, a whole trooper is 1 draw (+1 shadow) however many joints
+## it has, and bone poses can be set at render rate (smooth on 144 Hz screens) without fighting
+## physics interpolation. Geometry is built once per rig key and shared by every instance (all
+## troopers share one mesh); materials stay per instance (team tint, hit flash, glowing eyes).
+##
+## Hide a part at runtime by setting its pivot's `visible = false` (bone collapses to ~0 scale).
+## Meshes tagged with meta "no_skin" are left untouched as separate nodes.
+
+static var _cache := {}
+
+var skeleton: Skeleton3D
+var instances: Array[MeshInstance3D] = []
+var pivots: Array[Node3D] = []          ## bone i follows pivots[i] (index 0 = root, null)
+var pre: Array[Transform3D] = []        ## bone pose = pre[i] * pivots[i].transform
+var _has_pre := PackedByteArray()
+var slot_mats: Array[Material] = []
+var data: Dictionary = {}               ## shared baked data for this rig key
+
+const HIDDEN_SCALE := 0.0005
+
+
+## Bakes everything under `model`. Returns null when there is nothing to skin.
+static func bake(model: Node3D, key: String) -> RigSkin:
+	var r := RigSkin.new()
+	r.pivots.append(null)
+	r.pre.append(Transform3D.IDENTITY)
+	r._has_pre.append(0)
+	r._parents.append(-1)
+	r._rests.append(Transform3D.IDENTITY)
+	r._walk(model, 0, Transform3D.IDENTITY)
+	if r._parts.is_empty():
+		return null
+	# signature: same bones, same parts, same meshes -> the cached geometry is valid
+	var sig_src := PackedInt32Array(r._parents)
+	for p in r._parts:
+		sig_src.append(p[0])
+		sig_src.append(p[3])
+		sig_src.append(int((p[2] as Mesh).get_instance_id() % 1000003))
+	var sig := hash(sig_src)
+	var cached: Dictionary = _cache.get(key, {})
+	if cached.is_empty() or int(cached.sig) != sig:
+		cached = _build_shared(r._parents, r._rests, r._parts, r._slot_shadow)
+		cached["sig"] = sig
+		_cache[key] = cached
+	r.data = cached
+	# nodes
+	r.skeleton = Skeleton3D.new()
+	r.skeleton.name = "Skin"
+	for i in r._parents.size():
+		r.skeleton.add_bone("b%d" % i)
+	for i in r._parents.size():
+		r.skeleton.set_bone_parent(i, r._parents[i])
+		r.skeleton.set_bone_rest(i, r._rests[i])
+		r.skeleton.set_bone_pose(i, r._rests[i])
+	model.add_child(r.skeleton)
+	for mi_data: Dictionary in cached.meshes:
+		var mi := MeshInstance3D.new()
+		mi.mesh = mi_data.mesh
+		mi.skin = cached.skin
+		mi.cast_shadow = mi_data.shadow
+		r.skeleton.add_child(mi)
+		mi.skeleton = NodePath("..")
+		var surf_slots: PackedInt32Array = mi_data.slots
+		for s in surf_slots.size():
+			mi.set_surface_override_material(s, r.slot_mats[surf_slots[s]])
+		r.instances.append(mi)
+	for mi in r._to_free:
+		mi.get_parent().remove_child(mi)
+		mi.free()
+	for mi in r._to_empty:
+		mi.mesh = null
+	r._to_free.clear()
+	r._to_empty.clear()
+	r.sync()
+	return r
+
+
+# bake-time scratch
+var _parents: Array[int] = []
+var _rests: Array[Transform3D] = []
+var _parts: Array = []                 ## [bone, xf (bone space), mesh, slot]
+var _slot_of := {}
+var _slot_shadow: Array[int] = []
+var _to_free: Array[MeshInstance3D] = []
+var _to_empty: Array[MeshInstance3D] = []
+
+
+func _walk(node: Node, bone: int, xf: Transform3D) -> void:
+	for c in node.get_children():
+		if c is MeshInstance3D:
+			var mi := c as MeshInstance3D
+			var cxf := xf * mi.transform
+			if _skinnable(mi):
+				var key := "%d_%d" % [mi.material_override.get_instance_id(), mi.cast_shadow]
+				if not _slot_of.has(key):
+					_slot_of[key] = slot_mats.size()
+					slot_mats.append(mi.material_override)
+					_slot_shadow.append(mi.cast_shadow)
+				_parts.append([bone, cxf, mi.mesh, int(_slot_of[key])])
+				if mi.get_child_count() == 0:
+					_to_free.append(mi)
+				else:
+					_to_empty.append(mi)
+			if mi.get_child_count() > 0:
+				_walk(mi, bone, cxf)
+		elif c.get_class() == "Node3D":
+			var n3 := c as Node3D
+			if not _has_geometry(n3):
+				continue # a marker (muzzle, wand tip): stays a plain node
+			var b := _parents.size()
+			_parents.append(bone)
+			_rests.append(xf * n3.transform)
+			pivots.append(n3)
+			pre.append(xf)
+			_has_pre.append(0 if xf.is_equal_approx(Transform3D.IDENTITY) else 1)
+			_walk(n3, b, Transform3D.IDENTITY)
+
+
+static func _skinnable(mi: MeshInstance3D) -> bool:
+	return mi.mesh != null and mi.material_override != null and not mi.top_level and mi.visible \
+		and not mi.has_meta("no_skin") and not mi.has_meta("no_merge") and mi.mesh.get_surface_count() > 0
+
+
+static func _has_geometry(n: Node) -> bool:
+	for c in n.get_children():
+		if c is MeshInstance3D and _skinnable(c as MeshInstance3D):
+			return true
+		if (c is MeshInstance3D or c.get_class() == "Node3D") and _has_geometry(c):
+			return true
+	return false
+
+
+## Builds the shared skinned mesh(es) + skin for one rig layout.
+static func _build_shared(parents: Array[int], rests: Array[Transform3D], parts: Array, slot_shadow: Array[int]) -> Dictionary:
+	var globals: Array[Transform3D] = []
+	for i in parents.size():
+		globals.append(rests[i] if parents[i] < 0 else globals[parents[i]] * rests[i])
+	var skin := Skin.new()
+	for i in parents.size():
+		skin.add_bind(i, globals[i].affine_inverse())
+	var slot_list: Array[int] = []
+	for p in parts:
+		if not slot_list.has(p[3]):
+			slot_list.append(p[3])
+	# group slots into a shadow-casting mesh and a non-casting one
+	var meshes: Array = []
+	for cast_pass in [true, false]:
+		var am := ArrayMesh.new()
+		var slots := PackedInt32Array()
+		for slot in slot_list:
+			var cast := slot_shadow[slot] != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			if cast != cast_pass:
+				continue
+			var v := PackedVector3Array()
+			var n := PackedVector3Array()
+			var t := PackedFloat32Array()
+			var uv := PackedVector2Array()
+			var col := PackedColorArray()
+			var b := PackedInt32Array()
+			var w := PackedFloat32Array()
+			var idx := PackedInt32Array()
+			for p in parts:
+				if p[3] != slot:
+					continue
+				var d := _part_arrays(p[2], globals[p[0]] * (p[1] as Transform3D), p[0], v.size())
+				v.append_array(d.v)
+				n.append_array(d.n)
+				t.append_array(d.t)
+				uv.append_array(d.uv)
+				col.append_array(d.c)
+				b.append_array(d.b)
+				w.append_array(d.w)
+				idx.append_array(d.i)
+			if v.is_empty():
+				continue
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = v
+			arr[Mesh.ARRAY_NORMAL] = n
+			arr[Mesh.ARRAY_TANGENT] = t
+			arr[Mesh.ARRAY_TEX_UV] = uv
+			arr[Mesh.ARRAY_COLOR] = col   # MeshGen's edge mask lives in the vertex alpha
+			arr[Mesh.ARRAY_BONES] = b
+			arr[Mesh.ARRAY_WEIGHTS] = w
+			arr[Mesh.ARRAY_INDEX] = idx
+			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			slots.append(slot)
+		if slots.size() > 0:
+			meshes.append({"mesh": am, "slots": slots,
+				"shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_pass else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF})
+	return {"skin": skin, "meshes": meshes, "parts": parts, "globals": globals, "debris": {}}
+
+
+## Vertex data of one part (all surfaces) moved into skeleton space and weighted to `bone`.
+static func _part_arrays(mesh: Mesh, mxf: Transform3D, bone: int, base: int) -> Dictionary:
+	var nb := mxf.basis.inverse().transposed()
+	var flip := mxf.basis.determinant() < 0.0
+	var v := PackedVector3Array()
+	var nout := PackedVector3Array()
+	var tout := PackedFloat32Array()
+	var uvout := PackedVector2Array()
+	var cout := PackedColorArray()
+	var iout := PackedInt32Array()
+	for s in mesh.get_surface_count():
+		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
+			continue
+		var arr := mesh.surface_get_arrays(s)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var count := vs.size()
+		if count == 0:
+			continue
+		var sbase := base + v.size()
+		v.append_array(mxf * vs)
+		var ns := PackedVector3Array()
+		if arr[Mesh.ARRAY_NORMAL] != null:
+			ns = arr[Mesh.ARRAY_NORMAL]
+		var ts := PackedFloat32Array()
+		if arr[Mesh.ARRAY_TANGENT] != null:
+			ts = arr[Mesh.ARRAY_TANGENT]
+		var has_t := ts.size() == count * 4
+		var k0 := nout.size()
+		nout.resize(k0 + count)
+		tout.resize((k0 + count) * 4)
+		for k in count:
+			var nn := (nb * ns[k]).normalized() if k < ns.size() else Vector3.UP
+			nout[k0 + k] = nn
+			var tv: Vector3
+			var tw := 1.0
+			if has_t:
+				tv = (mxf.basis * Vector3(ts[k * 4], ts[k * 4 + 1], ts[k * 4 + 2])).normalized()
+				tw = ts[k * 4 + 3]
+			else:
+				tv = nn.cross(Vector3.UP if absf(nn.y) < 0.95 else Vector3.RIGHT).normalized()
+			var o := (k0 + k) * 4
+			tout[o] = tv.x
+			tout[o + 1] = tv.y
+			tout[o + 2] = tv.z
+			tout[o + 3] = tw
+		var uvs := PackedVector2Array()
+		if arr[Mesh.ARRAY_TEX_UV] != null:
+			uvs = arr[Mesh.ARRAY_TEX_UV]
+		if uvs.size() == count:
+			uvout.append_array(uvs)
+		else:
+			var z := PackedVector2Array()
+			z.resize(count)
+			uvout.append_array(z)
+		var cols := PackedColorArray()
+		if arr[Mesh.ARRAY_COLOR] != null:
+			cols = arr[Mesh.ARRAY_COLOR]
+		if cols.size() == count:
+			cout.append_array(cols)
+		else:
+			var w := PackedColorArray()
+			w.resize(count)
+			w.fill(Color.WHITE)
+			cout.append_array(w)
+		var idx := PackedInt32Array()
+		if arr[Mesh.ARRAY_INDEX] != null:
+			idx = arr[Mesh.ARRAY_INDEX]
+		if idx.is_empty():
+			idx.resize(count)
+			for k in count:
+				idx[k] = k
+		var i0 := iout.size()
+		iout.resize(i0 + idx.size())
+		var tri := idx.size() / 3
+		for k in tri:
+			iout[i0 + k * 3] = idx[k * 3] + sbase
+			iout[i0 + k * 3 + 1] = (idx[k * 3 + 2] if flip else idx[k * 3 + 1]) + sbase
+			iout[i0 + k * 3 + 2] = (idx[k * 3 + 1] if flip else idx[k * 3 + 2]) + sbase
+	var total := v.size()
+	var bw := PackedInt32Array()
+	bw.resize(total * 4)
+	bw.fill(0)
+	var ww := PackedFloat32Array()
+	ww.resize(total * 4)
+	ww.fill(0.0)
+	for k in total:
+		bw[k * 4] = bone
+		ww[k * 4] = 1.0
+	return {"v": v, "n": nout, "t": tout, "uv": uvout, "c": cout, "b": bw, "w": ww, "i": iout}
+
+
+## Copy pivot transforms into bone poses. Call after posing (render frame).
+func sync() -> void:
+	var n := pivots.size()
+	for i in range(1, n):
+		var p := pivots[i]
+		var xf := p.transform
+		if _has_pre[i] != 0:
+			xf = pre[i] * xf
+		if not p.visible:
+			xf.basis = xf.basis.scaled(Vector3.ONE * HIDDEN_SCALE)
+		skeleton.set_bone_pose(i, xf)
+
+
+## Index of the bone driven by `pivot` (-1 if none).
+func bone_of(pivot: Node3D) -> int:
+	return pivots.find(pivot)
+
+
+## Wrecked toys: one physical piece per (bone x material), posed like the toy at the moment it broke.
+## `spawn` is called with a temporary MeshInstance3D in the tree (freed right after).
+func spawn_pieces(spawn: Callable) -> void:
+	if skeleton == null or not skeleton.is_inside_tree():
+		return
+	var deb: Dictionary = data.debris
+	if deb.is_empty():
+		var groups := {}
+		for p in data.parts:
+			var k := Vector2i(p[0], p[3])
+			if not groups.has(k):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				groups[k] = st
+			var mesh: Mesh = p[2]
+			for s in mesh.get_surface_count():
+				(groups[k] as SurfaceTool).append_from(mesh, s, p[1])
+		for k in groups:
+			deb[k] = (groups[k] as SurfaceTool).commit()
+	var sxf := skeleton.global_transform
+	for k: Vector2i in deb:
+		var bxf := skeleton.get_bone_global_pose(k.x)
+		if bxf.basis.get_scale().x < 0.01:
+			continue # hidden part
+		var mi := MeshInstance3D.new()
+		mi.mesh = deb[k]
+		mi.material_override = slot_mats[k.y]
+		skeleton.add_child(mi)
+		mi.global_transform = sxf * bxf
+		spawn.call(mi)
+		skeleton.remove_child(mi)
+		mi.free()
+
+
+## Render layers for every skinned instance (first-person self-hiding).
+func set_layers(layer: int) -> void:
+	for mi in instances:
+		mi.layers = layer

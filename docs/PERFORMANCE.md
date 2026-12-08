@@ -4,7 +4,94 @@ Target: Nintendo Switch 1 (4 GB unified RAM shared by CPU and GPU, about 3.2 GB 
 Windows first. This page is the reference for keeping Toybox Takeover inside that budget:
 how to measure, what costs memory (measured, not guessed), what was changed, and the rules for new content.
 
-<!-- RESULTS -->
+## Results (perf branch, 2026-12-08)
+
+Same content on both sides: the graphics + animation build of `main` (8213e49: skinned toys, hinged
+books, liveries, 21 pawns in `bots`). "Before" = main's code, "after" = perf branch merged with it.
+1280×720, RTX 3060, `bots --dur=60` (10 bots), peak values; working set = watchdog peak (launcher + game).
+Each "after" bots number is the mean of 2 runs (working set varies ±80–150 MB run to run).
+
+| Profile / scenario | Metric | Before | After | Change |
+|---|---|---|---|---|
+| **High**, bots 60 s | peak working set | 2112 MB (2152 / 2073) | 1660 MB (1805 / 1514) | **−21 %** |
+| | private bytes (commit, incl. GPU backing) | 3745 MB | 2604 MB | −30 % |
+| | Godot static memory | 243 MB | 170 MB | −30 % |
+| | VRAM (all GPU allocations) | 1302 MB | 749 MB | **−42 %** |
+| | nodes / objects | 2701 / 8321 | 2576 / 8109 | ≈ |
+| | draw calls (peak) | 1672 | 1630 | ≈ |
+| | fps avg / typical min | 74 / 3–4 | 150 / 106 | 2× |
+| | pipeline compilations after 60 s | ~3700 (and climbing) | 274 (flat) | |
+| **High**, room | peak working set | 1566 MB | 1421 MB (1372 / 1470) | −9 % |
+| **High**, 4-player split | peak working set / VRAM | 1858 / 2497 MB | 1293 / 1725 MB | **−30 % / −31 %** |
+| **High**, main menu | peak working set | 1482 MB | 1226 MB | −17 % |
+| **High**, online client (`nettest`) | peak working set | 1818 MB | 1418 MB | −22 % |
+| **Low / Switch** (Mobile renderer), bots 60 s | peak working set | 1246 MB | 1076 MB (1112 / 1040) | −14 % |
+| | Godot static memory | 203 MB | 145 MB | −29 % |
+| | VRAM | 503 MB | 235 MB | **−53 %** |
+| | private bytes | 1870 MB | 1464 MB | −22 % |
+| | **static + VRAM** (what a console pays for game data) | 706 MB | 380 MB | **−46 %** |
+| **Low**, 4-player split | peak working set / VRAM | 956 / 510 MB | 828 / 241 MB | −13 % / −53 % |
+| Long match, High, 5 min | working-set / static growth | — | +4.5 MB/min / −1.9 MB/min, orphans 0 | flat |
+| menu → match ×5 | VRAM / static / ws per cycle | +3–5 MB VRAM, +85 pipelines, +23 MB ws | +0.5 MB, +12, +7 MB | flat |
+
+Original content (a029638, before the graphics pass) for reference: room 1058 MB, bots 60 s 1464 MB
+(High), Low 1062 MB, VRAM 1243 / 466 MB. The graphics + animation content added ~650 MB to `bots` on
+`main`; on this branch the same content costs ~200 MB over the original build.
+
+Targets: High −30 % peak working set → reached for split-screen (−30 %), **not** for 1-player bots
+(−21 %); Low −45 % → reached for what a console pays (static + VRAM −46 %, VRAM −53 %), **not** for the
+Windows working set (−14 %). Why: on Windows ~480–540 MB of the working set is the engine binary and the
+GPU driver (empty-scene floor, see below) and ~35–45 MB per shader variant on High is driver memory
+(see the table below); the remaining levers are content decisions (number of distinct material kinds),
+listed under "Remaining opportunities".
+
+Screenshots (same views, before → after, no visible change; diffs are TAA/GI temporal noise):
+`shots/b_gfx/*.png` → `shots/u2_gfx_after/*.png`, diff images in `shots/diff_final_gfx/`
+(local only, `shots/` is not in git; regenerate with `shot.ps1 -Scenario gfx`).
+
+### Changes and their measured effect
+
+| Change | Files | Effect |
+|---|---|---|
+| Cached particle process materials (+ curve/gradient textures), shared fx materials faded with `GeometryInstance3D.transparency`, shared unit tracer box | particles.gd, fx.gd | effect shaders no longer freed/recompiled: pipelines 3739 → 371 in 60 s, fps avg 56 → 161, min 9 → 146 |
+| Hit flash / toy eyes animate emission energy instead of toggling `emission_enabled` | pawn.gd, toy.gd | no shader switch per hit / possession (was +16 pipelines per kill) |
+| Debris: one shared unit chunk mesh + physics material | debris.gd | MeshGen cache no longer grows with every chunk (unbounded leak) |
+| `reflection_count` 64 → 4 | project.godot | −465 MB VRAM High, −233 MB Low |
+| Pipeline cache off, staging buffer 128 → 32 MB | project.godot | −27 MB static, −27 MB VRAM |
+| Jolt limits sized for the game (4096 bodies, 16 MB temp buffer) | project.godot | −16 to −25 MB static |
+| SDFGI 4 → 3 cascades (the 3rd already covers the whole room) | map_builder.gd | −72 MB VRAM per viewport, identical image |
+| Directional shadow atlas 2048 on Low | settings.gd | −24 MB VRAM Low |
+| One lit shader variant for plastic / matte / metal / soft plastic / flash / eyes; one for art / books / dress / decals | mats.gd, toy.gd, doll.gd, debris.gd | first 4 variants: measured −116 MB in-game working set High, −43 MB Low (2-run means); 5 more after the anim merge (est. ~40 MB each on High); identical look |
+| Effect chips and sparks reuse existing variants; unshaded smoke on Low | particles.gd, fx.gd | −2 variants (High), −1 more on Low (est. −50 MB High) |
+| Shader keep-alive across scene changes | shader_keepalive.gd, settings.gd | menu → match recompiles 85 → 12 pipelines, −16 MB ws per cycle |
+| Menu diorama in the root World3D | main_menu.gd | no VRAM leak per menu visit (engine leaks 7 RD textures per freed scenario with a probe) |
+| Orphan CenterContainer in the menu | main_menu.gd | orphans 1 → 0, exit leaks (CanvasItem + 2 ObjectDB) gone |
+| Static caches/fonts released on quit | settings.gd | "Texture RIDs leaked" from our resources gone (7 left: engine, see below) |
+| Shared HUD vignette shader | hud.gd | no canvas shader per view / per match |
+| `low_mem` export feature overrides | project.godot, settings.gd | simulated: Low VRAM 207 → 181 MB |
+
+### Leaks and growth status
+
+* 5-minute bots match: working set +4.5 MB/min (noise), static −1.9 MB/min, objects/nodes flat, orphans 0,
+  pipeline compilations flat after the first minute.
+* menu ↔ match: flat (VRAM +0.5 MB, static +0.15 MB, ws +7 MB per cycle after the first match).
+* Exit: `7 RIDs of type "Texture" were leaked` remains. It is the reflection-probe atlas of the root
+  World3D (`probeleak` scenario: one probe, freed or not → 7), an engine shutdown issue in 4.7.2; it does
+  not grow any more. An intermittent `2 resources still in use at exit` (+4 ObjectDB) was seen on some
+  non-verbose runs and never reproduced with `--verbose`; the menu's own-world SubViewport, the most
+  likely holder, is gone.
+* Server (headless, `nettest`): 236 MB working set at the end of the test.
+
+### Where the animation content's growth came from (RigSkin / AnimLod)
+
+Measured on the merged branch against the pre-merge branch (same scenario):
+GPU buffers 71 → ~100 MB (+29 MB: one deformed vertex copy per skinned `MeshInstance3D`, 21–24 pawns —
+expected for GPU skinning), static +12–16 MB and nodes 1933 → ~2600 / objects 6200 → ~7900 (hinged
+`BookProp` books, 4 extra pawns, rig data; AnimLod state is a few small arrays). Shared skinned meshes are
+cached per rig key (good), per-instance materials reuse existing variants. The big jump on `main`
+(+435 MB in `bots`) was mostly **new shader variants** (soft-plastic backlight, books rim, decal
+alpha-scissor, polka dress filter, charred copies of each) at ~40 MB each on High, plus the shader churn
+above; those are merged now (23 variants in a High match).
 
 ## How to measure
 
@@ -48,7 +135,7 @@ meshes, materials, **distinct shader variants**, textures, physics, particles, a
 | **Each distinct shader variant** | **~35–45 MB working set on High**, ~10–15 MB on Medium/Low; unshaded ~10–20 MB | driver-side compiled variants; High's SDFGI/TAA need the "advanced" shader group (3× more variants). A new *material* with an existing feature set costs ~0. |
 | Turning on SDFGI or TAA (first one) | +256 MB working set, once | compiles the advanced variants of every shader already loaded |
 | Reflection atlas, 64 slots (default) | 466 MB VRAM (High), 233 MB (Mobile) | one slot per *visible probe*; we have one probe per room → now 4 slots |
-| SDFGI (4 cascades) | ~390 MB VRAM **per viewport** | 4-player split-screen on High = 4× |
+| SDFGI (now 3 cascades; 4 before) | ~320 MB VRAM **per viewport** (390 with 4) | 4-player split-screen on High = 4× |
 | MSAA 2× / TAA buffers (720p) | ~34 MB / ~30 MB VRAM per viewport | |
 | SSIL / volumetric fog | ~23 MB / ~11 MB VRAM | |
 | Directional shadow atlas 4096² | 32 MB VRAM | 2048² on Low (8 MB) |
@@ -112,3 +199,38 @@ meshes, materials, **distinct shader variants**, textures, physics, particles, a
 6. **Reflection probes**: at most 4 visible at once (`reflection_count`). Prefer one room probe.
 7. **Split-screen** multiplies per-viewport buffers (SDFGI, MSAA, TAA, glow): test `--players=4`.
 8. **No orphans**: `orphans=0` in the census; free what you `remove_child()`.
+
+## Budget guard
+
+`src/dev/mem_budget.gd` holds the limits per profile (`high`, `high_split4`, `medium`, `low`, `low_split4`);
+`shot.ps1 -Scenario budget [-Low] [-Extra "--players=4"]` plays a 40 s bots match, then prints
+`BUDGET <metric> value / limit PASS|FAIL` and `BUDGET RESULT: PASS|FAIL` (exit code 4 on FAIL).
+Metrics: peak working set (Windows), static memory, VRAM, texture memory, nodes, objects, draw calls,
+distinct shader variants, largest texture, uncompressed texture MB, pipeline compilations in the last
+15 s (churn) and orphan nodes. Raise a limit only on purpose, in the same commit as the content that needs
+it, and say why.
+
+## Switch / low-memory export
+
+Add the custom feature tag `low_mem` to the console export preset. `project.godot` then switches to the
+Mobile renderer, a 128 px reflection atlas, 2048/1024 shadow atlases, a 16 MB staging buffer and 4 worker
+threads, and `Settings` starts in the Low profile (quality 0, 0.75 render scale). On PC the same profile is
+`shot.ps1 -Low` / `play.ps1 -Low` (`--rendering-method mobile -- --switch-profile`).
+Measure an exported release build too (smaller binary, stripped shaders) once export templates exist.
+
+## Remaining opportunities
+
+1. **Shader variants are the biggest remaining lever** (23 in a High match, 16 on Low). Content-side
+   candidates: world- vs object-space triplanar `Mats.textured` (2 variants), teddy fur (own variant),
+   window glass (a lit transparent variant for one object), sunbeam dust motes (lit transparent billboard,
+   High only), the chute's cull-disabled plastic, and two plastic systems side by side (`Mats.toy`
+   ShaderMaterial for props, `lit_base` StandardMaterial3D for pawns): moving pawns to one of them saves
+   one more. Each lit variant ≈ 40 MB on High.
+2. **First-use compile hitches**: the first explosion / impact / wreck of a match still compiles its
+   variants (one frame drops to ~2 fps once). Rendering each effect once, hidden, during the match
+   load would move that to the loading screen (same memory).
+3. **Split-screen on High** keeps one SDFGI volume per viewport (1.7 GB VRAM with 4 players): consider
+   SDFGI off (or Medium) when 3–4 local players are in.
+4. Measure an **exported release** build; consider the 4.5+ shader baker for consoles.
+5. Engine: ReflectionProbe atlas leak when a scenario is freed (worked around by sharing the root
+   World3D) — worth an upstream report with the `probeleak` scenario.

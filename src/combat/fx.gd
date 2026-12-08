@@ -11,6 +11,7 @@ static var _puff_mesh: SphereMesh
 static var _burst_mats := {}     ## colour+size -> shared burst process material
 static var _fx_mats := {}        ## colour+blend -> shared unshaded effect material
 static var _unit_box_mesh: BoxMesh
+static var _spark_meshes := {}    ## colour -> unshaded spark sphere
 const MAX_LIVE_FX := 220
 
 
@@ -40,6 +41,7 @@ static func clear_caches() -> void:
 	_chip_mat = null
 	_spark_mesh = null
 	_chip_mesh = null
+	_spark_meshes.clear()
 	_puff_mesh = null
 	Particles.clear_caches()
 
@@ -206,7 +208,7 @@ static func burst(pos: Vector3, color: Color, size := 1.0, replicate := true) ->
 		if _burst_mats.size() < 96:
 			_burst_mats[key] = pm
 	p.process_material = pm
-	p.draw_pass_1 = _spark_mesh
+	p.draw_pass_1 = _spark_mesh_for(color)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(p)
 	p.global_position = pos
@@ -235,25 +237,30 @@ static func _ensure_particle_resources() -> void:
 	_chip_mat = _spark_mat.duplicate()
 	_chip_mat.color = Color(0.85, 0.8, 0.7)
 	_chip_mat.spread = 60.0
+	_spark_mesh = _spark_mesh_for(_spark_mat.color)
+	# impact chips: the shared lit matte shader (the colour used to come from a vertex-colour material)
+	var bm := BoxMesh.new()
+	bm.size = Vector3(0.09, 0.09, 0.09)
+	bm.material = Mats.matte(_chip_mat.color.linear_to_srgb(), 0.7)
+	_chip_mesh = bm
+
+
+## Unshaded spark sphere of one colour. Uses Mats.emissive's shader variant (energy 0 = plain unshaded
+## colour) instead of a vertex-colour material of its own: one shader variant less. The colour was
+## applied as linear vertex colour before, hence linear_to_srgb.
+static func _spark_mesh_for(c: Color) -> Mesh:
+	var key := c.to_html()
+	if _spark_meshes.has(key):
+		return _spark_meshes[key]
 	var sm := SphereMesh.new()
 	sm.radius = 0.06
 	sm.height = 0.12
 	sm.radial_segments = 6
 	sm.rings = 3
-	var smat := StandardMaterial3D.new()
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smat.vertex_color_use_as_albedo = true
-	smat.albedo_color = Color(1, 1, 1)
-	sm.material = smat
-	_spark_mesh = sm
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.09, 0.09, 0.09)
-	var bmat := StandardMaterial3D.new()
-	bmat.vertex_color_use_as_albedo = true
-	bmat.roughness = 0.7
-	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED # same shader variant as the debris chips (one shader less)
-	bm.material = bmat
-	_chip_mesh = bm
+	sm.material = Mats.emissive(Color(c.linear_to_srgb(), 1.0), 0.0)
+	if _spark_meshes.size() < 48:
+		_spark_meshes[key] = sm
+	return sm
 
 
 ## Frees a node after `sec` seconds. Tween is owned by the node, so it dies with it.

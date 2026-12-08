@@ -785,6 +785,22 @@ def books_atlas():
         d.line([(0, S(k)), (S(1024), S(k))], fill=(200, 190, 165, 120), width=1)
     img.paste(done(pe, 1024, 64), (0, 520))
     regions["pages"] = (0, 520 / 1024, 1024 / A, 64 / 1024)
+    # the same page edges turned 90 degrees (fore-edge of a standing book)
+    pv, d = new(64, 400, C("#f6f0dc"))
+    for k in range(0, 64, 2):
+        d.line([(S(k), 0), (S(k), S(400))], fill=(200, 190, 165, 120), width=1)
+    img.paste(done(pv, 64, 400), (1040, 520))
+    regions["pages_v"] = (1040 / A, 520 / 1024, 64 / A, 400 / 1024)
+    # an open page: a little picture and lines of "text"
+    pg, d = new(200, 250, C("#fbf7ea"))
+    box(d, 24, 22, 176, 104, C("#cfe8f7"), r=8)
+    circ(d, 60, 50, 14, C("#ffd84d"))
+    poly(d, [(30, 104), (90, 60), (130, 90), (150, 74), (176, 104)], C("#7cc46b"))
+    for k in range(8):
+        y = 124 + k * 14
+        box(d, 24, y, 176 - (40 if k % 3 == 2 else 0), y + 6, (120, 112, 100, 150), r=3)
+    img.paste(done(pg, 200, 250), (1120, 520))
+    regions["page"] = (1120 / A, 520 / 1024, 200 / A, 250 / 1024)
     return img, regions
 
 
@@ -867,6 +883,18 @@ def decal_scorch(s=256, seed=61):
     im = im.filter(ImageFilter.GaussianBlur(SS * 0.9))
     return done(im, s, s)
 
+def polka_tile(s=256):
+    """Tileable tone-on-tone polka dots: white ground, soft grey dots (multiplied by the team colour)."""
+    im, d = new(s, s, (255, 255, 255, 255))
+    for (x, y) in ((64, 64), (192, 192), (192, 64 - 256), (64, 192)):
+        pass
+    for y in range(0, s + 64, 64):
+        for x in range(0, s + 64, 64):
+            ox = 32 if (y // 64) % 2 else 0
+            circ(d, (x + ox) % (s + 64) - 0, y, 13, (196, 188, 200, 255))
+            circ(d, (x + ox) % (s + 64) - 3, y - 3, 4, (232, 228, 236, 255))
+    return done(im, s, s)
+
 # ---------------------------------------------------------------------------------------------
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -879,6 +907,7 @@ def main():
     decal_sticker(kind="heart").save(os.path.join(OUT, "decal_heart.png"))
     decal_sticker(kind="bolt").save(os.path.join(OUT, "decal_bolt.png"))
     decal_scorch().save(os.path.join(OUT, "decal_scorch.png"))
+    polka_tile().convert("RGB").save(os.path.join(OUT, "polka_tile.png"))
 
     A = 2048
     atlas = Image.new("RGBA", (A, A), (255, 255, 255, 255))
@@ -921,6 +950,7 @@ def main():
         gd.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (k, x, y, w, h))
     gd.append("}")
     gd.append("const BOOK_COUNT := %d" % len(BOOKS))
+    gd.append("const BOOK_COLORS := [" + ", ".join('Color("%s")' % c for _, c, _ in BOOKS) + "]")
     gd.append("")
     gd.append("")
     gd.append("static func px_aspect(name: String) -> float:")

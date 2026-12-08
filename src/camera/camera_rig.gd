@@ -15,6 +15,10 @@ var _shake := 0.0
 var _pivot := Vector3.ZERO
 var _have_pivot := false
 var _fps_blend := 0.0
+var _vm: Viewmodel                  ## first-person rifle + hands (troopers)
+var _pivot_y := 0.0                 ## smoothed third-person pivot height (step-ups, landings)
+var _pivot_vy := 0.0
+var _last_pawn: Pawn
 
 
 func _ready() -> void:
@@ -36,6 +40,7 @@ func add_shake(amount: float) -> void:
 func _process(delta: float) -> void:
 	if override_enabled:
 		camera.global_transform = override_xform
+		_update_viewmodel(null, false, 0.0, 0.0, delta)
 		return
 	if participant == null or participant.controller == null:
 		return
@@ -52,7 +57,11 @@ func _process(delta: float) -> void:
 		_place_tps(b, _pivot, 6.0, 0.0, delta)
 	elif fps:
 		var xf := p.get_global_transform_interpolated()
-		camera.global_transform = Transform3D(b, xf * p.fps_anchor)
+		var eye := xf * p.fps_anchor
+		if p is Trooper:
+			# subtle stride bob + landing dip (no roll: keeps motion sickness away)
+			eye += Basis(Vector3.UP, yaw) * (p as Trooper).camera_bob()
+		camera.global_transform = Transform3D(b, eye)
 		p.set_hidden_for_local(local_index)
 		_pivot = xf.origin + p.tps_pivot
 		_have_pivot = true
@@ -61,15 +70,30 @@ func _process(delta: float) -> void:
 		p.set_hidden_for_local(-1)
 		var xf := p.get_global_transform_interpolated()
 		var target_pivot := xf.origin + p.tps_pivot
+		# soften vertical pops (step-ups, landings) with a quick critically damped follow
+		if p != _last_pawn or absf(target_pivot.y - _pivot_y) > 6.0:
+			_pivot_y = target_pivot.y
+			_pivot_vy = 0.0
+		var w := 18.0
+		var j0 := _pivot_y - target_pivot.y
+		var j1 := _pivot_vy + j0 * w
+		var e := exp(-w * delta)
+		_pivot_y = e * (j0 + j1 * delta) + target_pivot.y
+		_pivot_vy = e * (_pivot_vy - j1 * w * delta)
+		target_pivot.y = _pivot_y
 		_pivot = target_pivot
 		_have_pivot = true
 		var dist := p.tps_distance if p.alive else p.tps_distance + 2.5
 		_place_tps(b, _pivot, dist, p.tps_shoulder, delta)
-	# FOV kick when moving fast (vehicles)
+	_last_pawn = p
+	_update_viewmodel(p, fps, yaw, pitch, delta)
+	# FOV kick when moving fast (vehicles), a touch when a trooper sprints
 	var fov := base_fov
 	if p and p.alive:
 		var spd := p.velocity.length()
 		fov += clampf((spd - 12.0) * 0.35, 0.0, 14.0)
+		if p is Trooper:
+			fov += clampf((Vector2(p.velocity.x, p.velocity.z).length() - 8.0) * 1.4, 0.0, 4.5)
 	camera.fov = lerpf(camera.fov, fov, 1.0 - exp(-4.0 * delta))
 	if _shake > 0.0:
 		_shake = move_toward(_shake, 0.0, delta * 2.2)
@@ -92,3 +116,20 @@ func _place_tps(b: Basis, pivot: Vector3, want_dist: float, shoulder: float, del
 	else:
 		_dist = lerpf(_dist, allowed, 1.0 - exp(-5.0 * delta))
 	camera.global_transform = Transform3D(b, pivot + dir * _dist)
+
+
+## First-person rifle for a local trooper (hidden otherwise, and under a parachute).
+func _update_viewmodel(p: Pawn, fps: bool, yaw: float, pitch: float, delta: float) -> void:
+	var tr := p as Trooper
+	var show := fps and tr != null and tr.alive and tr.chute_state == Trooper.CHUTE_NONE
+	if not show:
+		if _vm:
+			_vm.visible = false
+		return
+	if _vm == null:
+		_vm = Viewmodel.new()
+		camera.add_child(_vm)
+		_vm.build(tr.tint_color, Layers.vis_viewmodel(local_index))
+	_vm.visible = true
+	_vm.set_color(tr.tint_color)
+	_vm.update_pose(tr.anim_state(), yaw, pitch, delta)

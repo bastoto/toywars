@@ -60,8 +60,10 @@ func _build_diorama() -> void:
 	_svc.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_svc)
 	var vp := SubViewport.new()
-	vp.own_world_3d = true
 	Settings.apply_viewport(vp, true)
+	# perf: the diorama lives in the root World3D, like the match (own_world_3d stays false).
+	# Godot 4.7 leaks 7 reflection-atlas textures every time a scenario that rendered a
+	# ReflectionProbe is freed: a private world per menu visit grew VRAM on every visit.
 	_svc.add_child(vp)
 	_world = Node3D.new()
 	vp.add_child(_world)

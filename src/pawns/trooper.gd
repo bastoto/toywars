@@ -1,9 +1,13 @@
 class_name Trooper
 extends Pawn
 ## The little plastic army soldier. Everyone's base form; can possess toys.
+## Animation: articulated rig (pelvis, legs with feet, spine, head with blinking eyes, two-bone arms
+## holding the rifle by IK) baked into one skinned mesh. Locomotion by Biped (distance-matched
+## walk/run/sprint with planted feet), layered with aim, recoil, throw, reload, hit and idle motion.
 
 const WALK_SPEED := 7.5
 const SPRINT_SPEED := 11.0
+const CROUCH_SPEED := 4.2
 const JUMP_VEL := 9.5
 const ACCEL_GROUND := 70.0
 const ACCEL_AIR := 16.0
@@ -12,6 +16,8 @@ const FIRE_INTERVAL := 0.11
 const RELOAD_TIME := 1.5
 const DAMAGE := 9.0
 const GRENADE_COOLDOWN := 5.0
+const THROW_TIME := 0.55
+const THROW_RELEASE := 0.15                      ## seconds from the press to the grenade leaving the hand
 
 var ammo := MAG_SIZE
 var reload_left := 0.0
@@ -19,17 +25,71 @@ var fire_cd := 0.0
 var grenade_cd := 0.0
 
 var _mat: StandardMaterial3D
-var _hips: Node3D
+# rig
+var _root: Node3D
+var _pelvis: Node3D
 var _torso: Node3D
 var _head: Node3D
 var _gun: Node3D
+var _mag: Node3D
 var _muzzle: Node3D
-var _legs: Array[Node3D] = []
-var _knees: Array[Node3D] = []
-var _walk_phase := 0.0
-var _recoil := 0.0
-var _land_squash := 0.0
-var _was_on_floor := true
+var _thighs: Array[Node3D] = []
+var _shins: Array[Node3D] = []
+var _feet: Array[Node3D] = []
+var _uarms: Array[Node3D] = []
+var _farms: Array[Node3D] = []
+var _hands: Array[Node3D] = []
+var _lids: Array[Node3D] = []
+var _eyes: Array[Node3D] = []
+var _mouth: Node3D
+var _biped := Biped.new()
+var _face := Face.new()
+
+const SHOULDER := Vector3(0.255, 0.43, 0.0)      ## torso space (x mirrored for the left arm)
+const ARM_A := 0.29
+const ARM_B := 0.27
+const GRIP := Vector3(0.0, -0.075, -0.255)       ## gun space: right wrist target
+const FORE := Vector3(0.0, -0.035, -0.47)        ## gun space: left wrist target (handguard)
+const MUZZLE := Vector3(0.0, 0.012, -1.16)
+const TORSO_Y := 0.07                            ## torso pivot above the pelvis
+
+# animation state
+var _t := 0.0
+var _aim_w := Spring.new(5.0, 0.9, 1.0)          ## 0 = low ready, 1 = shouldered aim
+var _port_w := Spring.new(3.5, 0.85, 0.0)        ## sprint "port arms"
+var _crouch_w := Spring.new(4.0, 0.9, 0.0)
+var _chute_w := Spring.new(2.5, 0.8, 0.0)
+var _freefall_w := Spring.new(2.0, 0.8, 0.0)
+var _recoil := Spring3.new(9.0, 0.38)            ## x = pitch kick, z = push back
+var _hit := Spring3.new(5.0, 0.35)               ## upper body flinch (x pitch, y yaw, z roll)
+var _land_dip := Spring.new(4.5, 0.45)               ## landing dip for the upper body
+var _sway := Spring3.new(2.2, 0.55)              ## gun inertia (lags body motion)
+var _last_shot := 10.0
+var _shots_pending := 0
+var _client_fire_t := 0.0
+var _throw_t := 10.0                             ## time since the throw started
+var _throw_spawn := 0.0
+var _nade: Node3D
+var _reload_vis := 0.0                           ## visual reload clock (0 = not reloading)
+var _was_reloading := false
+var _exertion := 0.0
+var _breath := 0.0
+var _fidget := -1
+var _fidget_t := 0.0
+var _next_fidget := 6.0
+var _calm_t := 0.0
+var _last_aim := Vector2.ZERO
+var _was_grounded := true
+var _dead_t := -1.0
+var _dead_dir := 1.0
+var _dead_ang := 0.0
+var _dead_vel := 0.0
+var _dead_bounces := 0
+var _look_yaw := 0.0
+var _prev_vel := Vector3.ZERO
+var _net_throw := false
+var _net_reload := false
+var _vm_kick := 0.0                              ## read by the first-person viewmodel
 
 
 func _init() -> void:
@@ -43,7 +103,10 @@ func _init() -> void:
 	tps_distance = 4.2
 	tps_shoulder = 0.55
 	pitch_limits = Vector2(-1.35, 1.4)
+	anim_size = 2.0
 
+
+# --- model ---------------------------------------------------------------------------------
 
 func _build() -> void:
 	var col := CollisionShape3D.new()
@@ -56,79 +119,129 @@ func _build() -> void:
 
 	_mat = Mats.plastic(tint_color, 0.48, true)
 	_mat.clearcoat = 0.15
+	Mats.soft_plastic(_mat, tint_color) # waxy polyethylene army-man look
 	register_flash_material(_mat)
 	var m := _mat
+	var dark := Mats.plastic(Color(0.05, 0.07, 0.05), 0.3)
 
-	_hips = Node3D.new()
-	_hips.position.y = 0.92
-	model.add_child(_hips)
-	MeshGen.rbox(Vector3(0.36, 0.16, 0.22), 0.06, m, Vector3(0, 0.02, 0), _hips)
-
+	_root = _pivot(model, Vector3.ZERO)
+	_pelvis = _pivot(_root, Vector3(0, 0.92, 0))
+	MeshGen.rbox(Vector3(0.34, 0.19, 0.23), 0.07, m, Vector3(0, -0.01, 0), _pelvis)
 	for side in [-1.0, 1.0]:
-		var leg := Node3D.new()
-		leg.position = Vector3(0.11 * side, -0.02, 0)
-		_hips.add_child(leg)
-		MeshGen.capsule(0.095, 0.48, m, Vector3(0, -0.22, 0), leg)
-		var knee := Node3D.new()
-		knee.position.y = -0.44
-		leg.add_child(knee)
-		MeshGen.capsule(0.085, 0.44, m, Vector3(0, -0.2, 0), knee)
-		MeshGen.rbox(Vector3(0.15, 0.1, 0.27), 0.04, m, Vector3(0, -0.42, -0.05), knee)
-		_legs.append(leg)
-		_knees.append(knee)
+		var thigh := _pivot(_pelvis, Vector3(0.105 * side, -0.04, 0))
+		MeshGen.capsule(0.092, 0.52, m, Vector3(0, -0.2, 0), thigh)
+		var shin := _pivot(thigh, Vector3(0, -0.42, 0))
+		MeshGen.sphere(0.088, m, Vector3(0, 0.0, -0.012), shin, 12) # knee
+		MeshGen.capsule(0.08, 0.46, m, Vector3(0, -0.19, 0), shin)
+		var foot := _pivot(shin, Vector3(0, -0.4, 0))
+		MeshGen.cylinder(0.088, 0.13, m, Vector3(0, 0.035, 0.0), foot, 0.082, 12) # boot cuff
+		MeshGen.rbox(Vector3(0.145, 0.1, 0.27), 0.045, m, Vector3(0, -0.015, -0.062), foot) # boot
+		MeshGen.rbox(Vector3(0.15, 0.035, 0.28), 0.015, m, Vector3(0, -0.058, -0.062), foot) # sole
+		_thighs.append(thigh)
+		_shins.append(shin)
+		_feet.append(foot)
 
-	_torso = Node3D.new()
-	_torso.position.y = 0.06
-	_hips.add_child(_torso)
-	MeshGen.rbox(Vector3(0.44, 0.5, 0.26), 0.1, m, Vector3(0, 0.27, 0), _torso)
-	# belt + pouches + backpack + canteen
-	MeshGen.rbox(Vector3(0.47, 0.07, 0.29), 0.03, m, Vector3(0, 0.05, 0), _torso)
-	MeshGen.rbox(Vector3(0.1, 0.09, 0.06), 0.02, m, Vector3(-0.13, 0.07, -0.16), _torso)
-	MeshGen.rbox(Vector3(0.1, 0.09, 0.06), 0.02, m, Vector3(0.13, 0.07, -0.16), _torso)
-	MeshGen.rbox(Vector3(0.34, 0.32, 0.15), 0.06, m, Vector3(0, 0.3, 0.19), _torso)
-	MeshGen.cylinder(0.06, 0.16, m, Vector3(0.2, 0.08, 0.12), _torso, -1.0, 10)
+	_torso = _pivot(_pelvis, Vector3(0, TORSO_Y, 0))
+	MeshGen.rbox(Vector3(0.42, 0.48, 0.25), 0.1, m, Vector3(0, 0.26, 0), _torso)
+	MeshGen.rbox(Vector3(0.45, 0.07, 0.28), 0.03, m, Vector3(0, 0.045, 0), _torso) # belt
+	MeshGen.rbox(Vector3(0.06, 0.06, 0.03), 0.01, m, Vector3(0, 0.045, -0.145), _torso) # buckle
+	for side in [-1.0, 1.0]:
+		MeshGen.rbox(Vector3(0.1, 0.09, 0.06), 0.02, m, Vector3(0.135 * side, 0.065, -0.16), _torso) # pouches
+		MeshGen.rbox(Vector3(0.1, 0.08, 0.03), 0.015, m, Vector3(0.1 * side, 0.33, -0.13), _torso) # chest pockets
+		MeshGen.rbox(Vector3(0.05, 0.36, 0.03), 0.015, m, Vector3(0.12 * side, 0.27, 0.135), _torso) # straps
+	MeshGen.rbox(Vector3(0.32, 0.3, 0.14), 0.06, m, Vector3(0, 0.29, 0.19), _torso) # backpack
+	MeshGen.cylinder(0.06, 0.36, m, Vector3(0, 0.47, 0.2), _torso, -1.0, 10).rotation.z = PI * 0.5 # bedroll
+	MeshGen.cylinder(0.06, 0.15, m, Vector3(0.21, 0.07, 0.12), _torso, -1.0, 10) # canteen
 
-	_head = Node3D.new()
-	_head.position.y = 0.55
-	_torso.add_child(_head)
-	MeshGen.cylinder(0.07, 0.1, m, Vector3(0, 0.03, 0), _head, -1.0, 10)
-	MeshGen.sphere(0.145, m, Vector3(0, 0.15, -0.01), _head, 16)
-	MeshGen.rbox(Vector3(0.12, 0.08, 0.06), 0.03, m, Vector3(0, 0.1, -0.12), _head) # chin/jaw
-	var helmet := MeshGen.sphere(0.19, m, Vector3(0, 0.21, 0), _head, 18)
-	helmet.scale = Vector3(1.0, 0.72, 1.06)
-	MeshGen.cylinder(0.215, 0.025, m, Vector3(0, 0.17, 0.0), _head, -1.0, 20)
+	_head = _pivot(_torso, Vector3(0, 0.5, 0))
+	MeshGen.cylinder(0.062, 0.12, m, Vector3(0, 0.04, 0), _head, -1.0, 10) # neck
+	MeshGen.sphere(0.135, m, Vector3(0, 0.15, 0.0), _head, 16).scale = Vector3(0.95, 1.05, 1.0)
+	MeshGen.rbox(Vector3(0.13, 0.08, 0.08), 0.035, m, Vector3(0, 0.075, -0.07), _head) # jaw
+	MeshGen.sphere(0.024, m, Vector3(0, 0.138, -0.136), _head, 8) # nose
+	for side in [-1.0, 1.0]:
+		MeshGen.sphere(0.032, m, Vector3(0.13 * side, 0.15, 0.0), _head, 8).scale = Vector3(0.5, 1.0, 0.8) # ears
+		var eye := _pivot(_head, Vector3(0.047 * side, 0.163, -0.122))
+		MeshGen.sphere(0.02, dark, Vector3.ZERO, eye, 8).scale = Vector3(1.0, 1.25, 0.55)
+		_eyes.append(eye)
+		var lid := _pivot(_head, Vector3(0.047 * side, 0.19, -0.117))
+		MeshGen.sphere(0.029, m, Vector3(0, -0.024, 0), lid, 10).scale = Vector3(1.05, 1.0, 0.62)
+		_lids.append(lid)
+	_mouth = _pivot(_head, Vector3(0, 0.093, -0.127))
+	MeshGen.rbox(Vector3(0.055, 0.014, 0.012), 0.006, dark, Vector3.ZERO, _mouth)
+	var helmet := MeshGen.sphere(0.176, m, Vector3(0, 0.235, 0.012), _head, 18)
+	helmet.scale = Vector3(1.0, 0.7, 1.06)
+	MeshGen.cylinder(0.195, 0.024, m, Vector3(0, 0.197, 0.012), _head, -1.0, 20) # brim
+	MeshGen.rbox(Vector3(0.012, 0.11, 0.012), 0.005, m, Vector3(0.118, 0.12, -0.03), _head).rotation.x = 0.25 # chin strap
+	MeshGen.rbox(Vector3(0.012, 0.11, 0.012), 0.005, m, Vector3(-0.118, 0.12, -0.03), _head).rotation.x = 0.25
 
-	_gun = Node3D.new()
-	_gun.position = Vector3(0, 0.42, 0)
-	_torso.add_child(_gun)
-	# rifle (points along -Z)
-	MeshGen.rbox(Vector3(0.07, 0.12, 0.5), 0.025, m, Vector3(0.14, -0.08, -0.36), _gun)
-	MeshGen.rbox(Vector3(0.06, 0.13, 0.2), 0.025, m, Vector3(0.14, -0.1, -0.02), _gun) # stock
-	MeshGen.rbox(Vector3(0.05, 0.14, 0.06), 0.02, m, Vector3(0.14, -0.2, -0.38), _gun) # magazine
-	var barrel := MeshGen.cylinder(0.022, 0.42, m, Vector3(0.14, -0.05, -0.8), _gun, -1.0, 8)
+	# arms: shoulder -> elbow -> wrist, solved by IK onto the rifle every frame
+	for side in [-1.0, 1.0]:
+		var ua := _pivot(_torso, Vector3(SHOULDER.x * side, SHOULDER.y, SHOULDER.z))
+		MeshGen.sphere(0.085, m, Vector3.ZERO, ua, 12) # shoulder ball
+		MeshGen.capsule(0.068, 0.42, m, Vector3(0, -0.14, 0), ua)
+		var fa := _pivot(ua, Vector3(0, -ARM_A, 0))
+		MeshGen.capsule(0.062, 0.39, m, Vector3(0, -0.13, 0), fa)
+		MeshGen.cylinder(0.07, 0.05, m, Vector3(0, -0.24, 0), fa, -1.0, 10) # cuff
+		var hand := _pivot(fa, Vector3(0, -ARM_B, 0))
+		MeshGen.sphere(0.068, m, Vector3(0, -0.045, -0.01), hand, 12).scale = Vector3(0.85, 1.05, 1.0) # fist
+		MeshGen.capsule(0.024, 0.08, m, Vector3(-0.045 * side, -0.02, -0.04), hand).rotation.x = 0.9 # thumb
+		_uarms.append(ua)
+		_farms.append(fa)
+		_hands.append(hand)
+		if side < 0.0:
+			# the grenade, visible in the left hand during the wind-up
+			_nade = _pivot(hand, Vector3(0, -0.1, -0.03))
+			MeshGen.sphere(0.075, Mats.plastic(Color(0.25, 0.35, 0.2)), Vector3.ZERO, _nade, 10).scale = Vector3(1, 1.25, 1)
+			MeshGen.cylinder(0.028, 0.04, Mats.metal(Color(0.6, 0.6, 0.6)), Vector3(0, 0.1, 0), _nade, -1.0, 8)
+
+	# rifle: pivot at the butt plate, barrel along -Z
+	_gun = _pivot(_torso, Vector3(0.15, 0.4, -0.1))
+	MeshGen.rbox(Vector3(0.06, 0.13, 0.24), 0.025, m, Vector3(0, -0.03, -0.1), _gun) # stock
+	MeshGen.rbox(Vector3(0.07, 0.11, 0.42), 0.025, m, Vector3(0, 0.0, -0.4), _gun) # receiver
+	MeshGen.rbox(Vector3(0.05, 0.12, 0.06), 0.018, m, Vector3(0, -0.1, -0.27), _gun).rotation.x = 0.3 # pistol grip
+	MeshGen.rbox(Vector3(0.08, 0.09, 0.28), 0.03, m, Vector3(0, 0.0, -0.72), _gun) # handguard
+	MeshGen.rbox(Vector3(0.03, 0.05, 0.12), 0.01, m, Vector3(0, 0.08, -0.36), _gun) # carry handle
+	var barrel := MeshGen.cylinder(0.022, 0.32, m, Vector3(0, 0.012, -1.0), _gun, -1.0, 8)
 	barrel.rotation.x = PI * 0.5
+	MeshGen.rbox(Vector3(0.018, 0.06, 0.02), 0.006, m, Vector3(0, 0.06, -1.04), _gun) # front sight
+	_mag = _pivot(_gun, Vector3(0, -0.055, -0.43))
+	MeshGen.rbox(Vector3(0.05, 0.16, 0.07), 0.018, m, Vector3(0, -0.08, -0.01), _mag).rotation.x = -0.18
 	_muzzle = Node3D.new()
-	_muzzle.position = Vector3(0.14, -0.05, -1.02)
+	_muzzle.position = MUZZLE
 	_gun.add_child(_muzzle)
-	# arms
-	_limb(_gun, Vector3(0.27, 0.0, 0.02), Vector3(0.32, -0.24, -0.08), Vector3(0.16, -0.14, -0.14), m)
-	_limb(_gun, Vector3(-0.27, 0.0, 0.02), Vector3(-0.2, -0.24, -0.3), Vector3(0.1, -0.1, -0.5), m)
+
+	_biped.setup(_pelvis, _thighs, _shins, _feet)
+	_biped.ankle_height = 0.06
+	_biped.toe_length = 0.19
+	_biped.stance_width = 0.02
+	_biped.walk_speed = 2.6
+	_biped.run_speed = WALK_SPEED
+	_biped.sprint_speed = SPRINT_SPEED
+	_face.setup(_lids, _eyes, [], _mouth)
+	_face.lid_open = 0.08
+	_face.pupil_range = Vector2(0.012, 0.007)
+	_rest_pose()
 
 
-## Two-segment arm from shoulder -> elbow -> hand, with a fist at the end.
-func _limb(parent: Node3D, shoulder: Vector3, elbow: Vector3, hand: Vector3, m: Material) -> void:
-	_segment(parent, shoulder, elbow, 0.075, m)
-	_segment(parent, elbow, hand, 0.068, m)
-	MeshGen.sphere(0.075, m, hand, parent, 10)
+## A sensible rest pose before any animation runs (bind pose; what the room editor shows):
+## rifle at the shoulder, hands on it, eyes half open.
+func _rest_pose() -> void:
+	_torso.basis = Basis.from_euler(Vector3(0.0, -0.5, 0.0))
+	var torso_xf := _pelvis.transform * _torso.transform
+	var gun_m := Transform3D(Basis.from_euler(Vector3(-0.2, 0.25, 0.1)), torso_xf.origin + Vector3(0.12, 0.3, -0.02))
+	_gun.transform = torso_xf.affine_inverse() * gun_m
+	_head.basis = Basis.from_euler(Vector3(0.0, 0.5, 0.0))
+	_arm_ik(0, torso_xf, gun_m * FORE, gun_m.basis, torso_xf.basis * Vector3(-0.8, -1.0, 0.35))
+	_arm_ik(1, torso_xf, gun_m * GRIP, gun_m.basis * Basis.from_euler(Vector3(0.25, 0, 0)), torso_xf.basis * Vector3(1.0, -0.9, 0.6))
+	for lid in _lids:
+		lid.scale = Vector3(1.0, 0.3, 1.0)
 
 
-func _segment(parent: Node3D, a: Vector3, b: Vector3, r: float, m: Material) -> void:
-	var len := a.distance_to(b)
-	var mi := MeshGen.capsule(r, len + r * 2.0, m, (a + b) * 0.5, parent)
-	var dir := (b - a).normalized()
-	var axis := Vector3.UP.cross(dir)
-	if axis.length() > 0.0001:
-		mi.basis = Basis(axis.normalized(), Vector3.UP.angle_to(dir))
+static func _pivot(parent: Node3D, pos: Vector3) -> Node3D:
+	var n := Node3D.new()
+	n.position = pos
+	parent.add_child(n)
+	return n
 
 
 func _apply_tint() -> void:
@@ -136,10 +249,14 @@ func _apply_tint() -> void:
 		_mat.albedo_color = tint_color
 
 
+# --- gameplay ------------------------------------------------------------------------------
+
 func _simulate(delta: float) -> void:
 	var on_floor := is_on_floor()
 	var wish := input.world_move()
 	var speed := SPRINT_SPEED if input.sprint and input.move.y > 0.3 else WALK_SPEED
+	if input.crouch and on_floor and chute_state == CHUTE_NONE:
+		speed = CROUCH_SPEED
 	var accel := ACCEL_GROUND if on_floor else ACCEL_AIR
 	var jump_edge := input.jump and not _jump_was_down
 	_jump_was_down = input.jump
@@ -227,7 +344,6 @@ func _update_chute(delta: float, on_floor: bool, jump_edge: bool) -> void:
 
 
 func _land(fall_speed: float) -> void:
-	_land_squash = 1.0
 	if fall_speed > FALL_DAMAGE_SPEED and chute_state == CHUTE_NONE:
 		take_damage((fall_speed - FALL_DAMAGE_SPEED) * 4.0, -1)
 		Fx.burst(global_position, Color(0.85, 0.8, 0.7), 0.6)
@@ -255,10 +371,12 @@ func _build_chute() -> void:
 	for k in 6:
 		var a := TAU * k / 6.0
 		var top := Vector3(cos(a) * 2.3, 3.4, sin(a) * 2.3)
-		var bottom := Vector3(cos(a) * 0.25, 0.0, sin(a) * 0.25)
+		var bottom := Vector3(cos(a) * 0.25 * (1.0 if cos(a) > 0.0 else 1.0), 0.0, sin(a) * 0.12)
 		var line := MeshGen.cylinder(0.025, top.distance_to(bottom), line_mat, (top + bottom) * 0.5, _chute_node, -1.0, 4)
 		var dir := (top - bottom).normalized()
 		line.basis = Basis(Vector3.UP.cross(dir).normalized(), Vector3.UP.angle_to(dir))
+	if _local_hidden_for >= 0:
+		_set_layers_recursive(_chute_node, Layers.vis_self(_local_hidden_for))
 	_chute_node.visible = false
 
 
@@ -284,13 +402,26 @@ func _animate_chute(delta: float) -> void:
 	_chute_node.rotation.z = lerpf(_chute_node.rotation.z, clampf(local_v.x * 0.03, -0.35, 0.35), 0.1)
 
 
+## Replicated cosmetic state: x = chute state + 4 * reloading + 8 * throwing, y = chute clock.
 func net_extra() -> Vector2:
-	return Vector2(chute_state, chute_t)
+	var bits := chute_state
+	if reload_left > 0.0:
+		bits += 4
+	if _throw_t < 0.3:
+		bits += 8
+	return Vector2(bits, chute_t)
 
 
 func apply_net_extra(v: Vector2, _b: bool) -> void:
-	chute_state = int(v.x)
+	var bits := int(v.x)
+	chute_state = bits & 3
 	chute_t = v.y
+	var thr := bits & 8 != 0
+	if thr and not _net_throw:
+		_throw_t = 0.0
+	_net_throw = thr
+	_net_reload = bits & 4 != 0
+
 
 func _weapons(delta: float) -> void:
 	fire_cd -= delta
@@ -311,17 +442,33 @@ func _weapons(delta: float) -> void:
 		ammo -= 1
 		var moving := Vector2(velocity.x, velocity.z).length() > 2.0 or not is_on_floor()
 		var spread := 0.028 if moving else 0.01
+		if input.crouch and is_on_floor():
+			spread *= 0.6
 		if input.fps_view:
 			spread *= 0.7
-		var muzzle := _muzzle.global_position
+		var muzzle := _fire_origin()
 		var target := aim_target()
 		Combat.hitscan(self, muzzle, target, DAMAGE, spread)
 		Fx.muzzle(muzzle, (target - muzzle).normalized(), 0.6)
-		_recoil = 1.0
+		_shots_pending += 1
 		Sfx.play_at("rifle", muzzle)
+	if _throw_spawn > 0.0:
+		_throw_spawn -= delta
+		if _throw_spawn <= 0.0:
+			_throw_grenade()
 	if input.alt_fire and grenade_cd <= 0.0:
 		grenade_cd = GRENADE_COOLDOWN
-		_throw_grenade()
+		_throw_t = 0.0
+		_throw_spawn = THROW_RELEASE # wind-up first: the grenade leaves the hand at the release
+
+
+## Where shots leave the rifle: the posed muzzle once the rifle is up, else where it will be.
+func _fire_origin() -> Vector3:
+	if _aim_w.x > 0.8 and _port_w.x < 0.2 and _reload_vis <= 0.0:
+		return _muzzle.global_position
+	var crouch := _crouch_w.x
+	var pocket := Vector3(0.14, 1.40 - crouch * 0.27, 0.0)
+	return global_transform * (pocket + Basis.from_euler(Vector3(input.aim_pitch, 0, 0)) * MUZZLE)
 
 
 func _throw_grenade() -> void:
@@ -330,6 +477,8 @@ func _throw_grenade() -> void:
 	var p := Projectile.new()
 	p.visual_kind = "grenade"
 	var from := global_position + Vector3.UP * 1.6 + input.flat_forward() * 0.4
+	if _hands.size() > 0 and alive:
+		from = _hands[0].global_position + Vector3.UP * 0.05
 	var dir := input.aim_dir()
 	var vel := dir * 17.0 + Vector3.UP * 4.0 + Vector3(velocity.x, 0, velocity.z) * 0.5
 	p.setup(from, vel, self)
@@ -351,72 +500,367 @@ func _throw_grenade() -> void:
 	Sfx.play_at("throw", from)
 
 
+# --- animation -----------------------------------------------------------------------------
+
+## Physics tick: things that move real nodes (parachute) and gameplay-facing values.
 func _animate(delta: float) -> void:
 	if not alive:
 		return
 	_animate_chute(delta)
 	tps_distance = 7.0 if chute_state != CHUTE_NONE else 4.2
-	var on_floor := grounded()
-	var hv := Vector3(velocity.x, 0.0, velocity.z)
-	var spd := hv.length()
-	var ratio := clampf(spd / WALK_SPEED, 0.0, 1.4)
-	var local_v := global_basis.inverse() * hv
-	var fwd := -local_v.z / maxf(spd, 0.01)
-	var side := local_v.x / maxf(spd, 0.01)
-	if on_floor:
-		var before := _walk_phase
-		_walk_phase += delta * (4.0 + spd * 1.1)
-		if spd > 2.0 and int(before / PI) != int(_walk_phase / PI):
-			Sfx.play_at("step", global_position, -14.0, 0.15, 40.0, false)
-	var swing := sin(_walk_phase) * 0.75 * minf(ratio, 1.0)
-	for i in 2:
-		var s := swing if i == 0 else -swing
-		var leg := _legs[i]
-		var knee := _knees[i]
-		if on_floor:
-			leg.rotation.x = lerpf(leg.rotation.x, -s * fwd, 0.4)
-			leg.rotation.z = lerpf(leg.rotation.z, s * side * 0.5, 0.4)
-			knee.rotation.x = lerpf(knee.rotation.x, maxf(0.0, sin(_walk_phase + (0.0 if i == 0 else PI))) * 0.8 * minf(ratio, 1.0), 0.4)
-		else:
-			# jump pose: one knee up, one leg back
-			leg.rotation.x = lerpf(leg.rotation.x, -0.7 if i == 0 else 0.35, 0.15)
-			knee.rotation.x = lerpf(knee.rotation.x, 1.1 if i == 0 else 0.3, 0.15)
-	if on_floor and not _was_on_floor:
-		_land_squash = 1.0
-	_was_on_floor = on_floor
-	_land_squash = move_toward(_land_squash, 0.0, delta * 5.0)
-	_hips.position.y = 0.92 + absf(sin(_walk_phase)) * 0.05 * minf(ratio, 1.0) - _land_squash * 0.08
-	_recoil = move_toward(_recoil, 0.0, delta * 9.0)
-	var pitch := input.aim_pitch
-	_torso.rotation.x = lerpf(_torso.rotation.x, pitch * 0.3, 0.5)
-	_torso.rotation.y = sin(_walk_phase) * 0.06 * minf(ratio, 1.0)
-	_head.rotation.x = pitch * 0.35
-	_gun.rotation.x = pitch * 0.7 + _recoil * 0.12
-	_gun.position.z = _recoil * 0.06
-	if chute_state != CHUTE_NONE:
-		_gun.rotation.x = lerpf(_gun.rotation.x, 1.25, 0.2) # hands up on the risers
-	elif reload_left > 0.0:
-		_gun.rotation.x = -0.6
-		_gun.rotation.z = sin(reload_left * 12.0) * 0.1
-	else:
-		_gun.rotation.z = 0.0
 
+
+func _hit_react(amount: float, dir: Vector3) -> void:
+	var k := clampf(amount / 30.0, 0.15, 1.0)
+	var d := dir if dir != Vector3.ZERO else Vector3(randf_range(-1, 1), 0, -1).normalized()
+	# pushed away from the hit: pitch back from frontal hits, twist and roll from side hits
+	_hit.kick(Vector3(-d.z * 13.0, -d.x * 11.0, d.x * 9.0) * k + Vector3(-2.5, 0, 0) * k)
+	_face.hurt = minf(_face.hurt + 0.6 + k, 1.0)
+
+
+## Render rate: the whole body pose.
+func _pose(dt: float) -> void:
+	_t += dt
+	var xf := get_global_transform_interpolated()
+	if not alive:
+		_pose_death(dt, xf)
+		return
+	var near := anim_lod == AnimLod.NEAR
+	var on_floor := grounded()
+	var hang := chute_state != CHUTE_NONE
+	# --- inputs derived from replicated state (identical on server and clients)
+	var hv := Vector3(velocity.x, 0, velocity.z)
+	var spd := hv.length()
+	var reloading := reload_left > 0.0 if Game.is_authority() else _net_reload
+	if reloading and not _was_reloading:
+		_reload_vis = 0.001
+	_was_reloading = reloading
+	if _reload_vis > 0.0:
+		_reload_vis += dt
+		if _reload_vis > RELOAD_TIME:
+			_reload_vis = 0.0
+	_throw_t += dt
+	# shots -> recoil impulses
+	if Game.is_authority():
+		while _shots_pending > 0:
+			_shots_pending -= 1
+			_kick_recoil()
+	else:
+		_client_fire_t -= dt
+		if input.fire and _reload_vis <= 0.0 and _client_fire_t <= 0.0:
+			_client_fire_t = FIRE_INTERVAL
+			_kick_recoil()
+	_last_shot += dt
+	_exertion = clampf(_exertion + dt * (0.25 * _biped.sprint_w + 0.08 * _biped.run_w - 0.12), 0.0, 1.0)
+
+	# --- legs
+	var crouch := _crouch_w.step(1.0 if (input.crouch and on_floor and not hang) else 0.0, dt)
+	_biped.crouch = clampf(crouch, 0.0, 1.0)
+	_biped.space = get_world_3d().direct_space_state if near else null
+	_biped.exclude = [get_rid()]
+	var freefall := _freefall_w.step(1.0 if (not on_floor and not hang and velocity.y < -14.0) else 0.0, dt)
+	_biped.air_spread = clampf(freefall, 0.0, 1.0)
+	_biped.update(xf, velocity, on_floor and not hang, dt)
+	if _biped.step_event >= 0 and spd > 1.2 and near:
+		Sfx.play_at("step", _biped.foot_world(_biped.step_event), -14.0 - crouch * 6.0, 0.15, 40.0, false)
+	if on_floor and not _was_grounded:
+		_land_dip.kick(-2.5 - clampf(-_prev_vel.y * 0.12, 0.0, 3.0))
+	_was_grounded = on_floor
+	_prev_vel = velocity
+	if hang:
+		_pose_hanging(dt, xf)
+
+	# --- weights
+	var firing := _last_shot < 0.9 or (input.fire and _reload_vis <= 0.0)
+	var throwing := _throw_t < THROW_TIME
+	var sprinting := _biped.sprint_w > 0.5 and not firing and on_floor and not hang
+	_aim_w.step(1.0 if (firing or (spd < 0.5 and not hang)) else 0.25, dt)
+	_port_w.step(1.0 if sprinting else (0.85 if hang else 0.0), dt)
+	_chute_w.step(1.0 if hang else 0.0, dt)
+	var aim := clampf(_aim_w.x, 0.0, 1.0)
+	var port := clampf(_port_w.x, 0.0, 1.0)
+	_recoil.step(Vector3.ZERO, dt)
+	var hit := _hit.step(Vector3.ZERO, dt)
+	var land := _land_dip.step(0.0, dt)
+	_vm_kick = _recoil.x.z
+
+	# --- idle life: breathing, weight shift, fidgets
+	_breath += dt * TAU * lerpf(0.28, 0.75, _exertion)
+	var breath := sin(_breath) * lerpf(0.012, 0.03, _exertion)
+	var idle := (1.0 - _biped.moving) * (1.0 if on_floor and not hang else 0.0)
+	var aim_now := Vector2(input.aim_yaw, input.aim_pitch)
+	if aim_now.distance_to(_last_aim) > 0.01 or firing or spd > 0.5:
+		_calm_t = 0.0
+	else:
+		_calm_t += dt
+	_last_aim = aim_now
+	_update_fidget(dt, idle)
+	var shift := sin(_t * 0.85) * 0.022 * idle
+	_biped.extra_offset = Vector3(shift, 0, 0)
+
+	# --- spine: counter the lower body, lean with speed, follow the aim pitch
+	var pitch := input.aim_pitch
+	var lean := _biped.lean_fwd + crouch * 0.22 + land * 0.1
+	var blade := lerpf(-0.5, -0.2, port) * (1.0 - _chute_w.x)
+	var t_pitch := pitch * 0.28 * aim - lean + breath * 0.5 + hit.x
+	var throw_twist := 0.0
+	if throwing:
+		var tt := _throw_t / THROW_TIME
+		throw_twist = (0.55 * AnimMath.band(tt, 0.0, 0.25) - 1.0 * AnimMath.band(tt, 0.25, 0.45)) * (1.0 - AnimMath.band(tt, 0.6, 1.0))
+	var t_yaw := _biped.torso_yaw + blade + throw_twist + hit.y
+	var t_roll := -_biped.lean_side + hit.z
+	_torso.position = Vector3(0, TORSO_Y + breath * 0.15, 0)
+	_torso.basis = Basis.from_euler(Vector3(t_pitch, t_yaw, t_roll))
+	var pel_xf := _pelvis.transform
+	var torso_xf := pel_xf * _torso.transform
+	# model-space chest heading (without the blade) for the rifle and head
+	var chest_yaw := (_pelvis.basis * _torso.basis).get_euler().y - blade
+	var heading := Basis(Vector3.UP, chest_yaw)
+
+	# --- rifle: blend low-ready / aim / port-arms / hanging, add recoil, sway and actions
+	var gun_m := _gun_pose(pitch, aim, port, torso_xf, dt)
+	if throwing:
+		var tt := _throw_t / THROW_TIME
+		var lower := AnimMath.band(tt, 0.0, 0.15) * (1.0 - AnimMath.band(tt, 0.6, 1.0))
+		gun_m.basis = gun_m.basis * Basis(Vector3.RIGHT, -0.55 * lower)
+		gun_m.origin += Vector3(0.05, -0.12, 0.05) * lower
+	if _reload_vis > 0.0:
+		var rk := AnimMath.band(_reload_vis, 0.0, 0.2) * (1.0 - AnimMath.band(_reload_vis, RELOAD_TIME - 0.2, RELOAD_TIME))
+		gun_m.basis = gun_m.basis * Basis.from_euler(Vector3(-0.35 * rk, 0.25 * rk, -0.7 * rk))
+		gun_m.origin += Vector3(-0.08, -0.08, 0.06) * rk
+	if _fidget == 1:
+		var fk := sin(clampf(_fidget_t / 1.8, 0.0, 1.0) * PI)
+		gun_m.basis = gun_m.basis * Basis.from_euler(Vector3(0.25 * fk, 0.5 * fk, -0.9 * fk))
+		gun_m.origin += Vector3(-0.1, 0.05, -0.05) * fk
+	var rc := _recoil.x
+	gun_m.basis = gun_m.basis * Basis(Vector3.RIGHT, rc.x)
+	gun_m.origin += gun_m.basis * Vector3(0, 0, rc.z)
+	_gun.transform = torso_xf.affine_inverse() * gun_m
+	# magazine during the reload: pulled out with the left hand, back in
+	var mag_out := 0.0
+	if _reload_vis > 0.0:
+		mag_out = AnimMath.band(_reload_vis, 0.35, 0.55) * (1.0 - AnimMath.band(_reload_vis, 1.05, 1.25))
+	_mag.position = Vector3(0, -0.055 - mag_out * 0.3, -0.43 + mag_out * 0.05)
+	_mag.visible = not (_reload_vis > 0.62 and _reload_vis < 0.85)
+	_nade.visible = _throw_t < THROW_RELEASE * 1.25 + 0.02
+
+	# --- arms by IK onto the rifle (left hand also throws, reloads, holds risers)
+	var grip_w := gun_m * GRIP
+	var right_hand_b := gun_m.basis * Basis.from_euler(Vector3(0.25, 0, 0))
+	var left_target := gun_m * FORE
+	var left_b := gun_m.basis * Basis.from_euler(Vector3(0.0, 0.0, 0.3))
+	if throwing:
+		var tt := _throw_t / THROW_TIME
+		# anticipation (hand cocked behind the head) -> whip over the shoulder -> follow-through across
+		var p_wind := torso_xf * Vector3(-0.3, 0.72, 0.32)
+		var p_rel := torso_xf * Vector3(-0.12, 0.74, -0.42)
+		var p_follow := torso_xf * Vector3(0.18, 0.22, -0.36)
+		var tgt: Vector3
+		if tt < 0.25:
+			tgt = left_target.lerp(p_wind, AnimMath.smooth01(tt / 0.25))
+		elif tt < 0.38:
+			tgt = p_wind.lerp(p_rel, AnimMath.smooth01((tt - 0.25) / 0.13))
+		elif tt < 0.6:
+			tgt = p_rel.lerp(p_follow, AnimMath.smooth01((tt - 0.38) / 0.22))
+		else:
+			tgt = p_follow.lerp(left_target, AnimMath.smooth01((tt - 0.6) / 0.4))
+		left_target = tgt
+		left_b = torso_xf.basis * Basis.from_euler(Vector3(PI * 0.75 * (1.0 - AnimMath.band(tt, 0.25, 0.45)), 0, 0))
+	elif _reload_vis > 0.0:
+		var r := _reload_vis
+		var mag_w := _gun.transform * _mag.transform * Vector3(0, -0.12, 0)
+		var at_mag := torso_xf * mag_w
+		var pouch := torso_xf * Vector3(-0.16, 0.08, -0.2)
+		var tgt: Vector3
+		if r < 0.3:
+			tgt = left_target.lerp(at_mag, AnimMath.smooth01(r / 0.3))
+		elif r < 0.6:
+			tgt = at_mag
+		elif r < 0.85:
+			tgt = at_mag.lerp(pouch, AnimMath.smooth01((r - 0.6) / 0.25))
+		elif r < 1.05:
+			tgt = pouch.lerp(at_mag, AnimMath.smooth01((r - 0.85) / 0.2))
+		elif r < 1.3:
+			tgt = at_mag
+		else:
+			tgt = at_mag.lerp(left_target, AnimMath.smooth01((r - 1.3) / 0.2))
+		left_target = tgt
+		left_b = gun_m.basis
+	elif _fidget == 2:
+		# adjust the helmet
+		var fk := sin(clampf(_fidget_t / 1.4, 0.0, 1.0) * PI)
+		left_target = left_target.lerp(torso_xf * (_head.transform * Vector3(-0.12, 0.2, -0.05)), AnimMath.smooth01(fk * 1.4))
+	var ff := clampf(_freefall_w.x, 0.0, 1.0)
+	if ff > 0.01:
+		left_target = left_target.lerp(torso_xf * Vector3(-0.62, 0.62, -0.05), ff)
+		left_b = left_b.slerp(torso_xf.basis * Basis.from_euler(Vector3(0, 0, -1.4)), ff)
+	var hang_w := _chute_w.x
+	if hang_w > 0.01:
+		var steer := clampf((global_basis.inverse() * velocity).x / CHUTE_STEER_SPEED, -1.0, 1.0)
+		for i in 2:
+			var side := -1.0 if i == 0 else 1.0
+			var pull := maxf(0.0, side * steer) * 0.18
+			var riser := torso_xf * Vector3(0.24 * side, 0.98 - pull, 0.02)
+			if i == 0:
+				left_target = left_target.lerp(riser, hang_w)
+				left_b = left_b.slerp(torso_xf.basis * Basis.from_euler(Vector3(PI, 0, 0)), hang_w)
+			else:
+				grip_w = grip_w.lerp(riser, hang_w)
+				right_hand_b = right_hand_b.slerp(torso_xf.basis * Basis.from_euler(Vector3(PI, 0, 0)), hang_w)
+	_arm_ik(0, torso_xf, left_target, left_b, torso_xf.basis * Vector3(-0.8, -1.0, 0.35))
+	_arm_ik(1, torso_xf, grip_w, right_hand_b, torso_xf.basis * Vector3(1.0, -0.9, 0.6))
+
+	# --- head: follows the aim, glances during fidgets, flinches
+	var head_pitch := pitch * (0.5 if aim > 0.5 else 0.4) * (1.0 - hang_w * 0.6) - hang_w * 0.25
+	var look := _fidget_look()
+	var head_m := heading * Basis.from_euler(Vector3(head_pitch + hit.x * 0.6, look + hit.y * 0.5, hit.z * 0.5 + (0.12 if aim > 0.8 and pitch < 0.6 else 0.0) * aim))
+	var head_parent := torso_xf.basis
+	_head.basis = head_parent.inverse() * head_m
+
+	# --- face
+	if near:
+		_face.awake = true
+		_face.focus = clampf(aim * (1.0 if firing else 0.3), 0.0, 1.0)
+		_face.tired = clampf(1.0 - health_ratio() * 2.0, 0.0, 1.0)
+		_face.talk = 0.6 * AnimMath.band(_throw_t, 0.12, 0.2) * (1.0 - AnimMath.band(_throw_t, 0.35, 0.5))
+		_face.update(dt, Vector2(look * 0.8, 0.0) if _fidget == 0 else Vector2.ZERO)
+
+
+func _kick_recoil() -> void:
+	_last_shot = 0.0
+	_recoil.kick(Vector3(randf_range(3.5, 5.0), 0, randf_range(1.0, 1.4)))
+	_hit.kick(Vector3(0.7, randf_range(-0.4, 0.4), 0))
+
+
+## Model-space rifle transform for the current stance mix.
+func _gun_pose(pitch: float, aim: float, port: float, torso_xf: Transform3D, dt: float) -> Transform3D:
+	var chest := Transform3D(Basis.IDENTITY, torso_xf.origin)
+	# shouldered aim: butt in the right shoulder pocket, barrel on the aim line
+	var aim_o := chest.origin + Vector3(0.14, 0.41, 0.0)
+	var aim_b := Basis.from_euler(Vector3(pitch, 0.02, 0.0))
+	# low ready: rifle lowered and canted inward
+	var low_o := chest.origin + Vector3(0.12, 0.26, -0.02)
+	var low_b := Basis.from_euler(Vector3(pitch * 0.5 - 0.45, 0.3, 0.12))
+	# port arms (sprint / parachute): diagonal across the chest, muzzle up-left, pumping with the stride
+	var pump := _biped.arm_swing(0) * 0.12 * (1.0 - _chute_w.x)
+	var port_o := chest.origin + Vector3(0.2, 0.06 + pump * 0.15, -0.2)
+	var port_b := Basis.from_euler(Vector3(0.78, 0.95 + pump, -0.35))
+	var o := low_o.lerp(aim_o, aim)
+	var b := low_b.slerp(aim_b, aim)
+	o = o.lerp(port_o, port)
+	b = b.slerp(port_b, port)
+	# a running rifle bobs and sways with the stride (low ready only)
+	var bob := sin(TAU * _biped.phase * 2.0) * 0.02 * _biped.moving * (1.0 - port)
+	o.y += bob * (1.0 - aim * 0.6)
+	# inertia: the rifle lags behind sudden motion a little
+	var acc := (velocity - _prev_vel)
+	var sw := _sway.step(Vector3(-acc.x, -acc.y, -acc.z).limit_length(4.0) * 0.004, dt)
+	o += global_basis.inverse() * sw
+	return Transform3D(b.orthonormalized(), o)
+
+
+func _arm_ik(i: int, torso_xf: Transform3D, wrist: Vector3, hand_b: Basis, pole: Vector3) -> void:
+	var side := -1.0 if i == 0 else 1.0
+	var sh := torso_xf * Vector3(SHOULDER.x * side, SHOULDER.y, SHOULDER.z)
+	var elbow := AnimMath.two_bone_mid(sh, wrist, pole, ARM_A, ARM_B)
+	var end := elbow + (wrist - elbow).normalized() * ARM_B
+	var ua_b := AnimMath.limb_basis(elbow - sh, -pole)
+	var fa_b := AnimMath.limb_basis(end - elbow, -pole)
+	_uarms[i].basis = torso_xf.basis.inverse() * ua_b
+	_farms[i].basis = ua_b.inverse() * fa_b
+	_hands[i].basis = fa_b.inverse() * hand_b.orthonormalized()
+
+
+## Under a canopy: legs dangle and swing, hands on the risers (see _pose for the arms).
+func _pose_hanging(dt: float, xf: Transform3D) -> void:
+	var lv := global_basis.inverse() * velocity
+	var swing := clampf(-lv.z * 0.04, -0.3, 0.3)
+	var kick := sin(_t * 2.3) * 0.12
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_thighs[i].basis = Basis.from_euler(Vector3(swing + kick * side - 0.15, 0, side * 0.06))
+		_shins[i].basis = Basis.from_euler(Vector3(0.35 + kick * side * 0.5, 0, 0))
+		_feet[i].basis = Basis.from_euler(Vector3(-0.4, 0, 0))
+
+
+## Fidgets while standing still and calm: 0 look around, 1 check rifle, 2 adjust helmet, 3 stretch.
+func _update_fidget(dt: float, idle: float) -> void:
+	if _fidget >= 0:
+		_fidget_t += dt
+		var dur: float = [2.6, 1.8, 1.4, 1.6][_fidget]
+		if _fidget_t >= dur or idle < 0.5 or _calm_t < 0.1:
+			_fidget = -1
+			_next_fidget = randf_range(5.0, 11.0)
+		return
+	if idle > 0.9 and _calm_t > 2.5:
+		_next_fidget -= dt
+		if _next_fidget <= 0.0:
+			_fidget = randi() % 4
+			_fidget_t = 0.0
+
+
+## Fidget head yaw (look around).
+func _fidget_look() -> float:
+	if _fidget != 0:
+		return 0.0
+	var k := clampf(_fidget_t / 2.6, 0.0, 1.0)
+	return sin(k * TAU) * 0.65 * sin(k * PI)
+
+
+# --- death -----------------------------------------------------------------------------------
 
 func _on_destroyed() -> void:
 	collision_layer = 0
 	collision_mask = Layers.WORLD
 	velocity = Vector3.ZERO
 	set_hidden_for_local(-1)
-	# plastic soldiers fall over stiffly
-	var dir := -1.0 if randf() < 0.5 else 1.0
+	# plastic soldiers topple over stiffly, away from the killing blow
+	_dead_t = 0.0
+	_dead_dir = 1.0 if hit_dir.z < -0.2 else (-1.0 if hit_dir.z > 0.2 else (1.0 if randf() < 0.6 else -1.0))
+	_dead_ang = 0.0
+	_dead_vel = 1.2
+	_dead_bounces = 0
 	var tw := create_tween()
-	tw.tween_property(model, "rotation:x", dir * PI * 0.5, 0.45).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(model, "position:y", 0.25, 0.45)
-	tw.tween_interval(3.0)
-	tw.tween_property(model, "scale", Vector3.ONE * 0.01, 0.35)
+	tw.tween_interval(3.8)
 	tw.tween_callback(queue_free)
 	Fx.burst(global_position + Vector3.UP, tint_color, 0.8)
 	Sfx.play_at("trooper_down", global_position)
+
+
+func _pose_death(dt: float, _xf: Transform3D) -> void:
+	if _dead_t < 0.0:
+		return
+	_dead_t += dt
+	# a stiff rod tipping over its boot edge: angular accel ~ sin(angle), small bounces on impact
+	var target := PI * 0.5 - 0.1
+	var steps := 4
+	var h := dt / float(steps)
+	for k in steps:
+		if _dead_ang < target:
+			_dead_vel += (18.0 * sin(maxf(_dead_ang, 0.05))) * h
+			_dead_ang += _dead_vel * h
+		if _dead_ang >= target:
+			_dead_ang = target
+			if _dead_bounces < 2 and _dead_vel > 1.0:
+				_dead_vel = -_dead_vel * 0.28
+				_dead_bounces += 1
+				_dead_ang = target - 0.001
+			else:
+				_dead_vel = 0.0
+	# pivot over the toe (forward fall) or heel (backward fall)
+	var edge := Vector3(0, 0, -0.2 if _dead_dir > 0.0 else 0.12)
+	var rot := Basis(Vector3.RIGHT, -_dead_dir * _dead_ang)
+	var lift := sin(_dead_ang) * (0.14 if _dead_dir > 0.0 else 0.2)
+	var xf := Transform3D(Basis.IDENTITY, edge + Vector3.UP * lift) * Transform3D(rot, Vector3.ZERO) * Transform3D(Basis.IDENTITY, -edge)
+	var shrink := 1.0 - AnimMath.smooth01((_dead_t - 3.3) / 0.4)
+	xf.basis = xf.basis.scaled(Vector3.ONE * maxf(shrink, 0.01))
+	xf.origin *= 1.0
+	_root.transform = xf
+	# limbs relax a little as it lands
+	var settle := AnimMath.band(_dead_ang, 1.0, 1.4)
+	_face.awake = false
+	_face.update(dt)
+	_hands[0].rotation.x = lerpf(_hands[0].rotation.x, 0.4, settle * 0.1)
 
 
 func ammo_text() -> String:
@@ -427,3 +871,20 @@ func ammo_text() -> String:
 
 func muzzle_node() -> Node3D:
 	return _muzzle
+
+
+## First-person camera feel: small bob from the stride (read by CameraRig).
+func camera_bob() -> Vector3:
+	if not alive or _biped.airborne:
+		return Vector3(0, _land_dip.x * 0.04, 0)
+	var m := _biped.moving
+	var amp := lerpf(0.018, 0.035, _biped.run_w) * m
+	var ph := TAU * _biped.phase
+	return Vector3(sin(ph) * amp * 0.5, -absf(cos(ph)) * amp + _land_dip.x * 0.04, 0)
+
+
+## For the first-person viewmodel.
+func anim_state() -> Dictionary:
+	return {"phase": _biped.phase, "moving": _biped.moving, "run": _biped.run_w, "sprint": clampf(_port_w.x, 0.0, 1.0) * (1.0 - _chute_w.x),
+		"aim": clampf(_aim_w.x, 0.0, 1.0), "kick": _recoil.x, "reload": _reload_vis, "throw": _throw_t, "land": _land_dip.x,
+		"crouch": _crouch_w.x, "airborne": _biped.airborne}

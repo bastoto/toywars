@@ -9,6 +9,7 @@ extends Control
 var participant: Participant
 var compact := false        ## smaller layout for split-screen
 var view_index := 0
+static var _vignette_shader: Shader   ## one shader for every HUD (perf: no recompile per view / per match)
 
 var _crosshair: Control
 var _health_bar: ProgressBar
@@ -75,10 +76,11 @@ func _build() -> void:
 	_vignette.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	_vignette.color = Color(0.9, 0.1, 0.1, 0.0)
 	_vignette.mouse_filter = MOUSE_FILTER_IGNORE
-	var vs := Shader.new()
-	vs.code = "shader_type canvas_item;\nvoid fragment() {\n\tvec2 d = (UV - 0.5) * vec2(1.6, 1.0);\n\tfloat e = smoothstep(0.35, 0.95, length(d));\n\tCOLOR = vec4(COLOR.rgb, COLOR.a * e * 1.6);\n}\n"
+	if _vignette_shader == null: # one shader for every HUD (perf: no recompile per view / per match)
+		_vignette_shader = Shader.new()
+		_vignette_shader.code ="shader_type canvas_item;\nvoid fragment() {\n\tvec2 d = (UV - 0.5) * vec2(1.6, 1.0);\n\tfloat e = smoothstep(0.35, 0.95, length(d));\n\tCOLOR = vec4(COLOR.rgb, COLOR.a * e * 1.6);\n}\n"
 	var vm := ShaderMaterial.new()
-	vm.shader = vs
+	vm.shader = _vignette_shader
 	_vignette.material = vm
 	add_child(_vignette)
 
