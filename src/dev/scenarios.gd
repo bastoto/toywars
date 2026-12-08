@@ -512,6 +512,34 @@ func sc_move(dev: Node) -> void:
 	await dev.shot("move_grenade")
 
 
+## Beauty shots for the graphics pass: fixed cameras, HUD hidden. --views=a,b limits the set.
+func sc_gfx(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	await dev.wait(1.2)
+	for v in m.views:
+		v.hud.visible = false
+	var cams := {
+		"gfx_overview": [Vector3(40, 72, 42), Vector3(-10, 4, -10)],
+		"gfx_bed": [Vector3(-12, 26, 46), Vector3(-52, 14, 6)],
+		"gfx_desk": [Vector3(30, 36, -18), Vector3(40, 28, -46)],
+		"gfx_window": [Vector3(4, 20, -18), Vector3(4, 46, -56)],
+		"gfx_floor": [Vector3(-4, 5, 30), Vector3(20, 3, -10)],
+		"gfx_castle": [Vector3(12, 10, 52), Vector3(30, 6, 30)],
+		"gfx_shelf": [Vector3(36, 30, 14), Vector3(66, 30, 14)],
+		"gfx_door": [Vector3(30, 30, 10), Vector3(44, 40, 56)],
+	}
+	var only := ""
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--views="):
+			only = a.substr(8)
+	for k in cams:
+		if only != "" and not (k.trim_prefix("gfx_") in only.split(",")):
+			continue
+		dev.camera_at(0, cams[k][0], cams[k][1])
+		await dev.wait(0.5)
+		await dev.shot(k)
+
+
 # --- performance / memory scenarios (perf agent) ------------------------------------------------------
 # Use with tools/shot.ps1, e.g.
 #   shot.ps1 -Scenario perf -Extra "--dur=300,--players=1"      long bots match, census every 10 s

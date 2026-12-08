@@ -5,7 +5,7 @@ render_mode unshaded, cull_disabled, shadows_disabled;
 uniform vec4 sky_top : source_color = vec4(0.35, 0.62, 0.98, 1.0);
 uniform vec4 sky_bottom : source_color = vec4(0.80, 0.92, 1.0, 1.0);
 uniform vec4 hedge : source_color = vec4(0.30, 0.62, 0.28, 1.0);
-uniform float brightness = 1.6;
+uniform float brightness = 1.15;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float noise(vec2 p) {

@@ -1,0 +1,703 @@
+"""Generates the game's printed/drawn 2D art (original, procedural) into assets/textures/art/.
+
+    python tools/art/make_art.py
+
+Outputs
+  playmat.png      kid's road play-mat printed on the rug (towns, roads, park, river, roundabout)
+  atlas.png        posters, crayon drawings, clock face, ruler + track strips, growth chart
+  duvet.png        tileable duvet print (rockets, stars, planets)
+  pillow.png       tileable pillowcase stripes
+  decal_*.png      floor scuffs, crayon scribbles, stickers (Godot Decal textures)
+  ../../../src/map/art_regions.gd   UV rectangles of every atlas item (generated GDScript)
+Everything is drawn at 2x and downsampled for anti-aliasing. Fonts: Lilita One / Fredoka (OFL).
+"""
+import math
+import os
+import random
+
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
+OUT = os.path.join(ROOT, "assets", "textures", "art")
+FONT = os.path.join(ROOT, "assets", "fonts", "LilitaOne-Regular.ttf")
+SS = 2
+
+
+def font(px):
+    return ImageFont.truetype(FONT, int(px * SS))
+
+
+def C(h, a=255):
+    h = h.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
+
+
+def new(w, h, bg):
+    im = Image.new("RGBA", (w * SS, h * SS), bg)
+    return im, ImageDraw.Draw(im)
+
+
+def done(im, w, h):
+    return im.resize((w, h), Image.LANCZOS)
+
+
+def S(v):
+    return v * SS
+
+
+def W(v):
+    return max(1, int(round(v * SS)))
+
+
+def box(d, x0, y0, x1, y1, fill, r=0, outline=None, width=0):
+    d.rounded_rectangle([S(x0), S(y0), S(x1), S(y1)], radius=S(r), fill=fill, outline=outline, width=W(width))
+
+
+def circ(d, x, y, r, fill, outline=None, width=0):
+    d.ellipse([S(x - r), S(y - r), S(x + r), S(y + r)], fill=fill, outline=outline, width=W(width))
+
+
+def poly(d, pts, fill, outline=None, width=0):
+    d.polygon([(S(x), S(y)) for x, y in pts], fill=fill, outline=outline, width=W(width) if width else 1)
+
+
+def line(d, pts, fill, width):
+    d.line([(S(x), S(y)) for x, y in pts], fill=fill, width=W(width), joint="curve")
+    for x, y in (pts[0], pts[-1]):
+        circ(d, x, y, width / 2, fill)
+
+
+def text(d, x, y, s, size, fill, outline=None, ow=0, anchor="mm"):
+    f = font(size)
+    if outline:
+        d.text((S(x), S(y)), s, font=f, fill=fill, anchor=anchor, stroke_width=W(ow), stroke_fill=outline)
+    else:
+        d.text((S(x), S(y)), s, font=f, fill=fill, anchor=anchor)
+
+
+def star_pts(cx, cy, ro, ri, n=5, rot=-90):
+    pts = []
+    for i in range(n * 2):
+        a = math.radians(rot + 180.0 * i / n)
+        r = ro if i % 2 == 0 else ri
+        pts.append((cx + math.cos(a) * r, cy + math.sin(a) * r))
+    return pts
+
+
+def grain(im, amount=10, seed=1, blur=0.6):
+    """Adds subtle print/paper grain (works on the 2x canvas)."""
+    from PIL import ImageChops
+    w, h = im.size
+    n = Image.effect_noise((max(w // 2, 1), max(h // 2, 1)), 40).resize((w, h), Image.BILINEAR)
+    if blur:
+        n = n.filter(ImageFilter.GaussianBlur(blur * SS))
+    n = n.point(lambda v: max(0, min(255, int(128 + (v - 128) * amount / 40))))
+    rgb = im.convert("RGB")
+    out = ImageChops.add(rgb, Image.merge("RGB", (n, n, n)), 1.0, -128)
+    if im.mode == "RGBA":
+        out = out.convert("RGBA")
+        out.putalpha(im.split()[3])
+    return out
+
+# ---------------------------------------------------------------------------------------------
+# Crayon drawing helpers: wobbly thick strokes with waxy gaps.
+def crayon_line(d, pts, col, width, rnd, passes=3):
+    for p in range(passes):
+        jit = [(x + rnd.uniform(-1.2, 1.2), y + rnd.uniform(-1.2, 1.2)) for x, y in pts]
+        a = 150 + rnd.randint(0, 80)
+        line(d, jit, col[:3] + (a,), width * rnd.uniform(0.55, 0.9))
+
+
+def crayon_fill(d, pts, col, rnd, spacing=5, angle=None):
+    """Scribble-hatch fill of a polygon (clipped approximately by bounding test)."""
+    xs = [p[0] for p in pts]
+    ys = [p[1] for p in pts]
+    x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+    ang = angle if angle is not None else rnd.uniform(-0.6, 0.6)
+    ca, sa = math.cos(ang), math.sin(ang)
+    mask = Image.new("L", d.im.size, 0)
+    ImageDraw.Draw(mask).polygon([(S(x), S(y)) for x, y in pts], fill=255)
+    layer = Image.new("RGBA", d.im.size, (0, 0, 0, 0))
+    ld = ImageDraw.Draw(layer)
+    diag = math.hypot(x1 - x0, y1 - y0)
+    cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+    t = -diag
+    while t < diag:
+        ax, ay = cx + ca * -diag - sa * t, cy + sa * -diag + ca * t
+        bx, by = cx + ca * diag - sa * t, cy + sa * diag + ca * t
+        a = 120 + rnd.randint(0, 100)
+        ld.line([(S(ax), S(ay)), (S(bx), S(by))], fill=col[:3] + (a,), width=W(rnd.uniform(2.0, 3.6)))
+        t += spacing * rnd.uniform(0.7, 1.2)
+    return layer, mask
+
+
+def paste_fill(im, layer_mask):
+    layer, mask = layer_mask
+    im.paste(layer, (0, 0), Image.composite(layer, Image.new("RGBA", layer.size, (0, 0, 0, 0)), mask))
+
+
+def paper(w, h, seed, tint=(250, 248, 240)):
+    im, d = new(w, h, tint + (255,))
+    rnd = random.Random(seed)
+    for _ in range(int(w * h / 900)):  # paper fibres
+        x, y = rnd.uniform(0, w), rnd.uniform(0, h)
+        a = rnd.uniform(0, math.pi)
+        l = rnd.uniform(2, 7)
+        c = rnd.randint(205, 235)
+        d.line([(S(x), S(y)), (S(x + math.cos(a) * l), S(y + math.sin(a) * l))], fill=(c, c, c - 6, 60), width=1)
+    return im, d
+
+
+# ---------------------------------------------------------------------------------------------
+def playmat(w=2048, h=1408):
+    rnd = random.Random(7)
+    im, d = new(w, h, C("#7cc46b"))
+    # grass texture: darker/lighter blades
+    for _ in range(9000):
+        x, y = rnd.uniform(0, w), rnd.uniform(0, h)
+        c = rnd.choice([C("#6db85d", 120), C("#8fd07c", 120), C("#75be63", 110)])
+        d.line([(S(x), S(y)), (S(x + rnd.uniform(-2, 2)), S(y - rnd.uniform(3, 7)))], fill=c, width=W(1.4))
+    road = C("#5b6068")
+    edge = C("#f3d04a")
+    m = 110  # outer margin of the loop road
+    rw = 104  # road width
+    cx, cy = w / 2, h / 2
+    # river (diagonal, bottom-left) with banks
+    river = [(0, h * 0.70), (w * 0.18, h * 0.66), (w * 0.32, h * 0.78), (w * 0.40, h), (0, h)]
+    poly(d, [(x, y - 14) for x, y in river[:4]] + [(w * 0.40 + 16, h), (0, h)], C("#d9c38e"))
+    poly(d, river, C("#4fa7e3"))
+    for i in range(60):
+        x = rnd.uniform(0, w * 0.36)
+        y = rnd.uniform(h * 0.76, h * 0.98)
+        if y > h * 0.70 + (x / w) * 60:
+            line(d, [(x, y), (x + 10, y - 3), (x + 20, y)], C("#a7d8f7", 200), 3)
+    # loop road (rounded rectangle ring)
+    box(d, m, m, w - m, h - m, road, r=170)
+    box(d, m + rw, m + rw, w - m - rw, h - m - rw, C("#7cc46b"), r=90)
+    # cross streets
+    box(d, cx - rw / 2, m, cx + rw / 2, h - m, road)
+    box(d, m, cy - rw / 2, w - m, cy + rw / 2, road)
+    # roundabout in the middle (KOTH hill sits here)
+    circ(d, cx, cy, 190, road)
+    circ(d, cx, cy, 104, C("#8fd07c"), outline=C("#ffffff"), width=10)
+    circ(d, cx, cy, 52, C("#5fae50"))
+    circ(d, cx - 14, cy - 16, 22, C("#7fd06a"))
+    # dashed centre lines
+    def dashes(x0, y0, x1, y1, step=46, ln=24):
+        L = math.hypot(x1 - x0, y1 - y0)
+        n = int(L / step)
+        for i in range(n):
+            t0 = (i * step) / L
+            t1 = (i * step + ln) / L
+            line(d, [(x0 + (x1 - x0) * t0, y0 + (y1 - y0) * t0), (x0 + (x1 - x0) * t1, y0 + (y1 - y0) * t1)], C("#ffffff"), 6)
+    dashes(m + 200, m + rw / 2, cx - 240, m + rw / 2)
+    dashes(cx + 240, m + rw / 2, w - m - 200, m + rw / 2)
+    dashes(m + 200, h - m - rw / 2, cx - 240, h - m - rw / 2)
+    dashes(cx + 240, h - m - rw / 2, w - m - 200, h - m - rw / 2)
+    dashes(m + rw / 2, m + 200, m + rw / 2, cy - 240)
+    dashes(m + rw / 2, cy + 240, m + rw / 2, h - m - 200)
+    dashes(w - m - rw / 2, m + 200, w - m - rw / 2, cy - 240)
+    dashes(w - m - rw / 2, cy + 240, w - m - rw / 2, h - m - 200)
+    dashes(cx, m + rw + 30, cx, cy - 210)
+    dashes(cx, cy + 210, cx, h - m - rw - 30)
+    dashes(m + rw + 30, cy, cx - 210, cy)
+    dashes(cx + 210, cy, w - m - rw - 30, cy)
+    # zebra crossings near the roundabout
+    for (x, y, horiz) in [(cx, cy - 240, True), (cx, cy + 240, True), (cx - 260, cy, False), (cx + 260, cy, False)]:
+        for i in range(-4, 5):
+            if horiz:
+                box(d, x + i * 20 - 6, y - 22, x + i * 20 + 6, y + 22, C("#ffffff"), r=2)
+            else:
+                box(d, x - 22, y + i * 20 - 6, x + 22, y + i * 20 + 6, C("#ffffff"), r=2)
+    # bridge over the river where the loop road crosses it
+    # blocks of the town (inside the loop): 4 quadrants
+    quads = [
+        (m + rw + 40, m + rw + 40, cx - rw / 2 - 40, cy - rw / 2 - 40),
+        (cx + rw / 2 + 40, m + rw + 40, w - m - rw - 40, cy - rw / 2 - 40),
+        (m + rw + 40, cy + rw / 2 + 40, cx - rw / 2 - 40, h - m - rw - 40),
+        (cx + rw / 2 + 40, cy + rw / 2 + 40, w - m - rw - 40, h - m - rw - 40),
+    ]
+    roof_cols = ["#e8594f", "#f2a33a", "#5aa0e6", "#b483e0", "#f4d35e", "#ef7fae", "#6cc7b8"]
+
+    def building(x0, y0, x1, y1, col):
+        box(d, x0 + 8, y0 + 10, x1 + 8, y1 + 10, (0, 0, 0, 50), r=10)  # drop shadow
+        box(d, x0, y0, x1, y1, C(col), r=10, outline=(40, 40, 50, 255), width=4)
+        box(d, x0 + 14, y0 + 14, x1 - 14, y1 - 14, C(col).__class__(int(v * 0.88) if i < 3 else v for i, v in enumerate(C(col))), r=6)
+        # rooftop details
+        for _ in range(rnd.randint(1, 3)):
+            bx = rnd.uniform(x0 + 24, max(x0 + 25, x1 - 60))
+            by = rnd.uniform(y0 + 24, max(y0 + 25, y1 - 60))
+            box(d, bx, by, bx + 34, by + 26, C("#d7dbe0"), r=4, outline=C("#8a9099"), width=2)
+            circ(d, bx + 17, by + 13, 8, C("#9aa1aa"))
+
+    def tree(x, y, r):
+        circ(d, x + 6, y + 8, r, (0, 0, 0, 55))
+        circ(d, x, y, r, C("#3f9b45"), outline=C("#2f7a35"), width=3)
+        circ(d, x - r * 0.3, y - r * 0.3, r * 0.45, C("#58b65c"))
+
+    # quadrant 0: houses + trees
+    q = quads[0]
+    building(q[0], q[1], q[0] + 220, q[1] + 170, roof_cols[0])
+    building(q[0] + 250, q[1], q[2], q[1] + 150, roof_cols[1])
+    building(q[0], q[1] + 210, q[0] + 180, q[3], roof_cols[2])
+    for i in range(6):
+        tree(rnd.uniform(q[0] + 220, q[2] - 30), rnd.uniform(q[1] + 190, q[3] - 30), rnd.uniform(22, 34))
+    # quadrant 1: park with pond and paths
+    q = quads[1]
+    box(d, q[0], q[1], q[2], q[3], C("#93d27f"), r=30)
+    d.ellipse([S(q[0] + 120), S(q[1] + 60), S(q[2] - 120), S(q[3] - 60)], fill=C("#6cc0ee"), outline=C("#d9c38e"), width=W(10))
+    for i in range(10):
+        a = i / 10 * math.tau
+        tree((q[0] + q[2]) / 2 + math.cos(a) * (q[2] - q[0]) * 0.42, (q[1] + q[3]) / 2 + math.sin(a) * (q[3] - q[1]) * 0.40, rnd.uniform(20, 30))
+    # quadrant 2: soccer field
+    q = quads[2]
+    box(d, q[0], q[1], q[2], q[3], C("#5fb653"), r=8)
+    for i in range(8):
+        if i % 2 == 0:
+            x0 = q[0] + (q[2] - q[0]) * i / 8
+            box(d, x0, q[1], x0 + (q[2] - q[0]) / 8, q[3], C("#69c05c"))
+    box(d, q[0] + 16, q[1] + 16, q[2] - 16, q[3] - 16, None, r=4, outline=C("#ffffff"), width=6)
+    fx = (q[0] + q[2]) / 2
+    line(d, [(fx, q[1] + 16), (fx, q[3] - 16)], C("#ffffff"), 6)
+    circ(d, fx, (q[1] + q[3]) / 2, 50, None, outline=C("#ffffff"), width=6)
+    for gx, sgn in ((q[0] + 16, 1), (q[2] - 16, -1)):
+        box(d, min(gx, gx + sgn * 70), (q[1] + q[3]) / 2 - 80, max(gx, gx + sgn * 70), (q[1] + q[3]) / 2 + 80, None, outline=C("#ffffff"), width=6)
+    # quadrant 3: shops + parking lot + helipad building
+    q = quads[3]
+    building(q[0], q[1], q[0] + 200, q[1] + 200, roof_cols[3])
+    circ(d, q[0] + 100, q[1] + 100, 60, C("#f4d35e"), outline=C("#ffffff"), width=8)
+    text(d, q[0] + 100, q[1] + 104, "H", 70, C("#ffffff"))
+    building(q[0] + 230, q[1], q[2], q[1] + 120, roof_cols[4])
+    box(d, q[0] + 230, q[1] + 150, q[2], q[3], C("#6d727a"), r=8)
+    for i in range(7):
+        x = q[0] + 250 + i * ((q[2] - q[0] - 270) / 7)
+        line(d, [(x, q[1] + 160), (x, q[1] + 230)], C("#ffffff"), 5)
+        line(d, [(x, q[3] - 70), (x, q[3] - 10)], C("#ffffff"), 5)
+    # outer ring: trees, a few houses, a train track along the top edge
+    ty = 46
+    box(d, 30, ty - 14, w - 30, ty + 14, C("#a37a52"))
+    for x in range(40, w - 30, 26):
+        box(d, x, ty - 20, x + 10, ty + 20, C("#7a5634"), r=2)
+    line(d, [(30, ty - 9), (w - 30, ty - 9)], C("#b9bec6"), 5)
+    line(d, [(30, ty + 9), (w - 30, ty + 9)], C("#b9bec6"), 5)
+    for i in range(14):
+        tree(rnd.uniform(w * 0.45, w - 60), rnd.uniform(h - 95, h - 40), rnd.uniform(18, 26))
+    for i in range(8):
+        tree(rnd.uniform(40, 90), rnd.uniform(140, h * 0.6), rnd.uniform(18, 24))
+        tree(rnd.uniform(w - 90, w - 40), rnd.uniform(140, h - 140), rnd.uniform(18, 24))
+    # little cars parked on the roads
+    car_cols = ["#e8594f", "#f4d35e", "#5aa0e6", "#ffffff", "#9b6fd6"]
+    for (x, y) in [(cx - 520, m + 30), (cx + 420, h - m - 70), (m + 30, cy + 380)]:
+        col = C(rnd.choice(car_cols))
+        box(d, x, y, x + 70, y + 40, col, r=12, outline=(40, 40, 50, 255), width=3)
+        box(d, x + 18, y + 8, x + 52, y + 32, C("#bfe3ff"), r=6)
+    # stitched border
+    box(d, 8, 8, w - 8, h - 8, None, r=40, outline=C("#3b6fd1"), width=22)
+    for i in range(0, int(2 * (w + h)), 30):
+        pass
+    d.rounded_rectangle([S(22), S(22), S(w - 22), S(h - 22)], radius=S(30), outline=(255, 255, 255, 200), width=W(3))
+    im = grain(im, amount=8, seed=3)
+    return done(im, w, h)
+
+
+# ---------------------------------------------------------------------------------------------
+def poster_space(w, h):
+    rnd = random.Random(11)
+    im, d = new(w, h, C("#1d2459"))
+    for i in range(h):  # gradient
+        t = i / h
+        col = (int(29 + 40 * t), int(36 + 20 * t), int(89 + 60 * t), 255)
+        d.line([(0, S(i)), (S(w), S(i))], fill=col, width=SS)
+    for _ in range(140):
+        x, y = rnd.uniform(0, w), rnd.uniform(0, h)
+        r = rnd.choice([1.2, 1.6, 2.2, 3.2])
+        circ(d, x, y, r, (255, 255, 230, rnd.randint(150, 255)))
+    for _ in range(6):
+        poly(d, star_pts(rnd.uniform(20, w - 20), rnd.uniform(20, h * 0.6), 10, 4), C("#fff3a8"))
+    # ringed planet
+    px, py, pr = w * 0.72, h * 0.28, w * 0.16
+    d.ellipse([S(px - pr * 2), S(py - pr * 0.5), S(px + pr * 2), S(py + pr * 0.5)], outline=C("#f8c97a"), width=W(10))
+    circ(d, px, py, pr, C("#ef8a5a"))
+    for k in range(3):
+        d.chord([S(px - pr), S(py - pr), S(px + pr), S(py + pr)], 200 + k * 10, 340 - k * 10, fill=C("#f6a873"))
+    d.arc([S(px - pr * 2), S(py - pr * 0.5), S(px + pr * 2), S(py + pr * 0.5)], 0, 180, fill=C("#f8c97a"), width=W(10))
+    # moon
+    circ(d, w * 0.2, h * 0.2, w * 0.08, C("#dfe6f2"))
+    circ(d, w * 0.2 + 10, h * 0.2 - 6, w * 0.02, C("#bcc6d8"))
+    circ(d, w * 0.2 - 12, h * 0.2 + 12, w * 0.015, C("#bcc6d8"))
+    # rocket
+    rx, ry = w * 0.42, h * 0.58
+    rot = math.radians(-28)
+
+    def R(x, y):
+        return (rx + x * math.cos(rot) - y * math.sin(rot), ry + x * math.sin(rot) + y * math.cos(rot))
+    poly(d, [R(-26, 120), R(0, 190), R(26, 120)], C("#ffb33b"))  # flame
+    poly(d, [R(-14, 120), R(0, 160), R(14, 120)], C("#fff0a0"))
+    poly(d, [R(-40, 60), R(-80, 130), R(-36, 118)], C("#e8594f"))
+    poly(d, [R(40, 60), R(80, 130), R(36, 118)], C("#e8594f"))
+    poly(d, [R(-38, 120), R(-40, -40), R(0, -130), R(40, -40), R(38, 120)], C("#f4f4f8"), outline=C("#2c2f45"), width=4)
+    poly(d, [R(-38, -38), R(0, -130), R(38, -38)], C("#e8594f"))
+    c = R(0, 0)
+    circ(d, c[0], c[1], 22, C("#5ec3f0"), outline=C("#2c2f45"), width=6)
+    circ(d, c[0] - 7, c[1] - 7, 6, (255, 255, 255, 200))
+    text(d, w / 2, h - 62, "TO THE STARS!", 54, C("#fff3a8"), outline=C("#2c2f45"), ow=4)
+    return done(grain(im, 6, 5), w, h)
+
+
+def poster_dino(w, h):
+    rnd = random.Random(12)
+    im, d = new(w, h, C("#bfe8ff"))
+    for i in range(h):
+        t = i / h
+        d.line([(0, S(i)), (S(w), S(i))], fill=(int(191 + 50 * t), int(232 - 10 * t), int(255 - 120 * t), 255), width=SS)
+    circ(d, w * 0.8, h * 0.18, 46, C("#ffd75e"))
+    # volcano
+    poly(d, [(w * 0.05, h * 0.62), (w * 0.28, h * 0.25), (w * 0.38, h * 0.25), (w * 0.62, h * 0.62)], C("#8b6a5a"))
+    poly(d, [(w * 0.28, h * 0.25), (w * 0.33, h * 0.36), (w * 0.38, h * 0.25)], C("#f2683c"))
+    for k in range(5):
+        circ(d, w * 0.33 + rnd.uniform(-30, 30), h * 0.2 - k * 22, 20 + k * 6, (230, 230, 235, 220))
+    # hills + ground
+    d.ellipse([S(-w * 0.2), S(h * 0.55), S(w * 0.7), S(h * 1.1)], fill=C("#7cc46b"))
+    d.ellipse([S(w * 0.3), S(h * 0.58), S(w * 1.3), S(h * 1.2)], fill=C("#69b85a"))
+    box(d, 0, h * 0.78, w, h, C("#5fae50"))
+    # long-neck dinosaur
+    body = C("#5aa0e6")
+    dx, dy = w * 0.48, h * 0.7
+    d.ellipse([S(dx - 120), S(dy - 70), S(dx + 110), S(dy + 60)], fill=body, outline=C("#2c3e66"), width=W(5))
+    line(d, [(dx + 60, dy - 30), (dx + 110, dy - 130), (dx + 130, dy - 220)], C("#5aa0e6"), 44)
+    d.ellipse([S(dx + 100), S(dy - 262), S(dx + 190), S(dy - 205)], fill=body, outline=C("#2c3e66"), width=W(5))
+    circ(d, dx + 160, dy - 240, 9, C("#ffffff"))
+    circ(d, dx + 163, dy - 240, 5, C("#1b1b1b"))
+    d.arc([S(dx + 150), S(dy - 232), S(dx + 182), S(dy - 214)], 20, 150, fill=C("#2c3e66"), width=W(4))
+    line(d, [(dx - 100, dy), (dx - 180, dy + 20), (dx - 230, dy + 5)], C("#5aa0e6"), 26)
+    for lx in (-70, -20, 40, 80):
+        box(d, dx + lx - 16, dy + 20, dx + lx + 16, dy + 100, body, r=10, outline=C("#2c3e66"), width=4)
+    for _ in range(9):
+        circ(d, dx + rnd.uniform(-90, 80), dy + rnd.uniform(-50, 30), rnd.uniform(8, 14), C("#3f7fcc"))
+    for k in range(7):
+        poly(d, star_pts(dx - 80 + k * 30, dy - 70 + abs(k - 3) * 4, 16, 8, 3), C("#f4d35e"))
+    text(d, w / 2, 70, "DINO PARK", 64, C("#ffffff"), outline=C("#2c3e66"), ow=5)
+    return done(grain(im, 6, 6), w, h)
+
+
+def poster_abc(w, h):
+    im, d = new(w, h, C("#fff6e0"))
+    cols = ["#e8594f", "#f2a33a", "#f4d35e", "#6cc06a", "#5aa0e6", "#9b6fd6", "#ef7fae"]
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    nx, ny = 7, 4
+    cw, ch = (w - 40) / nx, (h - 110) / ny
+    text(d, w / 2, 46, "MY ABC", 52, C("#e8594f"), outline=C("#ffffff"), ow=4)
+    for i, L in enumerate(letters):
+        x = 20 + (i % nx) * cw
+        y = 90 + (i // nx) * ch
+        col = C(cols[i % len(cols)])
+        box(d, x + 6, y + 6, x + cw - 6, y + ch - 6, col, r=16, outline=C("#ffffff"), width=5)
+        text(d, x + cw / 2, y + ch / 2 + 4, L, ch * 0.62, C("#ffffff"), outline=(0, 0, 0, 90), ow=2)
+    box(d, 3, 3, w - 3, h - 3, None, r=18, outline=C("#f2a33a"), width=8)
+    return done(grain(im, 6, 7), w, h)
+
+
+def drawing_house(w, h, seed=21):
+    rnd = random.Random(seed)
+    im, d = paper(w, h, seed)
+    # sun with rays
+    sx, sy = w * 0.84, h * 0.18
+    paste_fill(im, crayon_fill(d, [(sx + math.cos(a / 10 * math.tau) * 48, sy + math.sin(a / 10 * math.tau) * 48) for a in range(10)], C("#ffd23c"), rnd))
+    for k in range(10):
+        a = k / 10 * math.tau
+        crayon_line(d, [(sx + math.cos(a) * 60, sy + math.sin(a) * 60), (sx + math.cos(a) * 92, sy + math.sin(a) * 92)], C("#f5a623"), 8, rnd)
+    # grass
+    for x in range(0, w, 9):
+        crayon_line(d, [(x, h - 10), (x + rnd.uniform(-6, 6), h - 50 - rnd.uniform(0, 24))], C("#3fae49"), 6, rnd, 1)
+    # house
+    hx, hy, hw, hh = w * 0.22, h * 0.45, w * 0.36, h * 0.42
+    paste_fill(im, crayon_fill(d, [(hx, hy), (hx + hw, hy), (hx + hw, hy + hh), (hx, hy + hh)], C("#f0a3c0"), rnd))
+    crayon_line(d, [(hx, hy), (hx + hw, hy), (hx + hw, hy + hh), (hx, hy + hh), (hx, hy)], C("#c2185b"), 6, rnd)
+    roof = [(hx - 26, hy), (hx + hw / 2, hy - hh * 0.62), (hx + hw + 26, hy)]
+    paste_fill(im, crayon_fill(d, roof, C("#e53935"), rnd))
+    crayon_line(d, roof + [roof[0]], C("#b71c1c"), 6, rnd)
+    door = [(hx + hw * 0.4, hy + hh * 0.45), (hx + hw * 0.62, hy + hh * 0.45), (hx + hw * 0.62, hy + hh), (hx + hw * 0.4, hy + hh)]
+    paste_fill(im, crayon_fill(d, door, C("#8d5524"), rnd))
+    win = [(hx + hw * 0.08, hy + hh * 0.18), (hx + hw * 0.3, hy + hh * 0.18), (hx + hw * 0.3, hy + hh * 0.42), (hx + hw * 0.08, hy + hh * 0.42)]
+    paste_fill(im, crayon_fill(d, win, C("#4fc3f7"), rnd))
+    crayon_line(d, win + [win[0]], C("#1565c0"), 5, rnd)
+    # flower + stick figure family
+    fx, fy = w * 0.72, h * 0.72
+    crayon_line(d, [(fx, fy), (fx, fy + 70)], C("#2e7d32"), 6, rnd)
+    for k in range(6):
+        a = k / 6 * math.tau
+        paste_fill(im, crayon_fill(d, [(fx + math.cos(a) * 26 + math.cos(b / 6 * math.tau) * 12, fy + math.sin(a) * 26 + math.sin(b / 6 * math.tau) * 12) for b in range(6)], C("#ab47bc"), rnd))
+    paste_fill(im, crayon_fill(d, [(fx + math.cos(b / 8 * math.tau) * 12, fy + math.sin(b / 8 * math.tau) * 12) for b in range(8)], C("#ffd23c"), rnd))
+    px = w * 0.9
+    crayon_line(d, [(px, h * 0.58), (px, h * 0.78)], C("#333333"), 5, rnd)
+    crayon_line(d, [(px - 22, h * 0.66), (px + 22, h * 0.64)], C("#333333"), 5, rnd)
+    crayon_line(d, [(px, h * 0.78), (px - 18, h * 0.92)], C("#333333"), 5, rnd)
+    crayon_line(d, [(px, h * 0.78), (px + 18, h * 0.92)], C("#333333"), 5, rnd)
+    d.ellipse([S(px - 16), S(h * 0.5), S(px + 16), S(h * 0.58)], outline=C("#333333"), width=W(5))
+    return done(im, w, h)
+
+
+def drawing_tank(w, h, seed=22):
+    rnd = random.Random(seed)
+    im, d = paper(w, h, seed, (252, 250, 236))
+    # tank
+    tx, ty = w * 0.12, h * 0.55
+    body = [(tx, ty), (tx + w * 0.5, ty), (tx + w * 0.46, ty + h * 0.2), (tx + w * 0.04, ty + h * 0.2)]
+    paste_fill(im, crayon_fill(d, body, C("#4caf50"), rnd))
+    crayon_line(d, body + [body[0]], C("#1b5e20"), 6, rnd)
+    tur = [(tx + w * 0.14, ty), (tx + w * 0.18, ty - h * 0.14), (tx + w * 0.34, ty - h * 0.14), (tx + w * 0.38, ty)]
+    paste_fill(im, crayon_fill(d, tur, C("#66bb6a"), rnd))
+    crayon_line(d, tur + [tur[0]], C("#1b5e20"), 6, rnd)
+    crayon_line(d, [(tx + w * 0.34, ty - h * 0.08), (tx + w * 0.62, ty - h * 0.16)], C("#1b5e20"), 10, rnd)
+    for k in range(5):
+        d.ellipse([S(tx + w * 0.06 + k * w * 0.085), S(ty + h * 0.16), S(tx + w * 0.06 + k * w * 0.085 + 40), S(ty + h * 0.16 + 40)], outline=C("#333333"), width=W(5))
+    # plane
+    pxx, pyy = w * 0.62, h * 0.22
+    crayon_line(d, [(pxx, pyy), (pxx + w * 0.26, pyy)], C("#1e88e5"), 22, rnd)
+    crayon_line(d, [(pxx + w * 0.1, pyy - 50), (pxx + w * 0.14, pyy + 50)], C("#1e88e5"), 14, rnd)
+    crayon_line(d, [(pxx + w * 0.02, pyy - 26), (pxx, pyy)], C("#1e88e5"), 10, rnd)
+    for k in range(3):  # wobbly bullets line
+        crayon_line(d, [(pxx - 30 - k * 40, pyy + 30 + k * 30), (pxx - 46 - k * 40, pyy + 40 + k * 30)], C("#f57c00"), 5, rnd, 1)
+    # explosion scribble
+    ex, ey = w * 0.82, h * 0.7
+    pts = []
+    for k in range(16):
+        a = k / 16 * math.tau
+        r = 70 if k % 2 == 0 else 36
+        pts.append((ex + math.cos(a) * r, ey + math.sin(a) * r))
+    paste_fill(im, crayon_fill(d, pts, C("#ffca28"), rnd))
+    crayon_line(d, pts + [pts[0]], C("#e53935"), 6, rnd)
+    text(d, w * 0.27, h * 0.12, "ME!", 64, C("#e53935"))
+    crayon_line(d, [(w * 0.27, h * 0.2), (w * 0.25, h * 0.38)], C("#e53935"), 6, rnd)
+    return done(im, w, h)
+
+
+def drawing_rainbow(w, h, seed=23):
+    rnd = random.Random(seed)
+    im, d = paper(w, h, seed)
+    cols = ["#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa"]
+    cx, cy = w / 2, h * 0.95
+    for i, c in enumerate(cols):
+        r = w * 0.44 - i * 26
+        pts = [(cx + math.cos(math.pi + a / 40 * math.pi) * r, cy + math.sin(math.pi + a / 40 * math.pi) * r) for a in range(41)]
+        crayon_line(d, pts, C(c), 24, rnd, 2)
+    for (x, y) in [(w * 0.12, h * 0.78), (w * 0.88, h * 0.78), (w * 0.5, h * 0.18)]:
+        for k in range(5):
+            circ(d, x + (k - 2) * 26, y + (abs(k - 2) * 8), 30, (255, 255, 255, 255), outline=C("#90a4ae"), width=3)
+    return done(im, w, h)
+
+
+def clock_face(s):
+    im, d = new(s, s, (0, 0, 0, 0))
+    circ(d, s / 2, s / 2, s / 2 - 2, C("#fffdf5"))
+    for i in range(60):
+        a = i / 60 * math.tau
+        r0 = s * 0.44 if i % 5 else s * 0.40
+        line(d, [(s / 2 + math.sin(a) * r0, s / 2 - math.cos(a) * r0), (s / 2 + math.sin(a) * s * 0.46, s / 2 - math.cos(a) * s * 0.46)], C("#3a3a4a"), 3 if i % 5 else 7)
+    cols = ["#e8594f", "#f2a33a", "#5aa0e6", "#6cc06a"]
+    for i in range(1, 13):
+        a = i / 12 * math.tau
+        text(d, s / 2 + math.sin(a) * s * 0.32, s / 2 - math.cos(a) * s * 0.32, str(i), s * 0.11, C(cols[i % 4]))
+    return done(im, s, s)
+
+
+def ruler_strip(w, h):
+    im, d = new(w, h, C("#ffd54f"))
+    n = 60
+    for i in range(n + 1):
+        x = 12 + (w - 24) * i / n
+        ln = h * 0.5 if i % 10 == 0 else (h * 0.34 if i % 5 == 0 else h * 0.2)
+        line(d, [(x, 2), (x, 2 + ln)], C("#3a3020"), 4 if i % 5 == 0 else 3)
+        if i % 10 == 0 and 0 < i < n:
+            text(d, x, h * 0.74, str(i // 10 * 5), h * 0.3, C("#3a3020"))
+    box(d, 0, 0, w, h, None, outline=C("#e0a800"), width=3)
+    return done(im, w, h)
+
+
+def track_strip(w, h):
+    im, d = new(w, h, C("#ff7a1a"))
+    for i in range(14):
+        x0 = 30 + i * (w - 60) / 14
+        box(d, x0, h / 2 - 5, x0 + (w - 60) / 28, h / 2 + 5, C("#ffffff"), r=4)
+    box(d, 0, 6, w, 14, C("#fff0e0"))
+    box(d, 0, h - 14, w, h - 6, C("#fff0e0"))
+    # chequered start line
+    sq = h / 8
+    for i in range(8):
+        for j in range(2):
+            if (i + j) % 2 == 0:
+                box(d, 40 + j * sq, i * sq, 40 + (j + 1) * sq, (i + 1) * sq, C("#1b1b1b"))
+            else:
+                box(d, 40 + j * sq, i * sq, 40 + (j + 1) * sq, (i + 1) * sq, C("#ffffff"))
+    return done(im, w, h)
+
+
+def growth_chart(w, h):
+    im, d = new(w, h, C("#fff8e7"))
+    cols = ["#e8594f", "#f2a33a", "#f4d35e", "#6cc06a", "#5aa0e6", "#9b6fd6"]
+    for i in range(6):
+        box(d, 0, h * i / 6, 18, h * (i + 1) / 6, C(cols[i]))
+    for i in range(0, 41):
+        y = h - 10 - (h - 20) * i / 40
+        ln = 40 if i % 5 == 0 else 22
+        line(d, [(22, y), (22 + ln, y)], C("#5a4a3a"), 3)
+        if i % 5 == 0 and i:
+            text(d, 78, y, str(i * 3), 22, C("#5a4a3a"))
+    for k, (y, c) in enumerate([(0.82, "#e8594f"), (0.6, "#5aa0e6"), (0.38, "#6cc06a")]):
+        poly(d, star_pts(w * 0.72, h * y, 14, 6), C(c))
+    return done(im, w, h)
+
+
+def duvet(s=1024):
+    rnd = random.Random(31)
+    im, d = new(s, s, C("#4b84d6"))
+    # soft diagonal stripes
+    for k in range(-s, 2 * s, 128):
+        poly(d, [(k, 0), (k + 64, 0), (k + 64 + s, s), (k + s, s)], C("#5590de"))
+    items = []
+    grid = 4
+    for gy in range(grid):
+        for gx in range(grid):
+            x = (gx + 0.5) * s / grid + rnd.uniform(-30, 30)
+            y = (gy + 0.5) * s / grid + rnd.uniform(-30, 30)
+            items.append((x, y, (gx + gy) % 3))
+    for (x, y, kind) in items:
+        for ox in (-s, 0, s):  # wrap for tiling
+            for oy in (-s, 0, s):
+                X, Y = x + ox, y + oy
+                if not (-120 < X < s + 120 and -120 < Y < s + 120):
+                    continue
+                if kind == 0:  # rocket
+                    poly(d, [(X - 16, Y + 30), (X - 16, Y - 20), (X, Y - 48), (X + 16, Y - 20), (X + 16, Y + 30)], C("#ffffff"))
+                    poly(d, [(X - 16, Y - 20), (X, Y - 48), (X + 16, Y - 20)], C("#ff6b5e"))
+                    poly(d, [(X - 16, Y + 10), (X - 32, Y + 38), (X - 16, Y + 30)], C("#ff6b5e"))
+                    poly(d, [(X + 16, Y + 10), (X + 32, Y + 38), (X + 16, Y + 30)], C("#ff6b5e"))
+                    circ(d, X, Y - 4, 8, C("#9fe0ff"))
+                    poly(d, [(X - 9, Y + 30), (X, Y + 52), (X + 9, Y + 30)], C("#ffcc3d"))
+                elif kind == 1:
+                    poly(d, star_pts(X, Y, 30, 13), C("#ffd84d"))
+                else:
+                    circ(d, X, Y, 26, C("#9bdc6e"))
+                    d.arc([S(X - 46), S(Y - 12), S(X + 46), S(Y + 12)], 160, 380, fill=C("#ffffff"), width=W(5))
+    for _ in range(120):
+        x, y = rnd.uniform(0, s), rnd.uniform(0, s)
+        circ(d, x, y, rnd.uniform(2, 4), (255, 255, 255, 200))
+    return done(grain(im, 5, 9), s, s)
+
+
+def pillow(s=512):
+    im, d = new(s, s, C("#fbfbff"))
+    for k in range(0, s, 64):
+        box(d, 0, k, s, k + 26, C("#ffd1dc"))
+        box(d, 0, k + 26, s, k + 32, C("#ffffff"))
+    for k in range(0, s, 64):
+        for j in range(0, s, 64):
+            circ(d, j + 32, k + 48, 5, C("#ff9fb6"))
+    return done(grain(im, 4, 10), s, s)
+
+
+def decal_scuff(s=256, seed=41):
+    rnd = random.Random(seed)
+    im, d = new(s, s, (0, 0, 0, 0))
+    for _ in range(26):
+        x, y = rnd.uniform(40, s - 40), rnd.uniform(40, s - 40)
+        a = rnd.uniform(-0.4, 0.4)
+        l = rnd.uniform(30, 90)
+        line(d, [(x, y), (x + math.cos(a) * l, y + math.sin(a) * l)], (30, 25, 20, rnd.randint(20, 60)), rnd.uniform(2, 6))
+    im = im.filter(ImageFilter.GaussianBlur(SS * 1.2))
+    return done(im, s, s)
+
+
+def decal_scribble(s=512, seed=42, col="#e53935"):
+    rnd = random.Random(seed)
+    im, d = new(s, s, (0, 0, 0, 0))
+    x, y = s * 0.2, s * 0.5
+    pts = []
+    for k in range(80):
+        x += rnd.uniform(-14, 22)
+        y += math.sin(k * 0.9) * 40 + rnd.uniform(-12, 12)
+        x = min(max(x, 40), s - 40)
+        y = min(max(y, 60), s - 60)
+        pts.append((x, y))
+    for p in range(3):
+        crayon_line(d, pts, C(col), 12, rnd, 1)
+    # a sun doodle
+    cx, cy = s * 0.75, s * 0.25
+    crayon_line(d, [(cx + math.cos(a / 20 * math.tau) * 36, cy + math.sin(a / 20 * math.tau) * 36) for a in range(21)], C("#fdd835"), 10, rnd)
+    for k in range(8):
+        a = k / 8 * math.tau
+        crayon_line(d, [(cx + math.cos(a) * 46, cy + math.sin(a) * 46), (cx + math.cos(a) * 66, cy + math.sin(a) * 66)], C("#fdd835"), 8, rnd, 1)
+    return done(im, s, s)
+
+
+def decal_sticker(s=256, kind="star"):
+    im, d = new(s, s, (0, 0, 0, 0))
+    if kind == "star":
+        poly(d, star_pts(s / 2, s / 2 + 8, s * 0.46, s * 0.2), C("#ffffff"))
+        poly(d, star_pts(s / 2, s / 2 + 8, s * 0.4, s * 0.17), C("#ffcc2e"))
+        poly(d, star_pts(s / 2 - 10, s / 2, s * 0.16, s * 0.07), (255, 255, 255, 160))
+    elif kind == "heart":
+        pts = []
+        for i in range(60):
+            t = i / 60 * math.tau
+            x = 16 * math.sin(t) ** 3
+            y = -(13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t))
+            pts.append((s / 2 + x * s / 38, s / 2 + y * s / 38))
+        poly(d, [(s / 2 + (x - s / 2) * 1.12, s / 2 + (y - s / 2) * 1.12) for x, y in pts], C("#ffffff"))
+        poly(d, pts, C("#ff5c8a"))
+    else:  # bolt
+        pts = [(s * 0.55, s * 0.05), (s * 0.2, s * 0.55), (s * 0.46, s * 0.55), (s * 0.38, s * 0.95), (s * 0.8, s * 0.4), (s * 0.54, s * 0.4)]
+        poly(d, [(x + (x - s / 2) * 0.1, y + (y - s / 2) * 0.1) for x, y in pts], C("#ffffff"))
+        poly(d, pts, C("#3d8bff"))
+    return done(im, s, s)
+
+
+# ---------------------------------------------------------------------------------------------
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    playmat().convert("RGB").save(os.path.join(OUT, "playmat.png"))
+    duvet().convert("RGB").save(os.path.join(OUT, "duvet.png"))
+    pillow().convert("RGB").save(os.path.join(OUT, "pillow.png"))
+    decal_scuff().save(os.path.join(OUT, "decal_scuff.png"))
+    decal_scribble().save(os.path.join(OUT, "decal_scribble.png"))
+    decal_sticker(kind="star").save(os.path.join(OUT, "decal_star.png"))
+    decal_sticker(kind="heart").save(os.path.join(OUT, "decal_heart.png"))
+    decal_sticker(kind="bolt").save(os.path.join(OUT, "decal_bolt.png"))
+
+    A = 2048
+    atlas = Image.new("RGBA", (A, A), (255, 255, 255, 255))
+    regions = {}
+
+    def put(name, img, x, y):
+        atlas.paste(img, (x, y))
+        regions[name] = (x / A, y / A, img.width / A, img.height / A)
+
+    put("poster_space", poster_space(480, 640), 0, 0)
+    put("poster_dino", poster_dino(480, 640), 496, 0)
+    put("poster_abc", poster_abc(640, 480), 992, 0)
+    put("clock", clock_face(384), 1648, 0)
+    put("drawing_house", drawing_house(560, 420), 992, 496)
+    put("drawing_tank", drawing_tank(560, 420), 0, 656)
+    put("drawing_rainbow", drawing_rainbow(480, 360), 576, 656)
+    put("growth", growth_chart(128, 1024), 1920, 400)
+    put("ruler", ruler_strip(1900, 96), 0, 1440)
+    put("track", track_strip(1900, 128), 0, 1552)
+    atlas.convert("RGB").save(os.path.join(OUT, "atlas.png"))
+
+    gd = ["class_name ArtRegions", "extends RefCounted", "## GENERATED by tools/art/make_art.py - UV rects (x, y, w, h) in atlas.png.", "", "const ATLAS := \"res://assets/textures/art/atlas.png\"", "const R := {"]
+    for k, (x, y, w, h) in regions.items():
+        gd.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (k, x, y, w, h))
+    gd.append("}")
+    gd.append("")
+    gd.append("")
+    gd.append("static func px_aspect(name: String) -> float:")
+    gd.append("\tvar r: Rect2 = R[name]")
+    gd.append("\treturn r.size.x / r.size.y")
+    with open(os.path.join(ROOT, "src", "map", "art_regions.gd"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(gd) + "\n")
+    print("art written to", OUT, "regions:", len(regions))
+
+
+if __name__ == "__main__":
+    main()
