@@ -69,6 +69,50 @@ the soft vinyl (needs the SSS pass). Object-space detail on **skinned** toys sli
 limbs (the skeleton deforms the vertices before the shader sees them); at these amplitudes it is hard
 to notice. A rest-position vertex channel from `RigSkin` would fix it (anim lane).
 
+## Close-range texel density (toy-level camera)
+
+The camera lives 1-30 cm above the floor (trooper eye ~4.5 cm, TPS camera ~8 cm), so floors are seen
+at grazing angles and furniture from a few centimetres. With a 72 degree vertical FOV at 1280x720 a
+surface at distance d (units, 1 unit = 2.8 cm) covers **495 / d pixels per unit**: 139 px/u at 10 cm,
+46 px/u at 30 cm, 460 px/u at 3 cm.
+
+**Target:** >= 1 texel per pixel at 10 cm, i.e. >= 139 texels/unit, for every large surface the toy camera
+touches, reached by the base map or by the tiled detail layer on top of it. Unique prints (rug, bedding,
+books, labels) can't reach that inside the 2048-per-texture rule, so they get >= 45 texels/unit (1 texel/px
+at 30 cm) where seen up close, plus an unsharp mask that keeps flat cartoon edges crisp when magnified.
+
+| Surface | before (texels/unit) | after, High | after, Low | how |
+|---|---|---|---|---|
+| Laminate floor | 45 | base 61, detail 256 | base 31, detail 128 | 0.03 mapping, row shuffle, wood detail layer, crisp seams from the joint table |
+| Oak furniture, blocks, trophy base | 31 | base 31, detail 205 | detail 102 | wood detail layer (faded out by 12-48 units) |
+| Rug print | 32 | 64 (2 x 2 quadrants) | 32 | HD quadrants + sharpen; pile + weave normal 225 |
+| Duvet / pillow print | 24 / 32 | 49 / 64 | 24 / 32 | `_hd` files + sharpen |
+| Book covers / spines | 17-25 / 15-29 | 27-40 / 25-46 | 13-23 | atlas re-laid out at 1.6x + sharpen |
+| Labels (crayon box), posters, ruler/track | 33 / 14 / 15-20 | same + sharpen | same | atlas size limit; posters are seen from further |
+| Toy plastic, painted wood, wallpaper, tiles, stone | procedural | unlimited | unlimited | band-limited shader detail |
+| StandardMaterial3D toys | 410+ | 410+ | (none) | plastic detail maps |
+
+How it stays cheap far away: the detail textures are grey (0.5 = neutral) so their small mips fade to
+nothing, and the shader also fades them out by view distance (`detail_fade`) and skips the procedural
+micro layers once the pixel footprint hides them. HD prints are only loaded on Medium/High
+(`Mats.hd()`); Low keeps the 1x files, a 1K laminate (`laminate_floor_02_1k`) and 512 detail maps.
+Measured (budget, 2 runs): High texture memory 24.7 -> 33.3 MB, VRAM ~750 -> ~762 MB; Low texture memory
+24.1 -> 18.0 MB, VRAM ~252 -> ~248 MB, working set within noise.
+
+Why not stream textures by distance: Godot 4.7 has no texture streaming; a manual low/high swap per
+surface means a disk read + a VRAM upload (a hitch) whenever a camera crosses a threshold, both copies
+resident during the swap, and in one room every big surface is within ~2 m of some camera (4 split-screen
+cameras at once), so the "far" state rarely holds. Mipmaps already make far sampling cheap; detail layers
+give unlimited close detail for a fixed ~2 MB.
+
+Filtering (src/core/settings.gd presets): anisotropic filtering 16x on Medium and High (was 4x) and 4x on
+Low (was 2x): measured in-process A/B at toy-level views, +0.06 ms average on High (noise level). TAA stays
+(it resolves the procedural micro detail and SDFGI noise) with an extra -0.5 texture mip bias (TAA already
+applies -0.5): as crisp as SMAA at no cost; FSR2 at native resolution was as sharp but cost ~+1 ms.
+Named presets are re-applied when settings load, so tuned presets reach existing configs.
+Proof: `shot.ps1 -Scenario texclose [-Low] -Extra "--gpu"` (toy-height views, trooper and tank first person),
+`--ab=aniso|aa|fsr2` for in-process GPU A/B.
+
 ## Material library
 
 `Mats.surface(name, tint := Color.WHITE, opts := {}) -> Material` returns a cached `surface.gdshader`
