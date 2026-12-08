@@ -3882,11 +3882,11 @@ func sc_sfxboard(dev: Node) -> void:
 	if victim:
 		victim.take_damage(99999.0, -1)
 		await _gw(4.0)
-	dev.log_line("== same rifle shot heard at 5 / 30 / 80 / 180 units ==")
+	dev.log_line("== same rifle shot / big blast heard at 5 / 30 / 80 / 180 / 270 units ==")
 	var ears := Sfx.listeners()
 	if not ears.is_empty():
 		var ear: Vector3 = ears[0]
-		for d in [5.0, 30.0, 80.0, 180.0]:
+		for d in [5.0, 30.0, 80.0, 180.0, 270.0]:
 			Sfx.play_at("rifle_trooper", ear + Vector3(d, 0.0, 0.0), 0.0, -1.0, -1.0, false)
 			await _gw(0.05)
 			Sfx.play_at("explo_bomb", ear + Vector3(0.0, 0.0, d), 0.0, -1.0, -1.0, false, 377.0)
@@ -3907,5 +3907,38 @@ func sc_sfxboard(dev: Node) -> void:
 	await _gw(4.0)
 	Sfx._prune()
 	dev.log_line("  live voices after 4 s: %d, cached sound names: %d" % [Sfx._voices.size(), Sfx._streams.size()])
+	if dev.args.has("record"):
+		# what the SFX bus really outputs: a 3D MG burst 25 u away, with and without reverb decimation
+		Sfx.log_plays = false
+		await _sfx_record(dev, "tank_mg", 0.09, true)
+		await _sfx_record(dev, "tank_mg", 0.09, false)
+		await _sfx_record(dev, "rifle_trooper", 0.11, true)
 	Sfx.log_sink = Callable()
 	dev.log_line("sfxboard done")
+
+
+## Records the SFX bus (post limiter, room reverb included) while `nm` fires every `interval` s.
+func _sfx_record(dev: Node, nm: String, interval: float, decimate: bool) -> void:
+	var ears := Sfx.listeners()
+	var bi := AudioServer.get_bus_index("SFX")
+	if ears.is_empty() or bi < 0:
+		return
+	Sfx.wet_decimation = decimate
+	var rec := AudioEffectRecord.new()
+	AudioServer.add_bus_effect(bi, rec)
+	var idx := AudioServer.get_bus_effect_count(bi) - 1
+	await _gw(0.3)
+	rec.set_recording_active(true)
+	for i in int(1.6 / interval):
+		Sfx._last.clear()
+		Sfx.play_at(nm, ears[0] + Vector3(18.0, 0.0, 17.0), 0.0, -1.0, -1.0, false)
+		await _gw(interval)
+	await _gw(1.6)
+	rec.set_recording_active(false)
+	var wav := rec.get_recording()
+	var file := "rec_%s_%s.wav" % [nm, "decimated" if decimate else "full_reverb"]
+	if wav:
+		wav.save_to_wav(dev.shots_dir.path_join(file))
+	dev.log_line("recorded %s (%s)" % [file, "ok" if wav else "no audio"])
+	AudioServer.remove_bus_effect(bi, idx)
+	Sfx.wet_decimation = true

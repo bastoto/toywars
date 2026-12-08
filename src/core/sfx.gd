@@ -20,6 +20,8 @@ extends RefCounted
 ## - occlusion: one ray at start from the nearest listener; walls / big furniture in between = -5 dB
 ##   and duller;
 ## - the local player's own weapon (single view) plays 2D: a bit louder, dry and steady while turning;
+## - rapid fire in a reverberant room: only ~5 shots a second of one weapon feed the room reverb (the
+##   others play dry), so a machine gun in the tiled bathroom stays a rattle instead of a wash;
 ## - voices: MAX_ACTIVE total, a per-name cap (rapid fire steals its own oldest voice) and priority
 ##   stealing (blasts and near shots beat distant footsteps); every voice is also freed by a timer;
 ## - SFX bus: compressor + hard limiter (many blasts never clip) and a brief low-pass "concussion"
@@ -37,8 +39,11 @@ static var _bus_ready := false
 static var _lp_fx: AudioEffectLowPassFilter = null
 static var log_plays := false  ## dev: log every play (sfxboard scenario)
 static var log_sink := Callable() ## dev: where those lines go (default: print)
+static var wet_decimation := true ## rapid fire: only one shot per WET_GAP_MS of a weapon feeds the room reverb
+static var _last_wet := {}     ## name -> msec of the last shot sent to the room reverb
 const MAX_ACTIVE := 28
 const OWN_DB := 1.5            ## own weapon, 2D: a touch louder than others hear it
+const WET_GAP_MS := 180        ## see wet_decimation: keeps rapid fire crisp in reverberant rooms (bathroom)
 
 ## Old ids (other branches, old scenarios) -> new designs.
 const ALIAS := {"rifle": "rifle_trooper", "mg": "tank_mg", "cannon": "tank_cannon", "laser": "robot_laser",
@@ -381,6 +386,14 @@ static func play_at(name: String, pos: Vector3, vol_db := 0.0, pitch_jitter := -
 		p.attenuation_filter_db = maxf(float(pf.fdb) - 8.0, -40.0)
 	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	p.area_mask = Ambience.ZONE_LAYER   # the room's reverb zone (see Ambience)
+	var dry := false
+	if wet_decimation and pf.cat in ["gun", "heavy"]:
+		var now := Time.get_ticks_msec()
+		if now - int(_last_wet.get(name, -100000)) < WET_GAP_MS:
+			p.area_mask = 0   # no reverb send for this shot of the burst
+			dry = true
+		else:
+			_last_wet[name] = now
 	m.fx_root.add_child(p)
 	p.global_position = pos
 	_track(p, name, prio, p.stream.get_length() / maxf(p.pitch_scale, 0.5))
@@ -388,7 +401,7 @@ static func play_at(name: String, pos: Vector3, vol_db := 0.0, pitch_jitter := -
 	if log_plays:
 		var d := describe(name, dist, vol_db - (5.0 if occl else 0.0), power)
 		_log("[sfx] %s at %.0f u: vol %.1f dB, unit %.1f, max %.0f, heard %.1f dB, shelf %.1f dB @%.0f Hz, prio %.0f%s" % [
-			name, dist, p.volume_db, rg.x, rg.y, float(d.dry_db), float(d.shelf_db), p.attenuation_filter_cutoff_hz, prio, " OCCLUDED" if occl else ""])
+			name, dist, p.volume_db, rg.x, rg.y, float(d.dry_db), float(d.shelf_db), p.attenuation_filter_cutoff_hz, prio, (" OCCLUDED" if occl else "") + (" no-reverb" if dry else "")])
 
 
 ## Weapon fire: like play_at, but the shooter's own client hears it 2D (dry, steady, a touch louder).
@@ -522,5 +535,6 @@ static func clear_caches() -> void:
 	_streams.clear()
 	_last.clear()
 	_last_pick.clear()
+	_last_wet.clear()
 	_voices.clear()
 	_active = 0
