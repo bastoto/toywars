@@ -318,7 +318,8 @@ func _abilities(delta: float) -> void:
 		_reloading = true
 		Sfx.play_at("throw", global_position + Vector3.UP * 3.5, -6.0)
 		return
-	if input.alt_fire and _slash_cd <= 0.0 and act != RELOAD:
+	if input.alt_fire and _slash_cd <= 0.0:
+		# a cutlass slash interrupts a re-cork (that load is lost)
 		_slash_cd = SLASH_NEXT
 		start_act(SLASH)
 		_hit_done = false
