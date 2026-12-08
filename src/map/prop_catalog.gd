@@ -40,8 +40,8 @@ const BLOCK_COLORS := [
 ]
 
 
-## Oak veneer. world = false keeps the grain stuck to the object (anything that can move).
-static func wood(tint := Color(1, 1, 1), world := true) -> Material:
+## Oak veneer, mapped in object space (grain sticks to moving things; one shader variant for all).
+static func wood(tint := Color(1, 1, 1), world := false) -> Material:
 	return Mats.textured(TEX + "oak_veneer_01/albedo.jpg", TEX + "oak_veneer_01/normal.jpg", TEX + "oak_veneer_01/rough.jpg", 0.03, tint, 0.8, world)
 
 

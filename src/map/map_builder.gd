@@ -138,7 +138,17 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	MeshGen.rbox(Vector3(1.4, win_top - sill, 1.4), 0.4, white, Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.0), shell)
 	MeshGen.rbox(Vector3(win_w, 1.4, 1.4), 0.4, white, Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.0), shell)
 	# the glass is solid: planes and grenades stay in the room
-	_static_box(shell, Vector3(win_w - 2.0, win_top - sill - 1.0, 0.12), Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.8), Mats.glass(), 0.05, false)
+	# (collider only: a visible glass pane was one more transparent shader variant, ~40 MB on High)
+	var pane := StaticBody3D.new()
+	pane.collision_layer = Layers.WORLD
+	pane.collision_mask = 0
+	pane.position = Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.8)
+	var pane_cs := CollisionShape3D.new()
+	var pane_box := BoxShape3D.new()
+	pane_box.size = Vector3(win_w - 2.0, win_top - sill - 1.0, 0.4)
+	pane_cs.shape = pane_box
+	pane.add_child(pane_cs)
+	shell.add_child(pane)
 	# curtains: draped cloth with folds, tie-backs, rod with ball finials
 	var curtain := Mats.fabric(Color(1.0, 0.72, 0.5), "", 1, 0.04, Vector2.ONE, "denim_fabric", 0.1, 0.5)
 	var ch := win_top - sill + 22.0
@@ -305,39 +315,17 @@ static func _dust_motes(shell: Node3D) -> void:
 	pm.turbulence_enabled = true
 	pm.turbulence_noise_strength = 0.6
 	pm.turbulence_noise_scale = 6.0
-	pm.scale_min = 0.6
-	pm.scale_max = 1.2
+	pm.scale_min = 0.07
+	pm.scale_max = 0.14
 	var ramp := Gradient.new()
 	ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.8, 1.0])
-	ramp.colors = PackedColorArray([Color(1, 0.97, 0.9, 0), Color(1, 0.97, 0.9, 0.85), Color(1, 0.97, 0.9, 0.85), Color(1, 0.97, 0.9, 0)])
+	ramp.colors = PackedColorArray([Color(0.55, 0.52, 0.45, 0), Color(0.55, 0.52, 0.45, 0.8), Color(0.55, 0.52, 0.45, 0.8), Color(0.55, 0.52, 0.45, 0)])
 	var gt := GradientTexture1D.new()
 	gt.gradient = ramp
 	pm.color_ramp = gt
 	p.process_material = pm
-	var q := QuadMesh.new()
-	q.size = Vector2(0.12, 0.12)
-	var m := StandardMaterial3D.new()
-	var dot := GradientTexture2D.new()
-	dot.width = 32
-	dot.height = 32
-	dot.fill = GradientTexture2D.FILL_RADIAL
-	dot.fill_from = Vector2(0.5, 0.5)
-	dot.fill_to = Vector2(1.0, 0.5)
-	var dg := Gradient.new()
-	dg.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
-	dot.gradient = dg
-	m.albedo_texture = dot
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_color = Color(1, 1, 1, 0.7)
-	m.roughness = 1.0
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.95, 0.85)
-	m.emission_energy_multiplier = 0.15
-	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	q.material = m
-	p.draw_pass_1 = q
+	# shares the effect system's soft additive billboard (no extra shader variant)
+	p.draw_pass_1 = Particles._quad(true)
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	shell.add_child(p)
 
