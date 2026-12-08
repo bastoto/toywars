@@ -92,6 +92,11 @@ static func bedroom() -> Dictionary:
 			{"type": "plane", "pos": [4, 0, -47], "rot": 180},
 			{"type": "racer", "pos": [10, 0, 36], "rot": 0},
 			{"type": "racer", "pos": [8, 0, -24], "rot": 90},
+			# more dolls and teddies around the room (they walk, fight and carry their own weapons)
+			{"type": "doll", "pos": [20, 0.3, 11], "rot": 200},
+			{"type": "doll", "pos": [66, 0, -38], "rot": -60},
+			{"type": "teddy", "pos": [-46, 0, 50], "rot": 160},
+			{"type": "teddy", "pos": [42, 0, -9], "rot": 120},
 			{"type": "doll", "pos": [50, 0, 30], "rot": -90},
 			{"type": "teddy", "pos": [-53, 18.4, 22], "rot": 90},
 			{"type": "robot", "pos": [-30, 0, 48], "rot": 180},
