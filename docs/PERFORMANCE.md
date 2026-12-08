@@ -31,8 +31,12 @@ Each "after" bots number is the mean of 2 runs (working set varies ±80–150 MB
 | | private bytes | 1870 MB | 1464 MB | −22 % |
 | | **static + VRAM** (what a console pays for game data) | 706 MB | 380 MB | **−46 %** |
 | **Low**, 4-player split | peak working set / VRAM | 956 / 510 MB | 828 / 241 MB | −13 % / −53 % |
-| Long match, High, 5 min | working-set / static growth | — | +4.5 MB/min / −1.9 MB/min, orphans 0 | flat |
-| menu → match ×5 | VRAM / static / ws per cycle | +3–5 MB VRAM, +85 pipelines, +23 MB ws | +0.5 MB, +12, +7 MB | flat |
+| Long match, High, 5 min (no score limit) | peak ws / static, growth | — | 1541 / 168 MB; ws +12 MB/min, static +1 MB/min, orphans 0, pipelines flat | ≈ flat |
+| menu → match cycles | VRAM / static / ws per cycle | +3–5 MB VRAM, +85 pipelines, +23 MB ws (pre-anim content) | +1 MB, +1 MB, +14 MB (book-rig cache filling, bounded) | ≈ flat |
+
+After the final merge of `main` c997a29 (+5 fighter toys: knight, dino, monkey, ninja, pirate):
+bots 60 s High 1506 / 1517 MB, Low 937 MB; room 1298 MB; 4-player split High 1353 MB, Low 827 MB;
+menu 1247 MB; `nettest` client 1446 MB (server 258 MB); `budget` High, Low and 4-player High PASS.
 
 Original content (a029638, before the graphics pass) for reference: room 1058 MB, bots 60 s 1464 MB
 (High), Low 1062 MB, VRAM 1243 / 466 MB. The graphics + animation content added ~650 MB to `bots` on
@@ -72,15 +76,24 @@ Screenshots (same views, before → after, no visible change; diffs are TAA/GI t
 
 ### Leaks and growth status
 
-* 5-minute bots match: working set +4.5 MB/min (noise), static −1.9 MB/min, objects/nodes flat, orphans 0,
-  pipeline compilations flat after the first minute.
-* menu ↔ match: flat (VRAM +0.5 MB, static +0.15 MB, ws +7 MB per cycle after the first match).
+* 5-minute bots match (score limit off): working set +12 MB/min, static +1 MB/min, orphans 0, pipeline
+  compilations flat after the first minute. The small static growth is the `MeshGen` cache filling with
+  the hinged-book rig meshes (built the first time each book is knocked loose; bounded by the number of
+  books in the map, ~40 new entries per match until all are built).
+* `Scorch` (scorch decals): its pooled-decal filter errored on decals freed with the previous match
+  (`SCRIPT ERROR ... Array[Decal]` after every restart) — fixed.
+* menu ↔ match: ≈ flat (per cycle after the first match: VRAM +1 MB, static +1 MB, working set +14 MB,
+  pipelines +12, orphans 0; was +3–5 MB VRAM and +85 pipelines per cycle before the fixes).
 * Exit: `7 RIDs of type "Texture" were leaked` remains. It is the reflection-probe atlas of the root
   World3D (`probeleak` scenario: one probe, freed or not → 7), an engine shutdown issue in 4.7.2; it does
   not grow any more. An intermittent `2 resources still in use at exit` (+4 ObjectDB) was seen on some
   non-verbose runs and never reproduced with `--verbose`; the menu's own-world SubViewport, the most
   likely holder, is gone.
-* Server (headless, `nettest`): 236 MB working set at the end of the test.
+* Server (headless, `nettest`): 236–258 MB working set at the end of the test.
+* Since the fighter-toy merge, quitting also reports `131 ObjectDB instances leaked` and `50 resources
+  still in use` — all of them GDScript *scripts* (anim/*, controllers, modes, …: a script reference
+  cycle kept alive at shutdown), exit-only. `main` itself reports far more at exit (1435 objects, 940
+  meshes, 246 materials, 79 resources) because it does not release its static caches on quit.
 
 ### Where the animation content's growth came from (RigSkin / AnimLod)
 

@@ -1776,6 +1776,27 @@ func sc_anim_wreck(dev: Node) -> void:
 		_save_sheet(dev, imgs, 3, "wreck_" + kind)
 
 
+## Fighters wrecked: they break into their (charred) per-bone parts.
+func sc_roster_wreck(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	_teleport(p.trooper, Vector3(-55, 0.05, -40))
+	await _gw(0.8)
+	for kind in ROSTER:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var at := toy.global_position
+		dev.camera_at(0, at + Vector3(8, 7, -12), at + Vector3(0, 2.0, 0))
+		await _gw(0.2)
+		toy.take_damage(9999.0, -1)
+		var imgs: Array[Image] = []
+		for k in 3:
+			await _gw(0.2)
+			await _snap(imgs, 0.8)
+		_save_sheet(dev, imgs, 3, "wreck_" + kind)
+
+
 # --- performance / memory scenarios (perf agent) ------------------------------------------------------
 # Use with tools/shot.ps1, e.g.
 #   shot.ps1 -Scenario perf -Extra "--dur=300,--players=1"      long bots match, census every 10 s
@@ -1989,7 +2010,7 @@ func sc_cycle(dev: Node) -> void:
 	at_menu.append(last)
 	dev.log_line("cycle end menu  %s" % dev.fmt_snapshot(last))
 	if dev.args.has("keys"):
-		dev.log_line("meshgen keys: " + ", ".join(PackedStringArray(MeshGen._cache.keys().slice(-40))))
+		dev.log_line("meshgen keys: " + ", ".join(PackedStringArray(MeshGen._cache.keys().slice(-60))))
 		dev.log_line("mats keys: " + ", ".join(PackedStringArray(Mats._cache.keys().slice(-30))))
 	var a: Dictionary = at_menu[1] if at_menu.size() > 2 else at_menu[0]
 	dev.log_line("CYCLE GROWTH (menu after match 1 -> menu after match %d): ws %+.0f MB, mem %+.1f MB, vid %+.0f MB, objs %+d, nodes %+d, res %+d, orphans %d" % [
@@ -2150,7 +2171,7 @@ func sc_budget(dev: Node) -> void:
 				raw_mb += dev.texture_bytes(t2) / 1048576.0
 	var measured := {
 		"ws": dev.peaks.ws, "mem": dev.peaks.mem, "vid": dev.peaks.vid, "tex_res": bd.tex_mb, "nodes": dev.peaks.nodes,
-		"objs": dev.peaks.objs, "draws": dev.peaks.draws, "shaders": bd.shaders, "max_tex_dim": max_dim,
+		"objs": dev.peaks.objs, "draws": dev.peaks.draws, "shaders": bd.draw_shaders, "max_tex_dim": max_dim,
 		"uncompressed_tex_mb": raw_mb, "pipelines_late": int(s.pipelines) - pipes_mid, "orphans": s.orphans,
 	}
 	var profile := MemBudget.profile_name(players)
@@ -2639,26 +2660,6 @@ func sc_menucmp(dev: Node) -> void:
 		menu.call("_process", 0.0)
 		await dev.wait(2.5)
 		await dev.shot("menucmp_%d" % int(o))
-## Fighters wrecked: they break into their (charred) per-bone parts.
-func sc_roster_wreck(dev: Node) -> void:
-	var m := await _roster_studio(dev)
-	var p := m.local_participants()[0]
-	_teleport(p.trooper, Vector3(-55, 0.05, -40))
-	await _gw(0.8)
-	for kind in ROSTER:
-		var toy := _toy(m, kind)
-		if toy == null:
-			continue
-		var at := toy.global_position
-		dev.camera_at(0, at + Vector3(8, 7, -12), at + Vector3(0, 2.0, 0))
-		await _gw(0.2)
-		toy.take_damage(9999.0, -1)
-		var imgs: Array[Image] = []
-		for k in 3:
-			await _gw(0.2)
-			await _snap(imgs, 0.8)
-		_save_sheet(dev, imgs, 3, "wreck_" + kind)
-
 
 ## Exit-leak probe: open one menu screen and quit (--panel=home|setup|settings|online|lobby).
 func sc_ui_leak(dev: Node) -> void:
