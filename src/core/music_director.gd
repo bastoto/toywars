@@ -82,8 +82,14 @@ func _ready() -> void:
 	_setup_bus.call_deferred()
 
 
+static var _off: Variant = null
+
+
+## No audio on headless servers; --no_music (dev) silences the director (A/B memory checks).
 func enabled() -> bool:
-	return DisplayServer.get_name() != "headless"
+	if _off == null:
+		_off = "--no_music" in OS.get_cmdline_user_args()
+	return DisplayServer.get_name() != "headless" and not bool(_off)
 
 
 # --- tracks -------------------------------------------------------------------------------------------

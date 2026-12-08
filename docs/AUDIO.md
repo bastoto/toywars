@@ -99,9 +99,9 @@ set, intensity, bpm, first downbeat, loop start/end, length, LUFS, key).
 - **End.** `Match._announce_end` → `match_ended(outcome)`: victory / draw / defeat sting, then the results loop
   (win or draw → Medal Parade, loss → Back in the Toybox).
 - **Ducking & mix.** Beds at −3 dB on the Music bus (the Music slider), 1.5 dB lower in matches. Measured in a
-  10-bot fight with the listener in the action (`music --balance=45`, default sliders): SFX bus peaks p50 −20 dB,
-  p90 −14, max −5 (blasts); music bus p50 −21.6, p90 −15 before the match trim, so gunfire sits about 3 dB over the
-  bed and blasts 6–9 dB over it. A compressor on the Music bus is keyed by
+  10-bot fight with the listener in the action (`music --balance=30`, default sliders, after the trim): SFX bus
+  peaks p50 −18.6 dB, p90 −13.2, max −6.5 (blasts); music bus p50 −20.0, p90 −15.7, max −12. Gunfire sits about
+  2 dB over the bed, blasts about 6 dB over its peaks (and duck it when close): audible, not fighting. A compressor on the Music bus is keyed by
   the Voice bus (threshold −26 dB, ratio 3, release 0.5 s): the announcer ducks the music. When a blast next to
   the listener muffles the SFX bus (`Sfx._concussion`), the music follows: up to −5 dB and a low-pass to 2.6 kHz.
 - **Pause** (tree paused, or the pause menu open online): the music low-passes to 650 Hz and dips 6 dB in 0.35 s.

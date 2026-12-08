@@ -4742,9 +4742,24 @@ func sc_music(dev: Node) -> void:
 	if bal > 0.0:
 		var mb: Match = await dev.start_match({"mode": "tdm", "bots": 9, "bot_skill": 0.6, "map": maps[0], "time_limit": bal + 120.0, "score_limit": 99999})
 		var me := mb.local_participants()[0]
-		dev.script_controller(me)
+		var rcb: RemoteController = dev.script_controller(me)
 		me.trooper.invulnerable_time = 99999.0
 		await dev.wait(3.0)
+		# real combat drives the intensity: the local trooper joins a bot and keeps firing
+		mu.hold_scale = 1.0
+		for p in mb.participants:
+			if p.is_bot and p.team != me.team and p.pawn:
+				_teleport(me.trooper, p.pawn.global_position + Vector3(3, 0.5, 0))
+				break
+		rcb.state.fire = true
+		var t_up := -1.0
+		for i in 24:
+			await dev.wait(0.5)
+			if mu.state == 1 and t_up < 0.0:
+				t_up = i * 0.5
+		rcb.state.fire = false
+		_mlog(dev, "local combat")
+		_mcheck(dev, "firing next to enemies raises the music to the battle track (after %.1f s)" % t_up, mu.state == 1)
 		# listen from inside the fight: the camera (and the 3D listener) follows a bot in third person
 		var follow: Participant = null
 		for p in mb.participants:
