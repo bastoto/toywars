@@ -447,3 +447,30 @@ func bot_combat(bot: Node, out: InputState, _target: Pawn, dist: float, aim_err:
 	out.fire = aim_err < lerpf(0.12, 0.06, skill) * 1.4 and dist < 45.0 and FighterToy.bot_ready(bot)
 	if randf() < delta * 0.3 * skill:
 		out.jump = true # a double jump comes from the controller's own jump presses
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## The ninja crumples: knees give, a half spin, face down; headband tails and sash keep fluttering.
+func death_time() -> float:
+	return 1.3
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.ang = (d.ang as Vector3) + Vector3(0, 3.5, 0)
+	for i in 2:
+		d.limbs.append([_thighs[i], Vector3.DOWN, 1.1, 1.25, 2.4, 0.3])
+		d.limbs.append([_shins[i], Vector3.DOWN, 1.5, 1.2, 2.8, 0.32, 1.0])
+		d.limbs.append([_uarms[i], Vector3.DOWN, 1.8, 0.85, 2.2, 0.28])
+		d.limbs.append([_farms[i], Vector3.DOWN, 1.5, 0.8, 2.6, 0.3, -1.0])
+	d.limbs.append([_head, Vector3.UP, 0.7, 1.0, 2.0, 0.3])
+	for h in _held:
+		h.visible = false
+	return d
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"parts": [[_farms[0], -1.0], [_farms[1], 1.0]], "anchor": _chest, "aim_w": 0.6,
+		"offset": Vector3(0, 1.0, -1.0), "inward": 0.2}

@@ -28,6 +28,8 @@ var focus := 0.0            ## 0..1 attacking / aiming hard
 var hurt := 0.0             ## 0..1 recent damage (decays on its own)
 var tired := 0.0            ## 0..1 low health
 var talk := 0.0             ## 0..1 mouth open (shout)
+var dazed := 0.0            ## 0..1 knocked out: droopy lids, pupils circling in opposite directions
+var mood := 0.0             ## -1 sad/defeated .. +1 happy/cheering (brows, lids, mouth)
 
 var _rest := {}             ## node -> Transform3D
 var _blink_t := -1.0
@@ -101,7 +103,7 @@ func update(dt: float, look: Variant = null) -> void:
 	# openness target: 1 = fully open
 	var open_goal := 0.0
 	if awake:
-		open_goal = 1.0 - focus * 0.25 - hurt * 0.55 - tired * 0.3 + _surprise * 0.25
+		open_goal = 1.0 - focus * 0.25 - hurt * 0.55 - tired * 0.3 + _surprise * 0.25 - dazed * 0.45 			- absf(mood) * 0.15
 	else:
 		open_goal = 0.0
 	var openness := _open.step(open_goal, dt)
@@ -116,11 +118,15 @@ func update(dt: float, look: Variant = null) -> void:
 		var r: Transform3D = _rest[n]
 		var jitter := Vector2(AnimMath.noise1(_t * 3.0, _seed + i), AnimMath.noise1(_t * 3.0, _seed + 7 + i)) * 0.04
 		var g := (_gaze + jitter).clamp(Vector2(-1, -1), Vector2(1, 1))
+		if dazed > 0.0:
+			# cartoon knock-out: each pupil circles, in opposite directions
+			var ph := _t * 9.0 * (1.0 if i % 2 == 0 else -1.0)
+			g = g.lerp(Vector2(cos(ph), sin(ph)) * 0.75, dazed)
 		var dilate := 1.0 + _surprise * 0.25 - focus * 0.12
 		n.position = r.origin + Vector3(g.x * pupil_range.x, g.y * pupil_range.y, 0.0)
 		n.scale = r.basis.get_scale() * dilate
 	# brows: anger (focus) tilts them in, hurt/surprise lifts them
-	var brow_goal := focus * 1.0 - hurt * 0.8
+	var brow_goal := focus * 1.0 - hurt * 0.8 - dazed * 0.6 - maxf(-mood, 0.0) * 0.9 + maxf(mood, 0.0) * 0.2
 	var b := _brow.step(brow_goal, dt)
 	for i in brows.size():
 		var n := brows[i]
@@ -128,10 +134,10 @@ func update(dt: float, look: Variant = null) -> void:
 		var side := -1.0 if n.position.x < 0.0 else 1.0
 		n.transform = r
 		n.rotate_object_local(Vector3.BACK, side * b * 0.35)
-		n.position = r.origin + Vector3(0, (_surprise + hurt * 0.6 - focus * 0.3) * brow_lift + (0.0 if awake else -brow_lift * 0.5), 0)
+		n.position = r.origin + Vector3(0, (_surprise + hurt * 0.6 - focus * 0.3 + dazed * 0.5 + mood * 0.5) * brow_lift + (0.0 if awake else -brow_lift * 0.5), 0)
 	if mouth:
 		var r: Transform3D = _rest[mouth]
-		var open_m := clampf(talk + hurt * 0.7 + _surprise * 0.5, 0.0, 1.0)
+		var open_m := clampf(talk + hurt * 0.7 + _surprise * 0.5 + dazed * 0.35 + maxf(mood, 0.0) * 0.45, 0.0, 1.0)
 		mouth.transform = r
 		mouth.scale = r.basis.get_scale() * Vector3(1.0 - open_m * 0.25, 1.0 + open_m * 2.2, 1.0)
 

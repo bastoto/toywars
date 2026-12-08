@@ -325,3 +325,59 @@ func apply_net_extra(_v: Vector2, b: bool) -> void:
 func ammo_text() -> String:
 	var h := "OVERHEATED!" if _overheated else "LASER %d%%" % int(_heat * 100.0)
 	return "%s   HOVER %d%%" % [h, int(_fuel * 100.0)]
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## Wind-up robot runs down: it keeps marching on the spot, slower and slower as the key stops
+## turning, its head sags, then it tips over stiffly and the key pops out with a boing.
+const DIE_TIP := 1.1
+
+
+func death_time() -> float:
+	return 2.0
+
+
+func death_face() -> Face:
+	return _face
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.late = true
+	d.mass = 0.6
+	return d
+
+
+func _death_begin() -> void:
+	Sfx.play_at("clockwork", global_position + Vector3.UP * 2.0, -2.0, 0.05, 70.0, false)
+	_die_phase = 0.0
+
+
+var _die_phase := 0.0
+var _die_tipped := false
+
+
+func _death_pose(dt: float, t: float) -> void:
+	var run := 1.0 - AnimMath.smooth01(t / DIE_TIP)          # the spring runs down
+	_die_phase += dt * TAU * 1.6 * run
+	var sw := sin(_die_phase) * 0.42 * run
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_legs[i].rotation = Vector3(sw * side, 0, 0)
+		_arms[i].rotation = Vector3(-sw * side * 0.8, 0, side * 0.12)
+	_key.rotation.z += dt * 9.0 * run
+	_body.rotation = Vector3(0.05 + (1.0 - run) * 0.2, 0, sin(_die_phase) * 0.06 * run)
+	_head.rotation = Vector3((1.0 - run) * 0.45, 0, 0)
+	if t >= DIE_TIP and not _die_tipped:
+		_die_tipped = true
+		var fwd := -global_basis.z
+		start_corpse(fwd * 1.5 + Vector3.UP * 0.5, Vector3.UP.cross(fwd) * 2.2)
+		drop_part(_key, Vector3.UP * 7.0 - fwd * 2.0)
+		Sfx.play_at("hop", global_position + Vector3.UP * 2.5, 0.0, 0.1, 60.0, false)
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"parts": [[_arms[0], -1.0], [_arms[1], 1.0]], "anchor": _body, "aim_w": 0.8,
+		"offset": Vector3(0, 0.8, -1.2), "inward": 0.5}

@@ -115,17 +115,25 @@ func _update_flash() -> void:
 	_ft_refresh_mats()
 
 
-## Wrecked: our own plastic chars (the debris pieces share these materials; Debris only chars
-## StandardMaterial3D parts), then the usual Toy break-up.
+## Wrecked: the death throes play in our own colours (see Toy), then our plastic chars as the toy
+## breaks apart (the debris pieces share these materials; Debris only chars StandardMaterial3D parts).
 func _on_destroyed() -> void:
+	_flash_time = -1.0
+	super._on_destroyed()
+
+
+func _break_up() -> void:
 	for m in _ft_mats:
 		var c: Color = m.get_meta("ft_base")
 		if m.has_meta("ft_team"):
 			c = tint_color
 		m.set_shader_parameter("albedo", c.darkened(0.7))
 		m.set_shader_parameter("clearcoat_amount", 0.0)
-	_flash_time = -1.0
-	super._on_destroyed()
+	super._break_up()
+
+
+func death_face() -> Face:
+	return ft_face
 
 
 # --- rig helpers ------------------------------------------------------------------------------
@@ -320,6 +328,7 @@ func _animate(delta: float) -> void:
 			fstate &= ~ST_STUN
 	elif _ft_hp >= 0.0 and health < _ft_hp - 0.5:
 		_hit_react(_ft_hp - health, Vector3.ZERO) # clients: flinch from the replicated health
+		hit_squash(_ft_hp - health, Vector3.ZERO)
 	_ft_hp = health
 
 
@@ -381,6 +390,10 @@ func melee_arc(center: Vector3, fwd: Vector3, reach_r: float, half_angle: float,
 			if Combat.deal(v, damage, aid, tp, dir * knock + Vector3.UP * lift):
 				out.append(v)
 				Fx.impact(tp - dir * 0.6, -dir, true)
+				# hit-stop: both bodies hold the impact for a few frames (heavier blows hold longer)
+				var hs := clampf(0.035 + damage * 0.0012, 0.04, 0.09)
+				hit_stop(hs)
+				v.hit_stop(hs * 0.9)
 				if stagger_t > 0.0 and v is FighterToy:
 					(v as FighterToy).stagger(stagger_t)
 		else:

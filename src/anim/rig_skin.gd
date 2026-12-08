@@ -328,6 +328,28 @@ func bone_of(pivot: Node3D) -> int:
 ## Wrecked toys: one physical piece per (bone x material), posed like the toy at the moment it broke.
 ## `spawn` is called with a temporary MeshInstance3D in the tree (freed right after).
 func spawn_pieces(spawn: Callable) -> void:
+	_spawn(spawn, -1)
+
+
+## Breaks one part off (the bone of `pivot` and every bone under it) as physical pieces, like
+## spawn_pieces (dropped swords, a turret popping off, a hat flying), then hides it on the rig.
+func detach(pivot: Node3D, spawn: Callable) -> void:
+	var b0 := bone_of(pivot)
+	if b0 < 0:
+		return
+	_spawn(spawn, b0)
+	pivot.visible = false
+
+
+func _in_subtree(b: int, root: int) -> bool:
+	while b >= 0:
+		if b == root:
+			return true
+		b = _parents[b] if b < _parents.size() else -1
+	return false
+
+
+func _spawn(spawn: Callable, only_under: int) -> void:
 	if skeleton == null or not skeleton.is_inside_tree():
 		return
 	var deb: Dictionary = data.debris
@@ -351,6 +373,8 @@ func spawn_pieces(spawn: Callable) -> void:
 			deb[k] = (groups[k] as SurfaceTool).commit()
 	var sxf := skeleton.global_transform
 	for k: Vector3i in deb:
+		if only_under >= 0 and not _in_subtree(k.x, only_under):
+			continue
 		var bxf := skeleton.get_bone_global_pose(k.x)
 		if bxf.basis.get_scale().x < 0.01:
 			continue # hidden part

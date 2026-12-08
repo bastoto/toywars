@@ -94,7 +94,15 @@ func _on_control_changed() -> void:
 
 
 func _update_awake() -> void:
+	var was := awake
 	awake = participant != null
+	if awake and not was and is_inside_tree():
+		wake_pop(0.3)           # the trooper's dive lands, then the toy jolts awake
+		var f := death_face()
+		if f:
+			f.mood = 0.0
+	elif was and not awake and alive:
+		squash_kick(-3.5)       # slumps back to sleep
 	var c := tint_color if awake else Color(0.85, 0.85, 0.85)
 	for m in _team_mats:
 		m.albedo_color = c
@@ -167,6 +175,19 @@ func eject_position() -> Vector3:
 	return base
 
 
+# --- death ------------------------------------------------------------------------------------
+# A wrecked toy doesn't just vanish: it is knocked out (sparks, smoke, its eyes go dizzy and dark),
+# plays its own death throes for death_time() seconds on a Corpse body (tumbling, flopping, winding
+# down, dropping what it held), then bursts into its charred parts. Gameplay (the kill, the blast
+# damage) happens at once; everything after is local cosmetics on every peer.
+
+var dying_t := -1.0
+var _broken := false
+var _corpse: Corpse
+var _limp: Limp
+var _death := {}
+
+
 func _on_destroyed() -> void:
 	collision_layer = 0
 	collision_mask = 0
@@ -176,14 +197,174 @@ func _on_destroyed() -> void:
 		_ring.visible = false
 	if _engine:
 		_engine.stop()
-	Combat.explode(Game.match_node, global_position + Vector3.UP * 1.0, 6.0, 30.0, last_attacker_id, 10.0, 1.2)
-	Sfx.play_at("toy_wreck", global_position)
+	# the blast hurts right away (its fireball is shown when the toy finally breaks apart)
+	Combat.explode(Game.match_node, global_position + Vector3.UP * 1.0, 6.0, 30.0, last_attacker_id, 10.0, 1.2, -1.0, false)
+	for m in _eye_mats:
+		m.emission_energy_multiplier = 0.0
+		m.albedo_color = Color(0.1, 0.1, 0.12)
+	dying_t = 0.0
+	var t := death_time()
+	if DisplayServer.get_name() != "headless" and Game.match_node and is_inside_tree():
+		_begin_death(t)
+	var tw := create_tween()
+	tw.tween_interval(t)
+	tw.tween_callback(_break_up)
+
+
+func end_pose(won: bool) -> void:
+	super.end_pose(won)
+	var f := death_face()
+	if f:
+		f.mood = 1.0 if won else -1.0
+
+
+## Seconds between the knock-out and the break-up. Override per toy.
+func death_time() -> float:
+	return 1.25
+
+
+## The toy's face (dizzy eyes while dying). Override.
+func death_face() -> Face:
+	return null
+
+
+## Corpse + limbs for the death throes. Override and extend the default:
+## box/center (corpse body), mass, bounce, lin/ang (initial velocity, world), limbs
+## ([pivot, axis, limit, length, freq, zeta, bend]...), drops ([pivot, extra velocity]...).
+func _death_rig() -> Dictionary:
+	var box := Vector3(2, 2, 2)
+	var center := Vector3(0, 1, 0)
+	var capsule := false
+	for c in get_children():
+		if c is CollisionShape3D:
+			var sh := (c as CollisionShape3D).shape
+			center = (c as CollisionShape3D).position
+			if sh is BoxShape3D:
+				box = (sh as BoxShape3D).size
+			elif sh is CapsuleShape3D:
+				var cap := sh as CapsuleShape3D
+				box = Vector3(cap.radius * 1.8, cap.height * 0.96, cap.radius * 1.8)
+				capsule = absf((c as CollisionShape3D).rotation.x) < 0.1 # upright body (not the plane)
+			break
+	# knocked away from the blow, toppling over
+	var away := Vector3.ZERO
+	if hit_impulse.length_squared() > 0.01:
+		away = hit_impulse
+	elif hit_dir != Vector3.ZERO:
+		away = -(global_basis * hit_dir)
+	away.y = 0.0
+	if away.length_squared() < 0.0001:
+		away = global_basis * Vector3(randf_range(-1, 1), 0, randf_range(-0.3, 1.0))
+	var push := clampf(hit_impulse.length() * 0.25, 2.5, 8.0)
+	away = away.normalized()
+	var lin := Vector3(velocity.x, maxf(velocity.y, 0.0), velocity.z) * 0.7 + away * push + Vector3.UP * 3.0
+	var ang := Vector3.UP.cross(away) * 2.2 + Vector3(0, randf_range(-1.5, 1.5), 0)
+	return {"box": box, "center": center, "mass": maxf(body_mass, 0.05), "bounce": 0.25, "capsule": capsule,
+		"lin": lin, "ang": ang, "limbs": [], "drops": [], "late": false}
+
+
+func _begin_death(t: float) -> void:
+	_death = _death_rig()
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_death_life = t + 1.5
+	if not _death.late:
+		start_corpse(_death.lin, _death.ang)
+	_limp = Limp.new().setup(model)
+	for l: Array in _death.limbs:
+		_limp.add(l[0], l[1], l[2], l[3], l[4] if l.size() > 4 else 2.6, l[5] if l.size() > 5 else 0.32, l[6] if l.size() > 6 else 0.0)
+	for d: Array in _death.drops:
+		drop_part(d[0], d[1])
+	var at := global_position + Vector3.UP * eject_height * 0.5
+	Particles.sparks(at, Vector3.UP, 18, 9.0)
+	Particles.smoke(at, maxf(anim_size * 0.25, 0.8), 8, 1.6, 0.35)
+	var sm := Particles.smoke_trail(self, Vector3.UP * eject_height * 0.5, 1.0, 0.3)
+	if sm:
+		sm.emitting = true
+	Sfx.play_at("crash", at, 0.0, 0.1, 90.0, false)
+	squash_kick(-7.0)
+	_death_begin()
+
+
+var _death_life := 2.0
+
+
+## The body becomes a tumbling Corpse now (wind-up toys stand and run down first, then call this).
+func start_corpse(lin: Vector3, ang: Vector3) -> void:
+	if _corpse or _death.is_empty() or not is_inside_tree():
+		return
+	_corpse = Corpse.spawn(self, _death.box, _death.center, lin, ang, _death.mass, _death.bounce, _death_life, _death.capsule)
+
+
+## Per-toy extras when the death throes start (sounds, popping a part off). Override.
+func _death_begin() -> void:
+	pass
+
+
+## Per-toy death throes, every pose (before the limbs flop). t = seconds since the knock-out.
+func _death_pose(_dt: float, _t: float) -> void:
+	pass
+
+
+## Breaks `pivot` (and what hangs under it) off the toy as a physical piece flying with `vel`.
+func drop_part(pivot: Node3D, vel: Vector3) -> void:
+	if pivot == null or rig == null:
+		return
+	var v0 := velocity * 0.5 + vel
+	rig.detach(pivot, func(mi: MeshInstance3D) -> void:
+		Debris.mesh_piece(mi, v0 + Vector3(randf_range(-1, 1), randf_range(0, 1), randf_range(-1, 1)), false, 6.0))
+
+
+func _dead_follow() -> void:
+	if _corpse and not _corpse.asleep and _corpse.valid():
+		global_transform = _corpse.pawn_xf()
+
+
+func _pose_dead(dt: float) -> void:
+	if dying_t < 0.0 or _limp == null:
+		return # (dedicated server / no effects: no death throes, just the break-up timer)
+	dying_t += dt
+	var near := anim_lod == AnimLod.NEAR
+	var floor_y := global_position.y
+	if _corpse:
+		_corpse.tick(dt)
+		floor_y = _corpse.floor_y
+		if _corpse.impact > 2.5:
+			if _limp:
+				_limp.kick(clampf(_corpse.impact * 0.6, 0.0, 9.0))
+			squash_kick(-clampf(_corpse.impact * 0.5, 0.0, 6.0))
+			if near and _corpse.impact > 5.0:
+				Sfx.play_at("crash", global_position, -6.0, 0.15, 60.0, false)
+	_death_pose(dt, dying_t)
+	if _limp:
+		_limp.update(global_transform, dt, floor_y, _corpse != null and _corpse.asleep)
+	var f := death_face()
+	if f and near:
+		f.awake = true
+		f.dazed = 1.0
+		f.focus = 0.0
+		f.update(dt)
+
+
+## The end of the death throes: fireball, the toy bursts into its charred parts, a burning wreck spot.
+func _break_up() -> void:
+	if not is_inside_tree() or _broken:
+		return
+	_broken = true
+	var pos := global_position
+	if _corpse and _corpse.valid():
+		pos = _corpse.pawn_xf().origin
+	var headless := DisplayServer.get_name() == "headless"
+	if not headless:
+		Fx.explosion(pos + Vector3.UP * 1.0, 7.2, false)
+		Sfx.play_at("explosion", pos, 3.8, 0.08, 120.0, false)
+		Sfx.play_at("toy_wreck", pos, 0.0, 0.08, 120.0, false)
 	# the toy breaks into its real parts: physical, charred, tumbling debris
-	var blast_center := global_position + Vector3.UP * 0.5
+	var blast_center := pos + Vector3.UP * 0.5
+	var base_v: Vector3 = _corpse.body.linear_velocity * 0.5 if _corpse and _corpse.valid() else velocity * 0.6
 	var throw_piece := func(mi: MeshInstance3D) -> void:
 		var center := mi.global_transform * mi.mesh.get_aabb().get_center()
 		var away := (center - blast_center).normalized()
-		var vel := velocity * 0.6 + (away + Vector3.UP * 1.2).normalized() * randf_range(6.0, 13.0)
+		var vel := base_v + (away + Vector3.UP * 1.2).normalized() * randf_range(6.0, 13.0)
 		Debris.mesh_piece(mi, vel, true, 9.0)
 	if rig:
 		rig.spawn_pieces(throw_piece)
@@ -192,12 +373,14 @@ func _on_destroyed() -> void:
 			continue
 		throw_piece.call(mi)
 	model.visible = false
+	if _corpse:
+		_corpse.free_body()
 	# a smoking, burning wreck spot for a few seconds
 	var root := Game.match_node.fx_root if Game.match_node else null
-	if root and DisplayServer.get_name() != "headless":
+	if root and not headless:
 		var spot := Node3D.new()
 		root.add_child(spot)
-		spot.global_position = global_position
+		spot.global_position = pos
 		var sm := Particles.smoke_trail(spot, Vector3.UP * 0.5, 1.6, 0.18)
 		var fi := Particles.fire(spot, Vector3.UP * 0.3, 1.0)
 		var tw := spot.create_tween()
