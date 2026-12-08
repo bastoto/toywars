@@ -389,7 +389,7 @@ func _pose(dt: float) -> void:
 	var xf := get_global_transform_interpolated()
 	# hull-relative motion (works on clients from replicated velocity + rotation)
 	var fwd_speed := velocity.dot(-xf.basis.z)
-	var yaw := atan2(-xf.basis.z.x, -xf.basis.z.z)
+	var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
 	if not _have_prev:
 		_prev_yaw = yaw
 		_prev_fwd_speed = fwd_speed

@@ -223,7 +223,7 @@ func _pose(dt: float) -> void:
 	var on_floor := grounded()
 	var lv := xf.basis.inverse() * Vector3(velocity.x, 0, velocity.z)
 	var spd := lv.length()
-	var yaw := atan2(-xf.basis.z.x, -xf.basis.z.z)
+	var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
 	var yaw_rate := wrapf(yaw - _prev_yaw, -PI, PI) / maxf(dt, 0.001)
 	_prev_yaw = yaw
 	var dip := landing_dip(dt)

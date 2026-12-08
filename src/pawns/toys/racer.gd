@@ -255,7 +255,7 @@ func _pose(dt: float) -> void:
 	var xf := get_global_transform_interpolated()
 	var on_floor := grounded()
 	var v := velocity
-	var yaw := atan2(-xf.basis.z.x, -xf.basis.z.z)
+	var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
 	if not _have_prev:
 		_prev_v = v
 		_prev_yaw = yaw
