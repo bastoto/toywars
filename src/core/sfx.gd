@@ -55,6 +55,7 @@ static func play_at(name: String, pos: Vector3, vol_db := 0.0, pitch_jitter := 0
 	p.max_distance = max_dist
 	p.unit_size = 12.0
 	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	p.area_mask = Ambience.ZONE_LAYER   # the room's reverb zone (see Ambience)
 	m.fx_root.add_child(p)
 	p.global_position = pos
 	p.finished.connect(p.queue_free)

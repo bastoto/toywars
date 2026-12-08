@@ -15,7 +15,7 @@ const TAB_KEYS := {
 		"brightness", "gamma", "fov", "ui_scale", "show_fps"],
 	"Graphics": ["gfx_preset", "quality", "shadow_quality", "shadow_atlas_size", "sdfgi", "ssao", "ssil", "volumetric_fog", "glow", "decals",
 		"particle_density", "msaa", "post_aa", "anisotropic", "gpu_index", "gpu_name", "rendering_driver", "rendering_method"],
-	"Audio": ["master_volume", "music_volume", "sfx_volume", "voice_volume", "output_device", "mute_unfocused"],
+	"Audio": ["master_volume", "music_volume", "sfx_volume", "voice_volume", "ambience_volume", "output_device", "mute_unfocused"],
 	"Controls": ["mouse_sensitivity", "pad_look_speed", "invert_y", "deadzone", "vibration", "sprint_toggle", "default_fps",
 		"pad_prompts", "bindings"],
 	"Gameplay": ["player_name", "crosshair_style", "crosshair_color", "crosshair_size", "hud_scale", "kill_feed", "hit_markers", "button_hints"],
@@ -501,6 +501,7 @@ func _tab_audio() -> void:
 	_slider("music_volume", "Music", 0.0, 1.0, 0.05, "Menu and battle music.", _pct)
 	_slider("sfx_volume", "Sound effects", 0.0, 1.0, 0.05, "Weapons, engines, explosions, footsteps and menu clicks.", _pct)
 	_slider("voice_volume", "Announcer", 0.0, 1.0, 0.05, "The announcer's voice (\"Fight!\", \"You win!\").", _pct)
+	_slider("ambience_volume", "Ambience", 0.0, 1.0, 0.05, "Room sounds: birds outside, ticking clocks, humming fridges, crackling fires.", _pct)
 	var devs: Array = AudioServer.get_output_device_list() if DisplayServer.get_name() != "headless" else ["Default"]
 	if not "Default" in devs:
 		devs.push_front("Default")

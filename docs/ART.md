@@ -31,7 +31,7 @@ but soft lighting, and no texture noise that fights the cartoon shapes.
 | Real geometry for detail that catches light: embossed block letters (`TextMesh`), bevelled extrusions (stars, hearts, pickets, headboards), lathes (lamp, cups, trophy), gathered cloth, tubes (springs, piping, handles) | everywhere |
 | Generated 2D art (`tools/art/make_art.py`): posters, crayon drawings, play-mat, clock, ruler/track print, book covers and spines, liveries; packaging & labels (`labels.png`: cereal, juice, milk, shampoo, toothpaste, toy box, crayon box, tissue print, stickers) | atlas quads/discs/boxes (`ArtRegions.R`, `.B`, `.L`) |
 | Projected decals for scuffs, a crayon scribble, stickers (medium and high quality only) | floor, walls, door |
-| AgX tonemapping, mild contrast/saturation, light volumetric shafts, SSAO; SDFGI on High | `MapBuilder._lighting` |
+| Lighting & mood: window key + cool fill + warm bounce, practical lamps, god rays (fog volume on High, shaft cards on Low/Medium), dust, AgX + generated 3D LUT grade, vignette; four times of day x four room themes. See **docs/LIGHTING.md** | `Lighting.build` (`src/map/lighting.gd`) |
 
 Rules of thumb:
 - New props use `Mats.toy()` (merges for free) unless they need a texture.

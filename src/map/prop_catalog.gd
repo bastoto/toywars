@@ -644,6 +644,10 @@ static func pencil_model(b: Node3D, c: Color, r: float, len: float, at: Vector3,
 		mi.transform = Transform3D(basis * (p[3] as Basis), at + basis * (p[2] as Vector3))
 
 
+## Shade tilt from straight up (rad): 2.8 = 70 deg below the horizon, so the pool of light lands on the desk.
+const LAMP_TILT := 2.8
+
+
 static func _lamp(b: Node3D) -> void:
 	var m := gloss(Color(0.25, 0.6, 0.95), 0.28)
 	var metal := Mats.toy(Color(0.84, 0.84, 0.86), 0.28, "metal")
@@ -666,20 +670,32 @@ static func _lamp(b: Node3D) -> void:
 		knob.rotation.z = PI * 0.5
 	# shade (outer + inner wall) aiming down-forward, warm bulb inside
 	var shade := mesh(b, MeshGen.lathe(PackedVector2Array([Vector2(0, -0.6), Vector2(1.3, -0.6), Vector2(1.7, 0.2), Vector2(4.0, 5.2), Vector2(4.55, 5.9), Vector2(4.25, 6.0), Vector2(3.6, 5.2), Vector2(1.4, 0.6), Vector2(0, 0.6)]), 28, "lamp_shade"), m, a2)
-	shade.rotation.x = 2.25
-	var bulb := MeshGen.sphere(1.7, Mats.emissive(Color(1.0, 0.92, 0.7), 4.0), a2 + Basis(Vector3.RIGHT, 2.25) * Vector3(0, 3.0, 0), b, 12)
+	shade.rotation.x = LAMP_TILT
+	var bulb := MeshGen.sphere(1.7, Mats.emissive(Color(1.0, 0.92, 0.7), 4.0), a2 + Basis(Vector3.RIGHT, LAMP_TILT) * Vector3(0, 3.0, 0), b, 12)
 	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var light := SpotLight3D.new()
-	var aim := Basis(Vector3.RIGHT, 2.25) * Vector3.UP
+	var aim := Basis(Vector3.RIGHT, LAMP_TILT) * Vector3.UP
 	light.position = a2 + aim * 2.2
 	light.basis = Basis.looking_at(aim, Vector3.UP)
 	light.light_color = Color(1.0, 0.85, 0.6)
-	light.light_energy = 6.0
+	light.light_energy = 7.0 * Lighting.lamp_gain() # dimmer by day, a key light at night (room mood)
 	light.spot_range = 42.0
+	light.spot_attenuation = 0.3 # (mood) a readable pool of lamp light at toy scale
 	light.spot_angle = 40.0
-	light.shadow_enabled = Settings.quality >= 1
+	# shadows only when the lamp matters (golden hour, night): by day it is dim and its shadow pass cost ~150 draws
+	light.shadow_enabled = Settings.quality >= 1 and Lighting.lamp_gain() >= 1.0
 	light.light_volumetric_fog_energy = 0.25
 	b.add_child(light)
+	# warm spill from the bulb all around the head (no shadow): the lamp reads as "on" whichever way it faces
+	var spill := OmniLight3D.new()
+	spill.position = a2 + aim * 1.0
+	spill.light_color = Color(1.0, 0.8, 0.55)
+	spill.light_energy = 1.4 * Lighting.lamp_gain()
+	spill.omni_range = 46.0
+	spill.omni_attenuation = 0.5
+	spill.light_specular = 0.2
+	spill.light_volumetric_fog_energy = 0.0
+	b.add_child(spill)
 
 
 static func _cup(b: Node3D, rng: RandomNumberGenerator) -> void:
