@@ -756,3 +756,123 @@ func sc_cycle(dev: Node) -> void:
 	dev.log_line("CYCLE GROWTH (menu after match 1 -> menu after match %d): ws %+.0f MB, mem %+.1f MB, vid %+.0f MB, objs %+d, nodes %+d, res %+d, orphans %d" % [
 		cycles, last.ws - a.ws, last.mem - a.mem, last.vid - a.vid, last.objs - a.objs, last.nodes - a.nodes, last.res - a.res, last.orphans])
 	dev.breakdown("menu end")
+
+
+## Cost of each material/shader kind (run with -Engine "res://src/dev/empty.tscn"): builds the room
+## lighting + environment of the current quality, then shows one new material kind at a time and logs
+## the working-set / pipeline growth it causes. --kinds=a+b+c picks the list.
+func sc_shadercost(dev: Node) -> void:
+	var root := Node3D.new()
+	get_tree().root.add_child(root)
+	var size := Vector3(144, 92, 112)
+	MapBuilder._lighting(size, root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.position = Vector3(0, 6, 14)
+	cam.current = true
+	get_viewport().use_taa = Settings.quality >= 2
+	var floor_mi := MeshGen.rbox(Vector3(40, 1, 40), 0.2, Mats.matte(Color(0.8, 0.8, 0.8)), Vector3(0, -0.5, 0), root)
+	floor_mi.name = "Floor"
+	await dev.wait(3.0)
+	var kinds: Array = str(dev.args.get("kinds", "plastic+matte+metal+emissive+fx+fx_add+textured+textured_obj+toy+toy_sphere+fabric+art+glass+wallpaper+particles")).split("+")
+	dev.ws_now()
+	var prev: Dictionary = dev.snapshot()
+	dev.log_line("shadercost baseline %s" % dev.fmt_snapshot(prev))
+	var x := -12.0
+	var tex := "res://assets/textures/"
+	for k: String in kinds:
+		var mat: Material = null
+		var mesh: Mesh = MeshGen.rounded_box(Vector3(2, 2, 2), 0.3)
+		match k:
+			"plastic": mat = Mats.plastic(Color(0.9, 0.2, 0.2))
+			"matte": mat = Mats.matte(Color(0.2, 0.9, 0.2))
+			"metal": mat = Mats.metal(Color(0.8, 0.8, 0.8))
+			"emissive": mat = Mats.emissive(Color(1, 0.8, 0.2))
+			"fx": mat = Mats.fx(Color(1, 1, 1, 0.5))
+			"fx_add": mat = Mats.fx(Color(1, 1, 1, 0.5), true)
+			"textured": mat = Mats.textured(tex + "oak_veneer_01/albedo.jpg", tex + "oak_veneer_01/normal.jpg", tex + "oak_veneer_01/rough.jpg", 0.03)
+			"textured_obj": mat = Mats.textured(tex + "oak_veneer_01/albedo.jpg", tex + "oak_veneer_01/normal.jpg", tex + "oak_veneer_01/rough.jpg", 0.03, Color.WHITE, 0.8, false)
+			"toy": mat = Mats.toy(Color(0.2, 0.4, 0.9))
+			"toy_sphere":
+				mat = Mats.toy(Color(0.9, 0.4, 0.2))
+				var sm := SphereMesh.new()
+				mesh = sm
+			"fabric": mat = Mats.fabric(Color(0.9, 0.9, 1.0))
+			"art": mat = Mats.art()
+			"glass": mat = Mats.glass()
+			"wallpaper":
+				var wp := ShaderMaterial.new()
+				wp.shader = load("res://src/map/wallpaper.gdshader")
+				mat = wp
+			"particles":
+				Particles.smoke(Vector3(x, 2, 0), 1.0)
+		if mat:
+			var mi := MeshGen.inst(mesh, mat, Vector3(x, 1.2, 0), root)
+			mi.name = k
+		x += 2.5
+		await dev.wait(2.5)
+		dev.ws_now()
+		var s: Dictionary = dev.snapshot()
+		dev.log_line("shadercost %-13s ws=%+.0f mem=%+.1f vid=%+.0f pipelines=%+d draws=%d fps=%d" % [k, s.ws - prev.ws, s.mem - prev.mem, s.vid - prev.vid, s.pipelines - prev.pipelines, s.draws, s.fps])
+		prev = s
+	await dev.shot("shadercost")
+
+
+## Shader/pipeline churn finder: plays each kind of gameplay event twice (with time for the effects
+## to die in between) and logs the pipeline compilations each one triggers. In steady state the
+## second round must add ~0 (a growing count means a shader is freed and rebuilt every time).
+func sc_churn(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	var me := m.local_participants()[0]
+	dev.script_controller(me)
+	me.trooper.invulnerable_time = 99999.0
+	dev.camera_at(0, Vector3(20, 18, 30), Vector3(0, 2, 0))
+	await dev.wait(2.0)
+	var events := ["tracer", "muzzle", "impact", "burst", "explosion", "shatter", "trooper_respawn", "toy_wreck", "sfx"]
+	for round in 2:
+		for ev: String in events:
+			var before: Dictionary = dev.snapshot()
+			match ev:
+				"tracer":
+					for i in 10:
+						Fx.tracer(Vector3(0, 2, 0), Vector3(10, 2, i))
+				"muzzle":
+					for i in 10:
+						Fx.muzzle(Vector3(0, 2, i), Vector3.FORWARD, 1.0)
+				"impact":
+					for i in 10:
+						Fx.impact(Vector3(i, 0.1, 0), Vector3.UP, i % 2 == 0)
+				"burst":
+					Fx.burst(Vector3(0, 2, 0), Color(1, 0.5, 0.2), 1.0)
+				"explosion":
+					Fx.explosion(Vector3(4, 1, 4), 5.0)
+				"shatter":
+					for pp in m.props_by_id.values():
+						if is_instance_valid(pp) and not (pp as PhysicsProp).broken:
+							(pp as PhysicsProp).shatter()
+							break
+				"trooper_respawn":
+					var bot_p: Participant = null
+					for p in m.participants:
+						if p != me:
+							bot_p = p
+					if bot_p == null:
+						# no bots: kill and respawn the local trooper
+						me.trooper.invulnerable_time = 0.0
+						me.trooper.take_damage(9999.0, -1)
+						await dev.wait(3.5)
+						if me.trooper:
+							me.trooper.invulnerable_time = 99999.0
+				"toy_wreck":
+					var toys := m.get_tree().get_nodes_in_group("toys")
+					for t in toys:
+						if (t as Pawn).alive:
+							(t as Pawn).take_damage(99999.0, -1)
+							break
+				"sfx":
+					Sfx.play_at("explosion", Vector3.ZERO)
+			await dev.wait(3.0)
+			var after: Dictionary = dev.snapshot()
+			dev.log_line("churn r%d %-16s pipelines %+d  (%s)  objs %+d res %+d mem %+.1f" % [round, ev, after.pipelines - before.pipelines, after.pipe_detail,
+				after.objs - before.objs, after.res - before.res, after.mem - before.mem])
+		await dev.wait(8.0)

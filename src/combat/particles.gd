@@ -147,7 +147,9 @@ static func _ramp(cols: Array) -> GradientTexture1D:
 	return gt
 
 ## Generic emitter. Returns the system (already added and emitting) or null.
-static func emit(pos: Vector3, amount: int, lifetime: float, mesh: Mesh, pm: ParticleProcessMaterial, one_shot := true, explosive := 0.95) -> GPUParticles3D:
+## basis orients the emitter: process materials emit along local -Z/+Y, so one shared material serves
+## every direction (velocities and spawn positions are transformed by the emitter, gravity stays global).
+static func emit(pos: Vector3, amount: int, lifetime: float, mesh: Mesh, pm: ParticleProcessMaterial, one_shot := true, explosive := 0.95, basis := Basis.IDENTITY) -> GPUParticles3D:
 	var root := _root()
 	if root == null:
 		return null
@@ -162,7 +164,7 @@ static func emit(pos: Vector3, amount: int, lifetime: float, mesh: Mesh, pm: Par
 	p.visibility_aabb = AABB(Vector3(-30, -30, -30), Vector3(60, 60, 60))
 	p.local_coords = false
 	root.add_child(p)
-	p.global_position = pos
+	p.global_transform = Transform3D(basis, pos)
 	p.emitting = true
 	if one_shot:
 		Fx._free_after(p, lifetime + 0.5)
@@ -183,86 +185,173 @@ static func _pm(dir := Vector3.UP, spread := 180.0, v := Vector2(2, 5), grav := 
 	return pm
 
 
+# --- shared process materials ---------------------------------------------------------------------
+# Every effect used to build fresh ParticleProcessMaterials + curve/gradient textures. Besides the
+# allocations, the engine frees a particle shader as soon as the last material using it dies, so the
+# next explosion recompiled it (constant pipeline compilation, frame hitches and driver memory growth).
+# Materials are now cached per look (sizes quantized) and live for the whole session: bounded set.
+
+static var _pm_cache := {}
+const PM_CACHE_MAX := 192
+
+
+static func _q(v: float, step := 0.25) -> float:
+	return maxf(snappedf(v, step), step)
+
+
+static func _cached(key: String, build: Callable) -> ParticleProcessMaterial:
+	var pm: ParticleProcessMaterial = _pm_cache.get(key)
+	if pm == null:
+		pm = build.call()
+		if _pm_cache.size() < PM_CACHE_MAX:
+			_pm_cache[key] = pm
+	return pm
+
+
+## Drops the cached materials, meshes and textures (called on quit).
+static func clear_caches() -> void:
+	_pm_cache.clear()
+	_chip_cache.clear()
+	_soft_tex = null
+	_quad_soft_add = null
+	_quad_soft_alpha = null
+	_quad_shaded = null
+	_streak = null
+
+
+static func _fireball_pm(size: float) -> ParticleProcessMaterial:
+	return _cached("fb_%.2f" % size, func() -> ParticleProcessMaterial:
+		# flame puffs: over-bright colours (>1) so the glow/bloom picks them up
+		var pm := _pm(Vector3.UP, 180.0, Vector2(size * 1.5, size * 3.5), Vector3(0, 5, 0), Vector2(size * 1.0, size * 1.8))
+		pm.damping_min = size * 3.0
+		pm.damping_max = size * 4.5
+		pm.scale_curve = _curve([Vector2(0, 0.35), Vector2(0.18, 1.0), Vector2(1, 0.8)])
+		pm.color_ramp = _ramp([Color(1.9, 1.15, 0.35, 1), Color(1.5, 0.55, 0.08, 1), Color(1.0, 0.22, 0.04, 0.95), Color(0.35, 0.1, 0.05, 0.85), Color(0.12, 0.1, 0.1, 0.0)])
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = size * 0.35
+		return pm)
+
+
+static func _fireball_core_pm(size: float) -> ParticleProcessMaterial:
+	return _cached("fbc_%.2f" % size, func() -> ParticleProcessMaterial:
+		var core := _pm(Vector3.UP, 180.0, Vector2(0.5, size * 1.5), Vector3.ZERO, Vector2(size * 1.6, size * 2.4))
+		core.scale_curve = _curve([Vector2(0, 0.6), Vector2(0.3, 1.0), Vector2(1, 0.3)])
+		core.color_ramp = _ramp([Color(3.0, 2.2, 1.0, 1.0), Color(1.6, 0.6, 0.1, 0.0)])
+		return core)
+
+
+static func _smoke_pm(size: float, dark: float) -> ParticleProcessMaterial:
+	return _cached("sm_%.2f_%.2f" % [size, dark], func() -> ParticleProcessMaterial:
+		var pm := _pm(Vector3.UP, 70.0, Vector2(size * 0.4, size * 1.2), Vector3(0, size * 0.9, 0), Vector2(size * 0.9, size * 1.7))
+		pm.damping_min = 1.5
+		pm.damping_max = 2.5
+		var c := Color(dark, dark, dark * 1.02)
+		pm.color_ramp = _ramp([Color(c, 0.0), Color(c, 0.9), Color(c.lightened(0.15), 0.7), Color(c.lightened(0.35), 0.0)])
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = size * 0.45
+		pm.scale_curve = _curve([Vector2(0, 0.5), Vector2(0.3, 1.2), Vector2(1, 2.0)])
+		return pm)
+
+
+static func _sparks_pm(speed: float) -> ParticleProcessMaterial:
+	return _cached("sp_%.1f" % speed, func() -> ParticleProcessMaterial:
+		var pm := _pm(Vector3(0, 0, -1), 75.0, Vector2(speed * 0.4, speed), Vector3(0, -30, 0), Vector2(0.6, 1.2))
+		pm.particle_flag_align_y = true
+		pm.color_ramp = _ramp([Color(1, 1, 0.8, 1), Color(1, 0.7, 0.2, 1), Color(1, 0.4, 0.1, 0)])
+		return pm)
+
+
+static func _dust_pm(size: float, color: Color) -> ParticleProcessMaterial:
+	return _cached("du_%.2f_%s" % [size, color.to_html()], func() -> ParticleProcessMaterial:
+		var pm := _pm(Vector3.UP, 85.0, Vector2(size * 0.8, size * 2.0), Vector3(0, -1.5, 0), Vector2(size * 0.6, size * 1.2))
+		pm.damping_min = 2.0
+		pm.damping_max = 4.0
+		pm.scale_curve = _curve([Vector2(0, 0.5), Vector2(1, 1.3)])
+		pm.color_ramp = _ramp([Color(color, 0.55), Color(color.lightened(0.2), 0.25), Color(color.lightened(0.3), 0.0)])
+		return pm)
+
+
+static func _chips_pm(kind: String, color: Color, speed: float) -> ParticleProcessMaterial:
+	return _cached("ch_%s_%s_%.1f" % [kind, color.to_html(), speed], func() -> ParticleProcessMaterial:
+		var pm := _pm(Vector3.UP, 120.0, Vector2(speed * 0.4, speed), Vector3(0, -22, 0), Vector2(0.7, 1.3))
+		pm.angular_velocity_min = -720.0
+		pm.angular_velocity_max = 720.0
+		pm.particle_flag_rotate_y = true
+		pm.color = color
+		pm.scale_curve = _curve([Vector2(0, 1), Vector2(0.8, 1), Vector2(1, 0)])
+		if kind == "page":
+			pm.gravity = Vector3(0, -4, 0)   # paper flutters down slowly
+			pm.damping_min = 3.0
+			pm.damping_max = 6.0
+			pm.color = Color(0.97, 0.95, 0.88)
+			pm.turbulence_enabled = true
+			pm.turbulence_noise_strength = 2.0
+			pm.turbulence_influence_min = 0.1
+			pm.turbulence_influence_max = 0.3
+		return pm)
+
+
+static func _trail_pm(size: float, dark: float) -> ParticleProcessMaterial:
+	return _cached("st_%.2f_%.2f" % [size, dark], func() -> ParticleProcessMaterial:
+		var pm := _pm(Vector3.UP, 20.0, Vector2(size * 0.8, size * 1.6), Vector3(0, size * 1.2, 0), Vector2(size * 0.7, size * 1.3))
+		pm.damping_min = 0.5
+		pm.damping_max = 1.0
+		pm.scale_curve = _curve([Vector2(0, 0.3), Vector2(1, 1.6)])
+		var c := Color(dark, dark, dark)
+		pm.color_ramp = _ramp([Color(c, 0.0), Color(c, 0.55), Color(c.lightened(0.3), 0.0)])
+		return pm)
+
+
+static func _fire_pm(size: float) -> ParticleProcessMaterial:
+	return _cached("fi_%.2f" % size, func() -> ParticleProcessMaterial:
+		var pm := _pm(Vector3.UP, 25.0, Vector2(size * 0.8, size * 2.0), Vector3(0, size * 2.5, 0), Vector2(size * 0.6, size * 1.1))
+		pm.scale_curve = _curve([Vector2(0, 1.0), Vector2(1, 0.1)])
+		pm.color_ramp = _ramp([Color(1, 0.95, 0.6, 0.9), Color(1, 0.55, 0.15, 0.8), Color(0.8, 0.2, 0.05, 0.0)])
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+		pm.emission_sphere_radius = size * 0.4
+		return pm)
+
+
+## Orientation whose -Z axis points along `dir` (for the shared directional materials).
+static func basis_along(dir: Vector3) -> Basis:
+	if dir.length_squared() < 1e-6:
+		return Basis.IDENTITY
+	var up := Vector3.UP if absf(dir.normalized().y) < 0.98 else Vector3.RIGHT
+	return Basis.looking_at(dir, up)
+
+
 # --- effects ------------------------------------------------------------------------------
 
 static func fireball(pos: Vector3, size: float) -> void:
-	# flame puffs: over-bright colours (>1) so the glow/bloom picks them up
-	var pm := _pm(Vector3.UP, 180.0, Vector2(size * 1.5, size * 3.5), Vector3(0, 5, 0), Vector2(size * 1.0, size * 1.8))
-	pm.damping_min = size * 3.0
-	pm.damping_max = size * 4.5
-	pm.scale_curve = _curve([Vector2(0, 0.35), Vector2(0.18, 1.0), Vector2(1, 0.8)])
-	pm.color_ramp = _ramp([Color(1.9, 1.15, 0.35, 1), Color(1.5, 0.55, 0.08, 1), Color(1.0, 0.22, 0.04, 0.95), Color(0.35, 0.1, 0.05, 0.85), Color(0.12, 0.1, 0.1, 0.0)])
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = size * 0.35
-	emit(pos, 28, 0.9, _quad(false), pm)
-	var core := _pm(Vector3.UP, 180.0, Vector2(0.5, size * 1.5), Vector3.ZERO, Vector2(size * 1.6, size * 2.4))
-	core.scale_curve = _curve([Vector2(0, 0.6), Vector2(0.3, 1.0), Vector2(1, 0.3)])
-	core.color_ramp = _ramp([Color(3.0, 2.2, 1.0, 1.0), Color(1.6, 0.6, 0.1, 0.0)])
-	emit(pos, 6, 0.22, _quad(true), core)
+	var s := _q(size)
+	emit(pos, 28, 0.9, _quad(false), _fireball_pm(s))
+	emit(pos, 6, 0.22, _quad(true), _fireball_core_pm(s))
 
 static func smoke(pos: Vector3, size: float, amount := 14, life := 2.6, dark := 0.45) -> void:
-	var pm := _pm(Vector3.UP, 70.0, Vector2(size * 0.4, size * 1.2), Vector3(0, size * 0.9, 0), Vector2(size * 0.9, size * 1.7))
-	pm.damping_min = 1.5
-	pm.damping_max = 2.5
-	pm.scale_curve = _curve([Vector2(0, 0.35), Vector2(0.4, 1.0), Vector2(1, 1.4)])
-	var c := Color(dark, dark, dark * 1.02)
-	pm.color_ramp = _ramp([Color(c, 0.0), Color(c, 0.9), Color(c.lightened(0.15), 0.7), Color(c.lightened(0.35), 0.0)])
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = size * 0.45
-	pm.scale_curve = _curve([Vector2(0, 0.5), Vector2(0.3, 1.2), Vector2(1, 2.0)])
-	emit(pos, amount, life, _quad(false, true), pm, true, 0.8)
+	emit(pos, amount, life, _quad(false, true), _smoke_pm(_q(size), snappedf(dark, 0.01)), true, 0.8)
 
 
 static func sparks(pos: Vector3, normal: Vector3, amount := 24, speed := 14.0) -> void:
-	var pm := _pm(normal, 75.0, Vector2(speed * 0.4, speed), Vector3(0, -30, 0), Vector2(0.6, 1.2))
-	pm.particle_flag_align_y = true
-	pm.color_ramp = _ramp([Color(1, 1, 0.8, 1), Color(1, 0.7, 0.2, 1), Color(1, 0.4, 0.1, 0)])
-	emit(pos, amount, 0.5, _streak_mesh(), pm)
+	emit(pos, amount, 0.5, _streak_mesh(), _sparks_pm(_q(speed, 1.0)), true, 0.95, basis_along(normal))
 
 
 static func dust(pos: Vector3, size: float, color: Color, amount := 10) -> void:
-	var pm := _pm(Vector3.UP, 85.0, Vector2(size * 0.8, size * 2.0), Vector3(0, -1.5, 0), Vector2(size * 0.6, size * 1.2))
-	pm.damping_min = 2.0
-	pm.damping_max = 4.0
-	pm.scale_curve = _curve([Vector2(0, 0.5), Vector2(1, 1.3)])
-	pm.color_ramp = _ramp([Color(color, 0.55), Color(color.lightened(0.2), 0.25), Color(color.lightened(0.3), 0.0)])
-	emit(pos, amount, 1.2, _quad(false, true), pm)
+	emit(pos, amount, 1.2, _quad(false, true), _dust_pm(_q(size), color))
 
 
 ## Material chips flying out of a break: "splinter" (wood), "page" (paper), "shard" (plastic).
 static func chips(pos: Vector3, kind: String, color: Color, amount := 16, speed := 9.0) -> void:
-	var pm := _pm(Vector3.UP, 120.0, Vector2(speed * 0.4, speed), Vector3(0, -22, 0), Vector2(0.7, 1.3))
-	pm.angular_velocity_min = -720.0
-	pm.angular_velocity_max = 720.0
-	pm.particle_flag_rotate_y = true
-	pm.color = color
-	pm.scale_curve = _curve([Vector2(0, 1), Vector2(0.8, 1), Vector2(1, 0)])
-	if kind == "page":
-		pm.gravity = Vector3(0, -4, 0)   # paper flutters down slowly
-		pm.damping_min = 3.0
-		pm.damping_max = 6.0
-		pm.color = Color(0.97, 0.95, 0.88)
-		pm.turbulence_enabled = true
-		pm.turbulence_noise_strength = 2.0
-		pm.turbulence_influence_min = 0.1
-		pm.turbulence_influence_max = 0.3
-	emit(pos, amount, 2.6 if kind == "page" else 1.4, _chip(kind), pm)
+	emit(pos, amount, 2.6 if kind == "page" else 1.4, _chip(kind), _chips_pm(kind, color, _q(speed, 1.0)))
 
 
 ## Continuous emitters (attach to a damaged toy or leave on a wreck). Caller frees them.
 static func smoke_trail(parent: Node3D, offset: Vector3, size: float, dark := 0.25) -> GPUParticles3D:
 	if DisplayServer.get_name() == "headless":
 		return null
-	var pm := _pm(Vector3.UP, 20.0, Vector2(size * 0.8, size * 1.6), Vector3(0, size * 1.2, 0), Vector2(size * 0.7, size * 1.3))
-	pm.damping_min = 0.5
-	pm.damping_max = 1.0
-	pm.scale_curve = _curve([Vector2(0, 0.3), Vector2(1, 1.6)])
-	var c := Color(dark, dark, dark)
-	pm.color_ramp = _ramp([Color(c, 0.0), Color(c, 0.55), Color(c.lightened(0.3), 0.0)])
 	var p := GPUParticles3D.new()
 	p.amount = 24
 	p.lifetime = 2.2
-	p.process_material = pm
+	p.process_material = _trail_pm(_q(size, 0.1), snappedf(dark, 0.01))
 	p.draw_pass_1 = _quad(false, true)
 	p.local_coords = false
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -275,15 +364,10 @@ static func smoke_trail(parent: Node3D, offset: Vector3, size: float, dark := 0.
 static func fire(parent: Node3D, offset: Vector3, size: float) -> GPUParticles3D:
 	if DisplayServer.get_name() == "headless":
 		return null
-	var pm := _pm(Vector3.UP, 25.0, Vector2(size * 0.8, size * 2.0), Vector3(0, size * 2.5, 0), Vector2(size * 0.6, size * 1.1))
-	pm.scale_curve = _curve([Vector2(0, 1.0), Vector2(1, 0.1)])
-	pm.color_ramp = _ramp([Color(1, 0.95, 0.6, 0.9), Color(1, 0.55, 0.15, 0.8), Color(0.8, 0.2, 0.05, 0.0)])
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = size * 0.4
 	var p := GPUParticles3D.new()
 	p.amount = 20
 	p.lifetime = 0.6
-	p.process_material = pm
+	p.process_material = _fire_pm(_q(size, 0.1))
 	p.draw_pass_1 = _quad(true)
 	p.local_coords = false
 	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -9,6 +9,8 @@ const LIFETIME := 7.0
 
 static var _live: Array = []
 static var _chunk_mats := {}
+static var _phys_mat: PhysicsMaterial
+static var _unit_chunk: Mesh
 
 
 static func _root() -> Node3D:
@@ -73,10 +75,11 @@ static func chunk(pos: Vector3, basis: Basis, s: Vector3, color: Color, vel: Vec
 	b.collision_layer = Layers.DEBRIS
 	b.collision_mask = Layers.WORLD | Layers.PROPS
 	b.mass = maxf(s.x * s.y * s.z * 0.006, 0.02)
-	var pm := PhysicsMaterial.new()
-	pm.friction = 0.8
-	pm.bounce = 0.25
-	b.physics_material_override = pm
+	if _phys_mat == null:
+		_phys_mat = PhysicsMaterial.new()
+		_phys_mat.friction = 0.8
+		_phys_mat.bounce = 0.25
+	b.physics_material_override = _phys_mat
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = s.max(Vector3.ONE * 0.2)
@@ -87,7 +90,12 @@ static func chunk(pos: Vector3, basis: Basis, s: Vector3, color: Color, vel: Vec
 		mi.mesh = mesh
 		mi.material_override = mat
 	else:
-		mi.mesh = MeshGen.rounded_box(s.max(Vector3.ONE * 0.2), minf(s.x, minf(s.y, s.z)) * 0.15)
+		# one shared unit chunk scaled per piece: random sizes used to create (and cache forever in
+		# MeshGen) a new rounded-box mesh for every chunk -> unbounded memory growth during a match
+		if _unit_chunk == null:
+			_unit_chunk = MeshGen.rounded_box(Vector3.ONE, 0.15)
+		mi.mesh = _unit_chunk
+		mi.scale = s.max(Vector3.ONE * 0.2)
 		mi.material_override = _chunk_mat(color)
 	b.add_child(mi)
 	root.add_child(b)
@@ -97,12 +105,13 @@ static func chunk(pos: Vector3, basis: Basis, s: Vector3, color: Color, vel: Vec
 	_track(b)
 	var tw := b.create_tween()
 	tw.tween_interval(life * randf_range(0.8, 1.2))
-	tw.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.6)
+	tw.tween_property(mi, "scale", mi.scale * 0.01, 0.6)
 	tw.tween_callback(b.queue_free)
 	return b
 
 
 static var _charred := {}
+static var _charred_keepalive: StandardMaterial3D
 
 
 ## Turns a visible mesh part into a physical piece of debris (used when toys are wrecked).
@@ -119,6 +128,10 @@ static func mesh_piece(mi: MeshInstance3D, vel: Vector3, charred := true, life :
 		var key := mat.get_instance_id()
 		if _charred.size() > 64:
 			_charred.clear() # bounded cache (toys respawn with fresh materials)
+		if _charred_keepalive == null:
+			# plain-plastic shader variant used by charred parts: keep one user alive so the shader
+			# is not freed and recompiled between wrecks
+			_charred_keepalive = StandardMaterial3D.new()
 		if not _charred.has(key):
 			var dm: StandardMaterial3D = (mat as StandardMaterial3D).duplicate()
 			dm.albedo_color = dm.albedo_color.darkened(0.72)
@@ -135,3 +148,13 @@ static func mesh_piece(mi: MeshInstance3D, vel: Vector3, charred := true, life :
 		vis.position = -aabb.get_center() * scl
 		vis.scale = scl
 	return b
+
+
+## Drops cached debris resources (called on quit).
+static func clear_caches() -> void:
+	_live.clear()
+	_chunk_mats.clear()
+	_charred.clear()
+	_charred_keepalive = null
+	_phys_mat = null
+	_unit_chunk = null

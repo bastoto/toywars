@@ -372,6 +372,14 @@ func breakdown(tag := "") -> Dictionary:
 	for i in mini(tex_list.size(), 12):
 		top.append("%s=%.1fMB" % [tex_list[i][1], tex_list[i][0] / 1048576.0])
 	log_line("  textures: " + ", ".join(top))
+	var sh_list: Array = []
+	for k in shaders:
+		sh_list.append([shaders[k], k])
+	sh_list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var sh_txt: Array[String] = []
+	for e in sh_list:
+		sh_txt.append("%s x%d" % [e[1], e[0]])
+	log_line("  shader variants (%d): %s" % [sh_list.size(), " | ".join(sh_txt)])
 	var cls_list: Array = []
 	for k in classes:
 		cls_list.append([classes[k], k])
@@ -408,18 +416,41 @@ func _add_mat(m: Material, mats: Dictionary, texs: Dictionary, shaders: Dictiona
 			var t := bm.get_texture(slot)
 			if t:
 				texs[t.get_instance_id()] = t
+		var k := "std:" + std_key(bm)
+		shaders[k] = int(shaders.get(k, 0)) + 1
 	elif m is ShaderMaterial:
 		var sm := m as ShaderMaterial
 		if sm.shader:
-			shaders[sm.shader.get_instance_id()] = true
+			var k := "shader:" + (sm.shader.resource_path.get_file() if sm.shader.resource_path != "" else "inline#%d" % sm.shader.get_instance_id())
+			shaders[k] = int(shaders.get(k, 0)) + 1
 			for u in sm.shader.get_shader_uniform_list():
 				var v: Variant = sm.get_shader_parameter(u.name)
 				if v is Texture:
 					texs[(v as Texture).get_instance_id()] = v
 	elif m is ParticleProcessMaterial:
 		var pm := m as ParticleProcessMaterial
+		var pk := "process:%s%s%s%s%s%d%s" % [pm.color_ramp != null, pm.scale_curve != null, pm.turbulence_enabled, pm.particle_flag_align_y,
+			pm.particle_flag_rotate_y, pm.emission_shape, pm.damping_max > 0.0]
+		shaders[pk] = int(shaders.get(pk, 0)) + 1
 		for t in [pm.color_ramp, pm.scale_curve, pm.color_initial_ramp, pm.alpha_curve, pm.emission_curve]:
 			if t:
 				texs[(t as Texture).get_instance_id()] = t
 	if m.next_pass:
 		_add_mat(m.next_pass, mats, texs, shaders)
+
+
+## Approximate shader key of a BaseMaterial3D: the engine compiles one shader per distinct set of
+## these flags (parameters like colours don't matter). Each distinct lit shader costs ~35-45 MB of
+## driver memory on High (SDFGI/TAA variants), ~10-15 MB on Medium/Low.
+static func std_key(m: BaseMaterial3D) -> String:
+	var tex := ""
+	for slot in BaseMaterial3D.TEXTURE_MAX:
+		tex += "1" if m.get_texture(slot) else "0"
+	var feats := ""
+	for f in BaseMaterial3D.FEATURE_MAX:
+		feats += "1" if m.get_feature(f) else "0"
+	var flags := ""
+	for f in BaseMaterial3D.FLAG_MAX:
+		flags += "1" if m.get_flag(f) else "0"
+	return "t%d b%d c%d d%d s%d df%d sp%d bb%d tf%d px%d dfm%d %s %s %s" % [m.transparency, m.blend_mode, m.cull_mode, m.depth_draw_mode, m.shading_mode,
+		m.diffuse_mode, m.specular_mode, m.billboard_mode, m.texture_filter, int(m.proximity_fade_enabled), m.distance_fade_mode, feats, flags, tex]
