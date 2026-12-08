@@ -219,6 +219,21 @@ func _build() -> void:
 	_face.setup(_lids, _eyes, [], _mouth)
 	_face.lid_open = 0.08
 	_face.pupil_range = Vector2(0.012, 0.007)
+	_rest_pose()
+
+
+## A sensible rest pose before any animation runs (bind pose; what the room editor shows):
+## rifle at the shoulder, hands on it, eyes half open.
+func _rest_pose() -> void:
+	_torso.basis = Basis.from_euler(Vector3(0.0, -0.5, 0.0))
+	var torso_xf := _pelvis.transform * _torso.transform
+	var gun_m := Transform3D(Basis.from_euler(Vector3(-0.2, 0.25, 0.1)), torso_xf.origin + Vector3(0.12, 0.3, -0.02))
+	_gun.transform = torso_xf.affine_inverse() * gun_m
+	_head.basis = Basis.from_euler(Vector3(0.0, 0.5, 0.0))
+	_arm_ik(0, torso_xf, gun_m * FORE, gun_m.basis, torso_xf.basis * Vector3(-0.8, -1.0, 0.35))
+	_arm_ik(1, torso_xf, gun_m * GRIP, gun_m.basis * Basis.from_euler(Vector3(0.25, 0, 0)), torso_xf.basis * Vector3(1.0, -0.9, 0.6))
+	for lid in _lids:
+		lid.scale = Vector3(1.0, 0.3, 1.0)
 
 
 static func _pivot(parent: Node3D, pos: Vector3) -> Node3D:
@@ -498,7 +513,7 @@ func _hit_react(amount: float, dir: Vector3) -> void:
 	var k := clampf(amount / 30.0, 0.15, 1.0)
 	var d := dir if dir != Vector3.ZERO else Vector3(randf_range(-1, 1), 0, -1).normalized()
 	# pushed away from the hit: pitch back from frontal hits, twist and roll from side hits
-	_hit.kick(Vector3(-d.z * 8.0, -d.x * 7.0, d.x * 6.0) * k + Vector3(-2.5, 0, 0) * k)
+	_hit.kick(Vector3(-d.z * 13.0, -d.x * 11.0, d.x * 9.0) * k + Vector3(-2.5, 0, 0) * k)
 	_face.hurt = minf(_face.hurt + 0.6 + k, 1.0)
 
 

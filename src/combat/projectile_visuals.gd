@@ -34,6 +34,24 @@ static func make(kind: String) -> Node3D:
 			var ck := MeshGen.cylinder(0.2, 0.36, Mats.toy(Color(0.78, 0.6, 0.38), 0.7, "matte"), Vector3.ZERO, vis, 0.16, 12)
 			ck.rotation.x = PI * 0.5
 			ck.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		"glitter":
+			# Glam Blaster bolt: a pink star with a white-hot core and a short trail
+			_glow(vis, Color(1.0, 0.4, 0.8), 0.22, Vector3.ZERO)
+			_glow(vis, Color(1.0, 0.95, 1.0), 0.12, Vector3.ZERO)
+			for k in 4:
+				var spike := MeshGen.rbox(Vector3(0.07, 0.5, 0.07), 0.03, Mats.emissive(Color(1.0, 0.6, 0.9), 3.0), Vector3.ZERO, vis)
+				spike.rotation.z = k * PI * 0.25
+				spike.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_glow(vis, Color(1.0, 0.55, 0.85), 0.12, Vector3(0, 0, 0.35))
+			_glow(vis, Color(1.0, 0.7, 0.9), 0.07, Vector3(0, 0, 0.65))
+		"pillow":
+			# Pillow Bazooka round: a puffy little pillow with corner tufts and piping
+			var soft := Mats.plastic(Color(0.98, 0.94, 0.97), 0.75)
+			MeshGen.rbox(Vector3(0.95, 0.4, 0.75), 0.18, soft, Vector3.ZERO, vis)
+			MeshGen.rbox(Vector3(0.99, 0.12, 0.79), 0.05, Mats.plastic(Color(0.45, 0.7, 1.0), 0.6), Vector3.ZERO, vis)
+			for cx in [-0.42, 0.42]:
+				for cz in [-0.32, 0.32]:
+					MeshGen.sphere(0.1, soft, Vector3(cx, 0, cz), vis, 8)
 		_:
 			_glow(vis, Color(1, 1, 1), 0.2, Vector3.ZERO)
 	return vis

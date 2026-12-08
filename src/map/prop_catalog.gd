@@ -164,7 +164,7 @@ static func _prop_body(type: String, params: Dictionary, rng: RandomNumberGenera
 		"block":
 			var sz: float = params.get("size", 6.0)
 			return make_prop("wood", 320.0 * pow(sz / 6.0, 2.0), Color(0.8, 0.6, 0.4))
-		"book": return make_prop("paper", 60.0, Color(0.9, 0.3, 0.3))
+		"book": return make_book(60.0, Color(0.9, 0.3, 0.3))
 		"ball": return make_prop("rubber", 55.0, Color(0.95, 0.3, 0.3))
 		"pencil": return make_prop("wood", 45.0, Color(1.0, 0.8, 0.2))
 		"lamp": return make_prop("plastic", 120.0, Color(0.25, 0.6, 0.95))
@@ -175,6 +175,14 @@ static func _prop_body(type: String, params: Dictionary, rng: RandomNumberGenera
 		"trophy": return make_prop("metal", 220.0, Color(1.0, 0.8, 0.3))
 		"plant": return make_prop("plastic", 50.0, Color(0.85, 0.45, 0.3))
 	return make_prop("wood", 100.0, Color(0.8, 0.6, 0.4))
+
+
+## A book: a PhysicsProp that swaps to a hinged, flapping rig when knocked loose (see BookProp).
+static func make_book(hp: float, color: Color) -> BookProp:
+	var p := BookProp.new()
+	p.setup("paper", hp, color)
+	p.editor_mode = _editor
+	return p
 
 
 static func make_prop(kind: String, hp: float, color: Color) -> PhysicsProp:
@@ -332,10 +340,12 @@ static func _bookshelf(b: Node3D, rng: RandomNumberGenerator) -> void:
 			var bh := rng.randf_range(8.5, 12.5)
 			var bd := rng.randf_range(7.5, 9.5)
 			var c: Color = BLOCK_COLORS[rng.randi() % BLOCK_COLORS.size()].lerp(Color(0.9, 0.88, 0.85), rng.randf() * 0.4)
-			var book := make_prop("paper", 30.0, c)
+			var book := make_book(30.0, c)
 			book.position = Vector3(x + bw * 0.5, shelf_y + bh * 0.5 + 0.02, 0.5)
 			solid(book, Vector3(bw, bh, bd), Vector3.ZERO, Mats.plastic(c, 0.7), 0.25)
 			MeshGen.rbox(Vector3(bw - 0.3, bh - 0.4, bd + 0.05), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0, 0, -0.05), book)
+			# hinge frame: spine faces out of the shelf (+Z), pages toward the back, covers on +-X
+			book.setup_book(bd, bh, bw, Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(0, 0, bd * 0.5)))
 			b.add_child(book)
 			x += bw + 0.18
 
@@ -476,6 +486,9 @@ static func _book(b: Node3D, rng: RandomNumberGenerator) -> void:
 	MeshGen.rbox(Vector3(w - 0.4, t * 0.8, d - 0.2), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0.6, t * 0.5, 0), b)
 	if b is PhysicsProp:
 		(b as PhysicsProp).debris_color = c
+	if b is BookProp:
+		# lying flat: spine on -X, front cover on top
+		(b as BookProp).setup_book(w, d, t, Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(-w * 0.5, t * 0.5, 0)))
 
 
 static func _book_stack(b: Node3D, params: Dictionary, rng: RandomNumberGenerator) -> void:
@@ -486,11 +499,12 @@ static func _book_stack(b: Node3D, params: Dictionary, rng: RandomNumberGenerato
 		var w := rng.randf_range(12, 16)
 		var d := rng.randf_range(9, 11)
 		var t := rng.randf_range(1.6, 2.6)
-		var book := make_prop("paper", 60.0, c)
+		var book := make_book(60.0, c)
 		book.position = Vector3(0, y + t * 0.5 + 0.01, 0)
 		book.rotation = Vector3(0, rng.randf_range(-0.25, 0.25), 0)
 		solid(book, Vector3(w, t, d), Vector3.ZERO, Mats.plastic(c, 0.6), 0.3)
 		MeshGen.rbox(Vector3(w - 0.4, t * 0.8, d - 0.2), 0.1, Mats.matte(Color(0.97, 0.95, 0.88)), Vector3(0.6, 0, 0), book)
+		book.setup_book(w, d, t, Transform3D(Basis(Vector3(1, 0, 0), Vector3(0, 0, -1), Vector3(0, 1, 0)), Vector3(-w * 0.5, 0, 0)))
 		b.add_child(book)
 		y += t + 0.02
 

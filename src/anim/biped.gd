@@ -117,7 +117,7 @@ func update(space_xf: Transform3D, vel: Vector3, grounded: bool, dt: float) -> v
 	step_event = -1
 	_space_xf = space_xf
 	var inv := space_xf.affine_inverse()
-	var body_yaw := atan2(-space_xf.basis.z.x, -space_xf.basis.z.z)
+	var body_yaw := atan2(space_xf.basis.z.x, space_xf.basis.z.z)
 	if not _inited:
 		_inited = true
 		_prev_yaw = body_yaw
@@ -267,7 +267,9 @@ func update(space_xf: Transform3D, vel: Vector3, grounded: bool, dt: float) -> v
 			var n := _neutral_world(i, space_xf, lower_basis)
 			var drift := Vector2(_foot_w[i].x - n.x, _foot_w[i].z - n.z).length()
 			var yaw_drift := absf(wrapf(_foot_yaw[i] - (body_yaw + lower_yaw), -PI, PI))
-			if drift > step_threshold * leg or yaw_drift > 0.7:
+			# step when a foot drifts too far; after standing a moment, tidy up smaller offsets too
+			var settle := _still_t > 0.8 and absf(lower_yaw) < 0.1
+			if drift > step_threshold * leg or yaw_drift > 0.55 or (settle and (drift > leg * 0.07 or yaw_drift > 0.22)):
 				_fix_t[i] = 0.0
 				_swing_from[i] = _foot_w[i]
 				_fix_to[i] = _ground(n, space_xf)
@@ -280,8 +282,10 @@ func _neutral_world(i: int, space_xf: Transform3D, lower_basis := Basis.IDENTITY
 	var side := -1.0 if i == 0 else 1.0
 	var b := lower_basis
 	if lower_basis == Basis.IDENTITY:
-		b = Basis(Vector3.UP, atan2(-space_xf.basis.z.x, -space_xf.basis.z.z))
-	var p := space_xf.origin + b * Vector3(side * (absf(hip_rest[i].x) + stance_width), 0.0, 0.0)
+		b = Basis(Vector3.UP, atan2(space_xf.basis.z.x, space_xf.basis.z.z))
+	# crouched: a staggered stance (left foot forward, right back) instead of feet together
+	var stagger := crouch * leg * (-0.28 if i == 0 else 0.18)
+	var p := space_xf.origin + b * Vector3(side * (absf(hip_rest[i].x) + stance_width + crouch * leg * 0.06), 0.0, stagger)
 	return p
 
 
@@ -413,7 +417,7 @@ func _apply(space_xf: Transform3D, inv: Transform3D, dt: float, grounded: bool) 
 		thighs[i].basis = pel_basis.inverse() * thigh_b
 		shins[i].basis = thigh_b.inverse() * shin_b
 		if feet.size() > i and feet[i]:
-			var fyaw := wrapf(_foot_yaw[i] - atan2(-space_xf.basis.z.x, -space_xf.basis.z.z), -PI, PI) if not _swing[i] and grounded else lower_yaw
+			var fyaw := wrapf(_foot_yaw[i] - atan2(space_xf.basis.z.x, space_xf.basis.z.z), -PI, PI) if not _swing[i] and grounded else lower_yaw
 			var foot_b := Basis(Vector3.UP, fyaw) * Basis(Vector3.RIGHT, pitch)
 			feet[i].basis = shin_b.inverse() * foot_b
 

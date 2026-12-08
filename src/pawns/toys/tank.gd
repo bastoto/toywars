@@ -389,7 +389,7 @@ func _pose(dt: float) -> void:
 	var xf := get_global_transform_interpolated()
 	# hull-relative motion (works on clients from replicated velocity + rotation)
 	var fwd_speed := velocity.dot(-xf.basis.z)
-	var yaw := atan2(-xf.basis.z.x, -xf.basis.z.z)
+	var yaw := atan2(xf.basis.z.x, xf.basis.z.z)
 	if not _have_prev:
 		_prev_yaw = yaw
 		_prev_fwd_speed = fwd_speed
@@ -431,7 +431,7 @@ func _pose(dt: float) -> void:
 		_rollers[i * 2].rotation.x = -float(_travel[i]) / 0.1
 		_rollers[i * 2 + 1].rotation.x = -float(_travel[i]) / 0.1
 	# belt links travel around the loop (the bottom run follows the suspended wheels)
-	if anim_lod != AnimLod.FAR or _t < 0.2:
+	if anim_lod < AnimLod.FAR or _t < 0.2:
 		_place_links()
 	# hull: ground tilt from the suspension, squat/dive with acceleration, roll in turns, recoil rock
 	var front := (_wheel_off[0] + _wheel_off[5]) * 0.5

@@ -322,6 +322,13 @@ func _drive_walker(me: Pawn, out: InputState, delta: float) -> void:
 	var fighting := _target != null and _target_seen_t < 0.6
 	if fighting:
 		var tp := _target_point(me)
+		if me.kind == "teddy":
+			# Pillow Bazooka rounds arc: lead the target and aim above it
+			var dd := me.global_position.distance_to(tp)
+			var tt := dd / 34.0
+			tp = _target_point(me, 34.0) + Vector3.UP * maxf(0.5 * 26.0 * 0.75 * tt * tt - dd * 0.06, 0.0)
+		elif me.kind == "doll":
+			tp = _target_point(me, 72.0)
 		var err := _aim_at(me, tp, delta)
 		var d := me.global_position.distance_to(_target.global_position)
 		# keep a comfortable range and strafe
@@ -356,10 +363,17 @@ func _drive_walker(me: Pawn, out: InputState, delta: float) -> void:
 			me.call("bot_combat", self, out, _target, d, err, delta)
 		elif me is Trooper and d > 8.0 and d < 26.0 and _rng.randf() < delta * 0.25 * skill:
 			out.alt_fire = true
-		elif me.kind == "doll" and d < 11.0 and _rng.randf() < delta * 0.8:
-			out.alt_fire = true # high-kick dash
-		elif me.kind == "teddy" and d < 7.0 and _rng.randf() < delta * 0.6:
-			out.alt_fire = true # ground slam
+		elif me.kind == "doll":
+			if d < 11.0 and _rng.randf() < delta * 0.8:
+				out.alt_fire = true # high-kick dash
+			elif d < 4.5 and _rng.randf() < delta * 1.5:
+				out.special = true # handbag bonk
+		elif me.kind == "teddy":
+			if d < 5.5:
+				out.fire = false # too close for the bazooka: punch instead
+				out.alt_fire = err < 0.6
+			if d < 7.0 and _rng.randf() < delta * 0.6:
+				out.special = true # ground slam
 		elif me.kind == "robot" and d < 12.0 and _rng.randf() < delta * 0.5:
 			out.alt_fire = true # hover away
 		if _rng.randf() < delta * 0.4:

@@ -164,6 +164,7 @@ static func _build_shared(parents: Array[int], rests: Array[Transform3D], parts:
 			var n := PackedVector3Array()
 			var t := PackedFloat32Array()
 			var uv := PackedVector2Array()
+			var col := PackedColorArray()
 			var b := PackedInt32Array()
 			var w := PackedFloat32Array()
 			var idx := PackedInt32Array()
@@ -175,6 +176,7 @@ static func _build_shared(parents: Array[int], rests: Array[Transform3D], parts:
 				n.append_array(d.n)
 				t.append_array(d.t)
 				uv.append_array(d.uv)
+				col.append_array(d.c)
 				b.append_array(d.b)
 				w.append_array(d.w)
 				idx.append_array(d.i)
@@ -186,6 +188,7 @@ static func _build_shared(parents: Array[int], rests: Array[Transform3D], parts:
 			arr[Mesh.ARRAY_NORMAL] = n
 			arr[Mesh.ARRAY_TANGENT] = t
 			arr[Mesh.ARRAY_TEX_UV] = uv
+			arr[Mesh.ARRAY_COLOR] = col   # MeshGen's edge mask lives in the vertex alpha
 			arr[Mesh.ARRAY_BONES] = b
 			arr[Mesh.ARRAY_WEIGHTS] = w
 			arr[Mesh.ARRAY_INDEX] = idx
@@ -205,6 +208,7 @@ static func _part_arrays(mesh: Mesh, mxf: Transform3D, bone: int, base: int) -> 
 	var nout := PackedVector3Array()
 	var tout := PackedFloat32Array()
 	var uvout := PackedVector2Array()
+	var cout := PackedColorArray()
 	var iout := PackedInt32Array()
 	for s in mesh.get_surface_count():
 		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
@@ -250,6 +254,16 @@ static func _part_arrays(mesh: Mesh, mxf: Transform3D, bone: int, base: int) -> 
 			var z := PackedVector2Array()
 			z.resize(count)
 			uvout.append_array(z)
+		var cols := PackedColorArray()
+		if arr[Mesh.ARRAY_COLOR] != null:
+			cols = arr[Mesh.ARRAY_COLOR]
+		if cols.size() == count:
+			cout.append_array(cols)
+		else:
+			var w := PackedColorArray()
+			w.resize(count)
+			w.fill(Color.WHITE)
+			cout.append_array(w)
 		var idx := PackedInt32Array()
 		if arr[Mesh.ARRAY_INDEX] != null:
 			idx = arr[Mesh.ARRAY_INDEX]
@@ -274,7 +288,7 @@ static func _part_arrays(mesh: Mesh, mxf: Transform3D, bone: int, base: int) -> 
 	for k in total:
 		bw[k * 4] = bone
 		ww[k * 4] = 1.0
-	return {"v": v, "n": nout, "t": tout, "uv": uvout, "b": bw, "w": ww, "i": iout}
+	return {"v": v, "n": nout, "t": tout, "uv": uvout, "c": cout, "b": bw, "w": ww, "i": iout}
 
 
 ## Copy pivot transforms into bone poses. Call after posing (render frame).

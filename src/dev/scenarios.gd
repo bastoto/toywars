@@ -887,6 +887,183 @@ func sc_anim_vehicles(dev: Node) -> void:
 	rc.state.move = Vector2.ZERO
 
 
+## Walking toys: asleep, wake, walk / run, attack, jump, from the side.
+func sc_anim_walkers(dev: Node) -> void:
+	var m := await _studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var only := str(dev.args.get("kind", ""))
+	for kind in ["doll", "teddy", "robot"]:
+		if only != "" and kind != only:
+			continue
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		await _gw(0.3)
+		var h := toy.tps_pivot.y * 0.5
+		await _film(dev, toy, Vector3(4.0, h + 1.0, -9.0), h, 1, 0.1, kind + "_asleep", 1)
+		toy = await _possess(dev, m, p, rc, kind)
+		var spot := Vector3(-50, 0.2, 20 - 16 * ["doll", "teddy", "robot"].find(kind))
+		_teleport(toy, spot)
+		rc.set_aim(-PI * 0.5, 0.0)
+		await _gw(0.8)
+		await _film(dev, toy, Vector3(-4.0, h + 1.0, -9.0).rotated(Vector3.UP, -PI * 0.5), h, 1, 0.1, kind + "_awake", 1)
+		Engine.time_scale = 0.3
+		for g in [["walk", 0.4, false], ["run", 1.0, false], ["sprint", 1.0, true]]:
+			_teleport(toy, spot)
+			rc.state.move = Vector2(0, g[1])
+			rc.state.sprint = g[2]
+			await _gw(0.5)
+			var spd: float = Vector2(toy.velocity.x, toy.velocity.z).length()
+			dev.log_line("%s %s speed %.1f" % [kind, g[0], spd])
+			var cycle := 0.6 if kind != "robot" else 0.4
+			await _film(dev, toy, Vector3(0, h, h * 2.6 + 4.0), h, 8, cycle / 8.0, "%s_%s" % [kind, g[0]], 4)
+		rc.state.move = Vector2.ZERO
+		rc.state.sprint = false
+		await _gw(0.4)
+		# attack (fire) and alt, seen from the front three-quarters
+		rc.state.fire = true
+		await _film(dev, toy, Vector3(h * 2.2 + 3.0, h, h * 1.2), h, 4, 0.12, kind + "_fire", 4)
+		rc.state.fire = false
+		await _gw(0.5)
+		rc.state.alt_fire = true
+		await _gw(0.06)
+		var y0 := toy.global_position.y
+		await _film(dev, toy, Vector3(h * 2.2 + 4.0, h, h * 1.4), h, 4, 0.14, kind + "_alt", 4)
+		dev.log_line("%s alt: rose %.2f, vy %.1f, floor %s" % [kind, toy.global_position.y - y0, toy.velocity.y, toy.grounded()])
+		rc.state.alt_fire = false
+		await _gw(1.0)
+		rc.state.special = true
+		await _gw(0.06)
+		await _film(dev, toy, Vector3(h * 1.4, h, h * 2.2 + 4.0), h, 4, 0.12, kind + "_special", 4)
+		await _gw(0.8)
+		# jump (+ double jump for the doll)
+		rc.state.jump = true
+		await _gw(0.1)
+		rc.state.jump = false
+		await _gw(0.25)
+		rc.state.jump = true
+		await _gw(0.06)
+		rc.state.jump = false
+		await _film(dev, toy, Vector3(0, h, h * 2.6 + 4.0), h, 8, 0.08, kind + "_jump", 4)
+		Engine.time_scale = 1.0
+		await _gw(0.8)
+		rc.state.possess = true
+		await _gw(0.6)
+
+
+## Books: a blast on the shelf (books fly, covers flap, pages flutter), a tossed book tumbling
+## open, and how they settle on the floor.
+func sc_anim_books(dev: Node) -> void:
+	var m := await _studio(dev)
+	var p := m.local_participants()[0]
+	p.trooper.invulnerable_time = 9999.0
+	_teleport(p.trooper, Vector3(-60, 0.1, 40))
+	await _gw(1.0)
+	var books: Array = []
+	for v in m.props_by_id.values():
+		if v is BookProp:
+			books.append(v)
+	dev.log_line("books: %d" % books.size())
+	# 1) tossed floor book, slow motion, fixed camera watching the arc
+	var book: BookProp = _prop_near(m, Vector3(44, 0, -28), 10.0) as BookProp
+	if book:
+		dev.camera_at(0, book.global_position + Vector3(-26, 12, 18), book.global_position + Vector3(-8, 6, 0))
+		await _gw(0.2)
+		book.sleeping = false
+		book.linear_velocity = Vector3(-9.0, 18.0, 2.0)
+		book.angular_velocity = Vector3(2.0, 1.0, 9.0)
+		Engine.time_scale = 0.3
+		var imgs: Array[Image] = []
+		for k in 12:
+			await _gw(0.11)
+			await _snap(imgs, 0.8)
+		_save_sheet(dev, imgs, 4, "book_toss")
+		Engine.time_scale = 1.0
+		await _gw(2.0)
+		await _film(dev, book, Vector3(-8.0, 10.0, 9.0), 0.0, 1, 0.1, "book_toss_rest", 1, true, 0.6)
+		dev.log_line("toss: active=%s angles=%s" % [book._active, str(book._ang)])
+	# 2) books knocked off the shelf (as a shell blast would), watched from the side
+	var shelf_books: Array = []
+	for b in books:
+		var bp := b as BookProp
+		if bp.global_position.x > 58.0 and bp.global_position.y > 15.0 and bp.global_position.y < 30.0 and absf(bp.global_position.z + 30.0) < 12.0:
+			shelf_books.append(bp)
+	dev.log_line("knocking %d shelf books" % shelf_books.size())
+	dev.camera_at(0, Vector3(30, 22, 4), Vector3(56, 8, -28))
+	await _gw(0.3)
+	Engine.time_scale = 0.3
+	for b in shelf_books:
+		var bp := b as BookProp
+		bp.sleeping = false
+		bp.linear_velocity = Vector3(randf_range(-22, -12), randf_range(4, 12), randf_range(-6, 6))
+		bp.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-4, 4), randf_range(-8, 8))
+	var imgs2: Array[Image] = []
+	for k in 8:
+		await _gw(0.12)
+		await _snap(imgs2, 0.8)
+	_save_sheet(dev, imgs2, 4, "book_shelf_fall")
+	Engine.time_scale = 1.0
+	await _gw(3.0)
+	imgs2.clear()
+	dev.camera_at(0, Vector3(30, 20, -10), Vector3(48, 0, -30))
+	await _gw(0.3)
+	await _snap(imgs2, 0.8)
+	dev.camera_at(0, Vector3(40, 9, -50), Vector3(50, 0, -30))
+	await _gw(0.3)
+	await _snap(imgs2, 0.8)
+	_save_sheet(dev, imgs2, 2, "book_shelf_after")
+	var shown := 0
+	var open := 0
+	for b in books:
+		if is_instance_valid(b) and (b as BookProp)._shown:
+			shown += 1
+			var bp := b as BookProp
+			if bp._ang.size() > 1 and (absf(bp._ang[0]) > 0.5 or absf(bp._ang[1]) > 0.5):
+				open += 1
+	dev.log_line("after: rigs shown %d, lying open %d" % [shown, open])
+
+
+## Online client: joins a local dedicated server and films remote pawns (bots) to check that their
+## animation is derived correctly from replicated state. Run: tools/nettest.ps1 -Scenario netanim
+func sc_netanim(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24690"))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 20.0 and (Game.match_node == null or Game.match_node.views.is_empty()):
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	if m == null or m.views.is_empty():
+		dev.log_line("FAIL: did not join (status: %s)" % Net.last_error)
+		return
+	for v in m.views:
+		v.hud.visible = false
+	await dev.wait(5.0)
+	var filmed := 0
+	var seen := {}
+	for round in 6:
+		for n in m.pawns_root.get_children():
+			var pw := n as Pawn
+			if pw == null or not pw.alive or not pw.visible or seen.has(pw.kind):
+				continue
+			if pw.participant and pw.participant.id == Net.my_pid:
+				continue
+			if Vector2(pw.velocity.x, pw.velocity.z).length() < 2.0:
+				continue
+			seen[pw.kind] = true
+			var h := pw.tps_pivot.y * 0.5
+			dev.log_line("filming remote %s speed %.1f lod %d" % [pw.kind, pw.velocity.length(), pw.anim_lod])
+			await _film(dev, pw, Vector3(h * 1.5 + 2.5, h + 1.0, h * 1.5 + 2.5), h, 8, 0.07, "remote_" + pw.kind, 4)
+			filmed += 1
+			if filmed >= 4:
+				break
+		if filmed >= 4:
+			break
+		await dev.wait(2.0)
+	dev.log_line("filmed %d remote pawns" % filmed)
+
 ## Beauty shots for the graphics pass: fixed cameras, HUD hidden. --views=a+b limits the set.
 func sc_gfx(dev: Node) -> void:
 	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
@@ -1265,3 +1442,46 @@ func sc_anim_ninja(dev: Node) -> void:
 	rc.state.fire = false
 	await _gw(0.4)
 	dev.log_line("stars: teddy lost %.0f hp in ~2.3 s; hud '%s'" % [hp - ted.health, nj.call("ammo_text")])
+
+
+## Animation cost in a full bot match: microseconds of posing per rendered frame (all pawns),
+## with the camera overview (most pawns MID/FAR) and following a bot (some NEAR).
+func sc_anim_perf(dev: Node) -> void:
+	var dur := float(dev.args.get("dur", "30"))
+	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "tdm")), "bots": int(dev.args.get("n", "12")), "bot_skill": 0.6})
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 9999.0
+	_teleport(me.trooper, Vector3(0, 0.5, -54))
+	await _gw(3.0)
+	var t := 0.0
+	var worst := 0.0
+	var sum := 0.0
+	var n := 0
+	while t < dur:
+		if int(t) % 10 == 5:
+			for p in m.participants:
+				if p.is_bot and p.pawn:
+					m.views[0].rig.participant = p
+					dev.camera_release(0)
+					break
+		elif int(t) % 10 == 0:
+			dev.camera_at(0, Vector3(66, 70, 52), Vector3(-10, 5, -10))
+		Pawn.pose_usec = 0
+		Pawn.pose_calls = 0
+		var f0 := Engine.get_process_frames()
+		await _gw(1.0)
+		var frames := maxi(Engine.get_process_frames() - f0, 1)
+		var per_frame := float(Pawn.pose_usec) / frames / 1000.0
+		worst = maxf(worst, per_frame)
+		sum += per_frame
+		n += 1
+		t += 1.0
+		if int(t) % 5 == 0:
+			var lods := [0, 0, 0, 0]
+			for c in m.pawns_root.get_children():
+				var pw := c as Pawn
+				if pw and pw.visible:
+					lods[clampi(pw.anim_lod, 0, 3)] += 1
+			dev.log_line("t=%2.0f anim %.3f ms/frame (%d pose calls/frame) fps=%d pawns=%d lod near/mid/far/hidden=%s" % [t, per_frame, Pawn.pose_calls / frames, Engine.get_frames_per_second(), m.pawns_root.get_child_count(), str(lods)])
+	dev.log_line("ANIM COST: mean %.3f ms/frame, worst %.3f ms/frame" % [sum / maxf(n, 1), worst])
