@@ -628,6 +628,15 @@ func sc_anim_trooper(dev: Node) -> void:
 		await _film(dev, tr, side, 0.9, 8, g[3], "gait_" + g[0])
 		rc.state.move = Vector2.ZERO
 		rc.state.sprint = false
+	# run seen from the front and from behind (feet must not cross)
+	_teleport(tr, start)
+	rc.state.move = Vector2(0, 1)
+	await _gw(0.3)
+	await _film(dev, tr, Vector3(4.5, 1.0, 0.0), 0.9, 4, 0.06, "run_front", 4)
+	_teleport(tr, start)
+	await _gw(0.3)
+	await _film(dev, tr, Vector3(-4.5, 1.3, 0.6), 0.9, 4, 0.06, "run_back", 4)
+	rc.state.move = Vector2.ZERO
 	# strafe + backpedal (camera in front-ish)
 	_teleport(tr, start)
 	rc.state.move = Vector2(1, 0)
@@ -919,6 +928,10 @@ func sc_anim_walkers(dev: Node) -> void:
 			dev.log_line("%s %s speed %.1f" % [kind, g[0], spd])
 			var cycle := 0.6 if kind != "robot" else 0.4
 			await _film(dev, toy, Vector3(0, h, h * 2.6 + 4.0), h, 8, cycle / 8.0, "%s_%s" % [kind, g[0]], 4)
+			if g[0] == "walk":
+				_teleport(toy, spot)
+				await _gw(0.4)
+				await _film(dev, toy, Vector3(h * 2.4 + 4.0, h * 0.8, h * 0.6), h, 4, cycle / 4.0, "%s_walk_front" % kind, 4)
 		rc.state.move = Vector2.ZERO
 		rc.state.sprint = false
 		await _gw(0.4)
@@ -1045,6 +1058,8 @@ func sc_netanim(dev: Node) -> void:
 	var seen := {}
 	for round in 6:
 		for n in m.pawns_root.get_children():
+			if not is_instance_valid(n):
+				continue # freed while we were filming the previous one
 			var pw := n as Pawn
 			if pw == null or not pw.alive or not pw.visible or seen.has(pw.kind):
 				continue
@@ -1738,3 +1753,22 @@ func sc_roster_bots(dev: Node) -> void:
 	dev.log_line("\n".join(lines))
 	dev.log_line("fighter seconds %s" % str(secs))
 	dev.log_line("fighter moves %s, knight shield-up seconds %s" % [str(moves), str(blocks)])
+
+
+## Wrecked toys break into their real (per-bone) parts.
+func sc_anim_wreck(dev: Node) -> void:
+	var m := await _studio(dev)
+	await _gw(0.8)
+	for kind in ["racer", "doll", "tank"]:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var at := toy.global_position
+		dev.camera_at(0, at + Vector3(9, 7, -11), at + Vector3(0, 1.5, 0))
+		await _gw(0.2)
+		toy.take_damage(9999.0, -1)
+		var imgs: Array[Image] = []
+		for k in 3:
+			await _gw(0.18)
+			await _snap(imgs, 0.8)
+		_save_sheet(dev, imgs, 3, "wreck_" + kind)
