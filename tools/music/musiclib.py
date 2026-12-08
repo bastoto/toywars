@@ -241,6 +241,55 @@ def find_loop(rep, min_bars=None, max_bars=128, beats_per_bar=4, win_beats=8, st
             'pre_sim': round(float(pre), 3), 'post_sim': round(float(post), 3)}
 
 
+def fine_onsets(audio, sr=SR):
+    """Onset envelope at ~1.5 ms resolution (22.05 kHz, hop 32) for alignment work."""
+    import librosa
+    y = librosa.resample(audio.mean(axis=1), orig_sr=sr, target_sr=22050)
+    return librosa.onset.onset_strength(y=y, sr=22050, hop_length=32, n_fft=1024), 22050 / 32
+
+
+def refine_loop_end(env, fps, a_t, b_t, period, span_beats=8):
+    """Moves the loop end by up to half a beat so the rhythm around it lines up with the rhythm around the
+    loop start (cross-correlation of onset envelopes): a small tempo error must not shift the beat at the seam."""
+    w = int(span_beats * period * fps)
+    ia = int(a_t * fps)
+    ib = int(b_t * fps)
+    if ia - w < 0 or ib + w + int(period * fps) >= len(env):
+        return b_t, 0.0
+    ref = env[ia - w:ia + w]
+    ref = (ref - ref.mean()) / (ref.std() + 1e-9)
+    best = (-1e9, 0)
+    lag = int(period * fps * 0.5)
+    for L in range(-lag, lag + 1):
+        seg = env[ib - w + L:ib + w + L]
+        seg = (seg - seg.mean()) / (seg.std() + 1e-9)
+        c = float(np.dot(ref, seg)) / len(ref)
+        if c > best[0]:
+            best = (c, L)
+    return b_t + best[1] / fps, best[0]
+
+
+def rhythm_seam(dec, a, b, period, sr=SR, secs=6.0):
+    """Simulated loop (audio before the end, then from the loop start): the onset pattern folded on the beat
+    period on each side of the seam, circularly cross-correlated. The lag (ms) must be ~0, else the beat
+    stumbles at the loop point."""
+    n = int(secs * sr)
+    sim = np.vstack([dec[max(0, b - n):b], dec[a:a + n]])
+    env, fps = fine_onsets(sim, sr)
+    j = int(min(n, b) / sr * fps)
+    bins = max(8, int(period / 0.002))
+    def fold(e, t0):
+        t = (np.arange(len(e)) / fps - t0) % period
+        h = np.bincount((t / period * bins).astype(int) % bins, weights=e, minlength=bins)
+        return (h - h.mean()) / (h.std() + 1e-9)
+    left = fold(env[:j], j / fps)     # times relative to the seam
+    right = fold(env[j:], 0.0)
+    xc = np.array([np.dot(left, np.roll(right, k)) for k in range(bins)])
+    k = int(np.argmax(xc))
+    lag = (k if k <= bins // 2 else k - bins) * period / bins
+    return round(float(lag * 1000), 1)
+
+
 def build_loop(audio, loop_start, loop_end, xfade, tail_zeros=0.15, sr=SR):
     """File content for Godot's beat-count loop: [0, end) where the last `xfade` seconds before the end turn
     into the audio before the loop start (so end -> start is continuous), then digital silence (Godot adds the

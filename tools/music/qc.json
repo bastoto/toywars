@@ -7,6 +7,8 @@
    48
   ],
   "loop_score": 0.942,
+  "align": 0.921,
+  "shift_ms": 0.0,
   "bpm": 115.998,
   "offset": 1.5975,
   "key": "F major",
@@ -26,19 +28,22 @@
   "seam": {
    "jump_ratio": 0.55,
    "step_db": 0.14,
-   "step_p95_db": 7.5
+   "step_p95_db": 7.5,
+   "beat_ms": -2.0
   },
   "after_end_db": -72.80000305175781,
-  "hash": "4753a01e6ec74d9e7497b342b751714b"
+  "hash": "3515a77b7077e426399588a6326ed747"
  },
  "menu_lobby": {
   "loop_start": 12.23272,
-  "loop_end": 92.23531,
+  "loop_end": 92.23385,
   "loop_bars": [
    4,
    36
   ],
   "loop_score": 0.927,
+  "align": 0.951,
+  "shift_ms": -1.5,
   "bpm": 95.997,
   "offset": 2.2324,
   "key": "F major",
@@ -52,16 +57,17 @@
   "lufs": -17.0,
   "tp": -3.2,
   "lra": 1.1,
-  "length": 92.385,
+  "length": 92.384,
   "mb": 1.78,
   "clip": 0,
   "seam": {
-   "jump_ratio": 1.13,
-   "step_db": 0.66,
-   "step_p95_db": 6.58
+   "jump_ratio": 1.49,
+   "step_db": 0.63,
+   "step_p95_db": 6.57,
+   "beat_ms": -2.0
   },
-  "after_end_db": -64.5,
-  "hash": "e9e0750c5346d4ce22f9f013a59779cc"
+  "after_end_db": -65.9000015258789,
+  "hash": "dd91e4a6f7fdd55964d0d67b2dcc1d6e"
  },
  "bedroom_a_calm": {
   "loop_start": 6.04771,
@@ -71,6 +77,8 @@
    43
   ],
   "loop_score": 1.072,
+  "align": 0.991,
+  "shift_ms": 0.0,
   "bpm": 120.0,
   "offset": 0.0477,
   "key": "F# minor",
@@ -99,19 +107,22 @@
   "seam": {
    "jump_ratio": 0.42,
    "step_db": 0.26,
-   "step_p95_db": 4.87
+   "step_p95_db": 4.87,
+   "beat_ms": 2.0
   },
   "after_end_db": -75.69999694824219,
-  "hash": "74f166f146e80d909374f84af63009e0"
+  "hash": "7c971cd3ac30792c21ffead4fe3afa22"
  },
  "bedroom_a_intense": {
   "loop_start": 44.06578,
-  "loop_end": 116.06508,
+  "loop_end": 116.06653,
   "loop_bars": [
    22,
    58
   ],
   "loop_score": 0.973,
+  "align": 0.987,
+  "shift_ms": 1.5,
   "bpm": 120.001,
   "offset": 0.0662,
   "key": "F# minor",
@@ -123,17 +134,315 @@
   "src_lufs": -14.4,
   "src_tp": -1.3,
   "lufs": -17.0,
-  "tp": -3.9,
+  "tp": -3.5,
   "lra": 2.0,
-  "length": 116.215,
+  "length": 116.217,
   "mb": 2.39,
   "clip": 0,
   "seam": {
-   "jump_ratio": 0.03,
-   "step_db": 6.05,
-   "step_p95_db": 6.25
+   "jump_ratio": 0.04,
+   "step_db": 5.97,
+   "step_p95_db": 6.25,
+   "beat_ms": 0.0
   },
-  "after_end_db": -71.5,
-  "hash": "18838652a14871a772672fa6bb70899d"
+  "after_end_db": -71.0999984741211,
+  "hash": "db77a6c1068b238c53af1d547f670d1b"
+ },
+ "bedroom_b_calm": {
+  "loop_start": 36.15354,
+  "loop_end": 111.15528,
+  "loop_bars": [
+   19,
+   59
+  ],
+  "loop_score": 1.056,
+  "align": 0.956,
+  "shift_ms": 2.9,
+  "seam_fix_ms": 0.0,
+  "bpm": 128.002,
+  "offset": 0.5291,
+  "key": "D major",
+  "key_conf": 0.62,
+  "grid_res_ms": 7.7,
+  "drift_ms": 0.2,
+  "downbeat_conf": 0.32,
+  "gaps": [
+   [
+    2.7,
+    0.6
+   ]
+  ],
+  "src_lufs": -15.3,
+  "src_tp": -1.5,
+  "lufs": -17.0,
+  "tp": -4.0,
+  "lra": 2.1,
+  "length": 111.305,
+  "mb": 2.12,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.42,
+   "step_db": 1.65,
+   "step_p95_db": 6.73,
+   "beat_ms": 0.0
+  },
+  "after_end_db": -65.69999694824219,
+  "hash": "1cc170ef2e61d81cdac83a13b51b433a"
+ },
+ "bedroom_b_intense": {
+  "loop_start": 15.52891,
+  "loop_end": 105.52844,
+  "loop_bars": [
+   8,
+   56
+  ],
+  "loop_score": 0.976,
+  "align": 0.992,
+  "shift_ms": 0.0,
+  "bpm": 128.001,
+  "offset": 0.529,
+  "key": "A major",
+  "key_conf": 0.59,
+  "grid_res_ms": 4.5,
+  "drift_ms": 6.0,
+  "downbeat_conf": 0.5,
+  "gaps": [],
+  "src_lufs": -14.7,
+  "src_tp": -1.6,
+  "lufs": -17.1,
+  "tp": -4.4,
+  "lra": 2.1,
+  "length": 105.678,
+  "mb": 2.25,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.09,
+   "step_db": 1.43,
+   "step_p95_db": 6.71,
+   "beat_ms": 0.0
+  },
+  "after_end_db": -65.0999984741211,
+  "hash": "e9b39d72f67df36fd5c24795005f464b"
+ },
+ "kitchen_a_calm": {
+  "loop_start": 46.03531,
+  "loop_end": 116.74791,
+  "loop_bars": [
+   26,
+   66
+  ],
+  "loop_score": 0.786,
+  "align": 0.358,
+  "shift_ms": -16.0,
+  "seam_fix_ms": -22.0,
+  "bpm": 135.719,
+  "offset": 0.0578,
+  "key": "F major",
+  "key_conf": 0.84,
+  "grid_res_ms": 13.8,
+  "drift_ms": 26.0,
+  "downbeat_conf": 0.71,
+  "gaps": [
+   [
+    48.1,
+    1.4
+   ],
+   [
+    98.15,
+    0.9
+   ]
+  ],
+  "src_lufs": -17.6,
+  "src_tp": -1.1,
+  "lufs": -17.0,
+  "tp": -1.6,
+  "lra": 3.3,
+  "length": 116.898,
+  "mb": 2.15,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.05,
+   "step_db": 5.2,
+   "step_p95_db": 5.8,
+   "beat_ms": 0.0
+  },
+  "after_end_db": -73.80000305175781,
+  "hash": "130efc1a32d34042fabc88cddcfb34d1"
+ },
+ "kitchen_a_intense": {
+  "loop_start": 37.74043,
+  "loop_end": 122.61211,
+  "loop_bars": [
+   21,
+   69
+  ],
+  "loop_score": 0.769,
+  "align": 0.767,
+  "shift_ms": -7.3,
+  "bpm": 135.723,
+  "offset": 0.6059,
+  "key": "F minor",
+  "key_conf": 0.54,
+  "grid_res_ms": 5.8,
+  "drift_ms": 13.2,
+  "downbeat_conf": 0.25,
+  "gaps": [],
+  "src_lufs": -16.4,
+  "src_tp": -1.7,
+  "lufs": -17.0,
+  "tp": -2.6,
+  "lra": 1.4,
+  "length": 122.762,
+  "mb": 2.43,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.32,
+   "step_db": 3.4,
+   "step_p95_db": 7.72,
+   "beat_ms": 2.0
+  },
+  "after_end_db": -67.5,
+  "hash": "6d43890a44cc9dae92d7d43b45a47328"
+ },
+ "kitchen_b_calm": {
+  "loop_start": 14.75426,
+  "loop_end": 86.46866,
+  "loop_bars": [
+   6,
+   38
+  ],
+  "loop_score": 0.788,
+  "align": 0.596,
+  "shift_ms": -10.2,
+  "bpm": 107.076,
+  "offset": 1.3059,
+  "key": "A minor",
+  "key_conf": 0.7,
+  "grid_res_ms": 12.6,
+  "drift_ms": 70.5,
+  "downbeat_conf": 0.68,
+  "gaps": [],
+  "src_lufs": -15.7,
+  "src_tp": -0.9,
+  "lufs": -17.0,
+  "tp": -2.3,
+  "lra": 2.2,
+  "length": 86.619,
+  "mb": 1.63,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.16,
+   "step_db": 1.79,
+   "step_p95_db": 6.87,
+   "beat_ms": 0.0
+  },
+  "after_end_db": -76.5,
+  "hash": "a071237abba0bf1d76f68c828d89e869"
+ },
+ "kitchen_b_intense": {
+  "loop_start": 50.81834,
+  "loop_end": 122.59458,
+  "loop_bars": [
+   22,
+   54
+  ],
+  "loop_score": 0.76,
+  "align": 0.684,
+  "shift_ms": 0.0,
+  "bpm": 106.999,
+  "offset": 1.4722,
+  "key": "C major",
+  "key_conf": 0.69,
+  "grid_res_ms": 5.6,
+  "drift_ms": 4.7,
+  "downbeat_conf": 0.95,
+  "gaps": [],
+  "src_lufs": -17.3,
+  "src_tp": -1.8,
+  "lufs": -17.1,
+  "tp": -1.4,
+  "lra": 2.1,
+  "length": 122.745,
+  "mb": 2.36,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.71,
+   "step_db": 0.55,
+   "step_p95_db": 7.68,
+   "beat_ms": 0.0
+  },
+  "after_end_db": -64.9000015258789,
+  "hash": "a7fed455b718fc4ed32651f48ca13447"
+ },
+ "bathroom_a_calm": {
+  "loop_start": 31.22578,
+  "loop_end": 106.03154,
+  "loop_bars": [
+   20,
+   68
+  ],
+  "loop_score": 1.109,
+  "align": 0.964,
+  "shift_ms": 0.0,
+  "bpm": 153.999,
+  "offset": 0.0567,
+  "key": "E minor",
+  "key_conf": 0.42,
+  "grid_res_ms": 6.1,
+  "drift_ms": 2.0,
+  "downbeat_conf": 1.21,
+  "gaps": [],
+  "src_lufs": -16.9,
+  "src_tp": -1.3,
+  "lufs": -17.0,
+  "tp": -1.8,
+  "lra": 2.5,
+  "length": 106.182,
+  "mb": 1.88,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 1.56,
+   "step_db": 0.62,
+   "step_p95_db": 6.85,
+   "beat_ms": 0.0
+  },
+  "after_end_db": -71.0999984741211,
+  "hash": "fd1adccd4152f2037bec27ac22df09d3"
+ },
+ "bathroom_a_intense": {
+  "loop_start": 42.72902,
+  "loop_end": 117.87569,
+  "loop_bars": [
+   27,
+   75
+  ],
+  "loop_score": 0.805,
+  "align": 0.893,
+  "shift_ms": -2.9,
+  "seam_fix_ms": 0.0,
+  "bpm": 153.294,
+  "offset": 0.4574,
+  "key": "E major",
+  "key_conf": 0.64,
+  "grid_res_ms": 6.3,
+  "drift_ms": 6.9,
+  "downbeat_conf": 0.09,
+  "gaps": [],
+  "src_lufs": -13.9,
+  "src_tp": -1.1,
+  "lufs": -17.0,
+  "tp": -4.9,
+  "lra": 3.0,
+  "length": 118.026,
+  "mb": 2.24,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.21,
+   "step_db": 1.87,
+   "step_p95_db": 6.83,
+   "beat_ms": 0.0
+  },
+  "after_end_db": -66.5999984741211,
+  "hash": "3c44507146ba56d3f2dc415e7065c9c8"
  }
 }
