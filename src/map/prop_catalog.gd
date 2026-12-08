@@ -40,14 +40,15 @@ const BLOCK_COLORS := [
 ]
 
 
-## Oak veneer, mapped in object space (grain sticks to moving things; one shader variant for all).
+## Varnished oak (Mats.surface "oak": grain, open pores, varnish coat, worn edges, dust), mapped in
+## object space so the grain sticks to things that move.
 static func wood(tint := Color(1, 1, 1), world := false) -> Material:
-	return Mats.textured(TEX + "oak_veneer_01/albedo.jpg", TEX + "oak_veneer_01/normal.jpg", TEX + "oak_veneer_01/rough.jpg", 0.03, tint, 0.8, world)
+	return Mats.surface("oak", tint, {"world": true} if world else {})
 
 
-## Painted wood / satin plastic (colour-batched).
+## Painted wood: brush strokes, chipped edges showing the wood (colour-batched "paint" finish).
 static func painted(c: Color) -> Material:
-	return Mats.toy(c, 0.5, "satin")
+	return Mats.toy(c, 0.5, "paint")
 
 
 static func gloss(c: Color, rough := 0.32) -> Material:

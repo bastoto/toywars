@@ -80,7 +80,7 @@ func _build() -> void:
 	col.shape = cap
 	col.position.y = 2.2
 	add_child(col)
-	var fur := tmat(Color(0.55, 0.32, 0.17), 0.55, "soft")
+	var fur := tmat(Color(0.55, 0.32, 0.17), 0.75, "plush")
 	var face := tmat(Color(1.0, 0.84, 0.66), 0.45, "satin")
 	var team := tteam(0.4, "gloss", Color(0.85, 0.2, 0.2))
 	var gold := tmat(Color(1.0, 0.8, 0.32), 0.22, "metal", false)

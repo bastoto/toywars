@@ -2740,3 +2740,172 @@ func sc_ui_leak(dev: Node) -> void:
 	elif p != "home":
 		_ui_menu().show_panel(p)
 	await dev.wait(1.5)
+
+
+# --- tex ---
+# Texturing showcase (tex branch). shot.ps1 -Scenario tex [-Extra "--part=props+toys+swatch,--views=a+b"]
+#   props  : macro close-ups of key props and room surfaces (2-12 cm from the surface at toy scale)
+#   toys   : every toy type (and the trooper) asleep, portrait + macro
+#   swatch : the material library board (Mats.surface presets on spheres and tiles)
+
+const TEX_VIEWS := {
+	# name: [camera, look-at]   (1 unit ~ 2.8 cm)
+	"block_corner": [Vector3(-8.2, 7.2, -26.0), Vector3(-11.2, 5.6, -29.2)],
+	"block_face": [Vector3(-4.5, 3.4, -24.0), Vector3(-6.0, 3.0, -30.5)],
+	"desk_edge": [Vector3(30.5, 30.4, -27.5), Vector3(33.0, 28.2, -31.2)],
+	"desk_top": [Vector3(44.0, 31.5, -33.0), Vector3(40.0, 28.2, -38.0)],
+	"floor_open": [Vector3(-38.0, 3.2, -36.0), Vector3(-44.0, 0.0, -44.0)],
+	"floor_corner": [Vector3(-62.0, 5.0, -46.0), Vector3(-71.0, 0.5, -55.0)],
+	"floor_macro": [Vector3(-45.0, 1.3, -40.0), Vector3(-46.5, 0.0, -43.0)],
+	"skirting": [Vector3(-36.0, 5.0, 46.0), Vector3(-40.0, 3.0, 56.0)],
+	"wallpaper": [Vector3(-60.0, 42.0, 40.0), Vector3(-72.0, 44.0, 46.0)],
+	"bed_duvet": [Vector3(-44.0, 21.5, 12.0), Vector3(-50.0, 18.0, 6.0)],
+	"bed_frame": [Vector3(-30.0, 10.0, 40.0), Vector3(-36.5, 7.0, 43.5)],
+	"rug": [Vector3(4.0, 2.4, 9.0), Vector3(6.0, 0.3, 4.0)],
+	"curtain": [Vector3(-19.0, 40.0, -44.0), Vector3(-25.5, 38.0, -53.0)],
+	"shelf_books": [Vector3(53.0, 23.0, 10.0), Vector3(60.0, 22.0, 14.0)],
+	"chest_corner": [Vector3(13.5, 6.5, 31.5), Vector3(9.0, 4.0, 37.0)],
+	"chest_front": [Vector3(8.0, 12.0, 27.0), Vector3(2.0, 9.0, 37.0)],
+	"lamp": [Vector3(58.5, 33.0, -42.0), Vector3(52.0, 29.5, -48.0)],
+	"cup": [Vector3(21.0, 34.0, -43.5), Vector3(25.0, 32.0, -49.0)],
+	"crayon_box": [Vector3(17.5, 33.0, -29.0), Vector3(21.0, 31.0, -35.0)],
+	"piggy": [Vector3(57.0, 71.0, -1.0), Vector3(65.0, 70.5, 4.0)],
+	"ball": [Vector3(13.0, 9.0, 52.0), Vector3(22.0, 6.0, 46.0)],
+	"door": [Vector3(36.0, 36.0, 44.0), Vector3(40.0, 34.0, 56.0)],
+}
+
+
+func sc_tex(dev: Node) -> void:
+	var parts := str(dev.args.get("part", "props+toys+swatch")).split("+")
+	var only := str(dev.args.get("views", ""))
+	var m: Match = null
+	if "props" in parts or "toys" in parts:
+		m = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0})
+		await dev.wait(1.5)
+		for v in m.views:
+			v.hud.visible = false
+	if "props" in parts:
+		for k: String in TEX_VIEWS:
+			if only != "" and not (k in only.split("+")):
+				continue
+			dev.camera_at(0, TEX_VIEWS[k][0], TEX_VIEWS[k][1])
+			await dev.wait(0.45)
+			await dev.shot("tex_" + k)
+	if "toys" in parts:
+		var p := m.local_participants()[0]
+		var t := p.trooper
+		var tp := t.global_position
+		var fwd := -t.global_basis.z
+		var right := t.global_basis.x
+		dev.camera_at(0, tp + fwd * 2.6 + right * 1.0 + Vector3(0, 1.4, 0), tp + Vector3(0, 1.0, 0))
+		await dev.wait(0.45)
+		await dev.shot("tex_toy_trooper")
+		dev.camera_at(0, tp + fwd * 1.1 + right * 0.4 + Vector3(0, 1.45, 0), tp + Vector3(0, 1.25, 0))
+		await dev.wait(0.35)
+		await dev.shot("tex_toy_trooper_macro")
+		for kind in ToyRegistry.available():
+			if only != "" and not (kind in only.split("+")):
+				continue
+			var toy := _toy(m, kind, 1 if kind == "racer" else 0)
+			if toy == null:
+				continue
+			var tf := -toy.global_basis.z
+			var tr := toy.global_basis.x
+			var h := toy.tps_pivot.y * 0.55
+			var size := maxf(toy.tps_distance * 0.6, 5.0)
+			dev.camera_at(0, toy.global_position + tf * size + tr * size * 0.6 + Vector3.UP * (h + size * 0.25), toy.global_position + Vector3.UP * h)
+			await dev.wait(0.4)
+			await dev.shot("tex_toy_" + kind)
+			var ms := size * 0.38
+			dev.camera_at(0, toy.global_position + tf * ms + tr * ms * 0.7 + Vector3.UP * (h + ms * 0.4), toy.global_position + Vector3.UP * h)
+			await dev.wait(0.35)
+			await dev.shot("tex_toy_%s_macro" % kind)
+	if "swatch" in parts:
+		await _tex_swatch(dev)
+
+
+## Empty bedroom shell (same lighting as the game) for the swatch board.
+func _tex_studio_map() -> Dictionary:
+	return {
+		"name": "Swatch Studio",
+		"room": {"size": [144, 92, 112], "wallpaper": ["#9ecbee", "#b3dbf5"], "floor": "laminate"},
+		"props": [],
+		"toys": [],
+		"spawns": [{"team": 0, "pos": [-60, 0, 50], "rot": 0}, {"team": 1, "pos": [60, 0, 50], "rot": 0}],
+		"flags": [{"team": 0, "pos": [-64, 0, 52]}, {"team": 1, "pos": [64, 0, 52]}],
+		"hill": {"pos": [0, 0.0, 50], "radius": 4.0},
+	}
+
+
+const TEX_FINISH_COLORS := {"gloss": Color(0.92, 0.22, 0.2), "satin": Color(1.0, 0.8, 0.2), "paint": Color(0.97, 0.96, 0.92),
+	"matte": Color(0.25, 0.5, 0.92), "soft": Color(0.35, 0.72, 0.3), "metal": Color(0.82, 0.82, 0.85), "leaf": Color(0.35, 0.65, 0.3),
+	"rubber": Color(0.16, 0.16, 0.18), "plush": Color(0.72, 0.5, 0.32)}
+
+
+## One swatch: a bevelled tile standing on the floor (lying flat for floor presets) + a sphere and a
+## small cube in front of it (floor presets: mapped on their dominant axis instead of top-down).
+func _tex_swatch_item(root: Node3D, mat: Material, at: Vector3, label: String, flat := false, mat_round: Material = null) -> void:
+	if flat:
+		MeshGen.rbox(Vector3(10.0, 0.5, 8.0), 0.2, mat, at + Vector3(0, 0.25, -1.0), root)
+	else:
+		MeshGen.rbox(Vector3(8.0, 8.0, 1.2), 0.5, mat, at + Vector3(0, 4.2, 0), root)
+	var mr := mat_round if mat_round else mat
+	MeshGen.sphere(1.9, mr, at + Vector3(-1.9, 1.9, 3.2), root, 32)
+	MeshGen.rbox(Vector3(2.6, 2.6, 2.6), 0.35, mr, at + Vector3(2.2, 1.3, 3.0), root).rotation.y = 0.5
+	var l := Label3D.new()
+	l.text = label
+	l.font_size = 48
+	l.pixel_size = 0.02
+	l.outline_size = 12
+	l.position = at + Vector3(0, 9.4, 0)
+	root.add_child(l)
+
+
+func _tex_swatch(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": _tex_studio_map(), "time_limit": 900.0})
+	for v in m.views:
+		v.hud.visible = false
+	for p in m.participants:
+		if p.trooper:
+			_teleport(p.trooper, Vector3(-66, 0.05, 52))
+	var root := Node3D.new()
+	root.name = "Swatches"
+	m.add_child(root)
+	var only := str(dev.args.get("views", ""))
+	# row 1: toy finishes (vertex-coloured toy_plastic shader)
+	var items: Array = []
+	for f: String in Mats.FINISHES:
+		items.append([f, Mats.toy(TEX_FINISH_COLORS.get(f, Color(0.8, 0.8, 0.8)), 0.36 if f != "plush" else 0.8, f)])
+	# row 2+: the material library (Mats.surface presets)
+	for name: String in Mats.surface_names():
+		var flat: bool = (Mats.SURFACES[name] as Dictionary).get("planar", false)
+		items.append([name, Mats.surface(name), flat, Mats.surface(name, Color.WHITE, {"planar": false, "plank_rows": 0.0}) if flat else null])
+	var per_row := 8
+	for i in items.size():
+		var row := i / per_row
+		var col := i % per_row
+		var at := Vector3(-56.0 + col * 16.0, 0.0, -40.0 + row * 22.0)
+		_tex_swatch_item(root, items[i][1], at, items[i][0], items[i].size() > 2 and items[i][2], items[i][3] if items[i].size() > 3 else null)
+	await dev.wait(1.0)
+	for i in items.size():
+		var name: String = items[i][0]
+		if only != "" and not (name in only.split("+")):
+			continue
+		var row := i / per_row
+		var col := i % per_row
+		var at := Vector3(-56.0 + col * 16.0, 0.0, -40.0 + row * 22.0)
+		var flat: bool = items[i].size() > 2 and items[i][2]
+		if flat:
+			dev.camera_at(0, at + Vector3(2.5, 9.5, 9.5), at + Vector3(0, 0.5, 0))
+		else:
+			dev.camera_at(0, at + Vector3(4.5, 6.0, 13.0), at + Vector3(0, 3.5, 0))
+		await dev.wait(0.3)
+		await dev.shot("sw_%02d_%s" % [i, name])
+		dev.camera_at(0, at + Vector3(-0.6, 3.0, 6.6), at + Vector3(-1.9, 1.9, 3.2))
+		await dev.wait(0.25)
+		await dev.shot("sw_%02d_%s_macro" % [i, name])
+	var rows := ceili(float(items.size()) / per_row)
+	for r in rows:
+		dev.camera_at(0, Vector3(0, 22, -40.0 + r * 22.0 + 30.0), Vector3(0, 3, -40.0 + r * 22.0))
+		await dev.wait(0.3)
+		await dev.shot("sw_row%d" % r)

@@ -112,7 +112,7 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	var hw := w * 0.5
 	var hd := d * 0.5
 	# floor
-	var floor_mat := Mats.textured(TEX + "laminate_floor_02/albedo.jpg", TEX + "laminate_floor_02/normal.jpg", TEX + "laminate_floor_02/rough.jpg", 0.022)
+	var floor_mat := Mats.surface("laminate", Color.WHITE, {"room": size})
 	_static_box(shell, Vector3(w + WALL_T * 2, 4, d + WALL_T * 2), Vector3(0, -2, 0), floor_mat, 0.1)
 	# wallpaper
 	var wp := ShaderMaterial.new()
@@ -141,7 +141,7 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	_static_box(shell, Vector3(win_w, sill, t), Vector3(win_x, sill * 0.5, zN), wp, 0.05)
 	_static_box(shell, Vector3(win_w, h - win_top, t), Vector3(win_x, (h + win_top) * 0.5, zN), wp, 0.05)
 	# window frame, sill ledge, mullions, glass
-	var white := Mats.toy(Color(0.98, 0.98, 0.96), 0.42, "satin")
+	var white := Mats.toy(Color(0.98, 0.98, 0.96), 0.42, "paint")
 	_static_box(shell, Vector3(win_w + 6, 1.6, 7), Vector3(win_x, sill + 0.8, -hd + 1.0), white, 0.5)
 	MeshGen.rbox(Vector3(win_w + 4, 2.2, 1.2), 0.4, white, Vector3(win_x, sill - 1.1, -hd + 0.4), shell)
 	for fx in [-1.0, 1.0]:
@@ -192,7 +192,7 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	# ceiling
 	_static_box(shell, Vector3(w + t * 2, t, d + t * 2), Vector3(0, h + t * 0.5, 0), Mats.matte(Color(0.97, 0.97, 0.95)), 0.05)
 	# skirting boards with a rounded top bead, chair rail, crown moulding (one batched material)
-	var base := Mats.toy(Color(0.98, 0.97, 0.94), 0.45, "satin")
+	var base := Mats.toy(Color(0.98, 0.97, 0.94), 0.45, "paint")
 	var runs := [ # [length, centre, axis-is-x, inward normal]
 		[w, Vector3(0, 0, hd), true, Vector3(0, 0, -1)],
 		[d, Vector3(-hw, 0, 0), false, Vector3(1, 0, 0)],
@@ -219,7 +219,7 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	MeshGen.rbox(Vector3(hw - win_x - win_w * 0.5, 4.6, 1.0), 0.3, base, Vector3((hw + win_x + win_w * 0.5) * 0.5, 2.3, -hd + 0.5), shell)
 	MeshGen.rbox(Vector3(win_w, 4.6, 1.0), 0.3, base, Vector3(win_x, 2.3, -hd + 0.5), shell)
 	# door (south wall, decorative): casing, raised panels, lever handle, hinges, a sticker
-	var door := Mats.toy(Color(0.96, 0.95, 0.92), 0.45, "satin")
+	var door := Mats.toy(Color(0.96, 0.95, 0.92), 0.45, "paint")
 	MeshGen.rbox(Vector3(30, 72, 1.2), 0.4, door, Vector3(44, 36, hd - 0.4), shell)
 	for py in [20.0, 52.0]:
 		MeshGen.rbox(Vector3(22, 26, 0.6), 0.6, door, Vector3(44, py, hd - 1.1), shell)
