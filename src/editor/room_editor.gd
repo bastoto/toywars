@@ -180,36 +180,39 @@ func _build_ui() -> void:
 	_ui = Control.new()
 	_ui.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ui.theme = UiTheme.theme()   # UI styling (toy box look)
 	layer.add_child(_ui)
 	# palette (left)
 	var pc := PanelContainer.new()
 	pc.position = Vector2(12, 12)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.1, 0.24, 0.82)
-	sb.set_corner_radius_all(18)
-	sb.content_margin_left = 12
-	sb.content_margin_right = 12
-	sb.content_margin_top = 10
-	sb.content_margin_bottom = 10
-	pc.add_theme_stylebox_override("panel", sb)
+	pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.09, 0.24, 0.88), 20, 3, Color(1, 1, 1, 0.2), Vector2(12, 8)))
 	_ui.add_child(pc)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
+	vb.add_theme_constant_override("separation", 3)
 	pc.add_child(vb)
 	for cat in PALETTE:
-		var h := Hud.make_label(18, HORIZONTAL_ALIGNMENT_LEFT, 4)
+		var h := Hud.make_label(17, HORIZONTAL_ALIGNMENT_LEFT, 4)
 		h.text = cat[0]
 		h.add_theme_color_override("font_color", UiTheme.ACCENT)
 		vb.add_child(h)
 		var grid := GridContainer.new()
-		grid.columns = 2
+		grid.columns = 3
+		grid.add_theme_constant_override("h_separation", 4)
+		grid.add_theme_constant_override("v_separation", 4)
 		vb.add_child(grid)
 		for t in cat[1]:
 			var b := Button.new()
 			b.text = _item_name(t)
-			b.custom_minimum_size = Vector2(118, 28)
+			b.custom_minimum_size = Vector2(112, 28)
 			b.focus_mode = Control.FOCUS_NONE
-			b.add_theme_font_size_override("font_size", 15)
+			b.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			b.clip_text = true
+			UiTheme.style_button(b, UiTheme.LILAC, 14, UiTheme.CREAM)
+			for st in ["normal", "hover", "pressed", "hover_pressed", "focus"]:
+				var on: bool = st in ["pressed", "hover_pressed"]
+				b.add_theme_stylebox_override(st, UiTheme.box(UiTheme.YELLOW if on else Color(1, 1, 1, 0.1 if st == "normal" else 0.2), 10, 0, Color.WHITE, Vector2(6, 2)))
+			b.add_theme_color_override("font_pressed_color", UiTheme.INK)
+			b.add_theme_color_override("font_hover_pressed_color", UiTheme.INK)
 			b.toggle_mode = true
 			var idx := _palette_flat.find(t)
 			b.pressed.connect(func() -> void: _select_palette(idx))
@@ -259,14 +262,7 @@ func _build_menu() -> void:
 	_menu.visible = false
 	_ui.add_child(_menu)
 	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.1, 0.24, 0.92)
-	sb.set_corner_radius_all(24)
-	sb.content_margin_left = 30
-	sb.content_margin_right = 30
-	sb.content_margin_top = 20
-	sb.content_margin_bottom = 20
-	pc.add_theme_stylebox_override("panel", sb)
+	pc.add_theme_stylebox_override("panel", UiTheme.panel_box(0.95))
 	_menu.add_child(pc)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 10)

@@ -496,6 +496,15 @@ FR = {
     "Obstacles": "Obstacles",
     "Knick-knacks": "Bibelots",
     "Teams": "Équipes",
+    "Bed": "Lit", "Desk": "Bureau", "Chair": "Chaise", "Bookshelf": "Bibliothèque", "Toy Chest": "Coffre à jouets",
+    "Rug": "Tapis", "Toy Block": "Cube", "Book": "Livre", "Book Stack": "Pile de livres", "Ruler Ramp": "Rampe-règle",
+    "Race Track Ramp": "Rampe de circuit", "Ball": "Ballon", "Pencil": "Crayon", "Desk Lamp": "Lampe de bureau",
+    "Pencil Cup": "Pot à crayons", "Block Castle": "Château de cubes", "Crayon": "Craie grasse", "Crayon Box": "Boîte de craies",
+    "Piggy Bank": "Tirelire", "Trophy": "Trophée", "Potted Cactus": "Cactus en pot",
+    "Green spawn": "Départ vert", "Orange spawn": "Départ orange", "Green flag": "Drapeau vert", "Orange flag": "Drapeau orange",
+    "Hill zone": "Zone du roi",
+    "Click: place / pick up / drop   Q E / LB RB: rotate   Del / X: remove\nRight-drag / right stick: orbit   Wheel / triggers: zoom   WASD / middle-drag: pan":
+        "Clic : poser / prendre / lâcher   Q E / LB RB : tourner   Suppr / X : enlever\nClic droit glissé / stick droit : orbite   Molette / gâchettes : zoom   ZQSD / clic milieu glissé : déplacer",
 }
 
 here = os.path.dirname(os.path.abspath(__file__))
