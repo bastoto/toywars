@@ -13,7 +13,7 @@ extends Node3D
 const PX := 0.34              ## world units per texel
 const MAX_TEX := 480          ## longest texture side
 const NEAR_H := 7.0           ## occluders whose bottom is this far above a surface no longer darken it
-const STRENGTH := 0.85        ## darkness right under a resting object
+const STRENGTH := 0.75        ## darkness right under a resting object
 const MAX_SUPPORTS := 6
 const UPDATE_EVERY := 2       ## physics frames between dynamic updates (30 Hz)
 const BRUSH_PX := [2, 3, 4, 6, 8, 11, 15, 20, 27, 36]
@@ -87,7 +87,7 @@ func _setup() -> void:
 		_bake(r, shapes)
 	for p in props:
 		if is_instance_valid(p):
-			_bodies[(p as Node).get_instance_id()] = _local_bounds(p)
+			_bodies[(p as Node).get_instance_id()] = _shape_bounds(p)
 	_update()
 	print("[contact] %d surfaces, %d static shapes, %d props, setup %d ms" % [_receivers.size(), shapes.size(), props.size(), (Time.get_ticks_usec() - t0) / 1000])
 	if floor_r == null:
@@ -280,8 +280,8 @@ func _bake(r: Receiver, shapes: Array) -> void:
 	tight.fill(Color(0, 0, 0, 0))
 	var wide := tight.duplicate()
 	for it in items:
-		_fill_poly(tight, r, it[1], float(it[0]))
-		_fill_poly(wide, r, it[1], float(it[0]) * 0.55)
+		_fill_poly(tight, r, it[1], float(it[0]) * 0.75)
+		_fill_poly(wide, r, it[1], float(it[0]) * 0.4)
 	_blur(tight, 2)
 	_blur(wide, 4)
 	r.base = wide
@@ -368,6 +368,23 @@ func _make_brushes() -> void:
 		_brushes.append(levels)
 
 
+## Per collision shape bounds in the body's frame (a chair = 4 legs + a seat, each faded by its own height).
+func _shape_bounds(n: Node3D) -> Array:
+	var out: Array = []
+	var inv := n.global_transform.affine_inverse()
+	for c in n.get_children():
+		if c is CollisionShape3D and (c as CollisionShape3D).shape:
+			var cs := c as CollisionShape3D
+			var pts := _shape_corners(cs)
+			var bb := AABB(inv * (pts[0] as Vector3), Vector3.ZERO)
+			for p: Vector3 in pts:
+				bb = bb.expand(inv * p)
+			out.append([bb.get_center(), bb.size * 0.5, cs.shape is SphereShape3D])
+	if out.is_empty():
+		out.append(_local_bounds(n))
+	return out
+
+
 ## Collider bounds of a body in its own frame: [center, half extents, round].
 func _local_bounds(n: Node3D) -> Array:
 	var bb := AABB()
@@ -437,8 +454,9 @@ func _update() -> void:
 		if is_instance_valid(p) and p.is_inside_tree():
 			var id := (p as Node).get_instance_id()
 			if not _bodies.has(id):
-				_bodies[id] = _local_bounds(p)
-			_stamp(_world_bounds(p, _bodies[id]))
+				_bodies[id] = _shape_bounds(p)
+			for lb: Array in _bodies[id]:
+				_stamp(_world_bounds(p, lb))
 	if pawn_root:
 		for c in pawn_root.get_children():
 			if c is Pawn and (c as Pawn).visible and c.is_inside_tree():
