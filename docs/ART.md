@@ -91,15 +91,22 @@ at 30 cm) where seen up close, plus an unsharp mask that keeps flat cartoon edge
 | Duvet / pillow print | 24 / 32 | 49 / 64 | 24 / 32 | `_hd` files + sharpen |
 | Book covers / spines | 17-25 / 15-29 | 27-40 / 25-46 | 13-23 | atlas re-laid out at 1.6x + sharpen |
 | Labels (crayon box), posters, ruler/track | 33 / 14 / 15-20 | same + sharpen | same | atlas size limit; posters are seen from further |
-| Toy plastic, painted wood, wallpaper, tiles, stone | procedural | unlimited | unlimited | band-limited shader detail |
+| Living-room rug print (120 x 84 units) | 8.5 | 34 (2 x 2 quadrants at 4x) | 8.5 | HD quadrants + sharpen; pile + weave normal |
+| Parquet (living room) | 16 | base 45 (2K at 0.022), fine detail 410 | base 16 (1K), detail 205 | isotropic fine detail suits herringbone |
+| Checker / hex / mint / subway tiles, terrazzo, lino, marble, enamel, plaster | procedural | unlimited + fine detail 512 | + 256 | glaze mottling + pinholes (`fine` detail), crisp grout |
+| Toy plastic, painted wood, wallpaper | procedural | unlimited | unlimited | band-limited shader detail |
 | StandardMaterial3D toys | 410+ | 410+ | (none) | plastic detail maps |
 
 How it stays cheap far away: the detail textures are grey (0.5 = neutral) so their small mips fade to
 nothing, and the shader also fades them out by view distance (`detail_fade`) and skips the procedural
 micro layers once the pixel footprint hides them. HD prints are only loaded on Medium/High
 (`Mats.hd()`); Low keeps the 1x files, a 1K laminate (`laminate_floor_02_1k`) and 512 detail maps.
-Measured (budget, 2 runs): High texture memory 24.7 -> 33.3 MB, VRAM ~750 -> ~762 MB; Low texture memory
-24.1 -> 18.0 MB, VRAM ~252 -> ~248 MB, working set within noise.
+Measured (budget, 2 runs): bedroom High texture memory 24.7 -> 33.3 MB, VRAM ~750 -> ~762 MB; bedroom Low
+texture memory 24.1 -> 18.0 MB, VRAM ~252 -> ~248 MB; living room Low VRAM 266-267 -> 259 MB (tex 15.7),
+living room High VRAM ~793 MB, tex 31.4 MB; working set within noise everywhere. Detail sets: `wood`
+(grain + pores, directional) and `fine` (isotropic mottling + pinholes), 1024 on Medium/High, 512 on Low.
+`velvet` now uses the velour normal/roughness only plus the tint (its dark-red photo albedo, desaturated,
+made every tint near-black).
 
 Why not stream textures by distance: Godot 4.7 has no texture streaming; a manual low/high swap per
 surface means a disk read + a VRAM upload (a hitch) whenever a camera crosses a threshold, both copies
