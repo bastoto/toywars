@@ -107,11 +107,11 @@ a moved window (`LIGHT_STANDINS` in `src/dev/scenarios.gd`).
 
 | Profile | Metric | Before | After |
 |---|---|---|---|
-| High | peak ws / static / VRAM | 1468 / 167 / 765 MB | 1414-1454 / 168-169 / 753-764 MB (4 runs) |
+| High | peak ws / static / VRAM | 1468 / 167 / 765 MB | 1414-1454 / 168-169 / 753-764 MB (5 runs) |
 | | draws (peak) | 2205 | 1956-2235 |
-| | distinct shader variants | 18 | 18-19 (no new lit variant; FogVolume and lights add none) |
+| | distinct shader variants | 18 | 17-19 (no new lit variant; FogVolume and lights add none) |
 | | `budget` | PASS | PASS (final run); `pipelines_late` swings 0-28 between runs in both, see below |
-| Low / Switch | peak ws / static / VRAM | 880 / 145 / 246 MB | 965 / 145-147 / 248-250 MB (2 runs) |
+| Low / Switch | peak ws / static / VRAM | 880 / 145 / 246 MB | 938-965 / 145-147 / 248-250 MB (3 runs) |
 | | shader variants | 16 | 17-18 (+1 unshaded shaft-card shader, ~10-15 MB) |
 | | pipelines compiled | 194 | 204 |
 | | `budget` | PASS | PASS |
@@ -125,7 +125,7 @@ a moved window (`LIGHT_STANDINS` in `src/dev/scenarios.gd`).
   ~150 draws on High.
 - `pipelines_late` (compilations in the last 15 s of `budget`) depends on when the first explosion / impact /
   wreck of the match happens (~20 pipelines, `churn` round 2 is all +0 on this branch); it read 18 on main,
-  0, 12, 28 and 28 on this branch. Exit leaks: +13 ObjectDB / +2 resources at quit = the two new scripts in
+  0, 12, 20, 28 and 28 on this branch. Exit leaks: +13 ObjectDB / +2 resources at quit = the two new scripts in
   the known script reference cycle (exit-only, no growth; bots census flat).
 - Cost knobs: `--light_off=shafts+dust+fill+bounce+lamps+grade+fog+vignette+ambience` builds a room without
   those parts (dev only).
