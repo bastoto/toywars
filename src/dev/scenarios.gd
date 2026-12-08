@@ -2816,9 +2816,20 @@ func _a2_classdb(dev: Node) -> void:
 
 
 ## Deaths: every toy's knock-out + death throes + break-up, the trooper shot and blasted.
-func _a2_deaths(dev: Node, m: Match, p: Participant, _rc: RemoteController) -> void:
+func _a2_deaths(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	if p.pawn and p.pawn != p.trooper:
+		rc.state.possess = true # leave any toy an earlier part left us in
+		await _gw(0.5)
 	_teleport(p.trooper, Vector3(-60, 0.05, -40))
-	await _gw(0.5)
+	# earlier parts moved some toys around and made the possessed ones invulnerable: line them up again
+	for i in A2_KINDS.size():
+		var t := _toy(m, A2_KINDS[i])
+		if t:
+			t.invulnerable_time = 0.0
+			t.velocity = Vector3.ZERO
+			_teleport(t, Vector3(-64.0 + 12.5 * i, 0.2, 30))
+			t.rotation.y = 0.0
+	await _gw(0.8)
 	for kind in A2_KINDS:
 		var toy := _toy(m, kind)
 		if toy == null:
@@ -2853,6 +2864,7 @@ func _a2_deaths(dev: Node, m: Match, p: Participant, _rc: RemoteController) -> v
 ## First person in every toy: idle, attack frames, alt, walking (the toy's own arms / weapon / barrel).
 func _a2_fps(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
 	var only := str(dev.args.get("kind", ""))
+	dev.camera_release(0) # earlier parts film with a fixed camera
 	p.camera_fps = true
 	for kind in A2_KINDS:
 		if only != "" and kind != only:
