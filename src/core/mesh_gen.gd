@@ -165,7 +165,7 @@ static func cylinder(radius: float, height: float, mat: Material, pos := Vector3
 ## Surface of revolution around +Y. profile = [(radius, y), ...] bottom to top. A point with radius 0
 ## closes the shape. Sharp profile turns get the bevel/edge mask (vertex alpha) like rounded boxes.
 static func lathe(profile: PackedVector2Array, segs := 24, key := "") -> ArrayMesh:
-	var ck := "la_%s_%d" % [key if key != "" else str(profile), segs]
+	var ck := "la_%s_%d_%d" % [key, segs, hash(profile)] # hash: a reused key can never return the wrong shape
 	if _cache.has(ck):
 		return _cache[ck]
 	var st := SurfaceTool.new()
@@ -234,7 +234,7 @@ static func rcyl(r: float, h: float, b: float, mat: Material, pos := Vector3.ZER
 
 ## Polygon (XY plane, counter-clockwise) extruded along Z with a bevelled rim. Hearts, stars, letters.
 static func extrude(poly: PackedVector2Array, depth: float, bevel := 0.0, key := "") -> ArrayMesh:
-	var ck := "ex_%s_%.3f_%.3f" % [key if key != "" else str(poly), depth, bevel]
+	var ck := "ex_%s_%.3f_%.3f_%d" % [key, depth, bevel, hash(poly)]
 	if _cache.has(ck):
 		return _cache[ck]
 	if Geometry2D.is_polygon_clockwise(poly):
@@ -415,7 +415,7 @@ static func cloth(w: float, h: float, folds := 5.0, depth := 1.2, thick := 0.25,
 
 ## Round tube along a polyline (springs, cords, handles). Not cached unless key given.
 static func tube(points: PackedVector3Array, radius: float, sides := 8, key := "") -> ArrayMesh:
-	var ck := "tu_" + key
+	var ck := "tu_%s_%.3f_%d_%d" % [key, radius, sides, hash(points)]
 	if key != "" and _cache.has(ck):
 		return _cache[ck]
 	var st := SurfaceTool.new()
@@ -465,6 +465,48 @@ static func atlas_quad(size: Vector2, region: Rect2) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_cache[ck] = m
+	return m
+
+
+## Rounded box whose six faces each map onto their own atlas rectangle (UV in 0..1 of the atlas).
+## faces order: [+X, -X, +Y, -Y, +Z, -Z]. Each face is mapped as seen from outside: u to the
+## viewer's right, v downwards, so printed text reads correctly (book covers, spines, labels).
+static func uv_box(size: Vector3, r: float, faces: Array) -> ArrayMesh:
+	var ck := "uvb_%.3f_%.3f_%.3f_%.3f_%d" % [size.x, size.y, size.z, r, hash(str(faces))]
+	if _cache.has(ck):
+		return _cache[ck]
+	var src := rounded_box(size, r)
+	var a := src.surface_get_arrays(0)
+	var verts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+	var norms: PackedVector3Array = a[Mesh.ARRAY_NORMAL]
+	var uvs := PackedVector2Array()
+	uvs.resize(verts.size())
+	var h := size * 0.5
+	# right / up axes per face, viewed from outside
+	var axes := [
+		[Vector3(0, 0, -1), Vector3.UP, h.z, h.y], [Vector3(0, 0, 1), Vector3.UP, h.z, h.y],
+		[Vector3(1, 0, 0), Vector3(0, 0, -1), h.x, h.z], [Vector3(1, 0, 0), Vector3(0, 0, 1), h.x, h.z],
+		[Vector3(1, 0, 0), Vector3.UP, h.x, h.y], [Vector3(-1, 0, 0), Vector3.UP, h.x, h.y],
+	]
+	for i in verts.size():
+		var n := norms[i]
+		var an := n.abs()
+		var f := 0
+		if an.x >= an.y and an.x >= an.z:
+			f = 0 if n.x > 0.0 else 1
+		elif an.y >= an.z:
+			f = 2 if n.y > 0.0 else 3
+		else:
+			f = 4 if n.z > 0.0 else 5
+		var ax: Array = axes[f]
+		var u := clampf(0.5 + verts[i].dot(ax[0]) / (2.0 * float(ax[2])), 0.0, 1.0)
+		var v := clampf(0.5 - verts[i].dot(ax[1]) / (2.0 * float(ax[3])), 0.0, 1.0)
+		var rect: Rect2 = faces[f]
+		uvs[i] = rect.position + Vector2(u, v) * rect.size
+	a[Mesh.ARRAY_TEX_UV] = uvs
+	var m := ArrayMesh.new()
+	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
 	_cache[ck] = m
 	return m
 

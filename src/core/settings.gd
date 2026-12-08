@@ -74,6 +74,10 @@ func _exit_tree() -> void:
 	MeshGen._toy_font = null
 	UiTheme._font = null
 	UiTheme._tried = false
+	Hud._vignette_shader = null
+	Scorch._marks.clear()
+	Scorch._tex = null
+	RigSkin._cache.clear()
 
 
 func apply_window() -> void:

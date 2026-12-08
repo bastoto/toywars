@@ -178,10 +178,17 @@ func _on_destroyed() -> void:
 	Sfx.play_at("toy_wreck", global_position)
 	# the toy breaks into its real parts: physical, charred, tumbling debris
 	var blast_center := global_position + Vector3.UP * 0.5
-	for mi in _mesh_parts(model):
-		var away := (mi.global_position - blast_center).normalized()
+	var throw_piece := func(mi: MeshInstance3D) -> void:
+		var center := mi.global_transform * mi.mesh.get_aabb().get_center()
+		var away := (center - blast_center).normalized()
 		var vel := velocity * 0.6 + (away + Vector3.UP * 1.2).normalized() * randf_range(6.0, 13.0)
 		Debris.mesh_piece(mi, vel, true, 9.0)
+	if rig:
+		rig.spawn_pieces(throw_piece)
+	for mi in _mesh_parts(model):
+		if rig and mi.get_parent() == rig.skeleton:
+			continue
+		throw_piece.call(mi)
 	model.visible = false
 	# a smoking, burning wreck spot for a few seconds
 	var root := Game.match_node.fx_root if Game.match_node else null

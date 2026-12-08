@@ -34,8 +34,10 @@ def C(h, a=255):
 
 
 def new(w, h, bg):
-    im = Image.new("RGBA", (w * SS, h * SS), bg)
-    return im, ImageDraw.Draw(im)
+    # opaque art is drawn on RGB so translucent strokes BLEND (PIL replaces pixels on RGBA images)
+    mode = "RGB" if len(bg) == 4 and bg[3] == 255 else "RGBA"
+    im = Image.new(mode, (w * SS, h * SS), bg[:3] if mode == "RGB" else bg)
+    return im, ImageDraw.Draw(im, "RGBA")
 
 
 def done(im, w, h):
@@ -654,6 +656,246 @@ def decal_sticker(s=256, kind="star"):
 
 
 # ---------------------------------------------------------------------------------------------
+BOOKS = [
+    ("DINOS", "#5fae50", "dino"), ("SPACE", "#2a3a8f", "rocket"), ("PIRATES", "#8a4b2a", "anchor"),
+    ("ABC", "#e8594f", "abc"), ("ROBOTS", "#7d8a99", "robot"), ("FAIRY TALES", "#c06bd6", "crown"),
+    ("BUGS", "#f2a33a", "bug"), ("OCEAN", "#2f8fd6", "fish"), ("TRUCKS", "#f4c430", "truck"),
+    ("MAGIC", "#4b2a7a", "wand"), ("CASTLES", "#b5503c", "castle"), ("1 2 3", "#36a3a0", "num"),
+    ("ANIMALS", "#e07a3a", "paw"), ("JUNGLE", "#2e7d32", "tree"), ("STARS", "#1d2459", "star"),
+    ("MONSTERS", "#6cbf3a", "monster"),
+]
+
+
+def book_icon(d, kind, cx, cy, s, rnd):
+    w = C("#ffffff")
+    if kind == "dino":
+        d.ellipse([S(cx - s), S(cy - s * 0.4), S(cx + s * 0.6), S(cy + s * 0.5)], fill=w)
+        line(d, [(cx + s * 0.3, cy - s * 0.1), (cx + s * 0.7, cy - s * 0.9)], w, s * 0.35)
+        circ(d, cx + s * 0.8, cy - s * 0.95, s * 0.28, w)
+        for k in (-0.6, -0.1, 0.3):
+            box(d, cx + s * k - s * 0.1, cy + s * 0.3, cx + s * k + s * 0.1, cy + s * 0.8, w, r=4)
+    elif kind == "rocket":
+        poly(d, [(cx - s * 0.3, cy + s * 0.6), (cx - s * 0.3, cy - s * 0.3), (cx, cy - s), (cx + s * 0.3, cy - s * 0.3), (cx + s * 0.3, cy + s * 0.6)], w)
+        poly(d, [(cx - s * 0.3, cy + s * 0.2), (cx - s * 0.65, cy + s * 0.75), (cx - s * 0.3, cy + s * 0.6)], w)
+        poly(d, [(cx + s * 0.3, cy + s * 0.2), (cx + s * 0.65, cy + s * 0.75), (cx + s * 0.3, cy + s * 0.6)], w)
+        circ(d, cx, cy - s * 0.15, s * 0.14, C("#2a3a8f"))
+    elif kind == "anchor":
+        line(d, [(cx, cy - s * 0.7), (cx, cy + s * 0.7)], w, s * 0.18)
+        line(d, [(cx - s * 0.4, cy - s * 0.35), (cx + s * 0.4, cy - s * 0.35)], w, s * 0.16)
+        d.arc([S(cx - s * 0.7), S(cy - s * 0.2), S(cx + s * 0.7), S(cy + s * 0.75)], 10, 170, fill=w, width=W(s * 0.16))
+        circ(d, cx, cy - s * 0.85, s * 0.18, None, outline=w, width=s * 0.1)
+    elif kind == "abc":
+        for k, L in enumerate("ABC"):
+            text(d, cx - s * 0.65 + k * s * 0.65, cy + (k % 2) * s * 0.2, L, s * 0.9, w)
+    elif kind == "robot":
+        box(d, cx - s * 0.6, cy - s * 0.55, cx + s * 0.6, cy + s * 0.55, w, r=s * 0.2)
+        circ(d, cx - s * 0.25, cy - s * 0.1, s * 0.15, C("#7d8a99"))
+        circ(d, cx + s * 0.25, cy - s * 0.1, s * 0.15, C("#7d8a99"))
+        box(d, cx - s * 0.3, cy + s * 0.22, cx + s * 0.3, cy + s * 0.32, C("#7d8a99"))
+        line(d, [(cx, cy - s * 0.55), (cx, cy - s * 0.85)], w, s * 0.08)
+        circ(d, cx, cy - s * 0.9, s * 0.1, w)
+    elif kind == "crown":
+        poly(d, [(cx - s * 0.75, cy + s * 0.5), (cx - s * 0.75, cy - s * 0.3), (cx - s * 0.37, cy + s * 0.05), (cx, cy - s * 0.6), (cx + s * 0.37, cy + s * 0.05), (cx + s * 0.75, cy - s * 0.3), (cx + s * 0.75, cy + s * 0.5)], w)
+    elif kind == "bug":
+        d.ellipse([S(cx - s * 0.6), S(cy - s * 0.55), S(cx + s * 0.6), S(cy + s * 0.75)], fill=w)
+        line(d, [(cx, cy - s * 0.5), (cx, cy + s * 0.75)], C("#f2a33a"), s * 0.06)
+        for k in (-1, 1):
+            for j in range(2):
+                circ(d, cx + k * s * 0.3, cy + j * s * 0.4 - s * 0.05, s * 0.1, C("#f2a33a"))
+        circ(d, cx, cy - s * 0.62, s * 0.25, w)
+    elif kind == "fish":
+        d.ellipse([S(cx - s * 0.7), S(cy - s * 0.4), S(cx + s * 0.4), S(cy + s * 0.4)], fill=w)
+        poly(d, [(cx + s * 0.3, cy), (cx + s * 0.85, cy - s * 0.4), (cx + s * 0.85, cy + s * 0.4)], w)
+        circ(d, cx - s * 0.4, cy - s * 0.08, s * 0.08, C("#2f8fd6"))
+    elif kind == "truck":
+        box(d, cx - s * 0.8, cy - s * 0.4, cx + s * 0.2, cy + s * 0.35, w, r=4)
+        box(d, cx + s * 0.22, cy - s * 0.15, cx + s * 0.75, cy + s * 0.35, w, r=6)
+        for k in (-0.5, 0.45):
+            circ(d, cx + s * k, cy + s * 0.42, s * 0.18, C("#333333"), outline=w, width=3)
+    elif kind == "wand":
+        line(d, [(cx - s * 0.6, cy + s * 0.7), (cx + s * 0.2, cy - s * 0.1)], w, s * 0.12)
+        poly(d, star_pts(cx + s * 0.32, cy - s * 0.28, s * 0.45, s * 0.2), C("#ffd84d"))
+    elif kind == "castle":
+        box(d, cx - s * 0.7, cy - s * 0.2, cx + s * 0.7, cy + s * 0.7, w)
+        for k in (-0.7, 0.4):
+            box(d, cx + s * k, cy - s * 0.6, cx + s * k + s * 0.3, cy - s * 0.1, w)
+        box(d, cx - s * 0.15, cy + s * 0.25, cx + s * 0.15, cy + s * 0.7, C("#b5503c"), r=s * 0.15)
+    elif kind == "num":
+        for k, L in enumerate("123"):
+            text(d, cx - s * 0.6 + k * s * 0.6, cy - (k % 2) * s * 0.2, L, s * 0.95, w)
+    elif kind == "paw":
+        d.ellipse([S(cx - s * 0.4), S(cy - s * 0.05), S(cx + s * 0.4), S(cy + s * 0.6)], fill=w)
+        for k in range(4):
+            a = math.radians(-150 + k * 40)
+            circ(d, cx + math.cos(a) * s * 0.6, cy + math.sin(a) * s * 0.55, s * 0.17, w)
+    elif kind == "tree":
+        box(d, cx - s * 0.12, cy + s * 0.1, cx + s * 0.12, cy + s * 0.8, w)
+        for (ox, oy, r) in ((0, -0.35, 0.45), (-0.35, -0.05, 0.35), (0.35, -0.05, 0.35)):
+            circ(d, cx + ox * s, cy + oy * s, r * s, w)
+    elif kind == "star":
+        poly(d, star_pts(cx, cy, s * 0.8, s * 0.35), C("#ffd84d"))
+        for _ in range(8):
+            circ(d, cx + rnd.uniform(-s, s), cy + rnd.uniform(-s, s), 2.5, w)
+    else:  # monster
+        d.ellipse([S(cx - s * 0.7), S(cy - s * 0.7), S(cx + s * 0.7), S(cy + s * 0.7)], fill=w)
+        circ(d, cx, cy - s * 0.15, s * 0.28, C("#6cbf3a"))
+        circ(d, cx, cy - s * 0.15, s * 0.12, C("#1b1b1b"))
+        d.chord([S(cx - s * 0.4), S(cy + s * 0.05), S(cx + s * 0.4), S(cy + s * 0.5)], 0, 180, fill=C("#6cbf3a"))
+        for k in (-1, 1):
+            poly(d, [(cx + k * s * 0.5, cy - s * 0.55), (cx + k * s * 0.85, cy - s * 1.0), (cx + k * s * 0.3, cy - s * 0.7)], w)
+
+
+def books_atlas():
+    """16 designs: front cover (200x250) + spine (40x250) each, plus a page-edge strip."""
+    rnd = random.Random(51)
+    A = 2048
+    img = Image.new("RGBA", (A, 1024), (255, 255, 255, 255))
+    regions = {}
+    cw, sw, hh = 200, 40, 250
+    for i, (title, col, icon) in enumerate(BOOKS):
+        row, colx = divmod(i, 8)
+        x0, y0 = colx * (cw + sw + 16), row * (hh + 6)
+        im, d = new(cw + sw, hh, C(col))
+        dark = tuple(int(v * 0.72) for v in C(col)[:3]) + (255,)
+        # cloth texture streaks
+        for _ in range(500):
+            y = rnd.uniform(0, hh)
+            d.line([(S(0), S(y)), (S(cw + sw), S(y + rnd.uniform(-1, 1)))], fill=(255, 255, 255, 14) if rnd.random() < 0.5 else (0, 0, 0, 14), width=1)
+        # spine: bands + vertical title
+        box(d, cw, 0, cw + sw, hh, dark)
+        for yb in (16, hh - 22):
+            box(d, cw + 2, yb, cw + sw - 2, yb + 6, C("#ffd27a"))
+        ts = Image.new("RGBA", (S(hh - 60), S(sw)), (0, 0, 0, 0))
+        tdr = ImageDraw.Draw(ts)
+        fs = font(min(26, 300 / max(len(title), 1)))
+        tdr.text((ts.width / 2, ts.height / 2), title, font=fs, fill=C("#fff6e0"), anchor="mm")
+        ts = ts.rotate(90, expand=True)
+        im.paste(ts, (S(cw), S(30)), ts)
+        # cover: frame, icon, title
+        box(d, 10, 10, cw - 10, hh - 10, None, r=10, outline=(255, 255, 255, 120), width=3)
+        book_icon(d, icon, cw / 2, hh * 0.42, 52, rnd)
+        text(d, cw / 2, hh * 0.82, title, min(30, 320 / max(len(title), 1)), C("#ffffff"), outline=dark, ow=3)
+        tile = done(grain(im, 6, i), cw + sw, hh)
+        img.paste(tile, (x0, y0))
+        regions["cover_%d" % i] = (x0 / A, y0 / 1024, cw / A, hh / 1024)
+        regions["spine_%d" % i] = ((x0 + cw) / A, y0 / 1024, sw / A, hh / 1024)
+    # page edges: cream with fine lines (used on the three open sides of the page block)
+    pe, d = new(1024, 64, C("#f6f0dc"))
+    for k in range(0, 64, 2):
+        d.line([(0, S(k)), (S(1024), S(k))], fill=(200, 190, 165, 120), width=1)
+    img.paste(done(pe, 1024, 64), (0, 520))
+    regions["pages"] = (0, 520 / 1024, 1024 / A, 64 / 1024)
+    # the same page edges turned 90 degrees (fore-edge of a standing book)
+    pv, d = new(64, 400, C("#f6f0dc"))
+    for k in range(0, 64, 2):
+        d.line([(S(k), 0), (S(k), S(400))], fill=(200, 190, 165, 120), width=1)
+    img.paste(done(pv, 64, 400), (1040, 520))
+    regions["pages_v"] = (1040 / A, 520 / 1024, 64 / A, 400 / 1024)
+    # an open page: a little picture and lines of "text"
+    pg, d = new(200, 250, C("#fbf7ea"))
+    box(d, 24, 22, 176, 104, C("#cfe8f7"), r=8)
+    circ(d, 60, 50, 14, C("#ffd84d"))
+    poly(d, [(30, 104), (90, 60), (130, 90), (150, 74), (176, 104)], C("#7cc46b"))
+    for k in range(8):
+        y = 124 + k * 14
+        box(d, 24, y, 176 - (40 if k % 3 == 2 else 0), y + 6, (120, 112, 100, 150), r=3)
+    img.paste(done(pg, 200, 250), (1120, 520))
+    regions["page"] = (1120 / A, 520 / 1024, 200 / A, 250 / 1024)
+    return img, regions
+
+
+def livery_items():
+    out = {}
+    # army star in a ring (tank, trooper helmet decals)
+    im, d = new(256, 256, (0, 0, 0, 0))
+    circ(d, 128, 128, 112, None, outline=C("#f4f1e4"), width=16)
+    poly(d, star_pts(128, 134, 96, 38), C("#f4f1e4"))
+    out["army_star"] = done(im, 256, 256)
+    # racing number discs
+    for n in ("3", "7"):
+        im, d = new(256, 256, (0, 0, 0, 0))
+        circ(d, 128, 128, 122, C("#ffffff"))
+        circ(d, 128, 128, 108, None, outline=C("#1b1b1b"), width=8)
+        text(d, 128, 136, n, 170, C("#1b1b1b"))
+        out["race_%s" % n] = done(im, 256, 256)
+    # plane roundel
+    im, d = new(256, 256, (0, 0, 0, 0))
+    for r, c in ((122, "#ffffff"), (96, "#2f6fd6"), (64, "#ffffff"), (36, "#e8594f")):
+        circ(d, 128, 128, r, C(c))
+    out["roundel"] = done(im, 256, 256)
+    # flame stripe (racer)
+    im, d = new(512, 128, (0, 0, 0, 0))
+    for k, c in enumerate(("#ffd23c", "#ff8a2a", "#e53935")):
+        pts = [(0, 30 + k * 8), (300 - k * 40, 30 + k * 8)]
+        for j in range(5):
+            x = 300 - k * 40 + j * 40
+            pts += [(x + 28, 10 + k * 10 + (j % 2) * 20), (x + 40, 64)]
+        pts += [(300 - k * 40, 98 - k * 8), (0, 98 - k * 8)]
+        poly(d, pts, C(c))
+    out["flames"] = done(im, 512, 128)
+    # hazard stripes (robot, plane)
+    im, d = new(512, 64, C("#f4c430"))
+    for x in range(-64, 576, 64):
+        poly(d, [(x, 64), (x + 32, 0), (x + 64, 0), (x + 32, 64)], C("#1b1b1b"))
+    out["hazard"] = done(im, 512, 64)
+    # stencil text plate
+    im, d = new(256, 96, (0, 0, 0, 0))
+    text(d, 128, 50, "TB-07", 64, C("#f4f1e4"))
+    out["stencil"] = done(im, 256, 96)
+    # polka dots tile (doll dress), heart patch (teddy)
+    im, d = new(256, 256, C("#ffffff"))
+    for y in range(0, 256, 64):
+        for x in range(0, 256, 64):
+            circ(d, x + 32 + (16 if (y // 64) % 2 else 0), y + 32, 12, C("#ff7fb0"))
+    out["polka"] = done(im, 256, 256)
+    im, d = new(256, 256, (0, 0, 0, 0))
+    pts = []
+    for i in range(60):
+        t = i / 60 * math.tau
+        pts.append((128 + 16 * math.sin(t) ** 3 * 6.5, 128 - (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) * 6.5))
+    poly(d, pts, C("#ff6b8a"))
+    for i in range(0, 60, 3):  # stitches
+        x, y = pts[i]
+        x2, y2 = 128 + (x - 128) * 0.88, 128 + (y - 128) * 0.88
+        line(d, [(x2, y2), (x2 + 4, y2 + 2)], C("#ffffff"), 3)
+    out["heart_patch"] = done(im, 256, 256)
+    return out
+
+def decal_scorch(s=256, seed=61):
+    """Soot blotch for explosion marks: dark core, ragged rim, radial streaks (alpha)."""
+    rnd = random.Random(seed)
+    im = Image.new("RGBA", (s * SS, s * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im, "RGBA")
+    c = s / 2
+    for k in range(70):  # radial soot streaks
+        a = rnd.uniform(0, math.tau)
+        l = rnd.uniform(0.25, 0.48) * s
+        w = rnd.uniform(2, 7)
+        line(d, [(c, c), (c + math.cos(a) * l, c + math.sin(a) * l)], (20, 16, 14, rnd.randint(70, 150)), w)
+    for r in range(int(s * 0.36), 0, -3):  # layered blotch, darker inside
+        t = 1.0 - r / (s * 0.36)
+        pts = []
+        for k in range(36):
+            a = k / 36 * math.tau
+            rr = r * (1.0 + rnd.uniform(-0.12, 0.12))
+            pts.append((c + math.cos(a) * rr, c + math.sin(a) * rr))
+        poly(d, pts, (14, 11, 10, int(40 + 60 * t)))
+    im = im.filter(ImageFilter.GaussianBlur(SS * 0.9))
+    return done(im, s, s)
+
+def polka_tile(s=256):
+    """Tileable tone-on-tone polka dots: white ground, soft grey dots (multiplied by the team colour)."""
+    im, d = new(s, s, (255, 255, 255, 255))
+    for (x, y) in ((64, 64), (192, 192), (192, 64 - 256), (64, 192)):
+        pass
+    for y in range(0, s + 64, 64):
+        for x in range(0, s + 64, 64):
+            ox = 32 if (y // 64) % 2 else 0
+            circ(d, (x + ox) % (s + 64) - 0, y, 13, (196, 188, 200, 255))
+            circ(d, (x + ox) % (s + 64) - 3, y - 3, 4, (232, 228, 236, 255))
+    return done(im, s, s)
+
+# ---------------------------------------------------------------------------------------------
 def main():
     os.makedirs(OUT, exist_ok=True)
     playmat().convert("RGB").save(os.path.join(OUT, "playmat.png"))
@@ -664,6 +906,8 @@ def main():
     decal_sticker(kind="star").save(os.path.join(OUT, "decal_star.png"))
     decal_sticker(kind="heart").save(os.path.join(OUT, "decal_heart.png"))
     decal_sticker(kind="bolt").save(os.path.join(OUT, "decal_bolt.png"))
+    decal_scorch().save(os.path.join(OUT, "decal_scorch.png"))
+    polka_tile().convert("RGB").save(os.path.join(OUT, "polka_tile.png"))
 
     A = 2048
     atlas = Image.new("RGBA", (A, A), (255, 255, 255, 255))
@@ -683,12 +927,30 @@ def main():
     put("growth", growth_chart(128, 1024), 1920, 400)
     put("ruler", ruler_strip(1900, 96), 0, 1440)
     put("track", track_strip(1900, 128), 0, 1552)
-    atlas.convert("RGB").save(os.path.join(OUT, "atlas.png"))
+    lv = livery_items()
+    x = 0
+    for name in ("army_star", "race_3", "race_7", "roundel", "polka", "heart_patch"):
+        put(name, lv[name], x, 1690)
+        x += 264
+    put("flames", lv["flames"].resize((448, 112), Image.LANCZOS), 1592, 1690)
+    put("hazard", lv["hazard"].resize((448, 56), Image.LANCZOS), 1592, 1810)
+    put("stencil", lv["stencil"], 1592, 1874)
+    atlas.save(os.path.join(OUT, "atlas.png"))
+    bimg, bregions = books_atlas()
+    bimg.convert("RGB").save(os.path.join(OUT, "books.png"))
 
     gd = ["class_name ArtRegions", "extends RefCounted", "## GENERATED by tools/art/make_art.py - UV rects (x, y, w, h) in atlas.png.", "", "const ATLAS := \"res://assets/textures/art/atlas.png\"", "const R := {"]
     for k, (x, y, w, h) in regions.items():
         gd.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (k, x, y, w, h))
     gd.append("}")
+    gd.append("")
+    gd.append('const BOOKS := "res://assets/textures/art/books.png"')
+    gd.append("const B := {")
+    for k, (x, y, w, h) in bregions.items():
+        gd.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (k, x, y, w, h))
+    gd.append("}")
+    gd.append("const BOOK_COUNT := %d" % len(BOOKS))
+    gd.append("const BOOK_COLORS := [" + ", ".join('Color("%s")' % c for _, c, _ in BOOKS) + "]")
     gd.append("")
     gd.append("")
     gd.append("static func px_aspect(name: String) -> float:")

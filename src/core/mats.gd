@@ -39,6 +39,17 @@ static func plastic(c: Color, rough := 0.36, unique := false) -> StandardMateria
 	return m
 
 
+## Turns a plastic material into soft, waxy, slightly translucent polyethylene (green army men):
+## light shines through thin parts (backlight), broader sheen, rim from behind.
+static func soft_plastic(m: StandardMaterial3D, c: Color) -> void:
+	m.roughness = 0.52
+	m.backlight_enabled = true
+	m.backlight = c.lightened(0.25) * 0.55
+	m.rim_enabled = true
+	m.rim = 0.4
+	m.rim_tint = 0.35
+
+
 ## Soft matte material (fabric, paper, painted wood without texture).
 static func matte(c: Color, rough := 0.85) -> StandardMaterial3D:
 	var key := "m_%s_%.2f" % [c.to_html(), rough]
@@ -107,6 +118,7 @@ const FINISHES := {
 	"matte": {"clearcoat_amount": 0.0, "clearcoat_rough": 0.6, "rim_amount": 0.1, "specular_amount": 0.3, "micro_strength": 1.6, "edge_highlight": 0.18},
 	"soft": {"clearcoat_amount": 0.05, "clearcoat_rough": 0.5, "rim_amount": 0.35, "specular_amount": 0.5, "micro_strength": 1.2, "edge_highlight": 0.25, "backlight_amount": 0.22},
 	"metal": {"clearcoat_amount": 0.0, "clearcoat_rough": 0.3, "rim_amount": 0.05, "specular_amount": 0.5, "micro_strength": 1.0, "edge_highlight": 0.35, "metallic_amount": 0.9},
+	"leaf": {"clearcoat_amount": 0.0, "clearcoat_rough": 0.6, "rim_amount": 0.45, "specular_amount": 0.3, "micro_strength": 1.6, "edge_highlight": 0.1, "backlight_amount": 0.65},
 	"rubber": {"clearcoat_amount": 0.0, "clearcoat_rough": 0.7, "rim_amount": 0.12, "specular_amount": 0.35, "micro_strength": 2.0, "edge_highlight": 0.1},
 }
 static var _toy_shader: Shader = null
@@ -199,6 +211,41 @@ static func art(rough := 0.6, gloss := false) -> StandardMaterial3D:
 	m.clearcoat = 0.5 if gloss else 0.0
 	m.clearcoat_roughness = 0.15
 	_cache[key] = m
+	return m
+
+
+## Every book (covers, spines, page edges, open pages) shares this one atlas material, so a book is a
+## single draw call and its art shows both at rest and on the flapping rig.
+static func books() -> StandardMaterial3D:
+	if _cache.has("books"):
+		return _cache["books"]
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(ArtRegions.BOOKS):
+		m.albedo_texture = load(ArtRegions.BOOKS)
+	m.roughness = 0.62
+	m.metallic_specular = 0.4
+	m.rim_enabled = true
+	m.rim = 0.12
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_cache["books"] = m
+	return m
+
+
+## Printed decals cut out of the art atlas (alpha scissor: stays in the opaque pass, no sorting).
+static func decal() -> StandardMaterial3D:
+	if _cache.has("decal"):
+		return _cache["decal"]
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(ArtRegions.ATLAS):
+		m.albedo_texture = load(ArtRegions.ATLAS)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.roughness = 0.4
+	m.metallic_specular = 0.5
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.3
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_cache["decal"] = m
 	return m
 
 

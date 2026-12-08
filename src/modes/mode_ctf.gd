@@ -38,16 +38,27 @@ static func _make_flag_node(team: int) -> Node3D:
 	var n := Node3D.new()
 	n.name = "Flag%d" % team
 	var c := Teams.color_of(team)
-	MeshGen.cylinder(0.12, 6.0, Mats.metal(Color(0.85, 0.85, 0.88), 0.25), Vector3(0, 3.0, 0), n, -1.0, 10)
-	MeshGen.sphere(0.28, Mats.plastic(Color(1.0, 0.85, 0.25), 0.25), Vector3(0, 6.1, 0), n, 12)
+	var brass := Mats.toy(Color(0.92, 0.78, 0.4), 0.25, "metal")
+	MeshGen.rcyl(0.13, 6.4, 0.05, Mats.toy(Color(0.88, 0.88, 0.9), 0.25, "metal"), Vector3(0, 3.2, 0), n, 10)
+	MeshGen.sphere(0.32, brass, Vector3(0, 6.5, 0), n, 14)
+	MeshGen.rcyl(0.75, 0.5, 0.2, Mats.toy(c.darkened(0.2), 0.4, "gloss"), Vector3(0, 0.25, 0), n, 18)
+	MeshGen.rcyl(0.22, 0.5, 0.08, brass, Vector3(0, 0.7, 0), n, 10)
 	var cloth := Node3D.new()
 	cloth.name = "Cloth"
-	cloth.position = Vector3(0, 5.0, 0)
+	cloth.position = Vector3(0, 5.2, 0)
 	n.add_child(cloth)
-	var cm := Mats.plastic(c, 0.6)
-	MeshGen.rbox(Vector3(0.12, 1.8, 2.8), 0.05, cm, Vector3(0, 0, 1.45), cloth)
-	var star := MeshGen.sphere(0.45, Mats.plastic(Color(1, 1, 1), 0.5), Vector3(0.08, 0, 1.4), cloth, 10)
-	star.scale = Vector3(0.2, 1, 1)
+	var plane := PlaneMesh.new()
+	plane.orientation = PlaneMesh.FACE_X
+	plane.size = Vector2(3.2, 2.0)
+	plane.center_offset = Vector3(0, 0, 1.6)
+	plane.subdivide_width = 20
+	plane.subdivide_depth = 8
+	var fm := ShaderMaterial.new()
+	fm.shader = load("res://src/modes/flag.gdshader")
+	fm.set_shader_parameter("color", c)
+	fm.set_shader_parameter("emblem", Color(1.0, 0.97, 0.85))
+	var fl := MeshGen.inst(plane, fm, Vector3(0, 0, 0.12), cloth)
+	fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	var tag := Label3D.new()
 	tag.text = "FLAG"
 	tag.font_size = 72
@@ -68,7 +79,10 @@ static func _make_flag_node(team: int) -> Node3D:
 static func _make_base(team: int) -> Node3D:
 	var n := Node3D.new()
 	var c := Teams.color_of(team)
-	MeshGen.cylinder(TOUCH_RADIUS, 0.25, Mats.plastic(c.lerp(Color.WHITE, 0.3), 0.4), Vector3(0, 0.12, 0), n, -1.0, 32)
+	MeshGen.rcyl(TOUCH_RADIUS, 0.35, 0.15, Mats.toy(c.lerp(Color.WHITE, 0.35), 0.4, "gloss"), Vector3(0, 0.17, 0), n, 40)
+	MeshGen.rcyl(TOUCH_RADIUS * 0.72, 0.42, 0.15, Mats.toy(Color(0.97, 0.96, 0.92), 0.4, "gloss"), Vector3(0, 0.2, 0), n, 40)
+	var em := MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, TOUCH_RADIUS * 0.5, TOUCH_RADIUS * 0.22), 0.2, 0.06, "ctf_base_star"), Mats.toy(c, 0.35, "gloss"), Vector3(0, 0.45, 0), n)
+	em.rotation.x = -PI * 0.5
 	var ring := MeshGen.torus(TOUCH_RADIUS - 0.25, TOUCH_RADIUS, Mats.emissive(c, 1.5), Vector3(0, 0.3, 0), n)
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return n
