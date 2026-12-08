@@ -29,7 +29,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	theme = UiTheme.theme()
 	_build_diorama()
-	Game.play_music("res://assets/audio/music/toybox_menu_theme.ogg")
 	var shade := ColorRect.new()
 	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
 	shade.color = Color(0.05, 0.04, 0.12, 0.3)
@@ -161,6 +160,7 @@ func _enter(screen: Control, dir: int) -> void:
 	else:
 		screen.modulate.a = 1.0
 		screen.position.x = 0.0
+	Game.music.on_menu_screen(screen)
 	if screen.has_method("on_enter"):
 		screen.call("on_enter")
 	var h: Array = screen.call("hints") if screen.has_method("hints") else screen.get_meta("hints", [])
@@ -391,7 +391,14 @@ func _open_editor() -> void:
 func _open_credits() -> void:
 	var c := CreditsScreen.new()
 	c.name = "Credits"
+	c.jukebox_requested.connect(_open_jukebox)
 	push(c)
+
+
+func _open_jukebox() -> void:
+	if top() is JukeboxScreen:
+		return
+	push(JukeboxScreen.new())
 
 
 func _confirm_quit() -> void:
@@ -509,6 +516,7 @@ class TitleScreen extends Control:
 # =====================================================================================================
 ## Credits (from docs/CREDITS.md), slowly scrolling; up/down to scroll by hand.
 class CreditsScreen extends Control:
+	signal jukebox_requested
 	var _scroll: ScrollContainer
 	var _auto := 0.0
 
@@ -516,7 +524,7 @@ class CreditsScreen extends Control:
 		["TOYBOX TAKEOVER", ["An original toy-possession shooter.", "Game design, code, procedural toys and props, effects, shaders and synthesized sound effects were made for this project."]],
 		["Textures", ["Floor, fabric, fleece, oak and plaster textures: Poly Haven (polyhaven.com), CC0", "laminate_floor_02 · knitted_fleece · fabric_pattern_05 · oak_veneer_01 · painted_plaster_wall · denim_fabric"]],
 		["Sound", ["Impact, footstep and interface sounds, announcer voice: Kenney (kenney.nl), CC0", "Impact Sounds · Interface Sounds · Voiceover Pack: Fighter", "Toy weapons, engines and explosions: synthesized for this project"]],
-		["Music", ["Menu, battle and victory themes: original compositions generated with ACE-Step 1.5"]],
+		["Music", ["Original adaptive soundtrack: menu, lobby and credits themes, a calm and a battle version of two sets per room, night sets, final-minute cues, results loops and stingers", "Composed for this project with ACE-Step 1.5 (generated locally), edited into seamless loops", "Listen to every track in the Music Jukebox"]],
 		["Fonts", ["Lilita One and Fredoka (Google Fonts), SIL Open Font License 1.1"]],
 		["Art", ["Posters, crayon drawings, play-mat, stickers and book covers: drawn procedurally for this project"]],
 		["Engine", ["Godot Engine 4.7 (godotengine.org), MIT licence", "Jolt Physics, MIT licence"]],
@@ -568,9 +576,25 @@ class CreditsScreen extends Control:
 		var bottom := Control.new()
 		bottom.custom_minimum_size.y = 300
 		vb.add_child(bottom)
+		var jb := MenuButtons.small_button("Music Jukebox", UiTheme.TEAL, 220)
+		jb.name = "JukeboxButton"
+		jb.focus_mode = Control.FOCUS_NONE   # the scroll keeps the focus; pads use the hint button
+		jb.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+		jb.grow_horizontal = GROW_DIRECTION_BEGIN
+		jb.offset_right = -196
+		jb.offset_top = 40
+		jb.pressed.connect(func() -> void: jukebox_requested.emit())
+		add_child(jb)
 
 	func hints() -> Array:
-		return [[["k:%d" % KEY_UP, "k:%d" % KEY_DOWN], ["dpad:ud"], "Scroll"], HintBar.back()]
+		return [[["k:%d" % KEY_UP, "k:%d" % KEY_DOWN], ["dpad:ud"], "Scroll"], HintBar.extra(KEY_J, JOY_BUTTON_Y, "Music Jukebox"), HintBar.back()]
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if not is_visible_in_tree():
+			return
+		if (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_J) 				or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed and (event as InputEventJoypadButton).button_index == JOY_BUTTON_Y):
+			get_viewport().set_input_as_handled()
+			jukebox_requested.emit()
 
 	func focus_default() -> void:
 		_scroll.grab_focus()

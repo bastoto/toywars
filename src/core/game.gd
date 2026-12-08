@@ -9,32 +9,26 @@ var match_node: Match = null
 var config := {}
 
 
-var _music: AudioStreamPlayer
-var _music_path := ""
+## Adaptive music (menus, match sets by room and time of day, stingers, results): see docs/AUDIO.md.
+var music: MusicDirector
 var _switching := false     ## a loading screen is up and the scene change is one frame away
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_music = AudioStreamPlayer.new()
-	_music.bus = "Music"
-	_music.volume_db = -4.0
-	add_child(_music)
+	music = MusicDirector.new()
+	music.name = "Music"
+	add_child(music)
 
 
-## Crossfades to a music track (res:// path). Same track = no restart.
+## Crossfades to a track of the soundtrack by file (res:// path) or id (MusicTracks). Kept for old callers;
+## menus and matches use the director's contexts (Game.music).
 func play_music(path: String, fade := 1.0) -> void:
-	if DisplayServer.get_name() == "headless" or path == _music_path or not ResourceLoader.exists(path):
+	var id := path.get_file().get_basename().trim_prefix("toybox_")
+	if MusicDirector.meta(id).is_empty():
 		return
-	_music_path = path
-	var tw := create_tween()
-	if _music.playing:
-		tw.tween_property(_music, "volume_db", -40.0, fade * 0.5)
-	tw.tween_callback(func() -> void:
-		_music.stream = load(path)
-		_music.volume_db = -40.0
-		_music.play())
-	tw.tween_property(_music, "volume_db", -4.0, fade * 0.5)
+	music.context = "custom"
+	music.play(id, fade)
 
 
 func is_authority() -> bool:
@@ -70,6 +64,7 @@ func start_match(cfg: Dictionary) -> void:
 	config = default_config()
 	config.merge(cfg, true)
 	get_tree().paused = false
+	music.loading()
 	# UI: loading card (tips); give it one drawn frame before the blocking room build
 	if LoadingScreen.open(config) != null:
 		_switching = true

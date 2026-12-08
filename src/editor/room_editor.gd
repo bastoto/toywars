@@ -51,7 +51,7 @@ var _builtin_idx := 0
 
 
 func _ready() -> void:
-	Game.play_music("res://assets/audio/music/toybox_menu_theme.ogg")
+	Game.music.set_context("editor")
 	for cat in PALETTE:
 		for t in cat[1]:
 			_palette_flat.append(t)

@@ -60,7 +60,7 @@ func _ready() -> void:
 	for pp in info.get("props", []):
 		props_by_id[(pp as PhysicsProp).prop_id] = pp
 	_create_views_root()
-	Game.play_music("res://assets/audio/music/toybox_battle_theme.ogg")
+	Game.music.match_started(self)
 	get_tree().create_timer(0.6).timeout.connect(func() -> void: Sfx.play_ui("vo_fight", -2.0, false))
 	if client_mode:
 		_create_mode()
@@ -623,8 +623,8 @@ func end_match() -> void:
 @rpc("authority", "call_local", "reliable")
 func _announce_end() -> void:
 	over = true
-	Game.play_music("res://assets/audio/music/toybox_victory.ogg", 0.4)
 	var locals := local_participants()
+	Game.music.match_ended(GameText.outcome_for(self, locals[0]) if not locals.is_empty() else 0)
 	if locals.is_empty():
 		return
 	var me := locals[0]

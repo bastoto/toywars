@@ -41,6 +41,7 @@ var _menu_pending := ""              ## context requested by a menu screen (appl
 var _menu_wait := 0.0
 var _duck_db := 0.0                  ## stinger duck on the beds
 var _pause_k := 0.0                  ## 0 playing .. 1 paused (low-pass + dip)
+var _blast := 0.0                    ## 0..1 follows the SFX bus "concussion" after a blast next to the listener
 var _paused := false
 var _lp: AudioEffectLowPassFilter
 var _lp_index := -1
@@ -248,7 +249,7 @@ func _kill_xfade() -> void:
 func _db(w: float) -> float:
 	if w <= 0.0005:
 		return SILENT_DB
-	return BASE_DB + linear_to_db(w) - _duck_db - 6.0 * _pause_k
+	return BASE_DB + linear_to_db(w) - _duck_db - 6.0 * _pause_k - 5.0 * _blast
 
 
 ## Current bed position on its bar grid: {bar, beat, next_beat_in}.
@@ -357,9 +358,10 @@ func on_menu_screen(screen: Control) -> void:
 func loading() -> void:
 	if not enabled():
 		return
-	context = "loading"
-	if context == "loading" and _ids[_bed] == "menu_main" and _cur().playing:
+	if _ids[_bed] == "menu_main" and _cur().playing:
 		_menu_pos = _cur().get_playback_position()
+	context = "loading"
+	_menu_pending = ""
 	stop(0.7)
 	sting("loading", false)
 
@@ -440,7 +442,7 @@ func _process(delta: float) -> void:
 		if _menu_wait <= 0.0:
 			set_context(_menu_pending)
 			_menu_pending = ""
-	if context != "match":
+	if context != "match" or not enabled():
 		return
 	if _m == null or not is_instance_valid(_m) or _m.is_over():
 		return
@@ -500,8 +502,9 @@ func _measure(dt: float) -> void:
 		var pw := p.pawn
 		var key := "p%d" % p.id
 		var prev: Dictionary = _seen.get(key, {})
-		if pw and is_instance_valid(pw) and pw.alive:
-			if pw == prev.get("pawn") and pw.health < float(prev.get("hp", pw.health)) - 0.5:
+		var alive := pw != null and is_instance_valid(pw) and pw.alive
+		if alive:
+			if pw.get_instance_id() == int(prev.get("pawn", 0)) and pw.health < float(prev.get("hp", pw.health)) - 0.5:
 				_heat += 0.25
 			if pw.input and (pw.input.fire or pw.input.alt_fire):
 				_heat += 0.05
@@ -515,7 +518,7 @@ func _measure(dt: float) -> void:
 			near = maxi(near, n)
 		if p.kills > int(prev.get("kills", p.kills)):
 			_heat += 0.3
-		_seen[key] = {"pawn": pw, "hp": pw.health if pw and is_instance_valid(pw) else 0.0, "kills": p.kills}
+		_seen[key] = {"pawn": pw.get_instance_id() if alive else 0, "hp": pw.health if alive else 0.0, "kills": p.kills}
 	_heat = minf(_heat, 1.2)
 	var obj := 0.0
 	if _m.mode is ModeCTF:
@@ -654,18 +657,22 @@ func _update_pause(delta: float) -> void:
 	if paused != _paused:
 		_paused = paused
 		_say("pause %s" % paused)
-		var bi := AudioServer.get_bus_index("Music")
-		if paused and bi >= 0 and _lp_index >= 0:
-			AudioServer.set_bus_effect_enabled(bi, _lp_index, true)
 	var goal := 1.0 if _paused else 0.0
-	if _pause_k != goal:
+	# a blast right next to the listener muffles the SFX bus (Sfx._concussion): the music dips with it
+	var blast := 0.0
+	if context == "match" and Sfx._lp_fx != null:
+		var si := AudioServer.get_bus_index("SFX")
+		var li := Sfx._lp_index()
+		if si >= 0 and li >= 0 and AudioServer.is_bus_effect_enabled(si, li):
+			blast = clampf((20000.0 - Sfx._lp_fx.cutoff_hz) / 18000.0, 0.0, 1.0)
+	if _pause_k != goal or blast != _blast:
 		_pause_k = move_toward(_pause_k, goal, delta / 0.35)
+		_blast = blast
+		var bi := AudioServer.get_bus_index("Music")
 		if _lp:
-			_lp.cutoff_hz = lerpf(20000.0, 650.0, pow(_pause_k, 0.5))
-		if _pause_k == 0.0:
-			var bi := AudioServer.get_bus_index("Music")
+			_lp.cutoff_hz = minf(lerpf(20000.0, 650.0, pow(_pause_k, 0.5)), lerpf(20000.0, 2600.0, _blast))
 			if bi >= 0 and _lp_index >= 0:
-				AudioServer.set_bus_effect_enabled(bi, _lp_index, false)
+				AudioServer.set_bus_effect_enabled(bi, _lp_index, _pause_k > 0.0 or _blast > 0.0)
 	# beds follow the duck / pause gain (outside crossfades the active bed sits at full weight)
 	if not (_xfade_tw and _xfade_tw.is_valid()) and _cur().playing:
 		_cur().volume_db = _db(1.0)
@@ -716,9 +723,9 @@ func now_playing() -> Dictionary:
 
 ## One-line state for logs and scenarios.
 func status() -> String:
-	return "context=%s track=%s state=%s hurry=%s intensity=%.2f set=%s playing=%s pos=%.2f duck=%.1f pause=%.2f lp=%s" % [
+	return "context=%s track=%s state=%s hurry=%s intensity=%.2f set=%s playing=%s pos=%.2f vol=%.1f duck=%.1f pause=%.2f blast=%.2f lp=%.0f" % [
 		context, track_id, ["calm", "intense"][state], hurry, intensity, _set, _cur().playing,
-		_cur().get_playback_position() if _cur().playing else -1.0, _duck_db, _pause_k, str(_lp.cutoff_hz if _lp else -1.0)]
+		_cur().get_playback_position() if _cur().playing else -1.0, _cur().volume_db, _duck_db, _pause_k, _blast, _lp.cutoff_hz if _lp else -1.0]
 
 
 func _say(s: String) -> void:
