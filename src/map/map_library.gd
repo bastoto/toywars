@@ -11,8 +11,18 @@ extends RefCounted
 ##   hill:   {pos, radius}
 ## }
 ## Room floor is y = 0, the room spans x in [-w/2, w/2], z in [-d/2, d/2]. Window on the north (-Z) wall.
+## Other rooms of the same house set room.theme ("kitchen", "bathroom", "living_room") and may move the
+## window (room.window = {x, w, sill, top}), the door (room.door = {x}) and the garden view (room.garden = {x}).
+## "spectator" (optional) = an out-of-the-way spot for test scenarios.
 
-const BUILTIN := ["bedroom"]
+const BUILTIN := ["bedroom", "kitchen", "bathroom", "living_room"]
+## Display names (English keys of assets/i18n/strings.csv).
+const NAMES := {"bedroom": "Kid's Bedroom", "kitchen": "Kitchen", "bathroom": "Bathroom", "living_room": "Living Room"}
+
+
+## Untranslated display name of a built-in or saved room (pass it through tr()).
+static func display_name(name: String) -> String:
+	return str(NAMES.get(name, name.capitalize()))
 
 
 ## Names of rooms saved by the room editor (user://rooms/*.json).
@@ -38,6 +48,12 @@ static func get_map(name: String) -> Dictionary:
 	match name:
 		"bedroom":
 			return bedroom()
+		"kitchen":
+			return kitchen()
+		"bathroom":
+			return bathroom()
+		"living_room":
+			return living_room()
 	var path := "user://rooms/%s.json" % name
 	if FileAccess.file_exists(path):
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -130,4 +146,277 @@ static func bedroom() -> Dictionary:
 			{"team": 1, "pos": [56, 0, 42]},
 		],
 		"hill": {"pos": [6, 0.3, 6], "radius": 10.0},
+	}
+
+
+## The kitchen (160 x 124): counters along the north wall are a long high lane (track ramp from the west,
+## baking-tray ramp from the east), the table in the middle is the hill (meter-stick ramp west, chopping
+## board east), chairs and a high chair for cover, pet corner south-west. Green west, Orange east.
+static func kitchen() -> Dictionary:
+	return {
+		"name": "Kitchen",
+		"room": {"size": [160, 92, 124], "theme": "kitchen", "floor": "checker",
+			"window": {"x": -14, "w": 44, "sill": 40, "top": 76}, "door": {"x": 48}, "garden": {"x": -50},
+			"backsplash": [[-80, -39, 33, 52], [11, 36.5, 33, 56], [-39, 11, 33, 37.6]], "lamps": [[0, 16]]},
+		"props": [
+			{"type": "counter", "pos": [-22, 0, -51], "rot": 0, "params": {"length": 116.0, "sink": 8.0, "stove": 44.0}},
+			{"type": "wall_cabinet", "pos": [-60, 52, -56], "rot": 0, "params": {"length": 40.0}},
+			{"type": "range_hood", "pos": [22, 56, -56], "rot": 0, "params": {"flue": 26.0}},
+			{"type": "fridge", "pos": [50, 0, -50], "rot": 0},
+			{"type": "wall_cabinet", "pos": [50, 68, -56], "rot": 0, "params": {"length": 24.0, "height": 18.0}},
+			{"type": "kitchen_table", "pos": [0, 0, 16], "rot": 0},
+			{"type": "track", "pos": [-32, 0, -34.6], "rot": -90, "params": {"length": 38.0, "height": 32.8}},
+			{"type": "board_ramp", "pos": [-4, 0, -35.1], "rot": 90, "params": {"length": 38.0, "height": 33.0, "width": 8.0, "style": "tray"}},
+			{"type": "ramp", "pos": [-58, 0, 10], "rot": 90, "params": {"length": 34.0, "height": 27.0}},
+			{"type": "board_ramp", "pos": [58, 0, 22], "rot": -90, "params": {"length": 34.0, "height": 27.0, "width": 9.0, "style": "cutting"}},
+			{"type": "kchair", "pos": [-11, 0, -6], "rot": 0, "params": {"color": "#9fd2c3"}},
+			{"type": "kchair", "pos": [11, 0, -7], "rot": 10, "params": {"color": "#f3ead7"}},
+			{"type": "kchair", "pos": [-10, 0, 38], "rot": 180, "params": {"color": "#f3ead7"}},
+			{"type": "kchair", "pos": [12, 0, 39], "rot": 170, "params": {"color": "#9fd2c3"}},
+			{"type": "high_chair", "pos": [-70, 0, -14], "rot": 90},
+			{"type": "dog_bed", "pos": [-60, 0, 46], "rot": 0},
+			{"type": "pet_bowl", "pos": [-42, 0, 55], "rot": 0},
+			{"type": "pet_bowl", "pos": [-33, 0, 54], "rot": 0, "params": {"water": true}},
+			{"type": "trash_bin", "pos": [70, 0, -54], "rot": 0},
+			{"type": "canister", "pos": [-76, 33, -57], "rot": 0, "params": {"label": 0}},
+			{"type": "canister", "pos": [-70.4, 33, -57], "rot": 0, "params": {"label": 1}},
+			{"type": "canister", "pos": [-64.8, 33, -57], "rot": 0, "params": {"label": 2}},
+			{"type": "cereal_stack", "pos": [-50, 33, -57], "rot": 0, "params": {"count": 3}},
+			{"type": "toaster", "pos": [-33, 33, -56], "rot": 0},
+			{"type": "book_stack", "pos": [2, 33, -55], "rot": 8, "params": {"count": 3}},
+			{"type": "kettle", "pos": [17, 33.7, -55], "rot": -30},
+			{"type": "pot", "pos": [27, 33.7, -46], "rot": 0},
+			{"type": "mug", "pos": [-26, 33, -45], "rot": 40},
+			{"type": "fruit_bowl", "pos": [-6, 27, 22], "rot": 0},
+			{"type": "milk", "pos": [9, 27, 9], "rot": 20},
+			{"type": "mug", "pos": [-12, 27, 8], "rot": 0},
+			{"type": "mug", "pos": [16, 27, 25], "rot": 70},
+			{"type": "can_stack", "pos": [30, 0, -26], "rot": 0},
+			{"type": "pot", "pos": [38, 0, 46], "rot": 0},
+			{"type": "rolling_pin", "pos": [-34, 0, 40], "rot": 30},
+			{"type": "cereal", "pos": [44, 0, -30], "rot": 70, "params": {"brand": 1}},
+			{"type": "fruit", "pos": [-20, 0, -18], "rot": 0, "params": {"kind": "orange"}},
+			{"type": "fruit", "pos": [28, 0, 4], "rot": 0, "params": {"kind": "apple"}},
+			{"type": "block", "pos": [-22, 0, 50], "rot": 20, "params": {"size": 6.0, "color": 0}},
+			{"type": "block", "pos": [-15, 0, 53], "rot": -15, "params": {"size": 6.0, "color": 2}},
+			{"type": "block", "pos": [-18.5, 6, 51.5], "rot": 40, "params": {"size": 6.0, "color": 1}},
+			{"type": "ball", "pos": [30, 0, 52], "rot": 0, "params": {"radius": 5.0}},
+			{"type": "crayon", "pos": [4, 0.3, 30], "rot": 70},
+		],
+		"toys": [
+			{"type": "tank", "pos": [-40, 0, 30], "rot": 90},
+			{"type": "tank", "pos": [64, 0, -36], "rot": -90},
+			{"type": "racer", "pos": [-22, 0, 36], "rot": 90},
+			{"type": "racer", "pos": [14, 0, 52], "rot": -90},
+			{"type": "plane", "pos": [-62, 33.2, -48], "rot": -90},
+			{"type": "plane", "pos": [8, 0, -20], "rot": 180},
+			{"type": "doll", "pos": [-54, 0, -22], "rot": -60},
+			{"type": "doll", "pos": [46, 0, -22], "rot": 60},
+			{"type": "teddy", "pos": [-60, 2.6, 46], "rot": 30},
+			{"type": "teddy", "pos": [64, 0, 46], "rot": -30},
+			{"type": "robot", "pos": [6, 33.2, -46], "rot": 0},
+			{"type": "knight", "pos": [-6, 0, 52], "rot": 180},
+			{"type": "knight", "pos": [36, 0, 32], "rot": 120},
+			{"type": "dino", "pos": [-44, 0, -6], "rot": -90},
+			{"type": "dino", "pos": [44, 0, 4], "rot": 90},
+			{"type": "monkey", "pos": [6, 27.2, 6], "rot": 180},
+			{"type": "ninja", "pos": [-28, 33.2, -45], "rot": 0},
+			{"type": "ninja", "pos": [26, 0, 8], "rot": 90},
+			{"type": "pirate", "pos": [-30, 0, 2], "rot": -90},
+		],
+		"spawns": [
+			{"team": 0, "pos": [-74, 0, -26], "rot": -100},
+			{"team": 0, "pos": [-74, 0, -4], "rot": -90},
+			{"team": 0, "pos": [-60, 0, -4], "rot": -90},
+			{"team": 0, "pos": [-62, 0, 16], "rot": -90},
+			{"team": 0, "pos": [-74, 0, 20], "rot": -90},
+			{"team": 0, "pos": [-74, 0, 32], "rot": -80},
+			{"team": 1, "pos": [74, 0, -26], "rot": 100},
+			{"team": 1, "pos": [74, 0, -8], "rot": 90},
+			{"team": 1, "pos": [60, 0, -6], "rot": 90},
+			{"team": 1, "pos": [64, 0, 16], "rot": 90},
+			{"team": 1, "pos": [74, 0, 24], "rot": 90},
+			{"team": 1, "pos": [74, 0, 38], "rot": 80},
+		],
+		"flags": [
+			{"team": 0, "pos": [-72, 0, 6]},
+			{"team": 1, "pos": [72, 0, 8]},
+		],
+		"hill": {"pos": [0, 27.3, 16], "radius": 10.0},
+		"spectator": [50, 64.5, -50],
+	}
+
+
+## The bathroom (112 x 92, smaller than the bedroom, tight and vertical): bathtub of bubbly water along
+## the north wall (towel ramp onto the rim, sloped end inside), toilet lid and tank (plank ramp), vanity
+## top (towel ramp), bath-mat hill in the middle. Green south-west, Orange east.
+static func bathroom() -> Dictionary:
+	return {
+		"name": "Bathroom",
+		"room": {"size": [112, 92, 92], "theme": "bathroom", "floor": "tiles",
+			"window": {"x": -24, "w": 30, "sill": 44, "top": 76}, "door": {"x": 26}, "garden": {"x": 30}},
+		"props": [
+			{"type": "bathtub", "pos": [-25, 0, -32], "rot": 0, "params": {"length": 62.0, "depth": 28.0, "water": 12.0}},
+			{"type": "drape", "pos": [-30, 0, 5], "rot": 180, "params": {"length": 24.0, "height": 20.4, "width": 16.0, "color": "#f4a7b9"}},
+			{"type": "toilet", "pos": [43.2, 0, -28], "rot": -90},
+			{"type": "board_ramp", "pos": [12, 0, -28], "rot": 90, "params": {"length": 20.0, "height": 16.4, "width": 8.0, "style": "plank", "color": "#9fd8a8"}},
+			{"type": "vanity", "pos": [-47.5, 0, 14], "rot": 90},
+			{"type": "drape", "pos": [-6.5, 0, 22], "rot": -90, "params": {"length": 33.0, "height": 30.4, "width": 12.0, "color": "#8fd0d8"}},
+			{"type": "laundry_basket", "pos": [46, 0, 36], "rot": 20},
+			{"type": "towel_rail", "pos": [-30, 36, 46], "rot": 180, "params": {"width": 24.0, "color": "#fbe3a1"}},
+			{"type": "towel_rail", "pos": [56, 34, 12], "rot": -90, "params": {"width": 20.0, "color": "#8fd0d8"}},
+			{"type": "wall_shelf", "pos": [56, 46, -28], "rot": -90, "params": {"width": 22.0}},
+			{"type": "bath_scale", "pos": [-12, 0, -8], "rot": 15},
+			{"type": "bath_mat", "pos": [8, 0, 6], "rot": 0, "params": {"size": [32, 22], "color": "#8fd0d8"}},
+			{"type": "tp_stack", "pos": [24, 0, -12], "rot": 10, "params": {"rows": 3}},
+			{"type": "tp_stack", "pos": [-18, 0, 41], "rot": -5, "params": {"rows": 2}},
+			{"type": "tp_roll", "pos": [47, 29.2, -26], "rot": 0},
+			{"type": "tp_roll", "pos": [6, 0, 30], "rot": 0},
+			{"type": "shampoo", "pos": [-48, 20.4, -44.6], "rot": 0, "params": {"kind": 0}},
+			{"type": "shampoo", "pos": [-42, 20.4, -44.6], "rot": 0, "params": {"kind": 1}},
+			{"type": "shampoo", "pos": [-36.5, 20.4, -44.6], "rot": 0, "params": {"kind": 2}},
+			{"type": "soap", "pos": [-46, 30, 3], "rot": 20},
+			{"type": "toothbrush_cup", "pos": [-52, 30, 25], "rot": 0},
+			{"type": "duck", "pos": [-36, 11.5, -32], "rot": 30, "params": {"size": 1.2}},
+			{"type": "duck", "pos": [-20, 11.5, -26], "rot": 160, "params": {"size": 1.0}},
+			{"type": "duck", "pos": [-8, 11.5, -36], "rot": -60, "params": {"size": 0.8}},
+			{"type": "duck", "pos": [-28, 11.5, -40], "rot": 90, "params": {"size": 0.9}},
+			{"type": "duck", "pos": [-24, 45.8, -43], "rot": 10, "params": {"size": 0.8}},
+			{"type": "duck", "pos": [-6, 0, 30], "rot": -40, "params": {"size": 2.0}},
+			{"type": "towel_stack", "pos": [46, 22.4, 36], "rot": 20},
+			{"type": "towel_stack", "pos": [-30, 0, 40], "rot": -10},
+			{"type": "toilet_brush", "pos": [50, 0, -40], "rot": 0},
+		],
+		"toys": [
+			{"type": "racer", "pos": [4, 0, 38], "rot": 90},
+			{"type": "tank", "pos": [26, 0, 28], "rot": 180},
+			{"type": "plane", "pos": [26, 0, 8], "rot": 180},
+			{"type": "doll", "pos": [-4, 0, 22], "rot": 0},
+			{"type": "teddy", "pos": [-28, 0, 10], "rot": -90},
+			{"type": "robot", "pos": [36, 16.2, -28], "rot": 90},
+			{"type": "knight", "pos": [10, 0, -12], "rot": 0},
+			{"type": "dino", "pos": [36, 0, -2], "rot": 90},
+			{"type": "monkey", "pos": [-40, 11.5, -28], "rot": 0},
+			{"type": "ninja", "pos": [-44, 30.2, 25], "rot": 90},
+			{"type": "pirate", "pos": [-14, 11.5, -32], "rot": -90},
+		],
+		"spawns": [
+			{"team": 0, "pos": [-52, 0, 34], "rot": -45},
+			{"team": 0, "pos": [-40, 0, 42], "rot": -30},
+			{"team": 0, "pos": [-28, 0, 32], "rot": -30},
+			{"team": 0, "pos": [-12, 0, 44], "rot": -15},
+			{"team": 0, "pos": [-50, 0, -8], "rot": -90},
+			{"team": 1, "pos": [50, 0, 24], "rot": 90},
+			{"team": 1, "pos": [36, 0, 18], "rot": 100},
+			{"team": 1, "pos": [50, 0, 2], "rot": 90},
+			{"team": 1, "pos": [40, 0, -8], "rot": 80},
+			{"team": 1, "pos": [28, 0, 42], "rot": 135},
+		],
+		"flags": [
+			{"team": 0, "pos": [-46, 0, 40]},
+			{"team": 1, "pos": [46, 0, 12]},
+		],
+		"hill": {"pos": [8, 0.4, 6], "radius": 10.0},
+		"spectator": [-24, 45.8, -43],
+	}
+
+
+## The living room (220 x 170, the biggest room): open parquet for vehicles and planes, the sofa (throw
+## blanket up to the back ridge, cushion ramp onto the seat, storybook bridge to the coffee table), the
+## coffee table is the hill (game-board ramp from the east), TV stand (race track), piano keys perch
+## (songbook ramps), fireplace hearth and TV are the flag bases. Green west, Orange east.
+static func living_room() -> Dictionary:
+	return {
+		"name": "Living Room",
+		"room": {"size": [220, 92, 170], "theme": "living_room", "floor": "parquet",
+			"window": {"x": -10, "w": 62, "sill": 32, "top": 76}, "door": {"x": 70}, "garden": {"x": -40},
+			"lamps": [[0, -8]]},
+		"props": [
+			{"type": "big_rug", "pos": [-10, 0, -8], "rot": 0, "params": {"size": [136, 96]}},
+			{"type": "fireplace", "pos": [-102, 0, -8], "rot": 90},
+			{"type": "sofa", "pos": [-50, 0, -8], "rot": 90},
+			{"type": "coffee_table", "pos": [0, 0, -8], "rot": 90},
+			{"type": "board_ramp", "pos": [-35, 16, -8], "rot": 90, "params": {"length": 22.0, "height": 0.0, "width": 10.0, "style": "book", "color": "#c0392b"}},
+			{"type": "board_ramp", "pos": [-14, 0, 20], "rot": -90, "params": {"length": 20.0, "height": 16.4, "width": 14.0, "style": "cushion", "color": "#e9a23b"}},
+			{"type": "board_ramp", "pos": [36, 0, -8], "rot": -90, "params": {"length": 22.0, "height": 16.0, "width": 10.0, "style": "gameboard"}},
+			{"type": "tv_stand", "pos": [102, 0, -8], "rot": -90},
+			{"type": "track", "pos": [90.5, 0, 50], "rot": 180, "params": {"length": 30.0, "height": 17.8}},
+			{"type": "piano", "pos": [68, 0, -74], "rot": 0},
+			{"type": "piano_bench", "pos": [68, 0, -50], "rot": 0},
+			{"type": "board_ramp", "pos": [103, 0, -50], "rot": -90, "params": {"length": 20.0, "height": 17.6, "width": 9.0, "style": "book", "color": "#2f6fc0"}},
+			{"type": "board_ramp", "pos": [68, 17.4, -46], "rot": 180, "params": {"length": 11.0, "height": 9.6, "width": 10.0, "style": "book", "color": "#7a3fa0"}},
+			{"type": "bookcase", "pos": [-71, 0, 78.5], "rot": 180},
+			{"type": "armchair", "pos": [22, 0, 54], "rot": 180},
+			{"type": "floor_lamp", "pos": [-44, 0, -60], "rot": 0},
+			{"type": "big_plant", "pos": [-100, 0, -75], "rot": 0},
+			{"type": "big_plant", "pos": [100, 0, 75], "rot": 40},
+			{"type": "radiator", "pos": [-10, 0, -82], "rot": 0, "params": {"width": 44.0}},
+			{"type": "toy_chest", "pos": [26, 0, 76], "rot": 180},
+			{"type": "game_stack", "pos": [-28, 0, 62], "rot": 15, "params": {"count": 3}},
+			{"type": "game_stack", "pos": [44, 0, 30], "rot": -25, "params": {"count": 2, "kind": 1}},
+			{"type": "brick_tower", "pos": [56, 0, 46], "rot": 10, "params": {"levels": 5}},
+			{"type": "brick_tower", "pos": [-30, 0, -70], "rot": -20, "params": {"levels": 4}},
+			{"type": "brick", "pos": [64, 0, 58], "rot": 30, "params": {"color": 1}},
+			{"type": "brick", "pos": [48, 0, 60], "rot": -50, "params": {"color": 2}},
+			{"type": "brick", "pos": [-20, 0, -60], "rot": 70, "params": {"color": 3}},
+			{"type": "cushion", "pos": [-24, 0, 44], "rot": 20, "params": {"color": "#e0735a"}},
+			{"type": "cushion", "pos": [-44, 16.2, 12], "rot": 10, "params": {"color": "#f2c14e"}},
+			{"type": "remote", "pos": [8, 16.1, 6], "rot": 30},
+			{"type": "vase", "pos": [-101, 41.3, 18], "rot": 0},
+			{"type": "book_stack", "pos": [8, 16.1, -2], "rot": 10, "params": {"count": 3}},
+			{"type": "book_stack", "pos": [-40, 0, 70], "rot": -20, "params": {"count": 4}},
+			{"type": "ball", "pos": [52, 0, 66], "rot": 0, "params": {"radius": 6.0}},
+			{"type": "block", "pos": [70, 0, 20], "rot": 15, "params": {"size": 7.0, "color": 0}},
+			{"type": "block", "pos": [76, 0, 27], "rot": -20, "params": {"size": 6.0, "color": 4}},
+			{"type": "block", "pos": [-60, 0, -74], "rot": 30, "params": {"size": 7.0, "color": 5}},
+		],
+		"toys": [
+			{"type": "plane", "pos": [-84, 0, -66], "rot": -90},
+			{"type": "plane", "pos": [76, 0, 64], "rot": 90},
+			{"type": "plane", "pos": [2, 16.1, -20], "rot": 90},
+			{"type": "tank", "pos": [-84, 0, 40], "rot": -90},
+			{"type": "tank", "pos": [64, 0, -36], "rot": 90},
+			{"type": "tank", "pos": [0, 0, 50], "rot": 0},
+			{"type": "racer", "pos": [-40, 0, -74], "rot": -90},
+			{"type": "racer", "pos": [52, 0, 74], "rot": 90},
+			{"type": "racer", "pos": [20, 0, -50], "rot": 90},
+			{"type": "doll", "pos": [-60, 0, -66], "rot": -45},
+			{"type": "doll", "pos": [66, 0, 30], "rot": 90},
+			{"type": "teddy", "pos": [-44, 16.2, -30], "rot": -90},
+			{"type": "teddy", "pos": [22, 16.2, 52], "rot": 180},
+			{"type": "robot", "pos": [60, 27.2, -62], "rot": 0},
+			{"type": "knight", "pos": [-36, 0, 50], "rot": -90},
+			{"type": "knight", "pos": [44, 0, -40], "rot": 90},
+			{"type": "dino", "pos": [-72, 0, 20], "rot": -90},
+			{"type": "dino", "pos": [60, 0, 16], "rot": 90},
+			{"type": "monkey", "pos": [99, 18.4, 14], "rot": 90},
+			{"type": "monkey", "pos": [-20, 0, -44], "rot": 0},
+			{"type": "ninja", "pos": [-62.5, 30.2, -20], "rot": -90},
+			{"type": "ninja", "pos": [30, 0, 20], "rot": 90},
+			{"type": "pirate", "pos": [56, 17.6, -50], "rot": 180},
+		],
+		"spawns": [
+			{"team": 0, "pos": [-102, 0, 34], "rot": -80},
+			{"team": 0, "pos": [-90, 0, 44], "rot": -90},
+			{"team": 0, "pos": [-76, 0, 36], "rot": -90},
+			{"team": 0, "pos": [-102, 0, -50], "rot": -100},
+			{"team": 0, "pos": [-90, 0, -56], "rot": -90},
+			{"team": 0, "pos": [-76, 0, -52], "rot": -90},
+			{"team": 0, "pos": [-78, 0, 6], "rot": -90},
+			{"team": 0, "pos": [-78, 0, -24], "rot": -90},
+			{"team": 1, "pos": [104, 0, -42], "rot": 90},
+			{"team": 1, "pos": [90, 0, -34], "rot": 90},
+			{"team": 1, "pos": [76, 0, -26], "rot": 90},
+			{"team": 1, "pos": [72, 0, 6], "rot": 90},
+			{"team": 1, "pos": [104, 0, 30], "rot": 90},
+			{"team": 1, "pos": [104, 0, 46], "rot": 100},
+			{"team": 1, "pos": [78, 0, 42], "rot": 90},
+			{"team": 1, "pos": [100, 0, 60], "rot": 120},
+		],
+		"flags": [
+			{"team": 0, "pos": [-89, 0.7, -8]},
+			{"team": 1, "pos": [84, 0, -12]},
+		],
+		"hill": {"pos": [0, 16.3, -8], "radius": 10.0},
+		"spectator": [68, 44.5, -79],
 	}

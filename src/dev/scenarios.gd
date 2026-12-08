@@ -2740,3 +2740,84 @@ func sc_ui_leak(dev: Node) -> void:
 	elif p != "home":
 		_ui_menu().show_panel(p)
 	await dev.wait(1.5)
+
+
+# --- rooms ---------------------------------------------------------------------------------------------
+# The other rooms of the house (rooms branch): kitchen, bathroom, living room.
+#   shot.ps1 -Scenario rooms [-Extra "--rooms=kitchen+bathroom,--views=top+table"]   beauty shots, HUD hidden
+#   shot.ps1 -Scenario bots -Extra "--map=living_room,--mode=ctf"                    any scenario takes --map=
+
+## Fixed cameras per room: name -> [from, look at]. "top" = top-down layout shot (ceiling clipped).
+const ROOM_VIEWS := {
+	"bedroom": {
+		"overview": [Vector3(40, 72, 42), Vector3(-10, 4, -10)], "window": [Vector3(4, 20, -18), Vector3(4, 46, -56)],
+		"door": [Vector3(30, 30, 10), Vector3(44, 40, 56)], "top": [],
+	},
+	"kitchen": {
+		"overview_se": [Vector3(72, 78, 56), Vector3(-20, 8, -20)], "overview_sw": [Vector3(-72, 78, 56), Vector3(20, 8, -20)],
+		"top": [], "counter": [Vector3(-74, 38, -44), Vector3(30, 33, -50)], "table": [Vector3(-44, 34, 52), Vector3(0, 26, 16)],
+		"floor": [Vector3(66, 3, 44), Vector3(-20, 9, -10)], "fridge": [Vector3(38, 36, -12), Vector3(50, 34, -38)],
+		"sink": [Vector3(-14, 46, -28), Vector3(-14, 34, -52)], "stove": [Vector3(24, 44, -26), Vector3(22, 30, -52)],
+		"window": [Vector3(-14, 42, -20), Vector3(-14, 58, -62)], "pet": [Vector3(-36, 14, 28), Vector3(-58, 2, 48)],
+	},
+	"bathroom": {
+		"overview_se": [Vector3(50, 76, 40), Vector3(-16, 6, -16)], "overview_ne": [Vector3(50, 76, -40), Vector3(-16, 6, 14)],
+		"top": [], "tub": [Vector3(-8, 32, 2), Vector3(-26, 12, -32)], "toilet": [Vector3(14, 26, -6), Vector3(42, 16, -28)],
+		"vanity": [Vector3(-12, 42, 14), Vector3(-50, 44, 14)], "floor": [Vector3(34, 3, 34), Vector3(-20, 8, -10)],
+		"ducks": [Vector3(-24, 20, -12), Vector3(-24, 12, -34)], "laundry": [Vector3(20, 24, 14), Vector3(46, 14, 38)],
+	},
+	"living_room": {
+		"overview_se": [Vector3(100, 80, 76), Vector3(-30, 8, -20)], "overview_sw": [Vector3(-100, 80, 76), Vector3(30, 8, -20)],
+		"top": [], "sofa": [Vector3(-8, 28, 34), Vector3(-50, 18, -8)], "fireplace": [Vector3(-56, 32, -8), Vector3(-102, 30, -8)],
+		"tv": [Vector3(40, 26, -8), Vector3(100, 30, -8)], "piano": [Vector3(58, 36, -28), Vector3(68, 30, -74)],
+		"floor": [Vector3(86, 3, 44), Vector3(-20, 10, -10)], "hill": [Vector3(34, 32, 30), Vector3(0, 16, -8)],
+		"bookcase": [Vector3(-56, 36, 40), Vector3(-71, 32, 80)],
+	},
+}
+
+
+func sc_rooms(dev: Node) -> void:
+	var rooms: Array = str(dev.args.get("rooms", "kitchen+bathroom+living_room+bedroom")).split("+", false)
+	var only: Array = str(dev.args.get("views", "")).split("+", false)
+	for room in rooms:
+		var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "koth")), "bots": 0, "map": room})
+		await dev.wait(1.2)
+		for v in m.views:
+			v.hud.visible = false
+		var me := m.local_participants()[0]
+		var spot: Variant = m.map_data.get("spectator")
+		if spot is Array:
+			_teleport(me.trooper, MapBuilder.v3(spot))
+		var views: Dictionary = ROOM_VIEWS.get(room, {})
+		var cam := m.views[0].rig.camera
+		var env: Environment = null
+		for we in m.find_children("*", "WorldEnvironment", true, false):
+			env = (we as WorldEnvironment).environment
+		var fog := env != null and env.volumetric_fog_enabled
+		for k in views:
+			if not only.is_empty() and not (k in only):
+				continue
+			var vw: Array = views[k]
+			if vw.is_empty():
+				# top-down layout: far above, near plane past the ceiling (and anything above y = 62)
+				var s: Vector3 = m.info.size
+				var dist := 400.0
+				dev.camera_at(0, Vector3(0, dist, 0.01), Vector3.ZERO)
+				cam.near = dist - 62.0
+				cam.far = dist + 20.0
+				cam.fov = rad_to_deg(2.0 * atan((maxf(s.z * 0.5, s.x * 0.5 * 9.0 / 16.0) + 6.0) / dist))
+				if env:
+					env.volumetric_fog_enabled = false # 400 units of haze would wash the plan out
+			else:
+				if env:
+					env.volumetric_fog_enabled = fog
+				cam.near = 0.05
+				cam.far = 900.0
+				cam.fov = 72.0
+				dev.camera_at(0, vw[0], vw[1])
+			await dev.wait(0.5)
+			await dev.shot("%s_%s" % [room, k])
+		cam.near = 0.05
+		cam.far = 900.0
+		dev.log_line("%s: %d physics props, %d toys, nav polys %d" % [room, (m.info.get("props", []) as Array).size(), m.toy_spawners.size(),
+			m.nav_region.navigation_mesh.get_polygon_count() if m.nav_region else -1])
