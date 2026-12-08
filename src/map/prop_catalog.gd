@@ -40,14 +40,15 @@ const BLOCK_COLORS := [
 ]
 
 
-## Oak veneer, mapped in object space (grain sticks to moving things; one shader variant for all).
+## Varnished oak (Mats.surface "oak": grain, open pores, varnish coat, worn edges, dust), mapped in
+## object space so the grain sticks to things that move.
 static func wood(tint := Color(1, 1, 1), world := false) -> Material:
-	return Mats.textured(TEX + "oak_veneer_01/albedo.jpg", TEX + "oak_veneer_01/normal.jpg", TEX + "oak_veneer_01/rough.jpg", 0.03, tint, 0.8, world)
+	return Mats.surface("oak", tint, {"world": true} if world else {})
 
 
-## Painted wood / satin plastic (colour-batched).
+## Painted wood: brush strokes, chipped edges showing the wood (colour-batched "paint" finish).
 static func painted(c: Color) -> Material:
-	return Mats.toy(c, 0.5, "satin")
+	return Mats.toy(c, 0.5, "paint")
 
 
 static func gloss(c: Color, rough := 0.32) -> Material:
@@ -256,14 +257,14 @@ static func _bed(b: Node3D) -> void:
 	for z in [-35.05, 35.05]:
 		MeshGen.rbox(Vector3(33, 1.3, 0.5), 0.2, accent, Vector3(0, 7.4, z), b)
 	# mattress: quilted cover + piping along the top edge
-	var mattress := Mats.fabric(Color(0.97, 0.97, 1.0), "", 1, 0.04, Vector2.ONE, "fabric_pattern_05", 0.2, 0.25)
+	var mattress := Mats.fabric(Color(0.97, 0.97, 1.0), "", 1, 0.04, Vector2.ONE, "fabric_pattern_05", 0.2, 0.25, Mats.quilt(4.0))
 	solid(b, Vector3(34, 7, 68), Vector3(0, 13.5, 0), mattress, 2.5)
 	var pip := PackedVector3Array()
 	for c in [Vector3(16.4, 16.2, 33.4), Vector3(16.4, 16.2, -33.4), Vector3(-16.4, 16.2, -33.4), Vector3(-16.4, 16.2, 33.4), Vector3(16.4, 16.2, 33.4)]:
 		pip.append(c)
 	MeshGen.inst(MeshGen.tube(pip, 0.32, 6, "bed_piping"), accent, Vector3.ZERO, b)
 	# duvet (printed rockets & stars), folded sheet at the head end, drape down the +X side
-	var duvet := Mats.fabric(Color(1, 1, 1), ART + "duvet.png", 1, 1.0 / 42.0, Vector2.ONE, "fabric_pattern_05", 0.16, 0.45)
+	var duvet := Mats.fabric(Color(1, 1, 1), ART + "duvet.png", 1, 1.0 / 42.0, Vector2.ONE, "fabric_pattern_05", 0.16, 0.45, Mats.quilt(7.0))
 	var sheet := Mats.fabric(Color(0.98, 0.98, 1.0), "", 1, 0.04, Vector2.ONE, "fabric_pattern_05", 0.2, 0.3)
 	solid(b, Vector3(35.6, 2.0, 50), Vector3(0, 17.5, 9), duvet, 0.9)
 	solid(b, Vector3(35.9, 2.4, 5.5), Vector3(0, 17.8, -15.6), sheet, 1.1, Vector3.ZERO, false)
@@ -450,9 +451,9 @@ static func _rug(b: Node3D, params: Dictionary) -> void:
 	var h := 0.3
 	var m: Material
 	if str(params.get("print", "playmat")) == "playmat":
-		m = Mats.fabric(Color(1, 1, 1), ART + "playmat.png", 0, 0.04, Vector2(w, d), "knitted_fleece", 0.22, 0.3)
+		m = Mats.fabric(Color(1, 1, 1), ART + "playmat.png", 0, 0.04, Vector2(w, d), "knitted_fleece", 0.22, 0.3, Mats.PILE)
 	else:
-		m = Mats.fabric(Color(str(params.get("color", "#f2a3b3"))), "", 1, 0.04, Vector2.ONE, "knitted_fleece", 0.22, 0.4)
+		m = Mats.fabric(Color(str(params.get("color", "#f2a3b3"))), "", 1, 0.04, Vector2.ONE, "knitted_fleece", 0.22, 0.4, Mats.PILE)
 	MeshGen.rbox(Vector3(w, h, d), h * 0.5, m, Vector3(0, h * 0.5, 0), b)
 	# soft bound edge
 	var e := PackedVector3Array()
@@ -643,6 +644,10 @@ static func pencil_model(b: Node3D, c: Color, r: float, len: float, at: Vector3,
 		mi.transform = Transform3D(basis * (p[3] as Basis), at + basis * (p[2] as Vector3))
 
 
+## Shade tilt from straight up (rad): 2.8 = 70 deg below the horizon, so the pool of light lands on the desk.
+const LAMP_TILT := 2.8
+
+
 static func _lamp(b: Node3D) -> void:
 	var m := gloss(Color(0.25, 0.6, 0.95), 0.28)
 	var metal := Mats.toy(Color(0.84, 0.84, 0.86), 0.28, "metal")
@@ -665,24 +670,36 @@ static func _lamp(b: Node3D) -> void:
 		knob.rotation.z = PI * 0.5
 	# shade (outer + inner wall) aiming down-forward, warm bulb inside
 	var shade := mesh(b, MeshGen.lathe(PackedVector2Array([Vector2(0, -0.6), Vector2(1.3, -0.6), Vector2(1.7, 0.2), Vector2(4.0, 5.2), Vector2(4.55, 5.9), Vector2(4.25, 6.0), Vector2(3.6, 5.2), Vector2(1.4, 0.6), Vector2(0, 0.6)]), 28, "lamp_shade"), m, a2)
-	shade.rotation.x = 2.25
-	var bulb := MeshGen.sphere(1.7, Mats.emissive(Color(1.0, 0.92, 0.7), 4.0), a2 + Basis(Vector3.RIGHT, 2.25) * Vector3(0, 3.0, 0), b, 12)
+	shade.rotation.x = LAMP_TILT
+	var bulb := MeshGen.sphere(1.7, Mats.emissive(Color(1.0, 0.92, 0.7), 4.0), a2 + Basis(Vector3.RIGHT, LAMP_TILT) * Vector3(0, 3.0, 0), b, 12)
 	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var light := SpotLight3D.new()
-	var aim := Basis(Vector3.RIGHT, 2.25) * Vector3.UP
+	var aim := Basis(Vector3.RIGHT, LAMP_TILT) * Vector3.UP
 	light.position = a2 + aim * 2.2
 	light.basis = Basis.looking_at(aim, Vector3.UP)
 	light.light_color = Color(1.0, 0.85, 0.6)
-	light.light_energy = 6.0
+	light.light_energy = 7.0 * Lighting.lamp_gain() # dimmer by day, a key light at night (room mood)
 	light.spot_range = 42.0
+	light.spot_attenuation = 0.3 # (mood) a readable pool of lamp light at toy scale
 	light.spot_angle = 40.0
-	light.shadow_enabled = Settings.quality >= 1
+	# shadows only when the lamp matters (golden hour, night): by day it is dim and its shadow pass cost ~150 draws
+	light.shadow_enabled = Settings.quality >= 1 and Lighting.lamp_gain() >= 1.0
 	light.light_volumetric_fog_energy = 0.25
 	b.add_child(light)
+	# warm spill from the bulb all around the head (no shadow): the lamp reads as "on" whichever way it faces
+	var spill := OmniLight3D.new()
+	spill.position = a2 + aim * 1.0
+	spill.light_color = Color(1.0, 0.8, 0.55)
+	spill.light_energy = 1.4 * Lighting.lamp_gain()
+	spill.omni_range = 46.0
+	spill.omni_attenuation = 0.5
+	spill.light_specular = 0.2
+	spill.light_volumetric_fog_energy = 0.0
+	b.add_child(spill)
 
 
 static func _cup(b: Node3D, rng: RandomNumberGenerator) -> void:
-	var m := gloss(Color(0.95, 0.45, 0.6), 0.3)
+	var m := Mats.surface("ceramic", Color(0.97, 0.5, 0.64)) # glazed ceramic, chipped glaze on the rim
 	# hollow cup: outer wall, rolled rim, inner wall, floor
 	mesh(b, MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(3.0, 0), Vector2(3.25, 0.25), Vector2(3.6, 8.6), Vector2(3.75, 9.0), Vector2(3.5, 9.25), Vector2(3.25, 9.0), Vector2(2.95, 1.0), Vector2(0, 1.0)]), 28, "pencil_cup"), m)
 	cyl_collider(b, 3.4, 9.0, Vector3(0, 4.5, 0))
@@ -760,14 +777,11 @@ static func _crayon(b: Node3D, rng: RandomNumberGenerator) -> void:
 
 
 static func _crayon_box(b: Node3D) -> void:
-	var green := painted(Color(0.28, 0.68, 0.36))
-	var yellow := painted(Color(1.0, 0.84, 0.25))
-	solid(b, Vector3(9.0, 6.0, 3.4), Vector3(0, 3.0, 0), green, 0.25)
-	MeshGen.rbox(Vector3(9.1, 1.6, 3.5), 0.2, yellow, Vector3(0, 4.6, 0), b)
-	for side in [-1.0, 1.0]:
-		var lbl := mesh(b, MeshGen.text_mesh("CRAYONS", 1.05, 0.08), gloss(Color(0.95, 0.25, 0.25)), Vector3(0, 2.4, side * 1.76))
-		if side < 0.0:
-			lbl.rotation.y = PI
+	# printed card box (labels atlas): front/back art, sides, plain card top and bottom
+	var L := ArtRegions.L
+	var faces := [L["crayon_box_side"], L["crayon_box_side"], L["cardboard"], L["cardboard"], L["crayon_box"], L["crayon_box"]]
+	MeshGen.inst(MeshGen.uv_box(Vector3(9.0, 6.0, 3.4), 0.18, faces), Mats.labels(), Vector3(0, 3.0, 0), b)
+	box_col(b, Vector3(9.0, 6.0, 3.4), Vector3(0, 3.0, 0))
 	for i in 6:
 		crayon_model(b, CRAYON_COLORS[i], Vector3(-3.5 + i * 1.4, 7.0 + (i % 2) * 0.6, 0.0), Basis(Vector3.RIGHT, -PI * 0.5), 6.0, 0.55)
 

@@ -127,12 +127,30 @@ static func _classify(m: Material) -> int:
 		if code.contains("NORMAL_MAP") and not code.contains("TANGENT ="):
 			return _NO # needs mesh tangents
 		if sh == Mats.toy_shader():
-			return _OK # object-space micro-noise only (random pattern): merging just reseeds it
-		for dep in ["= VERTEX", "=VERTEX", "(VERTEX", "* VERTEX"]:
-			if code.contains(dep) and not code.contains("MODEL_MATRIX * vec4(VERTEX"):
-				return _OBJ
+			# the Low variant strips every object-space layer (#ifndef LOW): position-free, merges anywhere;
+			# the full one orients relief / wear / prints by object-space normals: one object space only
+			return _OK if code.contains("#define LOW") else _OBJ
+		if sh == Mats.surface_shader() and code.contains("#define LOW"):
+			# Low surface shader, mesh-UV print (books, labels, art): every object-space layer (relief,
+			# wear, fibres) is stripped and crease darkening is off -> position-free
+			var sm := m as ShaderMaterial
+			var free: bool = _param(sm, "kind", 0) == 2 and _param(sm, "crease_darken", 0.0) == 0.0 and _param(sm, "pattern", 0) == 0 \
+				and not _param(sm, "use_normal", false) and not _param(sm, "use_rough", false)
+			if free:
+				return _OK
+		# shaders that copy the raw (object-space) VERTEX into a varying map in object space, unless the
+		# material switches them to world space (surface.gdshader: world_space)
+		for dep in ["= VERTEX;", "=VERTEX;"]:
+			if code.contains(dep):
+				var ws: Variant = (m as ShaderMaterial).get_shader_parameter("world_space")
+				return _OK if ws is bool and ws else _OBJ
 		return _OK
 	return _NO
+
+
+static func _param(m: ShaderMaterial, name: String, default: Variant) -> Variant:
+	var v: Variant = m.get_shader_parameter(name)
+	return default if v == null else v
 
 
 ## Cull mode of a material (for shadow proxies): 0 back, 1 front, 2 disabled, -1 unknown.

@@ -266,7 +266,8 @@ func _resting() -> bool:
 
 
 func _track_rest(was: Vector3) -> void:
-	if participant == null and is_toy and alive and is_on_floor() and global_position.distance_squared_to(was) < 1.0e-6 			and velocity.x * velocity.x + velocity.z * velocity.z < 1.0e-4:
+	if participant == null and is_toy and alive and is_on_floor() and global_position.distance_squared_to(was) < 1.0e-6 \
+			and velocity.x * velocity.x + velocity.z * velocity.z < 1.0e-4:
 		_rest_n += 1
 	else:
 		_rest_n = 0

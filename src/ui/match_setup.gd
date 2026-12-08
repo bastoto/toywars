@@ -174,6 +174,10 @@ func _build_rows(rows: VBoxContainer, last: Dictionary) -> void:
 	var ff := Selector.toggle("Friendly fire", bool(last.get("ff", false)))
 	rows.add_child(ff)
 	_rows["ff"] = ff
+	var tod := Selector.make("Time of day", Lighting.TIMES.map(func(t: String) -> String: return Lighting.TIME_NAMES[t]), Lighting.TIMES,
+		maxi(Lighting.TIMES.find(str(last.get("tod", "afternoon"))), 0))
+	rows.add_child(tod)
+	_rows["tod"] = tod
 	for k in _rows:
 		var r: SettingRow = _rows[k]
 		r.row_height = 42
@@ -226,6 +230,7 @@ func config() -> Dictionary:
 		"score_limit": (r.score as Selector).value(),
 		"time_limit": (r.time as Selector).value(),
 		"friendly_fire": (r.ff as Selector).value(),
+		"time_of_day": (r.tod as Selector).value(),
 	}
 	if variant == "local":
 		var ls: Array = []
@@ -249,7 +254,8 @@ func _remember() -> void:
 	var r := _rows
 	Settings.last_setup = {"mode": _mode, "room": (r.room as Selector).value(), "bots": (r.bots as Selector).value(),
 		"skill": (r.skill as Selector).value(), "score_i": (r.score as Selector).index, "time": (r.time as Selector).value(),
-		"ff": (r.ff as Selector).value(), "team": (r.team as Selector).value() if r.has("team") else 0}
+		"ff": (r.ff as Selector).value(), "team": (r.team as Selector).value() if r.has("team") else 0,
+		"tod": (r.tod as Selector).value()}
 	if variant == "host":
 		Settings.server_name = (r.server_name as TextRow).text.strip_edges()
 		Settings.host_max_players = (r.max_players as Selector).value()

@@ -510,6 +510,18 @@ FR = {
         "Clic : poser / prendre / lâcher   Q E / LB RB : tourner   Suppr / X : enlever\nClic droit glissé / stick droit : orbite   Molette / gâchettes : zoom   ZQSD / clic milieu glissé : déplacer",
 }
 
+# --- lighting & ambience (light branch) ---
+FR.update({
+    "Time of day": "Moment de la journée",
+    "Morning": "Matin",
+    "Afternoon": "Après-midi",
+    "Golden hour": "Heure dorée",
+    "Night": "Nuit",
+    "Ambience": "Ambiance",
+    "Room sounds: birds outside, ticking clocks, humming fridges, crackling fires.":
+        "Bruits de la pièce : oiseaux dehors, tic-tac des horloges, ronron du frigo, feu qui crépite.",
+})
+
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "..", "..", "assets", "i18n", "strings.csv")
 os.makedirs(os.path.dirname(out), exist_ok=True)
