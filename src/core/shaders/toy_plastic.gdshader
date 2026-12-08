@@ -87,7 +87,9 @@ void fragment() {
 	rough += micro_strength * 0.16 * (n - 0.5);
 	base *= (1.0 - micro_strength * 0.05 * (n - 0.5)) * (1.0 + (nl - 0.5) * 0.08 * micro_strength);
 	vec3 grad = vec3(0.0);
-	if (relief_amount > 0.0) {
+	float rfmax = max(relief_freq.x, max(relief_freq.y, relief_freq.z));
+	// far away every relief octave is already faded out (th_band): skip the noise entirely there
+	if (relief_amount > 0.0 && rfmax * fw < 0.42) {
 		vec3 sv = relief_aniso ? mix(relief_freq, relief_freq.yxz, smoothstep(0.55, 0.8, abs(on.y))) : relief_freq;
 		float fmax = max(sv.x, max(sv.y, sv.z));
 		vec4 a = th_vnoised(opos * sv);
@@ -121,15 +123,15 @@ void fragment() {
 	}
 	// --- fingerprints + oily smudges, fine scratches (both live in the highlights) ---
 	if (smudge_amount > 0.0) {
-		vec2 pr = th_print(opos, on, fw);
+		vec2 pr = fw < 0.08 ? th_print(opos, on, fw) * vec2(1.0 - smoothstep(0.05, 0.08, fw), 1.0) : vec2(0.0);
 		float s = clamp(max(smoothstep(0.62, 0.9, 1.0 - nl) * 0.5, pr.x * (0.3 + 0.7 * pr.y)), 0.0, 1.0) * smudge_amount;
 		rough = mix(rough, 0.55, s);
 		base *= 1.0 - s * 0.05;
 		clear *= 1.0 - s * 0.7;
 	}
-	if (scratch_amount > 0.0) {
+	if (scratch_amount > 0.0 && fw < 0.04) {
 		float sc = th_scratch(opos, on, fw, 1.1) + th_scratch(opos * 1.3 + 0.53, on, fw, 0.75) * 0.8;
-		sc = clamp(sc, 0.0, 1.0) * scratch_amount;
+		sc = clamp(sc, 0.0, 1.0) * scratch_amount * (1.0 - smoothstep(0.025, 0.04, fw));
 		rough = mix(rough, min(rough + 0.45, 1.0), sc);
 		base = mix(base, min(base * 1.3 + vec3(0.06), vec3(1.0)), sc * 0.6);
 		clear *= 1.0 - sc * 0.5;
@@ -145,7 +147,7 @@ void fragment() {
 		float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 		base = mix(base * (1.0 - 0.18 * sheen_amount), min(base * 1.25 + vec3(0.03), vec3(1.0)), fr * sheen_amount);
 	}
-	if (relief_amount > 0.0) {
+	if (dot(grad, grad) > 0.0) {
 		NORMAL = th_perturb(NORMAL, grad, mat3(VIEW_MATRIX) * MODEL_NORMAL_MATRIX);
 	}
 #else

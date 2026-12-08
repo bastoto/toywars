@@ -332,7 +332,9 @@ void fragment() {
 		}
 	}
 	// ---------- micro relief ----------
-	if (relief > 0 && relief_amount > 0.0) {
+	float rfmax = relief == 1 ? max(relief_freq.x, max(relief_freq.y, relief_freq.z)) : (relief == 7 ? 34.0 : 31.25);
+	// far away every relief octave is already faded out (th_band): skip the noise entirely there
+	if (relief > 0 && relief_amount > 0.0 && rfmax * fw * relief_scale < 0.42) {
 		vec3 rp = p * relief_scale;
 		float rfw = fw * relief_scale;
 		if (relief == 1) {
@@ -426,7 +428,7 @@ void fragment() {
 		float mark = (1.0 - smoothstep(0.02, 0.06 + fw, arc)) * (1.0 - smoothstep(0.6, 1.8, abs(dot(d, dir)))) * step(0.55, h.y);
 		float traffic = smoothstep(0.4, 0.8, th_vnoise(vec3(sp * 0.04, 1.0))) * (in_room ? smoothstep(6.0, 20.0, min(rdx, rdz)) : 1.0);
 		vec3 fp = vec3(sp.x, 0.0, sp.y);
-		float fine = th_scratch(fp, vec3(0.0, 1.0, 0.0), fw, 1.3) + th_scratch(fp + 0.37, vec3(0.0, 1.0, 0.0), fw, 0.8);
+		float fine = fw < 0.04 ? (th_scratch(fp, vec3(0.0, 1.0, 0.0), fw, 1.3) + th_scratch(fp + 0.37, vec3(0.0, 1.0, 0.0), fw, 0.8)) * (1.0 - smoothstep(0.025, 0.04, fw)) : 0.0;
 		float sa = scuff_amount * floor_up;
 		float s = clamp(mark * 0.8 + fine * 0.6, 0.0, 1.0) * sa;
 		col = mix(col, col * 0.7, mark * sa * 0.6) * (1.0 + fine * sa * 0.12);

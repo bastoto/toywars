@@ -118,6 +118,28 @@ the rail (`wainscot = false` drops the panelling), with `color_a` / `color_b`.
 Toy finishes for new props: `gloss` (hard plastic), `satin` (painted plastic, wax), `paint` (painted
 wood furniture: brush strokes + chips), `matte`, `soft`, `metal`, `rubber`, `leaf`, `plush`.
 
+### Costs (measured, `budget` scenario, 1280x720, RTX 3060; means of 2 runs, warm driver cache)
+
+| | before (main 9acee07) | after (tex + anim2 merge) |
+|---|---|---|
+| High: distinct draw shader variants | 17-18 | **14** |
+| High: working set (BUDGET ws) | 1345 / 1429 MB | 1315 / 1371 MB |
+| High: VRAM / static / texture memory | 761 / 166 / 21.6 MB | 767 / 167 / 24.7 MB |
+| Low: distinct draw shader variants | 16-17 | **15** |
+| Low: working set | 894 / 886 MB | 936 MB (+ second run in the merge notes) |
+| Low: VRAM / static / texture memory | 248 / 145 / 21.6 MB | 251 / 148 / 24.1 MB |
+
+Variants removed: the fabric shader, the triplanar StandardMaterial3D (floor + oak), the textured
+art/books StandardMaterial3D (all now `surface.gdshader`) and the teddy fur variant (`Mats.plush` shares
+the plastic one). Added: `surface.gdshader` (one for all surfaces). The two big shaders cost more
+driver memory each than a simple one (measured with `tex_cost`: toy ~75-150 MB, surface ~70-145 MB on
+High the first time they compile; the **first run after a shader edit** compiles cold and reads
+100-150 MB high, later runs hit the driver's pipeline cache: toy LOW ~20 MB, same as before).
+Texture memory +3 MB in the bedroom (detail maps 512², labels atlas); library textures load only in
+rooms that use them (~2.7 MB per 1K set). Low keeps maps, patterns and plank shuffling and drops the
+procedural noise layers (`#define LOW`, `Mats.low_variant`); StandardMaterial3D toys get no detail maps
+on Low. Frame-rate comparisons were not reliable on the shared test PC (three games running at once).
+
 Swatch board: `shot.ps1 -Scenario tex -Extra "--part=swatch"` (every finish and preset on a tile, a
 sphere and a cube, plus the packaging row); `--part=props` / `--part=toys` for macro close-ups in the
 bedroom; `-Scenario tex_cost -Engine res://src/dev/empty.tscn -Extra "--shader=res://..."` measures one

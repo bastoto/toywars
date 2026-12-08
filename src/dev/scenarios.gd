@@ -2779,7 +2779,7 @@ func sc_tex(dev: Node) -> void:
 	var parts := str(dev.args.get("part", "props+toys+swatch")).split("+")
 	var only := str(dev.args.get("views", ""))
 	var m: Match = null
-	if "props" in parts or "toys" in parts:
+	if "props" in parts or "toys" in parts or "gpu" in parts:
 		m = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0})
 		await dev.wait(1.5)
 		for v in m.views:
@@ -2820,8 +2820,48 @@ func sc_tex(dev: Node) -> void:
 			dev.camera_at(0, toy.global_position + tf * ms + tr * ms * 0.7 + Vector3.UP * (h + ms * 0.4), toy.global_position + Vector3.UP * h)
 			await dev.wait(0.35)
 			await dev.shot("tex_toy_%s_macro" % kind)
+	if "gpu" in parts:
+		await _tex_gpu(dev, m)
 	if "swatch" in parts:
 		await _tex_swatch(dev)
+
+
+## GPU time (ms, viewport timestamps) of fixed bedroom views with the full procedural shaders, then with
+## their LOW variants (no procedural noise layers) swapped in at runtime: the cost of the detail layers.
+## shot.ps1 -Scenario tex -Extra "--part=gpu"
+func _tex_gpu(dev: Node, m: Match) -> void:
+	var vp: SubViewport = m.views[0].viewport
+	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+	var cams := [[Vector3(40, 72, 42), Vector3(-10, 4, -10)], [Vector3(-4, 5, 30), Vector3(20, 3, -10)], [Vector3(30, 36, -18), Vector3(40, 28, -46)], [Vector3(-38, 3.2, -36), Vector3(-44, 0.0, -44)]]
+	var full := Mats.toy_shader()
+	var swaps := {full: Mats.low_variant(full), Mats.surface_shader(): Mats.low_variant(Mats.surface_shader()), Mats.wallpaper_shader(): Mats.low_variant(Mats.wallpaper_shader())}
+	for pass_i in 2:
+		var line := "texgpu %s:" % ("full" if pass_i == 0 else "low-variants")
+		for c in cams:
+			dev.camera_at(0, c[0], c[1])
+			await dev.wait(0.6)
+			var acc := 0.0
+			for f in 40:
+				await RenderingServer.frame_post_draw
+				acc += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
+			line += " %.2f" % (acc / 40.0)
+		dev.log_line(line + " ms")
+		if pass_i == 0:
+			var stack: Array[Node] = [m]
+			while not stack.is_empty():
+				var n: Node = stack.pop_back()
+				for ch in n.get_children():
+					stack.append(ch)
+				if n is GeometryInstance3D:
+					var mats: Array = [(n as GeometryInstance3D).material_override]
+					if n is MeshInstance3D:
+						var mi := n as MeshInstance3D
+						for si in mi.get_surface_override_material_count():
+							mats.append(mi.get_surface_override_material(si))
+					for mt in mats:
+						if mt is ShaderMaterial and swaps.has((mt as ShaderMaterial).shader):
+							(mt as ShaderMaterial).shader = swaps[(mt as ShaderMaterial).shader]
+			await dev.wait(2.0)
 
 
 ## Empty bedroom shell (same lighting as the game) for the swatch board.
