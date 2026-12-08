@@ -39,7 +39,68 @@ run to `shots/sb_<tag>_results.txt`. One run: `shot.ps1 -Scenario switchbench -L
 
 ### Results
 
-RESULTS_TABLE
+Same content on both sides (before = `main` with only the benchmark added, after = this branch), median
+/ mean of 2 runs per config, this PC (RTX 3060 class GPU, desktop CPU) with other agents' games running.
+Draws = all passes (visible + shadow splits + canvas), avg (peak). CPU = main-thread ms for one 60 Hz
+frame. Static+VRAM = Godot static memory + all GPU allocations at the end of the run.
+
+**Bedroom** (content `e019c3c` = anim2 + lighting + texture lanes; the rooms lane left the bedroom identical):
+
+| config | draws avg (peak) | shadow draws | prims avg (peak) | CPU ms/frame | GPU ms | static+VRAM MB | runs |
+|---|---|---|---|---|---|---|---|
+| low_1p_720 | 369 (802) → **320 (612)** -13% | 118 → 95 -19% | 1450k (2547k) → **828k (1266k)** -43% | 6.68 → **4.75** -29% | 1.25 → **0.78** -38% | 412 → 402 -3% | 2/2 |
+| low_1p_540 | 378 (742) → **308 (544)** -18% | 126 → 91 -28% | 1520k (2636k) → **778k (1265k)** -49% | 6.43 → **5.48** -15% | 1.10 → **0.56** -49% | 396 → 386 -3% | 2/2 |
+| low_4p_720 | 1724 (2669) → **1226 (2094)** -29% | 598 → 359 -40% | 6678k (10724k) → **2814k (4092k)** -58% | 12.49 → **8.09** -35% | 2.75 → **1.93** -30% | 431 → 420 -3% | 2/2 |
+| low_4p_540 | 1499 (2321) → **1136 (2060)** -24% | 546 → 341 -38% | 6488k (10252k) → **2682k (3964k)** -59% | 12.31 → **7.79** -37% | 2.70 → **1.69** -37% | 408 → 401 -2% | 2/2 |
+| high_1p_720 | 864 (2034) → **895 (2043)** +4% | 489 → 518 +6% | 1838k (4119k) → **876k (1842k)** -52% | 9.23 → **6.86** -26% | 7.98 → **7.02** -12% | 924 → 910 -1% | 2/2 |
+| high_1p_540 | 848 (1922) → **874 (2124)** +3% | 484 → 508 +5% | 1807k (4300k) → **815k (1728k)** -55% | 9.03 → **6.09** -33% | 4.71 → **3.80** -19% | 865 → 848 -2% | 2/2 |
+| high_4p_720 | 3465 (5844) → **3682 (6097)** +6% | 2072 → 2224 +7% | 7684k (13027k) → **3316k (5458k)** -57% | 16.22 → **11.73** -28% | 12.27 → **14.94** +22% | 1863 → 1849 -1% | 2/2 |
+| high_4p_540 | 3833 (6974) → **3542 (6050)** -8% | 2338 → 2089 -11% | 8294k (15534k) → **3049k (4666k)** -63% | 16.52 → **11.67** -29% | 10.27 → **10.82** +5% | 1822 → 1802 -1% | 2/2 |
+
+| config | process | script physics / tick | physics engine / tick | render CPU | load (first match) | memory |
+|---|---|---|---|---|---|---|
+| low_1p_720 | 1.70 → 0.97 | 1.86 → 1.58 | 1.80 → 0.89 | 1.25 → 1.25 | load 1019 → 2541 ms | mem 160→164 vid 253→238 buf 67→70 |
+| low_1p_540 | 1.58 → 1.23 | 1.75 → 1.77 | 1.76 → 1.00 | 1.24 → 1.40 | load 810 → 2378 ms | mem 160→162 vid 237→224 buf 68→70 |
+| low_4p_720 | 5.21 → 1.86 | 1.79 → 1.84 | 1.91 → 1.06 | 3.49 → 3.25 | load 1002 → 2242 ms | mem 158→162 vid 274→258 buf 78→78 |
+| low_4p_540 | 5.20 → 1.84 | 1.87 → 1.86 | 1.88 → 1.02 | 3.28 → 2.99 | load 1140 → 3078 ms | mem 156→162 vid 252→240 buf 75→78 |
+| high_1p_720 | 3.03 → 2.27 | 2.06 → 1.58 | 2.02 → 0.93 | 2.05 → 2.03 | load 1676 → 2708 ms | mem 174→178 vid 749→732 buf 112→110 |
+| high_1p_540 | 2.74 → 1.88 | 2.12 → 1.47 | 2.08 → 0.91 | 2.00 → 1.77 | load 2334 → 1898 ms | mem 176→180 vid 689→668 buf 111→106 |
+| high_4p_720 | 6.47 → 3.86 | 2.06 → 1.63 | 1.93 → 0.91 | 5.72 → 5.29 | load 1072 → 1913 ms | mem 178→183 vid 1684→1666 buf 202→200 |
+| high_4p_540 | 6.53 → 3.62 | 2.08 → 1.68 | 1.86 → 0.98 | 6.02 → 5.35 | load 1257 → 2558 ms | mem 183→184 vid 1638→1618 buf 200→196 |
+
+**Living room** (220 x 170, the largest map; content `3235a62` = + rooms lane):
+
+| config | draws avg (peak) | shadow draws | prims avg (peak) | CPU ms/frame | GPU ms | static+VRAM MB | runs |
+|---|---|---|---|---|---|---|---|
+| low_1p_720 | 330 (588) → **254 (410)** -23% | 118 → 66 -44% | 1600k (2703k) → **644k (1178k)** -60% | 7.82 → **4.20** -46% | 0.97 → **0.85** -12% | 424 → 412 -3% | 2/2 |
+| low_4p_720 | 1359 (2014) → **990 (1444)** -27% | 492 → 239 -51% | 6307k (9254k) → **2106k (3026k)** -67% | 15.03 → **7.75** -48% | 2.84 → **2.15** -24% | 442 → 435 -1% | 2/2 |
+| high_1p_720 | 766 (1707) → **798 (1756)** +4% | 462 → 494 +7% | 2006k (4568k) → **956k (1958k)** -52% | 8.76 → **5.71** -35% | 6.90 → **7.20** +4% | 938 → 920 -2% | 2/2 |
+
+| config | process | script physics / tick | physics engine / tick | render CPU | load (first match) | memory |
+|---|---|---|---|---|---|---|
+| low_1p_720 | 1.91 → 0.94 | 2.24 → 1.50 | 2.11 → 0.69 | 1.45 → 1.03 | load 2124 → 4678 ms | mem 160→166 vid 264→246 buf 72→71 |
+| low_4p_720 | 6.22 → 2.00 | 2.42 → 1.81 | 2.23 → 0.86 | 4.09 → 3.00 | load 2264 → 3308 ms | mem 159→166 vid 282→268 buf 81→82 |
+| high_1p_720 | 2.56 → 1.66 | 2.15 → 1.64 | 1.96 → 0.74 | 2.06 → 1.63 | load 2646 → 4794 ms | mem 176→180 vid 763→740 buf 120→112 |
+
+Reading it:
+* **Triangles -43 .. -67 %** (peaks -50 .. -70 %) everywhere, from mesh LODs (pawns were ~75 % of all
+  triangles) and LOD'd shadow proxies. Split-screen gains most: small panes draw coarser LODs.
+* **Low CPU -15 .. -48 %** (4 players: 12.5-15 -> 7.8-8.1 ms, about 1.9x): process time (HUD churn,
+  AnimLod pane scaling) -60 .. -70 % in split-screen, physics engine part of the tick -50 % (Label3D
+  rebuilds, resting toys), script physics -15 .. -30 %.
+* **Low GPU -12 .. -49 %**, Low draw calls -13 .. -29 % (shadow draws -19 .. -51 %), Low VRAM -12 .. -20 MB.
+* **High**: triangles and CPU improve as much, draw calls do not (+4 %: on High the full toy/surface
+  shaders map relief in object space, so movable toy-plastic props and books are not chunked, and SDFGI
+  forbids shadow proxies). High GPU times are noisy here (-19 .. +22 % between configs, the GPU is
+  shared with other agents' High runs); not a target of this work.
+* **Load time is worse**: +0.3-1.3 s per match build on this PC (WorldBatch merges + meshoptimizer),
+  +~0.5 s once per session for the toy rigs; a Switch CPU is ~5x slower. See known issues.
+* Not 10x. The order-of-magnitude levers that are left are content decisions (see rules): pawn material
+  slots, toy rigs' triangle counts, the number of shadowed splits per pane.
+
+Budgets (`budget`, 40 s bots match, peak values; before = main, after = this branch):
+
+BUDGET_TABLE
 
 ### What was changed (and how each pass works)
 
