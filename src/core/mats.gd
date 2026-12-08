@@ -274,7 +274,7 @@ static func glass(tint := Color(0.85, 0.93, 1.0, 0.12)) -> StandardMaterial3D:
 
 ## Textured material with triplanar mapping (floors, walls, furniture). world = false maps in the
 ## object's own space so the texture sticks to things that move (physics props).
-static func textured(albedo_path: String, normal_path := "", rough_path := "", scale := 0.05, tint := Color.WHITE, rough := 0.8, world := true) -> StandardMaterial3D:
+static func textured(albedo_path: String, normal_path := "", rough_path := "", scale := 0.05, tint := Color.WHITE, rough := 0.8, world := false) -> StandardMaterial3D:
 	var key := "t_%s_%s_%.3f_%s_%s" % [albedo_path, normal_path, scale, tint.to_html(), world]
 	if _cache.has(key):
 		return _cache[key]
