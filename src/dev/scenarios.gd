@@ -2790,6 +2790,7 @@ func sc_rooms(dev: Node) -> void:
 		for v in m.views:
 			v.hud.visible = false
 		var me := m.local_participants()[0]
+		dev.script_controller(me) # no stray keyboard / pad input (a pause menu would cover the shots)
 		var spot: Variant = m.map_data.get("spectator")
 		if spot is Array:
 			_teleport(me.trooper, MapBuilder.v3(spot))

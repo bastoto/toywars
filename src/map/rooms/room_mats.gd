@@ -21,7 +21,7 @@ static func floor(theme: String, size: Vector3) -> Material:
 			return Mats.surface("tile_checker", Color.WHITE, {"room": size, "tint": Color("#c4ad86"), "tint2": Color("#8e3a33"),
 				"tint3": Color("#5b4a40"), "pattern_size": Vector2(9.0, 9.0)})
 		"bathroom":
-			return Mats.surface("tile_hex", Color.WHITE, {"room": size, "tint": Color("#3d5868"), "tint3": Color("#1f2a33"),
+			return Mats.surface("tile_hex", Color.WHITE, {"room": size, "tint": Color("#55728a"), "tint3": Color("#26333d"),
 				"pattern_size": Vector2(3.0, 3.0), "clearcoat_value": 0.25, "roughness_value": 0.4})
 		"living_room":
 			return Mats.surface("parquet", Color.WHITE, {"room": size})
@@ -33,7 +33,7 @@ static func floor(theme: String, size: Vector3) -> Material:
 static func walls(theme: String, room: Dictionary) -> ShaderMaterial:
 	var wp := ShaderMaterial.new()
 	wp.shader = Mats.wallpaper_shader()
-	var def: Array = {"kitchen": ["#d49a46", "#d49a46"], "bathroom": ["#b8705a", "#b8705a"],
+	var def: Array = {"kitchen": ["#cdad6e", "#cdad6e"], "bathroom": ["#bc9d90", "#bc9d90"],
 		"living_room": ["#9db38a", "#9db38a"]}.get(theme, ["#9ecbee", "#b3dbf5"])
 	var cols: Array = room.get("wallpaper", def)
 	wp.set_shader_parameter("color_a", Color(str(cols[0])))
@@ -55,7 +55,7 @@ static func walls(theme: String, room: Dictionary) -> ShaderMaterial:
 
 ## Glazed tiles up to the chair rail (bathroom wainscot panels), world-mapped so the grid runs on.
 static func wall_tiles(theme: String) -> Material:
-	return Mats.surface("tile_mint", Color.WHITE, {"tint": Color("#2e7479"), "tint3": Color("#7f9895"), "pattern_size": Vector2(4.4, 4.4),
+	return Mats.surface("tile_mint", Color.WHITE, {"tint": Color("#3b8a8e"), "tint3": Color("#8aa3a0"), "pattern_size": Vector2(4.4, 4.4),
 		"world": true, "clearcoat_value": 0.35, "roughness_value": 0.3})
 
 

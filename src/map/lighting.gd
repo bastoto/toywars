@@ -74,9 +74,9 @@ const THEMES := {
 	# mid values, warm and cosy, no milky beam, no glare on glazed tiles (probe and glow kept low)
 	"kitchen": {"exposure_k": 0.98, "amb_k": 1.0, "amb_to": [Color(0.95, 0.9, 0.85), 0.2], "sun_to": [Color(1.0, 0.9, 0.75), 0.2],
 		"fill_k": 0.95, "sat_k": 1.04, "high_to": [Color(1.04, 1.0, 0.92), 0.4], "shadow_to": [Color(0.94, 0.96, 1.06), 0.35],
-		"shaft_k": 0.8, "bounce_col": Color(1.0, 0.86, 0.66), "probe": 0.7, "vignette": 0.16, "reverb": [0.45, 0.35, 0.2]},
-	"bathroom": {"exposure_k": 0.9, "amb_k": 0.9, "amb_to": [Color(1.0, 0.86, 0.72), 0.25], "sun_to": [Color(1.0, 0.82, 0.62), 0.3],
-		"sun_e_k": 0.85, "fill_k": 0.7, "bounce_e_k": 0.7, "sat_k": 1.06, "high_to": [Color(1.06, 0.97, 0.86), 0.5],
+		"shaft_k": 0.55, "fog_k": 0.7, "bounce_col": Color(1.0, 0.86, 0.66), "probe": 0.7, "vignette": 0.16, "reverb": [0.45, 0.35, 0.2]},
+	"bathroom": {"exposure_k": 1.02, "amb_k": 1.0, "amb_to": [Color(1.0, 0.88, 0.76), 0.15], "sun_to": [Color(1.0, 0.84, 0.66), 0.25],
+		"sun_e_k": 0.85, "fill_k": 0.8, "bounce_e_k": 0.75, "sat_k": 0.98, "high_to": [Color(1.06, 0.97, 0.86), 0.5],
 		"shadow_to": [Color(0.96, 0.9, 1.04), 0.3], "shaft_k": 0.5, "fog_k": 0.45, "dust_k": 0.6, "glow_thr_add": 0.5,
 		"bounce_col": Color(1.0, 0.8, 0.6), "probe": 0.5, "vignette": 0.22, "reverb": [0.6, 0.12, 0.34]},
 	"living_room": {"sun_to": [Color(1.0, 0.7, 0.42), 0.35], "sun_el_add": -5.0, "amb_to": [Color(0.78, 0.64, 0.62), 0.25],
