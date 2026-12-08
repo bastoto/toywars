@@ -433,3 +433,63 @@ func bot_combat(bot: Node, out: InputState, target: Pawn, dist: float, aim_err: 
 	out.sprint = dist > 10.0
 	if dist < 6.2:
 		out.fire = aim_err < 0.45 and FighterToy.bot_ready(bot)
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## The wind-up dino runs down: it chomps and stomps on the spot slower and slower, then keels over
+## onto its side, tail flopping; the key springs out.
+const DIE_TIP := 1.0
+
+
+func death_time() -> float:
+	return 1.9
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.box = Vector3(1.8, 2.8, 3.6)
+	d.center = Vector3(0, 1.9, -0.4)
+	d.late = true
+	d.capsule = false
+	d.mass = 1.0
+	for i in 3:
+		d.limbs.append([_tail[i], Vector3.BACK, 0.7, 1.3, 2.0, 0.3])
+	for i in 2:
+		d.limbs.append([_arms[i], Vector3.DOWN, 1.4, 0.45, 2.4, 0.25])
+	return d
+
+
+func _death_begin() -> void:
+	Sfx.play_at("clockwork", global_position + Vector3.UP * 2.0, -2.0, 0.05, 70.0, false)
+	_limp.gravity_w = 0.0
+
+
+var _die_phase := 0.0
+var _die_tipped := false
+
+
+func _death_pose(dt: float, t: float) -> void:
+	var run := 1.0 - AnimMath.smooth01(t / DIE_TIP)
+	_die_phase += dt * TAU * 1.4 * run
+	var s := sin(_die_phase)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		_thighs[i].rotation.x = s * side * 0.35 * run
+		_shins[i].rotation.x = maxf(-s * side, 0.0) * 0.5 * run
+	_jaw.rotation.x = -absf(sin(_die_phase * 1.5)) * 0.5 * run - (1.0 - run) * 0.35
+	_neck.rotation.x = lerpf(_neck.rotation.x, -0.35 * (1.0 - run), 1.0 - exp(-4.0 * dt))
+	_key.rotation.x += dt * 8.0 * run
+	_limp.gravity_w = 1.0 - run
+	if t >= DIE_TIP and not _die_tipped:
+		_die_tipped = true
+		var right := global_basis.x * (1.0 if randf() < 0.5 else -1.0)
+		start_corpse(right * 1.5 + Vector3.UP * 0.6, -global_basis.z * 3.2 * signf(right.dot(global_basis.x)))
+		drop_part(_key, Vector3.UP * 7.0 + global_basis.z * 2.0)
+		Sfx.play_at("hop", global_position + Vector3.UP * 2.5, 0.0, 0.1, 60.0, false)
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"parts": [[_jaw, 0.0], [_arms[0], -1.0], [_arms[1], 1.0]], "anchor": _neck, "aim_w": 0.5,
+		"offset": Vector3(0, 0.35, -0.6), "inward": 0.0}

@@ -421,3 +421,72 @@ func bot_combat(bot: Node, out: InputState, target: Pawn, dist: float, aim_err: 
 	out.sprint = dist > 9.0
 	if dist < CLAP_REACH * 0.95:
 		out.fire = aim_err < 0.6 and FighterToy.bot_ready(bot)
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## The cymbal monkey runs down like the real thing: clash... clash...... clash, slower each time,
+## then it topples over, the cymbals roll away and the key springs out.
+const DIE_TIP := 1.05
+
+
+func death_time() -> float:
+	return 1.9
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.late = true
+	d.mass = 0.5
+	d.bounce = 0.3
+	d.limbs.append([_head, Vector3.UP, 0.6, 1.2, 2.0, 0.25])
+	return d
+
+
+var _die_phase := 0.0
+var _die_tipped := false
+var _die_clashes := 0
+
+
+func _death_begin() -> void:
+	Sfx.play_at("clockwork", global_position + Vector3.UP * 2.0, -3.0, 0.05, 70.0, false)
+	_limp.gravity_w = 0.0
+
+
+func _death_pose(dt: float, t: float) -> void:
+	var run := 1.0 - AnimMath.smooth01(t / DIE_TIP)
+	_die_phase += dt * TAU * 1.5 * run
+	# arms open wide and clash together, each beat slower
+	var c := 0.5 - 0.5 * cos(_die_phase)
+	var torso_m := ft_mxf(_torso)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		var wide := Vector3(side * 1.6, 1.0, -0.35)
+		var shut := Vector3(side * 0.24, 1.0, -1.1)
+		var w := wide.lerp(shut, c * run + (1.0 - run) * 0.3)
+		w.y -= (1.0 - run) * 0.6
+		reach(_uarms[i], _farms[i], _hands[i], torso_m, torso_m * w, FighterToy.aim_b(torso_m.basis * Vector3(-side, 0.0, -0.15).normalized(), torso_m.basis * Vector3.UP),
+			torso_m.basis * Vector3(side * 1.0, -0.6, 0.5))
+	var beats := int((_die_phase - PI) / TAU) + 1
+	if beats > _die_clashes and _die_phase > PI:
+		_die_clashes = beats
+		if run > 0.15 and anim_lod == AnimLod.NEAR:
+			Sfx.play_at("cymbal", global_position + Vector3.UP * 2.0, -4.0 - (1.0 - run) * 8.0, 0.05, 80.0, false)
+	_jaw.rotation.x = -c * 0.35 * run
+	_key.rotation.z += dt * 7.0 * run
+	_torso.rotation.x = (1.0 - run) * 0.3
+	_limp.gravity_w = 1.0 - run
+	if t >= DIE_TIP and not _die_tipped:
+		_die_tipped = true
+		var fwd := -global_basis.z
+		start_corpse(-fwd * 1.0 + Vector3.UP * 0.5, Vector3.UP.cross(-fwd) * 2.6)
+		for cy in _cymbals:
+			drop_part(cy, Vector3(randf_range(-3, 3), 4.0, randf_range(-3, 3)))
+		drop_part(_key, Vector3.UP * 7.0 + global_basis.z * 2.0)
+		Sfx.play_at("hop", global_position + Vector3.UP * 2.0, 0.0, 0.1, 60.0, false)
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"parts": [[_farms[0], -1.0], [_farms[1], 1.0]], "anchor": _torso, "aim_w": 0.4,
+		"offset": Vector3(0, 0.85, -1.0), "inward": 0.2}

@@ -520,3 +520,34 @@ func bot_combat(bot: Node, out: InputState, target: Pawn, dist: float, aim_err: 
 	out.fire = out.fire and aim_err < lerpf(0.1, 0.05, skill) * 1.5
 	if dist < 7.0 and not (target is FighterToy and FighterToy.is_ranged(target)):
 		out.move = Vector2(out.move.x, -0.6) # keep the melee brutes at pistol range
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## The captain staggers back and goes down; the hat flies off, cutlass and flintlock clatter away
+## and the parrot bails out.
+func death_time() -> float:
+	return 1.4
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.ang = (d.ang as Vector3) * 0.8
+	for i in 2:
+		d.limbs.append([_thighs[i], Vector3.DOWN, 1.1, 1.15, 2.4, 0.3])
+		d.limbs.append([_shins[i], Vector3.DOWN, 1.5, 1.1, 2.8, 0.32, 1.0])
+		d.limbs.append([_uarms[i], Vector3.DOWN, 1.8, 0.85, 2.2, 0.28])
+		d.limbs.append([_farms[i], Vector3.DOWN, 1.5, 0.8, 2.6, 0.3, -1.0])
+	d.limbs.append([_head, Vector3.UP, 0.7, 1.0, 2.0, 0.3])
+	var side := global_basis.x
+	d.drops = [[_feather.get_parent(), Vector3.UP * 9.0 - global_basis.z * 2.0],
+		[_muzzle.get_parent(), side * 3.5 + Vector3.UP * 4.0],
+		[_blade_base.get_parent(), -side * 3.5 + Vector3.UP * 4.0],
+		[_parrot, Vector3.UP * 11.0 - side * 2.0]]
+	return d
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"parts": [[_farms[0], -1.0], [_farms[1], 1.0]], "anchor": _chest, "aim_w": 0.8,
+		"offset": Vector3(0, 0.6, -1.4), "inward": 0.0}

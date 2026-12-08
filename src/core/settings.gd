@@ -251,6 +251,7 @@ func _exit_tree() -> void:
 	ShaderKeepAlive.clear()
 	Fx.clear_caches()
 	Debris.clear_caches()
+	Corpse.clear_caches()
 	Sfx.clear_caches()
 	Mats._cache.clear()
 	RoomMats.release()

@@ -90,6 +90,10 @@ var _pelvis_y := 0.0
 var _pelvis_vy := 0.0
 var _air_t := 0.0
 var _space_xf := Transform3D.IDENTITY
+var _gn := Vector3.UP                          ## normal of the last ground ray hit
+var _foot_n: Array[Vector3] = [Vector3.UP, Vector3.UP]   ## ground normal under each planted foot
+var _lean_s := Spring.new(2.3, 0.5)            ## forward lean (overshoots on starts and stops)
+var _bank_s := Spring.new(1.9, 0.55)           ## side lean / banking into turns
 
 
 func setup(p_pelvis: Node3D, p_thighs: Array[Node3D], p_shins: Array[Node3D], p_feet: Array[Node3D]) -> void:
@@ -179,6 +183,7 @@ func update(space_xf: Transform3D, vel: Vector3, grounded: bool, dt: float) -> v
 			_swing[i] = false
 			_fix_t[i] = -1.0
 			_foot_w[i] = _ground(_foot_w[i] + Vector3.UP * 0.01, space_xf)
+			_foot_n[i] = _gn
 			_foot_yaw[i] = body_yaw + lower_yaw
 		step_event = 0
 	_air_t = 0.0
@@ -223,6 +228,7 @@ func update(space_xf: Transform3D, vel: Vector3, grounded: bool, dt: float) -> v
 			_fix_t[i] = 0.0
 			_swing_from[i] = _foot_w[i]
 			_fix_to[i] = _ground(_neutral_world(i, space_xf, lower_basis), space_xf)
+			_foot_n[i] = _gn
 			_foot_yaw[i] = body_yaw + lower_yaw
 			continue
 		if in_swing and not _swing[i]:
@@ -237,6 +243,7 @@ func update(space_xf: Transform3D, vel: Vector3, grounded: bool, dt: float) -> v
 		elif not in_swing and _swing[i]:
 			# touchdown
 			_foot_w[i] = _ground(_foot_w[i], space_xf)
+			_foot_n[i] = _gn
 			_foot_yaw[i] = body_yaw + lower_yaw
 			step_event = i
 		_swing[i] = in_swing
@@ -273,6 +280,7 @@ func update(space_xf: Transform3D, vel: Vector3, grounded: bool, dt: float) -> v
 				_fix_t[i] = 0.0
 				_swing_from[i] = _foot_w[i]
 				_fix_to[i] = _ground(n, space_xf)
+				_foot_n[i] = _gn
 				_foot_yaw[i] = body_yaw + lower_yaw
 				break
 	_apply(space_xf, inv, dt, grounded)
@@ -291,13 +299,18 @@ func _neutral_world(i: int, space_xf: Transform3D, lower_basis := Basis.IDENTITY
 
 func _ground(p: Vector3, space_xf: Transform3D) -> Vector3:
 	var base_y := space_xf.origin.y
+	_gn = Vector3.UP
 	if space == null:
 		p.y = base_y
 		return p
 	var from := Vector3(p.x, base_y + leg * 0.6, p.z)
 	var q := PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * leg * 1.3, Layers.SOLID, exclude)
 	var hit := space.intersect_ray(q)
-	p.y = (hit.position as Vector3).y if not hit.is_empty() else base_y
+	if hit.is_empty():
+		p.y = base_y
+	else:
+		p.y = (hit.position as Vector3).y
+		_gn = hit.normal
 	return p
 
 
@@ -382,15 +395,24 @@ func _apply(space_xf: Transform3D, inv: Transform3D, dt: float, grounded: bool) 
 	torso_yaw = -(lower_yaw + twist * 0.8)
 	# upper body lean
 	var acc_loc := space_xf.basis.inverse() * _accel
-	lean_fwd = (_mix(lean) * moving + clampf(-acc_loc.z * 0.012, -0.12, 0.18)) * (1.0 if grounded else 0.4)
-	lean_side = clampf(acc_loc.x * 0.01, -0.15, 0.15)
+	# lean into acceleration (sprung: a start throws the body forward, a stop rocks it back and settles)
+	# and bank into turns (the turn's centripetal acceleration, like a runner on a curve)
+	var lf := (_mix(lean) * moving + clampf(-acc_loc.z * 0.016, -0.2, 0.24)) * (1.0 if grounded else 0.4)
+	lean_fwd = _lean_s.step(lf, dt)
+	lean_side = _bank_s.step(clampf(acc_loc.x * 0.014, -0.32, 0.32) * (0.4 + 0.6 * moving), dt)
 	# legs
 	var pel_xf := Transform3D(pel_basis, pelvis.position)
 	var lower_fwd := Basis(Vector3.UP, lower_yaw) * Vector3.FORWARD
 	for i in 2:
 		var side := -1.0 if i == 0 else 1.0
 		var hip := pel_xf * hip_rest[i]
-		var ankle := feet_local[i] + Vector3.UP * ankle_height
+		var planted := grounded and not _swing[i]
+		var n_loc := Vector3.UP
+		if planted and _foot_n[i].y < 0.999:
+			n_loc = (space_xf.basis.inverse() * _foot_n[i]).normalized()
+			if n_loc.angle_to(Vector3.UP) > 0.55:
+				n_loc = Vector3.UP.slerp(n_loc, 0.55 / n_loc.angle_to(Vector3.UP))
+		var ankle := feet_local[i] + n_loc * ankle_height
 		# foot roll: heel-off at the end of stance, toe-down in early swing, toe-up before landing
 		var pitch := 0.0
 		var p := fposmod(phase + 0.5 * i, 1.0)
@@ -419,6 +441,8 @@ func _apply(space_xf: Transform3D, inv: Transform3D, dt: float, grounded: bool) 
 		if feet.size() > i and feet[i]:
 			var fyaw := wrapf(_foot_yaw[i] - atan2(space_xf.basis.z.x, space_xf.basis.z.z), -PI, PI) if not _swing[i] and grounded else lower_yaw
 			var foot_b := Basis(Vector3.UP, fyaw) * Basis(Vector3.RIGHT, pitch)
+			if n_loc != Vector3.UP:
+				foot_b = Basis(Quaternion(Vector3.UP, n_loc)) * foot_b   # sole flat on the slope
 			feet[i].basis = shin_b.inverse() * foot_b
 
 

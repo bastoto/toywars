@@ -65,11 +65,13 @@ static func hitscan(shooter: Pawn, muzzle: Vector3, target: Vector3, damage: flo
 ## Radial damage with falloff and line-of-sight check.
 ## prop_impulse < 0 = automatic: 3 * radius^2 kg*units/s at the centre (a tank shell throws
 ## a 2.6 kg wooden block, a rifle never could).
-static func explode(world_node: Node3D, pos: Vector3, radius: float, damage: float, attacker_id: int, knockback := 12.0, fx_scale := 1.0, prop_impulse := -1.0) -> void:
-	Fx.explosion(pos, radius * fx_scale)
+static func explode(world_node: Node3D, pos: Vector3, radius: float, damage: float, attacker_id: int, knockback := 12.0, fx_scale := 1.0, prop_impulse := -1.0, show_fx := true) -> void:
+	if show_fx: # (wrecked toys: damage now, their own local explosion when they break apart)
+		Fx.explosion(pos, radius * fx_scale)
 	if not Game.is_authority():
 		return
-	Sfx.play_at("explosion", pos, 2.0 + radius * 0.3)
+	if show_fx:
+		Sfx.play_at("explosion", pos, 2.0 + radius * 0.3)
 	var space := world_node.get_world_3d().direct_space_state
 	var shape := SphereShape3D.new()
 	shape.radius = radius

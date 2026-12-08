@@ -396,3 +396,44 @@ func _pose(dt: float) -> void:
 func ammo_text() -> String:
 	var b := "BOMB READY" if _bomb_cd <= 0.0 else "BOMB %d%%" % int((1.0 - _bomb_cd / BOMB_COOLDOWN) * 100.0)
 	return "%s   BOOST %d%%" % [b, int(_boost * 100.0)]
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## Shot down: the plane keeps flying a moment, rolls over and spirals in trailing smoke, the propeller
+## breaks away, and it bursts apart where it hits the ground (or after a few seconds).
+func death_time() -> float:
+	return 3.0 if not grounded() else 1.2
+
+
+func death_face() -> Face:
+	return _face
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	d.box = Vector3(6.0, 1.3, 5.6)
+	d.center = Vector3(0, 1.2, 0)
+	d.lin = velocity * 0.9 + Vector3.UP * 2.0
+	d.ang = -global_basis.z * randf_range(3.0, 5.0) * (1.0 if randf() < 0.5 else -1.0) + global_basis.x * -0.8
+	d.mass = 1.0
+	d.bounce = 0.2
+	return d
+
+
+var _die_prop := false
+
+
+func _death_pose(dt: float, t: float) -> void:
+	_blades.rotation.z += dt * 30.0 * maxf(1.0 - t * 0.8, 0.0)
+	if not _die_prop and t > 0.45:
+		_die_prop = true
+		drop_part(_prop, -global_basis.z * 6.0 + Vector3.UP * 3.0)
+	# crashes into the floor / furniture: break apart right there
+	if t > 0.35 and _corpse and _corpse.impact > 4.0:
+		_break_up()
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"mode": "world", "parts": [[_disc, 0.0]]}
