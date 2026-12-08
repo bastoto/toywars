@@ -3757,7 +3757,7 @@ func _a2_gaits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 
 # --- tex: close-range texel density (texclose) ---
 # Toy-height views (1-30 cm from surfaces) for the close-range sharpness pass. Both profiles:
-#   shot.ps1 -Scenario texclose [-Low] [-OutName x] [-Extra "--views=a+b,--aa=taa|smaa|fxaa|fsr2|off,--aniso=0..4,--mipbias=-0.5,--gpu"]
+#   shot.ps1 -Scenario texclose [-Low] [-OutName x] [-Extra "--views=a+b,--aa=taa|smaa|fxaa|fsr2|off,--aniso=0..4,--mipbias=-0.5,--gpu,--map=kitchen"]
 # --gpu logs the GPU time of every view (viewport timestamps); the overrides are for A/B only.
 const TEXCLOSE_VIEWS := {
 	"floor_grazing": [Vector3(-34.0, 1.4, -30.0), Vector3(-52.0, 0.2, -48.0)],
@@ -3775,6 +3775,29 @@ const TEXCLOSE_VIEWS := {
 	"wall_low": [Vector3(-65.0, 2.2, -8.0), Vector3(-72.0, 6.0, -13.0)],
 	"blocks": [Vector3(-7.5, 2.4, -24.5), Vector3(-12.0, 3.0, -30.0)],
 	"desk_top": [Vector3(31.0, 29.6, -36.5), Vector3(42.0, 28.4, -44.0)],
+}
+
+
+## The other rooms (--map=kitchen | bathroom | living_room): floors, rugs, sofa, cabinets, tub at toy height.
+const TEXCLOSE_ROOM_VIEWS := {
+	"kitchen": {
+		"kitchen_floor": [Vector3(62.0, 1.6, -15.0), Vector3(75.0, 0.2, 0.0)],
+		"kitchen_floor_wide": [Vector3(40.0, 1.4, 0.0), Vector3(20.0, 0.4, 40.0)],
+		"kitchen_cabinets": [Vector3(-38.0, 3.0, -35.0), Vector3(-45.0, 7.0, -46.0)],
+		"kitchen_table": [Vector3(14.0, 4.0, 36.0), Vector3(4.0, 10.0, 20.0)],
+	},
+	"bathroom": {
+		"bath_floor": [Vector3(10.0, 1.6, 28.0), Vector3(0.0, 0.2, 38.0)],
+		"bath_floor_wide": [Vector3(30.0, 1.4, 10.0), Vector3(0.0, 0.4, -10.0)],
+		"bath_tub": [Vector3(-8.0, 4.0, -14.0), Vector3(-22.0, 7.0, -27.0)],
+		"bath_mat": [Vector3(16.0, 2.0, 12.0), Vector3(8.0, 0.2, 6.0)],
+	},
+	"living_room": {
+		"living_rug": [Vector3(10.0, 1.6, 10.0), Vector3(-5.0, 0.2, -5.0)],
+		"living_rug_wide": [Vector3(20.0, 1.3, 20.0), Vector3(-20.0, 0.4, -20.0)],
+		"living_sofa": [Vector3(-28.0, 4.0, 2.0), Vector3(-44.0, 8.0, -8.0)],
+		"living_parquet": [Vector3(50.0, 1.6, -20.0), Vector3(66.0, 0.2, -34.0)],
+	},
 }
 
 
@@ -3839,6 +3862,15 @@ func sc_texclose(dev: Node) -> void:
 		v.hud.visible = false
 	var vp: Viewport = m.views[0].viewport
 	_texclose_apply(dev, vp)
+	var room := str(dev.args.get("map", "bedroom"))
+	if TEXCLOSE_ROOM_VIEWS.has(room):
+		if gpu:
+			RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+		var rv: Dictionary = TEXCLOSE_ROOM_VIEWS[room]
+		for k: String in rv:
+			dev.camera_at(0, rv[k][0], rv[k][1])
+			await _texclose_shot(dev, vp, k, gpu)
+		return
 	if ab != "":
 		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
 		for k: String in TEXCLOSE_VIEWS:
