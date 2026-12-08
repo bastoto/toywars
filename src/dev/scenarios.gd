@@ -1192,3 +1192,22 @@ func sc_anim_perf(dev: Node) -> void:
 					lods[clampi(pw.anim_lod, 0, 3)] += 1
 			dev.log_line("t=%2.0f anim %.3f ms/frame (%d pose calls/frame) fps=%d pawns=%d lod near/mid/far/hidden=%s" % [t, per_frame, Pawn.pose_calls / frames, Engine.get_frames_per_second(), m.pawns_root.get_child_count(), str(lods)])
 	dev.log_line("ANIM COST: mean %.3f ms/frame, worst %.3f ms/frame" % [sum / maxf(n, 1), worst])
+
+
+## Wrecked toys break into their real (per-bone) parts.
+func sc_anim_wreck(dev: Node) -> void:
+	var m := await _studio(dev)
+	await _gw(0.8)
+	for kind in ["racer", "doll", "tank"]:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var at := toy.global_position
+		dev.camera_at(0, at + Vector3(9, 7, -11), at + Vector3(0, 1.5, 0))
+		await _gw(0.2)
+		toy.take_damage(9999.0, -1)
+		var imgs: Array[Image] = []
+		for k in 3:
+			await _gw(0.18)
+			await _snap(imgs, 0.8)
+		_save_sheet(dev, imgs, 3, "wreck_" + kind)
