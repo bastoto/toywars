@@ -46,6 +46,7 @@ var _combo_idle := 9.0
 var _last_swing := 0
 var _blocked := false
 var _bot_block_t := 0.0
+var _bot_guard_t := 0.0
 
 # rig
 var _pelvis: Node3D
@@ -342,6 +343,7 @@ func _mv_len(_id: int) -> float:
 func _abilities(delta: float) -> void:
 	_combo_idle += delta
 	_bot_block_t -= delta
+	_bot_guard_t -= delta
 	# shield: held with alt; not while winding up or striking, never when broken / staggered
 	var want := input.alt_fire and not stunned() and not _guard_broken
 	if want and act != 0 and act_t < HIT_T[act] + 0.04:
@@ -602,20 +604,24 @@ func bot_combat(bot: Node, out: InputState, target: Pawn, dist: float, _aim_err:
 	var skill: float = bot.get("skill")
 	var guard := _guard / GUARD_MAX
 	var ranged := FighterToy.is_ranged(target)
+	var can_block := guard > 0.25 and not _guard_broken
 	if dist > 6.5:
-		# closing the gap: shield up against shooters, otherwise hurry
+		# closing the gap: raise the shield for a moment whenever a shooter is hitting us
 		out.fire = false
-		out.alt_fire = ranged and guard > 0.3 and not _guard_broken and health_ratio() < 0.95 + skill
+		if ranged and can_block and _bot_guard_t <= 0.0 and (ft_hurt_t < 0.6 or (target.input.fire and dist < 30.0)) 				and randf() < delta * 8.0 * (0.3 + skill):
+			_bot_guard_t = randf_range(0.7, 1.5)
+		out.alt_fire = _bot_guard_t > 0.0 and can_block
 		out.sprint = not out.alt_fire
 		if out.alt_fire:
 			out.move = Vector2(out.move.x * 0.3, maxf(out.move.y, 0.8))
 		return
+	_bot_guard_t = 0.0
 	# in reach: swing; parry a melee attacker's swing with the shield now and then
-	if _bot_block_t > 0.0:
+	if _bot_block_t > 0.0 and can_block:
 		out.alt_fire = true
 		out.fire = false
 		return
-	if not ranged and target.input.fire and guard > 0.45 and not _guard_broken and randf() < delta * 3.0 * skill:
+	if not ranged and target.input.fire and guard > 0.45 and can_block and randf() < delta * 3.0 * skill:
 		_bot_block_t = randf_range(0.3, 0.6)
 	if dist < 6.0:
 		out.fire = out.fire or (_aim_err < 0.5 and FighterToy.bot_ready(bot))

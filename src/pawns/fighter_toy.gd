@@ -39,6 +39,7 @@ var ft_t := 0.0                              ## animation clock
 var ft_breath := 0.0
 var ft_root: Node3D                          ## whole-body pivot (flips, death, stagger wobble)
 var ft_awake_t := 99.0                       ## seconds since a player jumped in
+var ft_hurt_t := 99.0                        ## seconds since we last took damage (bots react to it)
 
 var _ft_mats: Array[ShaderMaterial] = []
 var _ft_hp := -1.0
@@ -306,6 +307,7 @@ func _animate(delta: float) -> void:
 	act_t += delta
 	mv_t += delta
 	ft_awake_t += delta
+	ft_hurt_t += delta
 	if act != 0 and act_t > _act_len(act):
 		act = 0
 	if mv != 0 and mv_t > _mv_len(mv):
@@ -512,9 +514,10 @@ func pose_face(dt: float, focus: float, look: Variant = null) -> void:
 
 
 func _hit_react(amount: float, dir: Vector3) -> void:
+	ft_hurt_t = 0.0
 	var k := clampf(amount / (max_health * 0.12), 0.2, 1.0)
 	var d := dir if dir != Vector3.ZERO else Vector3(randf_range(-1, 1), 0, -1).normalized()
-	ft_hit.kick(Vector3(-d.z * 7.0 - 2.0, -d.x * 6.0, d.x * 5.0) * k)
+	ft_hit.kick(Vector3(-d.z * 10.0 - 3.0, -d.x * 9.0, d.x * 7.0) * k)
 	ft_face.hurt = minf(ft_face.hurt + 0.5 + k * 0.5, 1.0)
 
 

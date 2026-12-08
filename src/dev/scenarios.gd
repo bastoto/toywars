@@ -1693,3 +1693,48 @@ func sc_anim_pirate(dev: Node) -> void:
 	await _gw(2.5)
 	rc.state.fire = false
 	dev.log_line("corks: teddy lost %.0f hp in 2.5 s; hud '%s'" % [hp - ted.health, pr.call("ammo_text")])
+
+
+## Bots in the bedroom (team battle): which fighters they ride, which moves they use (replicated
+## move starts), how long knights keep the shield up; films a few bot fights up close.
+func sc_roster_bots(dev: Node) -> void:
+	var dur := float(dev.args.get("dur", "60"))
+	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "tdm")), "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6})
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 9999.0
+	_teleport(me.trooper, Vector3(0, 0.5, -54))
+	for v in m.views:
+		v.hud.visible = false
+	var secs := {}
+	var moves := {}
+	var blocks := {}
+	var last := {}
+	var filmed := {}
+	var t := 0.0
+	while t < dur:
+		await _gw(0.25)
+		t += 0.25
+		me.trooper.invulnerable_time = 9999.0 if me.trooper else 0.0
+		for p in m.participants:
+			var f := p.pawn as FighterToy
+			if not p.is_bot or f == null or not is_instance_valid(f):
+				continue
+			secs[f.kind] = float(secs.get(f.kind, 0.0)) + 0.25
+			var key := f.get_instance_id()
+			var seq := f.act_seq * 100 + f.mv_seq
+			if last.has(key) and last[key] != seq:
+				moves[f.kind] = int(moves.get(f.kind, 0)) + 1
+			last[key] = seq
+			if f.fstate & 1 != 0 and f.kind == "knight":
+				blocks[f.kind] = float(blocks.get(f.kind, 0.0)) + 0.25
+			if t > 8.0 and not filmed.has(f.kind) and (f.act != 0 or f.mv != 0) and filmed.size() < 5:
+				filmed[f.kind] = true
+				var h := f.tps_pivot.y * 0.5
+				await _film(dev, f, Vector3(h * 1.8 + 3.0, h + 2.0, h * 1.8 + 3.0), h, 4, 0.15, "bot_" + f.kind, 4)
+	var lines: Array[String] = []
+	for p in m.participants:
+		lines.append("%s k=%d d=%d pawn=%s" % [p.name, p.kills, p.deaths, p.pawn.kind if p.pawn and is_instance_valid(p.pawn) else "-"])
+	dev.log_line("\n".join(lines))
+	dev.log_line("fighter seconds %s" % str(secs))
+	dev.log_line("fighter moves %s, knight shield-up seconds %s" % [str(moves), str(blocks)])

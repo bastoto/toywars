@@ -60,8 +60,8 @@ func _build_diorama() -> void:
 		(pr as PhysicsProp).freeze = true # a still life: the toy line-up must not knock the castle over
 	var line := [["trooper", Vector3(6, 0.2, 23), 10.0], ["tank", Vector3(-1, 0.2, 30), -25.0], ["doll", Vector3(13, 0.2, 29), 20.0],
 		["teddy", Vector3(4, 0.2, 36), -5.0], ["robot", Vector3(10.5, 0.2, 36), 15.0], ["racer", Vector3(18, 0.2, 33), 40.0], ["plane", Vector3(-4, 0.2, 39), -40.0],
-		["knight", Vector3(-3.5, 0.2, 26.0), 28.0], ["dino", Vector3(-10.0, 0.2, 33.5), 35.0], ["monkey", Vector3(15.5, 0.2, 25.0), -20.0],
-		["ninja", Vector3(22.0, 0.2, 28.0), -40.0], ["pirate", Vector3(25.0, 0.2, 36.0), -50.0]]
+		["knight", Vector3(1.5, 0.2, 30.5), 15.0], ["monkey", Vector3(9.0, 0.2, 29.0), -10.0], ["dino", Vector3(-6.5, 0.2, 34.0), 40.0],
+		["ninja", Vector3(16.5, 0.2, 38.0), -30.0], ["pirate", Vector3(20.5, 0.2, 31.5), -35.0]]
 	for e in line:
 		var p: Pawn = Trooper.new() if e[0] == "trooper" else ToyRegistry.create(e[0])
 		if p == null:
