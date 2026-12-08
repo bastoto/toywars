@@ -520,7 +520,7 @@ func sc_gfx(dev: Node) -> void:
 		v.hud.visible = false
 	var cams := {
 		"gfx_overview": [Vector3(40, 72, 42), Vector3(-10, 4, -10)],
-		"gfx_bed": [Vector3(-12, 26, 46), Vector3(-52, 14, 6)],
+		"gfx_bed": [Vector3(-22, 30, 32), Vector3(-52, 14, 4)],
 		"gfx_desk": [Vector3(30, 36, -18), Vector3(40, 28, -46)],
 		"gfx_window": [Vector3(4, 20, -18), Vector3(4, 46, -56)],
 		"gfx_floor": [Vector3(-4, 5, 30), Vector3(20, 3, -10)],
