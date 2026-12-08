@@ -310,7 +310,7 @@ static func _table(b: Node3D) -> void:
 	var D := 30.0
 	var H := 27.0
 	var wd := RoomMats.table_wood()
-	var paint := Mats.toy(Color(0.97, 0.95, 0.9), 0.45, "satin")
+	var paint := RoomMats.table_legs()
 	PropCatalog.solid(b, Vector3(W, 2.0, D), Vector3(0, H - 1.0, 0), wd, 0.8)
 	for s in [-1.0, 1.0]:
 		MeshGen.rbox(Vector3(W - 6.0, 3.0, 1.0), 0.3, paint, Vector3(0, H - 3.5, s * (D * 0.5 - 3.2)), b)
@@ -372,8 +372,8 @@ static func _dog_bed(b: Node3D) -> void:
 
 ## Painted kitchen chair with a spindle back (back at -Z) and a gingham seat pad.
 static func _kchair(b: Node3D, params: Dictionary, rng: RandomNumberGenerator) -> void:
-	var c := Color(str(params.get("color", ["#f3ead7", "#9fd2c3"][rng.randi() % 2])))
-	var paint := Mats.toy(c, 0.45, "satin")
+	var c := Color(str(params.get("color", RoomMats.chair_paint(rng.randi() % 2).to_html(false))))
+	var paint := Mats.toy(c, 0.45, "paint")
 	PropCatalog.solid(b, Vector3(15.0, 1.6, 15.0), Vector3(0, 15.2, 0), paint, 0.7)
 	for x in [-6.2, 6.2]:
 		for z in [-6.2, 6.2]:

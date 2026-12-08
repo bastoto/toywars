@@ -3024,6 +3024,281 @@ func sc_roomsui(dev: Node) -> void:
 		await dev.shot("editor_%s" % MapLibrary.BUILTIN[i])
 
 
+# --- tex ---
+# Texturing showcase (tex branch). shot.ps1 -Scenario tex [-Extra "--part=props+toys+swatch,--views=a+b,--tod=golden"]
+#   props  : macro close-ups of key props and room surfaces (2-12 cm from the surface at toy scale)
+#   toys   : every toy type (and the trooper) asleep, portrait + macro
+#   swatch : the material library board (Mats.surface presets on spheres and tiles)
+
+const TEX_VIEWS := {
+	# name: [camera, look-at]   (1 unit ~ 2.8 cm)
+	"block_corner": [Vector3(-8.2, 7.2, -26.0), Vector3(-11.2, 5.6, -29.2)],
+	"block_face": [Vector3(-4.5, 3.4, -24.0), Vector3(-6.0, 3.0, -30.5)],
+	"desk_edge": [Vector3(30.5, 30.4, -27.5), Vector3(33.0, 28.2, -31.2)],
+	"desk_top": [Vector3(44.0, 31.5, -33.0), Vector3(40.0, 28.2, -38.0)],
+	"floor_open": [Vector3(-38.0, 3.2, -36.0), Vector3(-44.0, 0.0, -44.0)],
+	"floor_corner": [Vector3(-62.0, 5.0, -46.0), Vector3(-71.0, 0.5, -55.0)],
+	"floor_macro": [Vector3(-45.0, 1.3, -40.0), Vector3(-46.5, 0.0, -43.0)],
+	"skirting": [Vector3(-36.0, 5.0, 46.0), Vector3(-40.0, 3.0, 56.0)],
+	"wallpaper": [Vector3(-60.0, 42.0, 40.0), Vector3(-72.0, 44.0, 46.0)],
+	"bed_duvet": [Vector3(-44.0, 21.5, 12.0), Vector3(-50.0, 18.0, 6.0)],
+	"bed_frame": [Vector3(-30.0, 10.0, 40.0), Vector3(-36.5, 7.0, 43.5)],
+	"rug": [Vector3(4.0, 2.4, 9.0), Vector3(6.0, 0.3, 4.0)],
+	"curtain": [Vector3(-19.0, 40.0, -44.0), Vector3(-25.5, 38.0, -53.0)],
+	"shelf_books": [Vector3(53.0, 23.0, 10.0), Vector3(60.0, 22.0, 14.0)],
+	"chest_corner": [Vector3(13.5, 6.5, 31.5), Vector3(9.0, 4.0, 37.0)],
+	"chest_front": [Vector3(8.0, 12.0, 27.0), Vector3(2.0, 9.0, 37.0)],
+	"lamp": [Vector3(58.5, 33.0, -42.0), Vector3(52.0, 29.5, -48.0)],
+	"cup": [Vector3(21.0, 34.0, -43.5), Vector3(25.0, 32.0, -49.0)],
+	"crayon_box": [Vector3(17.5, 33.0, -29.0), Vector3(21.0, 31.0, -35.0)],
+	"piggy": [Vector3(57.0, 71.0, -1.0), Vector3(65.0, 70.5, 4.0)],
+	"ball": [Vector3(13.0, 9.0, 52.0), Vector3(22.0, 6.0, 46.0)],
+	"door": [Vector3(36.0, 36.0, 44.0), Vector3(40.0, 34.0, 56.0)],
+}
+
+
+func sc_tex(dev: Node) -> void:
+	var parts := str(dev.args.get("part", "props+toys+swatch")).split("+")
+	var only := str(dev.args.get("views", ""))
+	var m: Match = null
+	if "props" in parts or "toys" in parts or "gpu" in parts:
+		m = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0, "time_of_day": str(dev.args.get("tod", "afternoon"))})
+		await dev.wait(1.5)
+		for v in m.views:
+			v.hud.visible = false
+	if "props" in parts:
+		for k: String in TEX_VIEWS:
+			if only != "" and not (k in only.split("+")):
+				continue
+			dev.camera_at(0, TEX_VIEWS[k][0], TEX_VIEWS[k][1])
+			await dev.wait(0.45)
+			await dev.shot("tex_" + k)
+	if "toys" in parts:
+		var p := m.local_participants()[0]
+		var t := p.trooper
+		var tp := t.global_position
+		var fwd := -t.global_basis.z
+		var right := t.global_basis.x
+		dev.camera_at(0, tp + fwd * 2.6 + right * 1.0 + Vector3(0, 1.4, 0), tp + Vector3(0, 1.0, 0))
+		await dev.wait(0.45)
+		await dev.shot("tex_toy_trooper")
+		dev.camera_at(0, tp + fwd * 1.1 + right * 0.4 + Vector3(0, 1.45, 0), tp + Vector3(0, 1.25, 0))
+		await dev.wait(0.35)
+		await dev.shot("tex_toy_trooper_macro")
+		for kind in ToyRegistry.available():
+			if only != "" and not (kind in only.split("+")):
+				continue
+			var toy := _toy(m, kind, 1 if kind == "racer" else 0)
+			if toy == null:
+				continue
+			var tf := -toy.global_basis.z
+			var tr := toy.global_basis.x
+			var h := toy.tps_pivot.y * 0.55
+			var size := maxf(toy.tps_distance * 0.6, 5.0)
+			dev.camera_at(0, toy.global_position + tf * size + tr * size * 0.6 + Vector3.UP * (h + size * 0.25), toy.global_position + Vector3.UP * h)
+			await dev.wait(0.4)
+			await dev.shot("tex_toy_" + kind)
+			var ms := size * 0.38
+			dev.camera_at(0, toy.global_position + tf * ms + tr * ms * 0.7 + Vector3.UP * (h + ms * 0.4), toy.global_position + Vector3.UP * h)
+			await dev.wait(0.35)
+			await dev.shot("tex_toy_%s_macro" % kind)
+	if "gpu" in parts:
+		await _tex_gpu(dev, m)
+	if "swatch" in parts:
+		await _tex_swatch(dev)
+
+
+## GPU time (ms, viewport timestamps) of fixed bedroom views with the full procedural shaders, then with
+## their LOW variants (no procedural noise layers) swapped in at runtime: the cost of the detail layers.
+## shot.ps1 -Scenario tex -Extra "--part=gpu"
+func _tex_gpu(dev: Node, m: Match) -> void:
+	var vp: SubViewport = m.views[0].viewport
+	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+	var cams := [[Vector3(40, 72, 42), Vector3(-10, 4, -10)], [Vector3(-4, 5, 30), Vector3(20, 3, -10)], [Vector3(30, 36, -18), Vector3(40, 28, -46)], [Vector3(-38, 3.2, -36), Vector3(-44, 0.0, -44)]]
+	var full := Mats.toy_shader()
+	var swaps := {full: Mats.low_variant(full), Mats.surface_shader(): Mats.low_variant(Mats.surface_shader()), Mats.wallpaper_shader(): Mats.low_variant(Mats.wallpaper_shader())}
+	for pass_i in 2:
+		var line := "texgpu %s:" % ("full" if pass_i == 0 else "low-variants")
+		for c in cams:
+			dev.camera_at(0, c[0], c[1])
+			await dev.wait(0.6)
+			var acc := 0.0
+			for f in 40:
+				await RenderingServer.frame_post_draw
+				acc += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
+			line += " %.2f" % (acc / 40.0)
+		dev.log_line(line + " ms")
+		if pass_i == 0:
+			var stack: Array[Node] = [m]
+			while not stack.is_empty():
+				var n: Node = stack.pop_back()
+				for ch in n.get_children():
+					stack.append(ch)
+				if n is GeometryInstance3D:
+					var mats: Array = [(n as GeometryInstance3D).material_override]
+					if n is MeshInstance3D:
+						var mi := n as MeshInstance3D
+						for si in mi.get_surface_override_material_count():
+							mats.append(mi.get_surface_override_material(si))
+					for mt in mats:
+						if mt is ShaderMaterial and swaps.has((mt as ShaderMaterial).shader):
+							(mt as ShaderMaterial).shader = swaps[(mt as ShaderMaterial).shader]
+			await dev.wait(2.0)
+
+
+## Empty bedroom shell (same lighting as the game) for the swatch board.
+func _tex_studio_map() -> Dictionary:
+	return {
+		"name": "Swatch Studio",
+		"room": {"size": [144, 92, 112], "wallpaper": ["#9ecbee", "#b3dbf5"], "floor": "laminate"},
+		"props": [],
+		"toys": [],
+		"spawns": [{"team": 0, "pos": [-60, 0, 50], "rot": 0}, {"team": 1, "pos": [60, 0, 50], "rot": 0}],
+		"flags": [{"team": 0, "pos": [-64, 0, 52]}, {"team": 1, "pos": [64, 0, 52]}],
+		"hill": {"pos": [0, 0.0, 50], "radius": 4.0},
+	}
+
+
+const TEX_FINISH_COLORS := {"gloss": Color(0.92, 0.22, 0.2), "satin": Color(1.0, 0.8, 0.2), "paint": Color(0.97, 0.96, 0.92),
+	"matte": Color(0.25, 0.5, 0.92), "soft": Color(0.35, 0.72, 0.3), "metal": Color(0.82, 0.82, 0.85), "leaf": Color(0.35, 0.65, 0.3),
+	"rubber": Color(0.16, 0.16, 0.18), "plush": Color(0.72, 0.5, 0.32)}
+
+
+## One swatch: a bevelled tile standing on the floor (lying flat for floor presets) + a sphere and a
+## small cube in front of it (floor presets: mapped on their dominant axis instead of top-down).
+func _tex_swatch_item(root: Node3D, mat: Material, at: Vector3, label: String, flat := false, mat_round: Material = null) -> void:
+	if flat:
+		MeshGen.rbox(Vector3(10.0, 0.5, 8.0), 0.2, mat, at + Vector3(0, 0.25, -1.0), root)
+	else:
+		MeshGen.rbox(Vector3(8.0, 8.0, 1.2), 0.5, mat, at + Vector3(0, 4.2, 0), root)
+	var mr := mat_round if mat_round else mat
+	MeshGen.sphere(1.9, mr, at + Vector3(-1.9, 1.9, 3.2), root, 32)
+	MeshGen.rbox(Vector3(2.6, 2.6, 2.6), 0.35, mr, at + Vector3(2.2, 1.3, 3.0), root).rotation.y = 0.5
+	var l := Label3D.new()
+	l.text = label
+	l.font_size = 48
+	l.pixel_size = 0.02
+	l.outline_size = 12
+	l.position = at + Vector3(0, 9.4, 0)
+	root.add_child(l)
+
+
+func _tex_swatch(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": _tex_studio_map(), "time_limit": 900.0})
+	for v in m.views:
+		v.hud.visible = false
+	for p in m.participants:
+		if p.trooper:
+			_teleport(p.trooper, Vector3(-66, 0.05, 52))
+	var root := Node3D.new()
+	root.name = "Swatches"
+	m.add_child(root)
+	var only := str(dev.args.get("views", ""))
+	# row 1: toy finishes (vertex-coloured toy_plastic shader)
+	var items: Array = []
+	for f: String in Mats.FINISHES:
+		items.append([f, Mats.toy(TEX_FINISH_COLORS.get(f, Color(0.8, 0.8, 0.8)), 0.36 if f != "plush" else 0.8, f)])
+	# row 2+: the material library (Mats.surface presets)
+	for name: String in Mats.surface_names():
+		var flat: bool = (Mats.SURFACES[name] as Dictionary).get("planar", false)
+		items.append([name, Mats.surface(name), flat, Mats.surface(name, Color.WHITE, {"planar": false, "plank_rows": 0.0}) if flat else null])
+	var per_row := 8
+	for i in items.size():
+		var row := i / per_row
+		var col := i % per_row
+		var at := Vector3(-56.0 + col * 16.0, 0.0, -46.0 + row * 18.0)
+		_tex_swatch_item(root, items[i][1], at, items[i][0], items[i].size() > 2 and items[i][2], items[i][3] if items[i].size() > 3 else null)
+	await dev.wait(1.0)
+	for i in items.size():
+		var name: String = items[i][0]
+		if only != "" and not (name in only.split("+")):
+			continue
+		var row := i / per_row
+		var col := i % per_row
+		var at := Vector3(-56.0 + col * 16.0, 0.0, -46.0 + row * 18.0)
+		var flat: bool = items[i].size() > 2 and items[i][2]
+		if flat:
+			dev.camera_at(0, at + Vector3(2.5, 9.5, 9.5), at + Vector3(0, 0.5, 0))
+		else:
+			dev.camera_at(0, at + Vector3(4.5, 6.0, 13.0), at + Vector3(0, 3.5, 0))
+		await dev.wait(0.3)
+		await dev.shot("sw_%02d_%s" % [i, name])
+		dev.camera_at(0, at + Vector3(-0.6, 3.0, 6.6), at + Vector3(-1.9, 1.9, 3.2))
+		await dev.wait(0.25)
+		await dev.shot("sw_%02d_%s_macro" % [i, name])
+	# packaging & labels row (labels atlas)
+	var L := ArtRegions.L
+	var pk := Node3D.new()
+	root.add_child(pk)
+	var pz := -46.0 + ceili(float(items.size()) / per_row) * 18.0
+	var boxes := [
+		[Vector3(6.4, 8.6, 2.2), [L.cereal_side, L.cereal_side, L.cardboard, L.cardboard, L.cereal_front, L.cereal_front]],
+		[Vector3(3.6, 5.4, 3.6), [L.juice, L.juice, L.cardboard, L.cardboard, L.juice, L.juice]],
+		[Vector3(3.6, 5.4, 3.6), [L.milk, L.milk, L.cardboard, L.cardboard, L.milk, L.milk]],
+		[Vector3(3.2, 4.8, 1.6), [L.shampoo, L.shampoo, L.cardboard, L.cardboard, L.shampoo, L.shampoo]],
+		[Vector3(8.4, 6.3, 2.8), [L.toy_box_side, L.toy_box_side, L.cardboard, L.cardboard, L.toy_box, L.toy_box]],
+		[Vector3(6.0, 2.0, 2.0), [L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste]],
+		[Vector3(5.0, 5.0, 5.0), [L.tissue, L.tissue, L.tissue, L.tissue, L.tissue, L.tissue]],
+		[Vector3(9.0, 6.0, 3.4), [L.crayon_box_side, L.crayon_box_side, L.cardboard, L.cardboard, L.crayon_box, L.crayon_box]],
+	]
+	var px := -56.0
+	for bx in boxes:
+		var sz: Vector3 = bx[0]
+		MeshGen.inst(MeshGen.uv_box(sz, 0.15, bx[1]), Mats.labels(), Vector3(px, sz.y * 0.5, pz), pk).rotation.y = 0.25
+		px += maxf(sz.x, 4.0) + 5.0
+	MeshGen.rbox(Vector3(14, 10, 0.6), 0.2, Mats.surface("paper"), Vector3(px + 6.0, 5.0, pz - 1.0), pk)
+	var si := 0
+	for k in ["sticker_rocket", "sticker_smile", "sticker_dino", "sticker_rainbow"]:
+		var q := MeshGen.inst(MeshGen.atlas_quad(Vector2(4, 4), L[k]), Mats.label_decal(), Vector3(px + 3.0 + (si % 2) * 6.0, 7.4 - (si / 2) * 4.8, pz - 0.6), pk)
+		q.rotation.z = (si - 1.5) * 0.12
+		si += 1
+	await dev.wait(0.5)
+	if only == "" or "packaging" in only.split("+"):
+		dev.camera_at(0, Vector3(-36, 9, minf(pz + 15, 53.0)), Vector3(-36, 4, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_a")
+		dev.camera_at(0, Vector3(-2, 9, minf(pz + 15, 53.0)), Vector3(-2, 4, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_b")
+		dev.camera_at(0, Vector3(-55, 7, pz + 6), Vector3(-56, 5, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_macro")
+	var rows := ceili(float(items.size()) / per_row) + 1
+	for r in rows:
+		var rz := -46.0 + r * 18.0
+		dev.camera_at(0, Vector3(0, 24, minf(rz + 26.0, 52.0)), Vector3(0, 3, rz))
+		await dev.wait(0.3)
+		await dev.shot("sw_row%d" % r)
+
+
+## Working-set cost of ONE shader (fresh process per run, empty scene): --shader=res://path[,--low]
+## Logs "texcost <path> ws=+N" after the shader's pipelines are compiled (2 boxes, lit by a sun).
+func sc_tex_cost(dev: Node) -> void:
+	var root := Node3D.new()
+	get_tree().root.add_child(root)
+	MapBuilder._lighting({}, Vector3(144, 92, 112), root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.position = Vector3(0, 3, 9)
+	cam.current = true
+	get_viewport().use_taa = Settings.quality >= 2
+	await dev.wait(3.0)
+	dev.ws_now()
+	var before: Dictionary = dev.snapshot()
+	var path := str(dev.args.get("shader", "res://src/core/shaders/toy_plastic.gdshader"))
+	var sh: Shader = load(path)
+	if Settings.quality == 0:
+		sh = Mats.low_variant(sh)
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	MeshGen.inst(MeshGen.rounded_box(Vector3(2, 2, 2), 0.3), mat, Vector3(-1.5, 1, 0), root)
+	MeshGen.sphere(1.0, mat, Vector3(1.5, 1, 0), root)
+	await dev.wait(4.0)
+	dev.ws_now()
+	var after: Dictionary = dev.snapshot()
+	dev.log_line("texcost %s ws=%+.0f vid=%+.0f pipelines=%+d" % [path.get_file(), after.ws - before.ws, after.vid - before.vid, after.pipelines - before.pipelines])
+
+
 # --- light ---
 # Lighting & ambience showcase (light branch). Same fixed cameras for every time of day, then each room
 # theme on a stand-in room (the bedroom map with the theme overridden, a bigger size and a moved window,

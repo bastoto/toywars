@@ -202,45 +202,17 @@ static func _tv_stand(b: Node3D) -> void:
 static func _fireplace(b: Node3D) -> void:
 	var W := 56.0
 	var D := 16.0
-	var mortar := Mats.toy(Color(0.86, 0.82, 0.76), 0.9, "matte")
 	var soot := RoomMats.soot()
 	var ow := 24.0
 	var oh := 22.0
-	var fz := D * 0.5 - 2.0
-	# backing (mortar shows between the bricks)
+	# brick surround: two pillars and a lintel around the firebox opening (library brick texture)
+	var brick := RoomMats.brick()
 	var px := (W * 0.5 + ow * 0.5) * 0.5
 	var pw := W * 0.5 - ow * 0.5
 	for s in [-1.0, 1.0]:
-		PropCatalog.solid(b, Vector3(pw, 40.0, D - 2.0), Vector3(s * px, 20.0, -1.0), mortar, 0.3)
-	PropCatalog.solid(b, Vector3(ow, 40.0 - oh, D - 2.0), Vector3(0, oh + (40.0 - oh) * 0.5, -1.0), mortar, 0.3)
+		PropCatalog.solid(b, Vector3(pw, 40.0, D - 2.0), Vector3(s * px, 20.0, -1.0), brick, 0.4)
+	PropCatalog.solid(b, Vector3(ow, 40.0 - oh, D - 2.0), Vector3(0, oh + (40.0 - oh) * 0.5, -1.0), brick, 0.4)
 	PropCatalog.solid(b, Vector3(ow, oh, 3.0), Vector3(0, oh * 0.5, -D * 0.5 + 1.5), soot, 0.2)
-	# bricks on the front (running bond), colour-varied
-	var bc := [Color(0.76, 0.38, 0.3), Color(0.7, 0.33, 0.27), Color(0.8, 0.45, 0.34), Color(0.66, 0.3, 0.26)]
-	var bh := 2.4
-	var bl := 5.4
-	var rows := int(40.0 / bh)
-	var k := 0
-	for r in rows:
-		var y := bh * (r + 0.5)
-		var off := (bl + 0.4) * 0.5 if r % 2 == 1 else 0.0
-		var x := -W * 0.5 + off - (bl + 0.4) * 0.5 if off > 0.0 else -W * 0.5
-		while x < W * 0.5 - 0.5:
-			var x0 := maxf(x, -W * 0.5)
-			var x1 := minf(x + bl, W * 0.5)
-			var in_opening := y < oh and x1 > -ow * 0.5 and x0 < ow * 0.5
-			if in_opening:
-				# split around the firebox opening
-				if x0 < -ow * 0.5:
-					x1 = -ow * 0.5
-				elif x1 > ow * 0.5:
-					x0 = ow * 0.5
-				else:
-					x += bl + 0.4
-					continue
-			if x1 - x0 > 0.8:
-				MeshGen.inst(MeshGen.rounded_box(Vector3(x1 - x0, bh - 0.4, 0.9), 0.2, 1), Mats.toy(bc[k % 4], 0.85, "matte"), Vector3((x0 + x1) * 0.5, y, D * 0.5 - 1.6), b)
-				k += 1
-			x += bl + 0.4
 	# firebox: soot walls, logs, embers
 	for s in [-1.0, 1.0]:
 		MeshGen.rbox(Vector3(0.6, oh, D - 4.0), 0.2, soot, Vector3(s * (ow * 0.5 - 0.3), oh * 0.5, -0.5), b)

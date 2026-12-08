@@ -8,6 +8,8 @@ Outputs
   duvet.png        tileable duvet print (rockets, stars, planets)
   pillow.png       tileable pillowcase stripes
   decal_*.png      floor scuffs, crayon scribbles, stickers (Godot Decal textures)
+  labels.png       packaging & labels for the house: cereal, juice, milk, shampoo, toothpaste, toy box,
+                   crayon box, tissue print, stickers (ArtRegions.L, Mats.labels())
   ../../../src/map/art_regions.gd   UV rectangles of every atlas item (generated GDScript)
 Everything is drawn at 2x and downsampled for anti-aliasing. Fonts: Lilita One / Fredoka (OFL).
 """
@@ -21,11 +23,20 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(ROOT, "assets", "textures", "art")
 FONT = os.path.join(ROOT, "assets", "fonts", "LilitaOne-Regular.ttf")
+FONT2 = os.path.join(ROOT, "assets", "fonts", "Fredoka.ttf")
 SS = 2
 
 
 def font(px):
     return ImageFont.truetype(FONT, int(px * SS))
+
+
+def font2(px):
+    return ImageFont.truetype(FONT2, int(px * SS))
+
+
+def text2(d, x, y, s, size, fill, anchor="mm"):
+    d.text((S(x), S(y)), s, font=font2(size), fill=fill, anchor=anchor)
 
 
 def C(h, a=255):
@@ -895,6 +906,273 @@ def polka_tile(s=256):
             circ(d, (x + ox) % (s + 64) - 3, y - 3, 4, (232, 228, 236, 255))
     return done(im, s, s)
 
+
+# ---------------------------------------------------------------------------------------------
+# Packaging & labels (original designs, no real brands): cereal box, juice & milk cartons, shampoo,
+# toothpaste, toy box for a wind-up robot, crayon box, tissue-box print, die-cut stickers.
+
+def burst(d, cx, cy, ro, ri, n, fill, outline=None):
+    poly(d, star_pts(cx, cy, ro, ri, n, rot=-90), fill, outline=outline, width=3 if outline else 0)
+
+
+def stripes_bg(d, w, h, c1, c2, step=28, ang=0.5):
+    box(d, 0, 0, w, h, c1)
+    for k in range(-h, w + h, step * 2):
+        poly(d, [(k, 0), (k + step, 0), (k + step - h * ang, h), (k - h * ang, h)], c2)
+
+
+def cereal_front(w=360, h=480):
+    im, d = new(w, h, C("#ffcf3f"))
+    for k in range(18):  # sunburst rays
+        a0 = math.radians(k * 20)
+        a1 = math.radians(k * 20 + 10)
+        poly(d, [(w / 2, h * 0.55), (w / 2 + math.cos(a0) * 600, h * 0.55 + math.sin(a0) * 600),
+                 (w / 2 + math.cos(a1) * 600, h * 0.55 + math.sin(a1) * 600)], C("#ffe27a"))
+    box(d, 0, 0, w, 120, C("#e8433c"))
+    text(d, w / 2, 44, "TOYBOX", 52, C("#ffffff"), outline=C("#8e1f1a"), ow=5)
+    text(d, w / 2, 96, "CRUNCH", 44, C("#ffe27a"), outline=C("#8e1f1a"), ow=5)
+    cx, cy = w / 2, h * 0.66  # bowl of star-shaped cereal with a milk splash
+    d.ellipse([S(cx - 130), S(cy - 30), S(cx + 130), S(cy + 30)], fill=C("#fdfdfb"))
+    d.chord([S(cx - 130), S(cy - 120), S(cx + 130), S(cy + 110)], 0, 180, fill=C("#3d7be0"))
+    rnd = random.Random(71)
+    for _ in range(26):
+        x = cx + rnd.uniform(-110, 110)
+        y = cy + rnd.uniform(-34, 4)
+        burst(d, x, y, 13, 6, 5, C(rnd.choice(["#f2a33a", "#e8594f", "#f4d35e", "#ef7fae"])), outline=C("#9a5b14"))
+    for k in range(5):
+        circ(d, cx + 100 + k * 9, cy - 46 - k * 12, 9 - k, C("#ffffff"))
+    sx, sy = w * 0.2, h * 0.44  # spoon mascot
+    d.ellipse([S(sx - 26), S(sy - 34), S(sx + 26), S(sy + 30)], fill=C("#c9d3df"), outline=C("#6b7685"), width=W(3))
+    circ(d, sx - 9, sy - 6, 5, C("#1b1b1f"))
+    circ(d, sx + 9, sy - 6, 5, C("#1b1b1f"))
+    d.arc([S(sx - 12), S(sy - 2), S(sx + 12), S(sy + 16)], 20, 160, fill=C("#1b1b1f"), width=W(3))
+    box(d, sx - 6, sy + 28, sx + 6, sy + 90, C("#c9d3df"), r=5)
+    burst(d, w * 0.82, h * 0.33, 48, 34, 12, C("#e8433c"), outline=C("#ffffff"))
+    text(d, w * 0.82, h * 0.33, "NEW!", 26, C("#ffffff"))
+    text2(d, w / 2, h - 42, "crunchy stars - made with oats & honey", 15, C("#8e1f1a"))
+    box(d, 3, 3, w - 3, h - 3, None, r=6, outline=C("#ffffff"), width=4)
+    return done(grain(im, 7, 72), w, h)
+
+
+def cereal_side(w=120, h=480):
+    im, d = new(w, h, C("#fff6dc"))
+    box(d, 0, 0, w, 70, C("#e8433c"))
+    text(d, w / 2, 36, "TBC", 34, C("#ffffff"), outline=C("#8e1f1a"), ow=3)
+    text2(d, w / 2, 96, "Fun facts", 16, C("#8e1f1a"))
+    rnd = random.Random(73)
+    y = 120
+    while y < h - 80:
+        box(d, 12, y, w - 12 - rnd.uniform(0, 40), y + 5, (150, 120, 90, 150), r=2)
+        y += 13
+    box(d, 14, h - 74, w - 14, h - 14, C("#ffffff"), r=6, outline=C("#3d7be0"), width=3)  # a little maze
+    for k in range(4):
+        line(d, [(22 + k * 20, h - 66), (22 + k * 20, h - 40 - (k % 2) * 16)], C("#3d7be0"), 3)
+    return done(grain(im, 6, 74), w, h)
+
+
+def carton(w, h, title, sub, col, accent, art, seed):
+    im, d = new(w, h, C("#ffffff"))
+    box(d, 0, 0, w, h * 0.28, C(col))
+    words = title.split(" ")
+    if len(words) == 2:
+        text(d, w / 2, h * 0.085, words[0], 34, C("#ffffff"), outline=C(accent), ow=4)
+        text(d, w / 2, h * 0.2, words[1], 34, C("#ffffff"), outline=C(accent), ow=4)
+    else:
+        text(d, w / 2, h * 0.14, title, min(42, 420 / max(len(title), 1)), C("#ffffff"), outline=C(accent), ow=4)
+    art(d, w / 2, h * 0.6)
+    text2(d, w / 2, h * 0.92, sub, 18, C(accent))
+    box(d, 3, 3, w - 3, h - 3, None, r=6, outline=C(col), width=5)
+    return done(grain(im, 6, seed), w, h)
+
+
+def juice_art(d, cx, cy):
+    circ(d, cx, cy + 10, 70, C("#e8433c"))
+    circ(d, cx - 24, cy - 14, 16, C("#ff8a80"))
+    box(d, cx - 5, cy - 82, cx + 5, cy - 52, C("#7a4a24"), r=3)
+    poly(d, [(cx + 4, cy - 70), (cx + 46, cy - 92), (cx + 40, cy - 60)], C("#6cc06a"))
+    text(d, cx, cy + 14, "100%", 30, C("#ffffff"))
+
+
+def milk_art(d, cx, cy):
+    # a friendly cow face
+    for sx in (-1, 1):
+        d.ellipse([S(cx + sx * 62 - 18), S(cy - 66), S(cx + sx * 62 + 18), S(cy - 44)], fill=C("#f4f4f0"), outline=C("#2a2a2e"), width=W(3))
+    box(d, cx - 52, cy - 70, cx + 52, cy + 40, C("#ffffff"), r=40, outline=C("#2a2a2e"), width=3)
+    circ(d, cx - 30, cy - 46, 16, C("#2a2a2e"))
+    circ(d, cx + 34, cy - 20, 12, C("#2a2a2e"))
+    circ(d, cx - 20, cy - 20, 6, C("#1b1b1f"))
+    circ(d, cx + 20, cy - 20, 6, C("#1b1b1f"))
+    d.ellipse([S(cx - 44), S(cy + 8), S(cx + 44), S(cy + 62)], fill=C("#ffb3c1"), outline=C("#2a2a2e"), width=W(3))
+    circ(d, cx - 16, cy + 34, 6, C("#c45c74"))
+    circ(d, cx + 16, cy + 34, 6, C("#c45c74"))
+
+
+def shampoo(w=240, h=360):
+    im, d = new(w, h, C("#7fd3e8"))
+    rnd = random.Random(81)
+    for _ in range(40):
+        r = rnd.uniform(4, 22)
+        circ(d, rnd.uniform(0, w), rnd.uniform(0, h), r, (255, 255, 255, 90), outline=(255, 255, 255, 200), width=2)
+    box(d, 16, h * 0.18, w - 16, h * 0.5, C("#ffffff"), r=24)
+    text(d, w / 2, h * 0.27, "BUBBLY", 40, C("#ef5b9c"), outline=C("#ffffff"), ow=2)
+    text(d, w / 2, h * 0.41, "SUDS", 44, C("#2f8fd6"))
+    cx, cy = w / 2, h * 0.72  # rubber duck
+    d.ellipse([S(cx - 46), S(cy - 10), S(cx + 40), S(cy + 40)], fill=C("#ffd84d"))
+    circ(d, cx + 22, cy - 18, 24, C("#ffd84d"))
+    poly(d, [(cx + 42, cy - 22), (cx + 66, cy - 16), (cx + 42, cy - 8)], C("#f28c28"))
+    circ(d, cx + 28, cy - 24, 4, C("#1b1b1f"))
+    text2(d, w / 2, h - 22, "kids shampoo - gentle formula", 14, C("#1d4f7a"))
+    return done(grain(im, 5, 82), w, h)
+
+
+def toothpaste(w=300, h=100):
+    im, d = new(w, h, C("#ffffff"))
+    stripes_bg(d, w, h, C("#ffffff"), C("#d8f3ef"), 18, 0.3)
+    box(d, 0, 0, 70, h, C("#36a3a0"))
+    text(d, 35, h / 2, "ms", 34, C("#ffffff"))
+    text(d, 180, h * 0.42, "MINTY SMILE", 30, C("#36a3a0"))
+    text2(d, 180, h * 0.78, "fresh mint toothpaste", 15, C("#1d6b69"))
+    return done(grain(im, 5, 83), w, h)
+
+
+def toy_box(w=480, h=360):
+    im, d = new(w, h, C("#2f6fd6"))
+    stripes_bg(d, w, h, C("#2f6fd6"), C("#3a7ee6"), 30, 0.6)
+    box(d, w * 0.36, 50, w - 26, h - 26, C("#cfe8f7"), r=16, outline=C("#ffffff"), width=6)  # window
+    cx, cy = w * 0.67, h * 0.58  # the wind-up robot inside
+    box(d, cx - 44, cy - 40, cx + 44, cy + 50, C("#c8ccd6"), r=10, outline=C("#6b7685"), width=3)
+    box(d, cx - 34, cy - 100, cx + 34, cy - 46, C("#c8ccd6"), r=10, outline=C("#6b7685"), width=3)
+    circ(d, cx - 14, cy - 74, 9, C("#ffd84d"), outline=C("#6b7685"), width=2)
+    circ(d, cx + 14, cy - 74, 9, C("#ffd84d"), outline=C("#6b7685"), width=2)
+    line(d, [(cx, cy - 100), (cx, cy - 124)], C("#6b7685"), 4)
+    circ(d, cx, cy - 128, 8, C("#e8433c"))
+    for k, c in enumerate(["#e8433c", "#ffd84d", "#6cc06a"]):
+        circ(d, cx - 22 + k * 22, cy, 8, C(c))
+    box(d, cx - 70, cy - 30, cx - 46, cy + 30, C("#c8ccd6"), r=8)
+    box(d, cx + 46, cy - 30, cx + 70, cy + 30, C("#c8ccd6"), r=8)
+    text(d, w * 0.19, 78, "ROBO", 50, C("#ffd84d"), outline=C("#0f2f6b"), ow=5)
+    text(d, w * 0.19, 132, "PAL", 56, C("#ffffff"), outline=C("#0f2f6b"), ow=5)
+    burst(d, w * 0.19, 230, 56, 40, 14, C("#e8433c"), outline=C("#ffffff"))
+    text(d, w * 0.19, 222, "WIND", 20, C("#ffffff"))
+    text(d, w * 0.19, 244, "IT UP!", 20, C("#ffffff"))
+    text2(d, w * 0.19, h - 40, "ages 4+", 20, C("#ffffff"))
+    return done(grain(im, 6, 91), w, h)
+
+
+def toy_box_side(w=160, h=360):
+    im, d = new(w, h, C("#ffd84d"))
+    text(d, w / 2, 50, "ROBO", 34, C("#2f6fd6"))
+    text(d, w / 2, 88, "PAL", 38, C("#e8433c"))
+    for k, t in enumerate(["walks!", "beeps!", "lights!"]):
+        burst(d, w / 2, 150 + k * 62, 28, 20, 10, C("#ffffff"))
+        text2(d, w / 2, 150 + k * 62, t, 16, C("#2f6fd6"))
+    box(d, 20, h - 50, w - 20, h - 20, C("#ffffff"), r=4)
+    for k in range(14):  # bar code
+        box(d, 26 + k * 8, h - 46, 29 + k * 8 + (k % 3), h - 26, C("#1b1b1f"))
+    return done(grain(im, 6, 92), w, h)
+
+
+def crayon_box_front(w=300, h=200):
+    im, d = new(w, h, C("#2e9a4a"))
+    box(d, 0, h * 0.62, w, h, C("#ffd84d"))
+    d.chord([S(-40), S(h * 0.42), S(w + 40), S(h * 0.82)], 180, 360, fill=C("#ffd84d"))
+    text(d, w / 2, h * 0.3, "CRAYONS", 50, C("#ffffff"), outline=C("#145c2a"), ow=5)
+    cols = ["#e8433c", "#f2a33a", "#f4d35e", "#6cc06a", "#2f8fd6", "#9b6fd6", "#ef7fae", "#7a4a24"]
+    for k, c in enumerate(cols):
+        x = 30 + k * 31
+        poly(d, [(x, h * 0.9), (x, h * 0.72), (x + 9, h * 0.62), (x + 18, h * 0.72), (x + 18, h * 0.9)], C(c), outline=C("#5a3a10"), width=2)
+    text2(d, w * 0.86, h * 0.13, "12", 22, C("#ffd84d"))
+    box(d, 3, 3, w - 3, h - 3, None, r=4, outline=C("#145c2a"), width=4)
+    return done(grain(im, 7, 93), w, h)
+
+
+def crayon_box_side(w=114, h=200):
+    im, d = new(w, h, C("#2e9a4a"))
+    box(d, 0, h * 0.62, w, h, C("#ffd84d"))
+    text(d, w / 2, h * 0.32, "12", 40, C("#ffffff"), outline=C("#145c2a"), ow=4)
+    text2(d, w / 2, h * 0.8, "colours", 16, C("#145c2a"))
+    return done(grain(im, 6, 94), w, h)
+
+
+def tissue_print(s=240):
+    im, d = new(s, s, C("#fdf3f6"))
+    rnd = random.Random(95)
+    for _ in range(14):
+        cx, cy = rnd.uniform(0, s), rnd.uniform(0, s)
+        c = C(rnd.choice(["#ef7fae", "#9b6fd6", "#5aa0e6", "#6cc06a"]))
+        for ox in (-s, 0, s):
+            for oy in (-s, 0, s):
+                for k in range(5):
+                    a = math.radians(k * 72)
+                    circ(d, cx + ox + math.cos(a) * 9, cy + oy + math.sin(a) * 9, 7, c)
+                circ(d, cx + ox, cy + oy, 5, C("#ffd84d"))
+    return done(grain(im, 4, 96), s, s)
+
+
+def sticker(kind, s=160):
+    im, d = new(s, s, (0, 0, 0, 0))
+    c = s / 2
+    if kind == "rocket":
+        circ(d, c, c, c - 4, C("#ffffff"))
+        circ(d, c, c, c - 14, C("#2a3a8f"))
+        poly(d, [(c - 16, c + 40), (c - 16, c - 10), (c, c - 46), (c + 16, c - 10), (c + 16, c + 40)], C("#f4f4f0"))
+        circ(d, c, c - 6, 8, C("#5aa0e6"))
+        poly(d, [(c - 16, c + 12), (c - 34, c + 42), (c - 16, c + 40)], C("#e8433c"))
+        poly(d, [(c + 16, c + 12), (c + 34, c + 42), (c + 16, c + 40)], C("#e8433c"))
+        poly(d, [(c - 10, c + 40), (c, c + 64), (c + 10, c + 40)], C("#f2a33a"))
+    elif kind == "smile":
+        circ(d, c, c, c - 4, C("#ffffff"))
+        circ(d, c, c, c - 14, C("#ffd84d"))
+        circ(d, c - 20, c - 14, 9, C("#1b1b1f"))
+        circ(d, c + 20, c - 14, 9, C("#1b1b1f"))
+        d.arc([S(c - 34), S(c - 20), S(c + 34), S(c + 38)], 20, 160, fill=C("#1b1b1f"), width=W(7))
+    elif kind == "dino":
+        circ(d, c, c, c - 4, C("#ffffff"))
+        circ(d, c, c, c - 14, C("#6cc06a"))
+        d.ellipse([S(c - 40), S(c - 6), S(c + 22), S(c + 30)], fill=C("#2e7d32"))
+        line(d, [(c + 10, c), (c + 30, c - 34)], C("#2e7d32"), 14)
+        circ(d, c + 34, c - 38, 12, C("#2e7d32"))
+        for k in (-28, -10, 8):
+            box(d, c + k - 5, c + 20, c + k + 5, c + 40, C("#2e7d32"), r=3)
+    else:  # rainbow
+        box(d, 6, c - 50, s - 6, c + 52, C("#ffffff"), r=26)
+        for k, col in enumerate(["#e8433c", "#f2a33a", "#f4d35e", "#6cc06a", "#2f8fd6"]):
+            r = 60 - k * 9
+            d.arc([S(c - r), S(c + 30 - r), S(c + r), S(c + 30 + r)], 180, 360, fill=C(col), width=W(9))
+    return done(im, s, s)
+
+
+def labels_atlas():
+    A, H = 2048, 768
+    img = Image.new("RGBA", (A, H), (255, 255, 255, 255))
+    regions = {}
+
+    def put(name, im, x, y):
+        img.paste(im, (x, y), im if im.mode == "RGBA" else None)
+        regions[name] = (x / A, y / H, im.width / A, im.height / H)
+
+    put("cereal_front", cereal_front(), 0, 0)
+    put("cereal_side", cereal_side(), 368, 0)
+    put("juice", carton(240, 360, "APPLE JUICE", "no added sugar", "#e8433c", "#7a1f1a", juice_art, 75), 496, 0)
+    put("milk", carton(240, 360, "FRESH MILK", "from happy cows", "#2f8fd6", "#123f73", milk_art, 76), 744, 0)
+    put("shampoo", shampoo(), 992, 0)
+    put("toy_box", toy_box(), 1240, 0)
+    put("toy_box_side", toy_box_side(), 1728, 0)
+    put("toothpaste", toothpaste(), 1240, 368)
+    put("crayon_box", crayon_box_front(), 496, 368)
+    put("crayon_box_side", crayon_box_side(), 804, 368)
+    put("tissue", tissue_print(), 926, 368)
+    for i, k in enumerate(("rocket", "smile", "dino", "rainbow")):
+        put("sticker_" + k, sticker(k), 1548 + (i % 2) * 168, 368 + (i // 2) * 168)
+    cb, d = new(128, 128, C("#c9a070"))  # plain cardboard (flaps, carton tops)
+    rnd = random.Random(97)
+    for _ in range(300):
+        x, y = rnd.uniform(0, 128), rnd.uniform(0, 128)
+        d.line([(S(x), S(y)), (S(x + rnd.uniform(-4, 4)), S(y + rnd.uniform(2, 6)))], fill=(120, 90, 50, 60), width=1)
+    put("cardboard", done(cb, 128, 128), 1240, 476)
+    return img, regions
+
+
 # ---------------------------------------------------------------------------------------------
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -938,6 +1216,8 @@ def main():
     atlas.save(os.path.join(OUT, "atlas.png"))
     bimg, bregions = books_atlas()
     bimg.convert("RGB").save(os.path.join(OUT, "books.png"))
+    limg, lregions = labels_atlas()
+    limg.save(os.path.join(OUT, "labels.png"))
 
     gd = ["class_name ArtRegions", "extends RefCounted", "## GENERATED by tools/art/make_art.py - UV rects (x, y, w, h) in atlas.png.", "", "const ATLAS := \"res://assets/textures/art/atlas.png\"", "const R := {"]
     for k, (x, y, w, h) in regions.items():
@@ -950,6 +1230,14 @@ def main():
         gd.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (k, x, y, w, h))
     gd.append("}")
     gd.append("const BOOK_COUNT := %d" % len(BOOKS))
+    gd.append("")
+    gd.append('## Packaging & labels for the house (cereal, cartons, shampoo, toothpaste, toy box, crayon box,')
+    gd.append('## tissue print, die-cut stickers with alpha): see Mats.labels() / Mats.label_decal().')
+    gd.append('const LABELS := "res://assets/textures/art/labels.png"')
+    gd.append("const L := {")
+    for k, (x, y, w, h) in lregions.items():
+        gd.append('\t"%s": Rect2(%.6f, %.6f, %.6f, %.6f),' % (k, x, y, w, h))
+    gd.append("}")
     gd.append("const BOOK_COLORS := [" + ", ".join('Color("%s")' % c for _, c, _ in BOOKS) + "]")
     gd.append("")
     gd.append("")

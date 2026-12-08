@@ -64,6 +64,28 @@ const B := {
 	"page": Rect2(0.546875, 0.507812, 0.097656, 0.244141),
 }
 const BOOK_COUNT := 16
+
+## Packaging & labels for the house (cereal, cartons, shampoo, toothpaste, toy box, crayon box,
+## tissue print, die-cut stickers with alpha): see Mats.labels() / Mats.label_decal().
+const LABELS := "res://assets/textures/art/labels.png"
+const L := {
+	"cereal_front": Rect2(0.000000, 0.000000, 0.175781, 0.625000),
+	"cereal_side": Rect2(0.179688, 0.000000, 0.058594, 0.625000),
+	"juice": Rect2(0.242188, 0.000000, 0.117188, 0.468750),
+	"milk": Rect2(0.363281, 0.000000, 0.117188, 0.468750),
+	"shampoo": Rect2(0.484375, 0.000000, 0.117188, 0.468750),
+	"toy_box": Rect2(0.605469, 0.000000, 0.234375, 0.468750),
+	"toy_box_side": Rect2(0.843750, 0.000000, 0.078125, 0.468750),
+	"toothpaste": Rect2(0.605469, 0.479167, 0.146484, 0.130208),
+	"crayon_box": Rect2(0.242188, 0.479167, 0.146484, 0.260417),
+	"crayon_box_side": Rect2(0.392578, 0.479167, 0.055664, 0.260417),
+	"tissue": Rect2(0.452148, 0.479167, 0.117188, 0.312500),
+	"sticker_rocket": Rect2(0.755859, 0.479167, 0.078125, 0.208333),
+	"sticker_smile": Rect2(0.837891, 0.479167, 0.078125, 0.208333),
+	"sticker_dino": Rect2(0.755859, 0.697917, 0.078125, 0.208333),
+	"sticker_rainbow": Rect2(0.837891, 0.697917, 0.078125, 0.208333),
+	"cardboard": Rect2(0.605469, 0.619792, 0.062500, 0.166667),
+}
 const BOOK_COLORS := [Color("#5fae50"), Color("#2a3a8f"), Color("#8a4b2a"), Color("#e8594f"), Color("#7d8a99"), Color("#c06bd6"), Color("#f2a33a"), Color("#2f8fd6"), Color("#f4c430"), Color("#4b2a7a"), Color("#b5503c"), Color("#36a3a0"), Color("#e07a3a"), Color("#2e7d32"), Color("#1d2459"), Color("#6cbf3a")]
 
 

@@ -70,12 +70,15 @@ const TIME := {
 ## Room themes: adjustments on top of the time of day (lerp towards colours, multiply energies).
 const THEMES := {
 	"bedroom": {"bounce_col": Color(1.0, 0.78, 0.55), "probe": 0.7, "vignette": 0.2, "reverb": [0.3, 0.75, 0.10]},
-	"kitchen": {"exposure_k": 1.08, "amb_k": 1.2, "amb_to": [Color(0.86, 0.93, 1.0), 0.35], "sun_to": [Color(1.0, 0.98, 0.95), 0.3],
-		"fill_k": 1.2, "sat_k": 0.94, "high_to": [Color(1.0, 1.0, 1.0), 0.6], "shadow_to": [Color(0.94, 0.98, 1.06), 0.5],
-		"bounce_col": Color(0.95, 0.95, 0.9), "probe": 0.9, "vignette": 0.14, "reverb": [0.45, 0.35, 0.2]},
-	"bathroom": {"exposure_k": 1.12, "amb_k": 1.35, "amb_to": [Color(0.92, 0.95, 1.0), 0.45], "sun_to": [Color(1.0, 0.99, 0.97), 0.4],
-		"fill_k": 1.3, "sat_k": 0.92, "high_to": [Color(1.0, 1.0, 1.0), 0.8], "shadow_to": [Color(0.97, 0.99, 1.04), 0.6], "curve_k": 0.7,
-		"bounce_col": Color(1.0, 1.0, 1.0), "probe": 1.0, "vignette": 0.1, "reverb": [0.6, 0.12, 0.34]},
+	# kitchen / bathroom retuned by the rooms lane after play feedback ("too bright and white"): readable
+	# mid values, warm and cosy, no milky beam, no glare on glazed tiles (probe and glow kept low)
+	"kitchen": {"exposure_k": 0.98, "amb_k": 1.0, "amb_to": [Color(0.95, 0.9, 0.85), 0.2], "sun_to": [Color(1.0, 0.9, 0.75), 0.2],
+		"fill_k": 0.95, "sat_k": 1.04, "high_to": [Color(1.04, 1.0, 0.92), 0.4], "shadow_to": [Color(0.94, 0.96, 1.06), 0.35],
+		"shaft_k": 0.8, "bounce_col": Color(1.0, 0.86, 0.66), "probe": 0.7, "vignette": 0.16, "reverb": [0.45, 0.35, 0.2]},
+	"bathroom": {"exposure_k": 0.9, "amb_k": 0.9, "amb_to": [Color(1.0, 0.86, 0.72), 0.25], "sun_to": [Color(1.0, 0.82, 0.62), 0.3],
+		"sun_e_k": 0.85, "fill_k": 0.7, "bounce_e_k": 0.7, "sat_k": 1.06, "high_to": [Color(1.06, 0.97, 0.86), 0.5],
+		"shadow_to": [Color(0.96, 0.9, 1.04), 0.3], "shaft_k": 0.5, "fog_k": 0.45, "dust_k": 0.6, "glow_thr_add": 0.5,
+		"bounce_col": Color(1.0, 0.8, 0.6), "probe": 0.5, "vignette": 0.22, "reverb": [0.6, 0.12, 0.34]},
 	"living_room": {"sun_to": [Color(1.0, 0.7, 0.42), 0.35], "sun_el_add": -5.0, "amb_to": [Color(0.78, 0.64, 0.62), 0.25],
 		"sat_k": 1.03, "high_to": [Color(1.08, 0.98, 0.86), 0.6], "lamp_add": 0.25, "bounce_col": Color(1.0, 0.7, 0.45),
 		"probe": 0.7, "vignette": 0.24, "reverb": [0.55, 0.6, 0.14]},
@@ -136,6 +139,11 @@ static func mood_of(room: Dictionary) -> Dictionary:
 	m.curve *= float(th.get("curve_k", 1.0))
 	m.sun_el += float(th.get("sun_el_add", 0.0))
 	m.lamp_e += float(th.get("lamp_add", 0.0))
+	for k in ["sun_e", "bounce_e", "shaft", "fog", "dust"]:
+		if th.has(k + "_k"):
+			m[k] = float(m[k]) * float(th[k + "_k"])
+	if th.has("glow_thr_add"):
+		m["glow_thr"] = float(m.get("glow_thr", 0.95)) + float(th.glow_thr_add)
 	for pair in [["amb_to", "amb_col"], ["sun_to", "sun_col"], ["high_to", "high_tint"], ["shadow_to", "shadow_tint"]]:
 		if th.has(pair[0]):
 			var a: Array = th[pair[0]]

@@ -12,6 +12,18 @@ static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	var hw := size.x * 0.5
 	var hd := size.z * 0.5
 	var h := size.y
+	# glazed teal tiles up to the chair rail on every wall (gap at the door): readable mid-dark walls
+	var tiles := RoomMats.wall_tiles("bathroom")
+	var door_x: float = MapBuilder.door_of(room).x
+	var ty := 14.6
+	var th := 29.2
+	MeshGen.rbox(Vector3(size.x, th, 0.3), 0.05, tiles, Vector3(0, ty, -hd + 0.15), shell)
+	MeshGen.rbox(Vector3(0.3, th, size.z), 0.05, tiles, Vector3(-hw + 0.15, ty, 0), shell)
+	MeshGen.rbox(Vector3(0.3, th, size.z), 0.05, tiles, Vector3(hw - 0.15, ty, 0), shell)
+	var dl := door_x - 18.0 + hw
+	var dr := hw - door_x - 18.0
+	MeshGen.rbox(Vector3(dl, th, 0.3), 0.05, tiles, Vector3(-hw + dl * 0.5, ty, hd - 0.15), shell)
+	MeshGen.rbox(Vector3(dr, th, 0.3), 0.05, tiles, Vector3(hw - dr * 0.5, ty, hd - 0.15), shell)
 	# round flush ceiling light
 	var white := Mats.toy(Color(0.98, 0.98, 0.97), 0.3, "gloss")
 	MeshGen.rcyl(8.4, 1.0, 0.4, white, Vector3(0, h - 0.5, 0), shell, 32)
@@ -22,8 +34,7 @@ static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	_framed(shell, "bath_print", Vector3(-hw + 0.6, 58, -6), Vector3(0, PI * 0.5, 0), 16.0, Color(0.95, 0.75, 0.25))
 	_framed(shell, "bath_print_fish", Vector3(hw - 0.6, 60, 18), Vector3(0, -PI * 0.5, 0), 13.0, Color(0.3, 0.62, 0.9))
 	# bathrobe hanging on a hook on the door
-	var door_x: float = MapBuilder.door_of(room).x
-	var robe := RoomMats.towel(Color(0.96, 0.62, 0.7))
+	var robe := RoomMats.towel(Color("#d9607c"))
 	MeshGen.rbox(Vector3(1.2, 1.2, 2.4), 0.4, RoomMats.chrome(), Vector3(door_x + 6.0, 58.0, hd - 2.2), shell)
 	var cl := MeshGen.inst(MeshGen.cloth(13.0, 30.0, 3.5, 0.7, 0.5, 0.82, 0.35, 0.0, 24, 16), robe, Vector3(door_x + 6.0, 27.6, hd - 3.6), shell)
 	cl.rotation.y = PI
@@ -89,8 +100,11 @@ static func _bathtub(b: Node3D, params: Dictionary) -> void:
 	for s in [-1.0, 1.0]:
 		MeshGen.rbox(Vector3(L + 0.6, 1.4, t + 0.8), 0.65, enamel, Vector3(0, H - 0.3, s * (D * 0.5 - t * 0.5)), b)
 		MeshGen.rbox(Vector3(t + 0.8, 1.4, D), 0.65, enamel, Vector3(s * (L * 0.5 - t * 0.5), H - 0.3, 0), b)
-	# apron panel line + plinth
-	MeshGen.rbox(Vector3(L - 4.0, H - 5.0, 0.4), 0.3, enamel, Vector3(0, H * 0.5 - 0.5, D * 0.5 + 0.1), b)
+	# painted outer panels (front apron, the +X end) + plinth: the tub reads as a coloured block
+	var panel := RoomMats.tub_panel()
+	MeshGen.rbox(Vector3(L - 1.2, H - 2.2, 0.5), 0.3, panel, Vector3(0, (H - 2.2) * 0.5 + 0.6, D * 0.5 + 0.2), b)
+	MeshGen.rbox(Vector3(0.5, H - 2.2, D - 1.2), 0.3, panel, Vector3(L * 0.5 + 0.2, (H - 2.2) * 0.5 + 0.6, 0), b)
+	MeshGen.rbox(Vector3(L - 8.0, H - 7.0, 0.3), 0.6, Mats.toy(Color("#b57d2c"), 0.4, "paint"), Vector3(0, H * 0.5 - 0.4, D * 0.5 + 0.5), b)
 	MeshGen.rbox(Vector3(L - 1.0, 1.6, 0.6), 0.3, Mats.toy(Color(0.82, 0.86, 0.88), 0.4, "satin"), Vector3(0, 0.8, D * 0.5 - 0.1), b)
 	# water: wade-able floor 0.6 under the surface
 	var inner := Vector2(L - t * 2.0, D - t * 2.0)
@@ -154,9 +168,9 @@ static func _toilet(b: Node3D) -> void:
 	MeshGen.rcyl(0.35, 17.0, 0.12, chrome, sp + Vector3(0, 8.8, 0), b, 10)
 	var arm := MeshGen.rcyl(0.3, 5.0, 0.1, chrome, sp + Vector3(0, 13.0, 2.4), b, 8)
 	arm.rotation.x = PI * 0.5
-	var roll := MeshGen.inst(_roll_mesh(), _paper(), sp + Vector3(0, 13.0 - 1.9, 3.0), b)
+	var roll := MeshGen.inst(_roll_mesh(), _paper(1), sp + Vector3(0, 13.0 - 1.9, 3.0), b)
 	roll.rotation.x = PI * 0.5
-	MeshGen.inst(_roll_mesh(), _paper(), sp + Vector3(0, 17.3, 0), b)
+	MeshGen.inst(_roll_mesh(), _paper(0), sp + Vector3(0, 17.3, 0), b)
 	PropCatalog.cyl_collider(b, 2.4, 21.0, sp + Vector3(0, 10.5, 0))
 
 
@@ -167,7 +181,8 @@ static func _vanity(b: Node3D) -> void:
 	var H := 30.0
 	var wood := RoomMats.vanity_wood()
 	var chrome := RoomMats.chrome()
-	var top := RoomMats.porcelain()
+	var top := RoomMats.vanity_top()
+	var basin := RoomMats.porcelain()
 	MeshGen.rbox(Vector3(W - 1.0, H - 2.0, D - 1.4), 0.5, wood, Vector3(0, (H - 2.0) * 0.5, -0.7), b)
 	MeshGen.rbox(Vector3(W - 1.6, 2.0, D - 3.0), 0.3, Mats.toy(Color(0.75, 0.78, 0.8), 0.5, "satin"), Vector3(0, 1.0, -1.6), b)
 	PropCatalog.solid(b, Vector3(W + 1.0, 2.0, D + 1.0), Vector3(0, H - 1.0, 0), top, 0.6)
@@ -178,7 +193,7 @@ static func _vanity(b: Node3D) -> void:
 		MeshGen.rbox(Vector3(W * 0.5 - 5.0, H - 10.0, 0.4), 0.8, wood, Vector3(s * W * 0.25, (H - 2.0) * 0.5 + 0.6, fz + 0.7), b)
 		MeshGen.sphere(0.7, chrome, Vector3(s * 2.0, H - 8.0, fz + 1.2), b, 10)
 	# basin set into the top
-	HouseProps.lathe(b, [Vector2(0, 0), Vector2(5.6, 0), Vector2(6.2, 0.4), Vector2(6.4, 0.7), Vector2(5.8, 0.8), Vector2(0, 0.8)], top, Vector3(0, H, 1.0), "vanity_basin_rim", 28).scale = Vector3(1.0, 1.0, 0.72)
+	HouseProps.lathe(b, [Vector2(0, 0), Vector2(5.6, 0), Vector2(6.2, 0.4), Vector2(6.4, 0.7), Vector2(5.8, 0.8), Vector2(0, 0.8)], basin, Vector3(0, H, 1.0), "vanity_basin_rim", 28).scale = Vector3(1.0, 1.0, 0.72)
 	MeshGen.rcyl(5.2, 0.2, 0.05, Mats.toy(Color(0.86, 0.9, 0.93), 0.1, "gloss"), Vector3(0, H + 0.82, 1.0), b, 28).scale = Vector3(1.0, 1.0, 0.7)
 	MeshGen.rcyl(0.7, 0.2, 0.05, chrome, Vector3(0, H + 0.95, 1.0), b, 12)
 	var tp := PackedVector3Array([Vector3(0, H, -5.8), Vector3(0, H + 5.0, -5.8), Vector3(0, H + 6.0, -4.6), Vector3(0, H + 5.6, -2.8)])
@@ -232,7 +247,7 @@ static func _towel_rail(b: Node3D, params: Dictionary) -> void:
 
 static func _laundry_basket(b: Node3D) -> void:
 	var w := RoomMats.wicker()
-	var dark := Mats.toy(Color(0.7, 0.55, 0.36), 0.8, "matte")
+	var dark := Mats.toy(Color(0.5, 0.36, 0.22), 0.8, "matte")
 	var prof: Array = [Vector2(0, 0), Vector2(6.4, 0)]
 	for i in 12:
 		var y := 0.6 + i * 1.6
@@ -255,7 +270,7 @@ static func _laundry_basket(b: Node3D) -> void:
 
 ## Bathroom scale (low enough to hop onto).
 static func _scale(b: Node3D) -> void:
-	var white := Mats.toy(Color(0.97, 0.97, 0.98), 0.2, "gloss")
+	var white := Mats.toy(Color("#2f3a46"), 0.25, "gloss")
 	PropCatalog.solid(b, Vector3(11.0, 1.4, 12.0), Vector3(0, 0.7, 0), white, 0.6)
 	MeshGen.rbox(Vector3(5.0, 0.2, 2.4), 0.1, RoomMats.black_glass(), Vector3(0, 1.45, -3.2), b)
 	MeshGen.inst(MeshGen.text_mesh("0.0", 1.4, 0.05), Mats.emissive(Color(0.5, 1.0, 0.8), 1.4), Vector3(0, 1.58, -3.2), b).rotation.x = -PI * 0.5
@@ -306,8 +321,8 @@ static func _wall_shelf(b: Node3D, params: Dictionary) -> void:
 
 # --- movable bathroom things ------------------------------------------------------------------------
 
-static func _paper() -> Material:
-	return Mats.toy(Color(0.98, 0.98, 0.96), 0.8, "matte")
+static func _paper(i := 0) -> Material:
+	return RoomMats.tp_paper(i)
 
 
 ## Hollow toilet roll (cardboard core visible), standing on end; centred, height 3.8.
@@ -315,8 +330,9 @@ static func _roll_mesh() -> ArrayMesh:
 	return MeshGen.lathe(PackedVector2Array([Vector2(0.8, -1.9), Vector2(1.9, -1.9), Vector2(2.05, -1.6), Vector2(2.05, 1.6), Vector2(1.9, 1.9), Vector2(0.8, 1.9), Vector2(0.78, 1.6), Vector2(0.78, -1.6), Vector2(0.8, -1.9)]), 22, "tp_roll")
 
 
-static func _tp_roll(b: Node3D) -> void:
-	MeshGen.inst(_roll_mesh(), _paper(), Vector3(0, 1.9, 0), b)
+static func _tp_roll(b: Node3D, tint := -1) -> void:
+	var i := tint if tint >= 0 else int(absf(b.position.x * 7.0 + b.position.z * 3.0)) % 3
+	MeshGen.inst(_roll_mesh(), _paper(i), Vector3(0, 1.9, 0), b)
 	MeshGen.rcyl(0.8, 3.7, 0.05, Mats.toy(Color(0.72, 0.56, 0.38), 0.85, "matte"), Vector3(0, 1.9, 0), b, 14)
 	PropCatalog.cyl_collider(b, 2.0, 3.8, Vector3(0, 1.9, 0))
 
@@ -328,7 +344,7 @@ static func _tp_stack(b: Node3D, params: Dictionary) -> void:
 		for i in n:
 			var r := PropCatalog.make_prop("plastic", 25.0, Color(0.98, 0.98, 0.96))
 			r.position = Vector3((i - (n - 1) * 0.5) * 4.15, row * 3.82 + 0.01, (row % 2) * 0.3)
-			_tp_roll(r)
+			_tp_roll(r, (row + i) % 3)
 			b.add_child(r)
 
 
@@ -412,7 +428,7 @@ static func _duck(b: Node3D, size: float) -> void:
 
 
 static func _towel_stack(b: Node3D, rng: RandomNumberGenerator) -> void:
-	var cols := [Color("#8fd0d8"), Color("#f4a7b9"), Color("#fbe3a1"), Color("#ffffff")]
+	var cols := [Color("#2b8f93"), Color("#e0604c"), Color("#e0a83a"), Color("#6a5aa8")]
 	var y := 0.0
 	for i in 3:
 		var c: Color = cols[(i + rng.randi() % 4) % 4]

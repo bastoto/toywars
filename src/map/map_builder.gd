@@ -135,7 +135,7 @@ static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void
 	var hw := w * 0.5
 	var hd := d * 0.5
 	# floor
-	var floor_mat := RoomMats.floor(theme)
+	var floor_mat := RoomMats.floor(theme, size)
 	_static_box(shell, Vector3(w + WALL_T * 2, 4, d + WALL_T * 2), Vector3(0, -2, 0), floor_mat, 0.1)
 	# wallpaper / paint / tiles
 	var wp := RoomMats.walls(theme, room)
@@ -243,7 +243,7 @@ static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void
 	MeshGen.rbox(Vector3(hw - win_x - win_w * 0.5, 4.6, 1.0), 0.3, base, Vector3((hw + win_x + win_w * 0.5) * 0.5, 2.3, -hd + 0.5), shell)
 	MeshGen.rbox(Vector3(win_w, 4.6, 1.0), 0.3, base, Vector3(win_x, 2.3, -hd + 0.5), shell)
 	# door (south wall, decorative): casing, raised panels, lever handle, hinges
-	var door := RoomMats.door()
+	var door := RoomMats.door(theme)
 	MeshGen.rbox(Vector3(30, 72, 1.2), 0.4, door, Vector3(door_x, 36, hd - 0.4), shell)
 	for py in [20.0, 52.0]:
 		MeshGen.rbox(Vector3(22, 26, 0.6), 0.6, door, Vector3(door_x, py, hd - 1.1), shell)
