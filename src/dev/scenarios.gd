@@ -2772,7 +2772,7 @@ const ROOM_VIEWS := {
 	},
 	"living_room": {
 		"overview_se": [Vector3(100, 80, 76), Vector3(-30, 8, -20)], "overview_sw": [Vector3(-104, 84, 64), Vector3(30, 4, -30)],
-		"top": [], "sofa": [Vector3(-8, 28, 34), Vector3(-50, 18, -8)], "fireplace": [Vector3(-77, 18, 6), Vector3(-104, 22, -10)],
+		"top": [], "sofa": [Vector3(-8, 28, 34), Vector3(-50, 18, -8)], "fireplace": [Vector3(-73, 24, 24), Vector3(-102, 20, -10)],
 		"tv": [Vector3(40, 26, -8), Vector3(100, 30, -8)], "piano": [Vector3(58, 36, -28), Vector3(68, 30, -74)],
 		"floor": [Vector3(86, 3, 44), Vector3(-20, 10, -10)], "hill": [Vector3(34, 32, 30), Vector3(0, 16, -8)],
 		"bookcase": [Vector3(-56, 36, 40), Vector3(-71, 32, 80)],

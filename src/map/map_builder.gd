@@ -178,19 +178,23 @@ static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void
 	pane.add_child(pane_cs)
 	shell.add_child(pane)
 	# curtains: draped cloth with folds, tie-backs, rod with ball finials
+	# (room.curtains = {w, off} narrows them beside wall cabinets; defaults = the bedroom's)
 	var curtain := RoomMats.curtain(theme)
+	var cur: Dictionary = room.get("curtains", {})
+	var cw: float = cur.get("w", 13.0)
+	var coff: float = cur.get("off", 6.5)
 	var ch := win_top - sill + 22.0
 	for fx in [-1.0, 1.0]:
-		var cx: float = win_x + fx * (win_w * 0.5 + 6.5)
-		var c := MeshGen.inst(MeshGen.cloth(13.0, ch, 4.5, 0.8, 0.3, 0.42, 0.5, fx), curtain, Vector3(cx, sill - 10.0, -hd + 2.4), shell)
+		var cx: float = win_x + fx * (win_w * 0.5 + coff)
+		var c := MeshGen.inst(MeshGen.cloth(cw, ch, 4.5 * cw / 13.0, 0.8, 0.3, 0.42, 0.5, fx), curtain, Vector3(cx, sill - 10.0, -hd + 2.4), shell)
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		var tie := MeshGen.rbox(Vector3(7.4, 1.3, 4.4), 0.6, RoomMats.curtain_tie(theme), Vector3(cx + fx * 3.25, sill - 10.0 + ch * 0.42, -hd + 2.4), shell)
+		var tie := MeshGen.rbox(Vector3(7.4, 1.3, 4.4), 0.6, RoomMats.curtain_tie(theme), Vector3(cx + fx * 3.25 * cw / 13.0, sill - 10.0 + ch * 0.42, -hd + 2.4), shell)
 		tie.rotation.z = fx * 0.12
 	var brass := RoomMats.brass()
-	MeshGen.cylinder(0.7, win_w + 34, brass, Vector3(win_x, win_top + 12, -hd + 1.8), shell).rotation.z = PI * 0.5
+	MeshGen.cylinder(0.7, win_w + (coff + 10.5) * 2.0, brass, Vector3(win_x, win_top + 12, -hd + 1.8), shell).rotation.z = PI * 0.5
 	for fx in [-1.0, 1.0]:
-		MeshGen.sphere(1.5, brass, Vector3(win_x + fx * (win_w * 0.5 + 17.6), win_top + 12, -hd + 1.8), shell, 14)
-		MeshGen.rbox(Vector3(1.0, 1.0, 2.4), 0.3, brass, Vector3(win_x + fx * (win_w * 0.5 + 14.0), win_top + 12, -hd + 0.8), shell)
+		MeshGen.sphere(1.5, brass, Vector3(win_x + fx * (win_w * 0.5 + coff + 11.1), win_top + 12, -hd + 1.8), shell, 14)
+		MeshGen.rbox(Vector3(1.0, 1.0, 2.4), 0.3, brass, Vector3(win_x + fx * (win_w * 0.5 + coff + 7.5), win_top + 12, -hd + 0.8), shell)
 	# sky backdrop seen through the window
 	var sky := MeshInstance3D.new()
 	var quad := QuadMesh.new()
