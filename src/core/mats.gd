@@ -7,13 +7,15 @@ static var _cache := {}
 
 ## Perf (shared shader): every distinct StandardMaterial3D feature set compiles its own shader, and
 ## each one costs ~35-45 MB of driver memory on High (~10-15 MB on Low). plastic(), matte(), metal(),
-## hit-flash and toy-eye materials therefore share ONE feature set: rim + clearcoat + emission on,
-## with zero amounts where a look doesn't use them (mathematically identical result).
+## soft_plastic(), hit-flash and toy-eye materials therefore share ONE feature set: rim + clearcoat +
+## emission + backlight on, with zero amounts where a look doesn't use them (identical result).
+## art(), books() and decal() use the same set plus their texture (one variant per texture setup).
 static func lit_base(m: StandardMaterial3D) -> StandardMaterial3D:
 	m.rim_enabled = true
 	m.clearcoat_enabled = true
 	m.emission_enabled = true
 	m.emission_energy_multiplier = 0.0
+	m.backlight_enabled = true # backlight colour stays black unless a look sets it (soft_plastic)
 	return m
 
 
@@ -210,6 +212,8 @@ static func art(rough := 0.6, gloss := false) -> StandardMaterial3D:
 	m.clearcoat_enabled = true # also when not glossy (amount 0): one shader for both looks (perf)
 	m.clearcoat = 0.5 if gloss else 0.0
 	m.clearcoat_roughness = 0.15
+	m.rim = 0.0
+	lit_base(m) # same shader variant as books() (perf)
 	_cache[key] = m
 	return m
 
@@ -227,6 +231,8 @@ static func books() -> StandardMaterial3D:
 	m.rim_enabled = true
 	m.rim = 0.12
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.clearcoat = 0.0
+	lit_base(m) # same shader variant as art() (perf)
 	_cache["books"] = m
 	return m
 
@@ -245,6 +251,8 @@ static func decal() -> StandardMaterial3D:
 	m.clearcoat_enabled = true
 	m.clearcoat = 0.3
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	m.rim = 0.0
+	lit_base(m) # charred copies of wrecked toys' decals then stay on this variant too (perf)
 	_cache["decal"] = m
 	return m
 
