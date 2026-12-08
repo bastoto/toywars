@@ -382,7 +382,7 @@ static func living_room() -> Dictionary:
 			{"type": "remote", "pos": [8, 16.0, 6], "rot": 30},
 			{"type": "vase", "pos": [-101, 41.2, 18], "rot": 0},
 			{"type": "book_stack", "pos": [8, 16.0, -2], "rot": 10, "params": {"count": 3}},
-			{"type": "book_stack", "pos": [-46, 0, 58], "rot": -20, "params": {"count": 4}},
+			{"type": "book_stack", "pos": [-18, 0, 58], "rot": -20, "params": {"count": 4}},
 			{"type": "ball", "pos": [52, 0, 66], "rot": 0, "params": {"radius": 6.0}},
 			{"type": "block", "pos": [70, 0, 20], "rot": 15, "params": {"size": 7.0, "color": 0}},
 			{"type": "block", "pos": [76, 0, 27], "rot": -20, "params": {"size": 6.0, "color": 4}},
