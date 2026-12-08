@@ -118,16 +118,23 @@ the rail (`wainscot = false` drops the panelling), with `color_a` / `color_b`.
 Toy finishes for new props: `gloss` (hard plastic), `satin` (painted plastic, wax), `paint` (painted
 wood furniture: brush strokes + chips), `matte`, `soft`, `metal`, `rubber`, `leaf`, `plush`.
 
-### Costs (measured, `budget` scenario, 1280x720, RTX 3060; means of 2 runs, warm driver cache)
+### Costs (measured, `budget` scenario, 1280x720, RTX 3060, 2 runs each, warm driver cache)
 
-| | before (main 9acee07) | after (tex + anim2 merge) |
+| | main f21dd14 (anim2 + lighting) | tex merged on it |
 |---|---|---|
-| High: distinct draw shader variants | 17-18 | **14** |
-| High: working set (BUDGET ws) | 1345 / 1429 MB | 1315 / 1371 MB |
-| High: VRAM / static / texture memory | 761 / 166 / 21.6 MB | 767 / 167 / 24.7 MB |
-| Low: distinct draw shader variants | 16-17 | **15** |
-| Low: working set | 894 / 886 MB | 936 MB (+ second run in the merge notes) |
-| Low: VRAM / static / texture memory | 248 / 145 / 21.6 MB | 251 / 148 / 24.1 MB |
+| High: distinct draw shader variants | 17-19 | **16** |
+| High: working set (BUDGET ws) | 1419 / 1397 MB | 1498 / 1477 MB (+~80) |
+| High: static / VRAM / texture memory | 171 / 748 / 21.6 MB | 169-171 / 748-753 / 24.7 MB |
+| Low: distinct draw shader variants | 16 | 16 (incl. 2 situational: chute, a billboard) |
+| Low: working set | 931 / 882 MB | 967 / 979 MB (+~65) |
+| Low: static / VRAM / texture memory | 149 / 250 / 21.6 MB | 149-151 / 252-258 / 24.1 MB |
+
+Before the lighting merge (against 9acee07) the same comparison was High ws 1345/1429 -> 1315/1371 MB,
+variants 17-18 -> 14; Low ws 894/886 -> 936/871 MB, variants 16-17 -> 14-15. Working set swings
++-50-80 MB between identical runs, so read it as "about +50-80 MB on Windows"; what a console pays
+(static + VRAM) is +3-5 MB. GPU time (`--part=gpu`, full vs LOW variants swapped in at runtime): the
+procedural layers cost ~1-1.5 ms per frame in wide views at 720p on High (measured while other
+games shared the GPU), ~0.2 ms in close views; nothing on Low.
 
 Variants removed: the fabric shader, the triplanar StandardMaterial3D (floor + oak), the textured
 art/books StandardMaterial3D (all now `surface.gdshader`) and the teddy fur variant (`Mats.plush` shares
