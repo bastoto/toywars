@@ -195,6 +195,243 @@
    "set": "living_b",
    "intensity": 1,
    "title": "Charge of the Toy Brigade (battle)"
+  },
+  {
+   "id": "night_a_calm",
+   "src": "toybox_night_a_calm_v2.mp3",
+   "kind": "loop",
+   "bpm": 100,
+   "role": "match",
+   "night": true,
+   "set": "night_a",
+   "intensity": 0,
+   "title": "Tiptoe Lullaby (night, calm)"
+  },
+  {
+   "id": "night_a_intense",
+   "src": "toybox_night_a_intense_v1.mp3",
+   "kind": "loop",
+   "bpm": 100,
+   "role": "match",
+   "night": true,
+   "set": "night_a",
+   "intensity": 1,
+   "title": "Midnight Music Box Chase (night, battle)"
+  },
+  {
+   "id": "night_b_calm",
+   "src": "toybox_night_b_calm_v2.mp3",
+   "kind": "loop",
+   "bpm": 110,
+   "role": "match",
+   "night": true,
+   "set": "night_b",
+   "intensity": 0,
+   "title": "Moonlit Sneak (night, calm)"
+  },
+  {
+   "id": "night_b_intense",
+   "src": "toybox_night_b_intense_v1.mp3",
+   "kind": "loop",
+   "bpm": 111,
+   "stretch_to": 110,
+   "end_bar": 34,
+   "role": "match",
+   "night": true,
+   "set": "night_b",
+   "intensity": 1,
+   "title": "Spy Toys After Dark (night, battle)"
+  },
+  {
+   "id": "hurry_a",
+   "src": "toybox_hurry_a_v1.mp3",
+   "kind": "loop",
+   "bpm": 168,
+   "role": "hurry",
+   "title": "Last Minute Galop"
+  },
+  {
+   "id": "hurry_b",
+   "src": "toybox_hurry_b_v2.mp3",
+   "kind": "loop",
+   "bpm": 180,
+   "role": "hurry",
+   "title": "Countdown Surf"
+  },
+  {
+   "id": "results_win",
+   "src": "toybox_results_win_v1.mp3",
+   "kind": "loop",
+   "bpm": 105,
+   "role": "results",
+   "title": "Medal Parade (results)"
+  },
+  {
+   "id": "results_lose",
+   "src": "toybox_results_lose_v1.mp3",
+   "kind": "loop",
+   "bpm": 91,
+   "role": "results",
+   "title": "Back in the Toybox (results)"
+  },
+  {
+   "id": "credits",
+   "src": "toybox_credits_v2.mp3",
+   "kind": "loop",
+   "bpm": 88,
+   "role": "credits",
+   "loop_bars": [
+    0,
+    53
+   ],
+   "no_refine": true,
+   "xfade_beats": 0,
+   "title": "Goodnight, Toybox (credits)"
+  },
+  {
+   "id": "sting_start",
+   "src": "toybox_sting_start_v1.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    2.5
+   ],
+   "fade_out": 0.25,
+   "title": "Ready, Set, Go! (match start)"
+  },
+  {
+   "id": "sting_lead",
+   "src": "toybox_sting_lead_v2.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    4.35
+   ],
+   "fade_out": 0.12,
+   "title": "We Lead! (sting)"
+  },
+  {
+   "id": "sting_lead_lost",
+   "src": "toybox_sting_lead_lost_v2.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    2.25
+   ],
+   "fade_out": 0.15,
+   "title": "Uh-Oh (sting)"
+  },
+  {
+   "id": "sting_flag_taken",
+   "src": "toybox_sting_flag_taken_v1.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    2.9
+   ],
+   "fade_out": 0.2,
+   "title": "Flag Alarm (sting)"
+  },
+  {
+   "id": "sting_flag_captured",
+   "src": "toybox_sting_flag_captured_v1.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    4.2
+   ],
+   "fade_out": 0.15,
+   "title": "Flag Captured! (sting)"
+  },
+  {
+   "id": "sting_possess",
+   "src": "toybox_sting_possess_v1.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    0.95
+   ],
+   "fade_out": 0.1,
+   "title": "Toy Awakens (sting)",
+   "lufs": -16.5
+  },
+  {
+   "id": "sting_victory",
+   "src": "toybox_sting_victory_v2.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    6.0
+   ],
+   "fade_out": 0.3,
+   "title": "Victory Fanfare"
+  },
+  {
+   "id": "sting_defeat",
+   "src": "toybox_sting_defeat_v1.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    4.95
+   ],
+   "fade_out": 0.12,
+   "title": "Defeat Jingle"
+  },
+  {
+   "id": "sting_draw",
+   "src": "toybox_sting_draw_v2.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    4.3
+   ],
+   "fade_out": 0.2,
+   "title": "Draw Jingle"
+  },
+  {
+   "id": "sting_loading",
+   "src": "toybox_sting_loading_v1.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    2.9
+   ],
+   "fade_out": 0.35,
+   "title": "Drum Roll (loading)",
+   "lufs": -16.5
+  },
+  {
+   "id": "sting_hurry",
+   "src": "toybox_sting_hurry_v2.mp3",
+   "kind": "sting",
+   "bpm": 120,
+   "role": "sting",
+   "cut": [
+    0.0,
+    2.0
+   ],
+   "fade_out": 0.3,
+   "title": "One Minute Left! (sting)"
   }
  ]
 }
