@@ -50,6 +50,8 @@ func _process(delta: float) -> void:
 	var p := participant.pawn
 	if p == null or not is_instance_valid(p):
 		p = participant.trooper if participant.trooper and is_instance_valid(participant.trooper) else null
+	if p != _last_pawn and _last_pawn and is_instance_valid(_last_pawn):
+		_last_pawn.set_hidden_for_local(-1) # left a toy we drove in first person: show it again
 	var b := Basis.from_euler(Vector3(pitch, yaw, 0.0))
 	var fps := participant.camera_fps and p != null and p.alive
 	if p == null:
