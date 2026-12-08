@@ -2795,6 +2795,10 @@ func sc_anim2(dev: Node) -> void:
 		await _a2_slope(dev, m, p, rc)
 	if part == "all" or part == "emote":
 		await _a2_emote(dev, m, p, rc)
+	if part == "all" or part == "hits":
+		await _a2_hits(dev, m, p, rc)
+	if part == "all" or part == "gaits":
+		await _a2_gaits(dev, m, p, rc)
 	if part == "all" or part == "fps":
 		await _a2_fps(dev, m, p, rc)
 	if part == "all" or part == "deaths":
@@ -3002,4 +3006,49 @@ func _a2_emote(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 		var h := teddy.tps_pivot.y * 0.5
 		await _film(dev, teddy, Vector3(4.0, h + 2.0, -10.0), h, 4, 0.12, "emote_teddy_win", 4)
 		teddy.emote = 0
+
+
+## Melee impact: the knight's combo on the teddy (hit-stop, flinch, squash and wobble), slow motion.
+func _a2_hits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var teddy := _toy(m, "teddy")
+	var knight := await _possess(dev, m, p, rc, "knight")
+	if knight == null or teddy == null:
+		return
+	teddy.health = 99999.0
+	_teleport(teddy, Vector3(10, 0.3, -20))
+	_teleport(knight, Vector3(10, 0.3, -15.5))
+	rc.set_aim(0.0, 0.0)
+	await _gw(1.0)
+	Engine.time_scale = 0.3
+	rc.state.fire = true
+	var imgs: Array[Image] = []
+	for k in 12:
+		dev.camera_at(0, Vector3(19, 6.5, -21), Vector3(10, 3.0, -18))
+		await _gw(0.045)
+		await _snap(imgs, 0.6)
+	rc.state.fire = false
+	_save_sheet(dev, imgs, 4, "hits_knight_teddy")
+	Engine.time_scale = 1.0
+	await _gw(0.6)
+	rc.state.possess = true
+	await _gw(0.6)
+
+
+## Trooper locomotion: start (sprung lean), sprint, sudden stop (rock back and settle), from the side.
+func _a2_gaits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var tr := p.trooper
+	if tr == null:
+		return
+	_teleport(tr, Vector3(-50, 0.1, -20))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(1.0)
+	Engine.time_scale = 0.35
+	rc.state.move = Vector2(0, 1)
+	rc.state.sprint = true
+	await _film(dev, tr, Vector3(0.0, 1.0, 4.6), 0.9, 8, 0.06, "gaits_start", 4)
+	await _gw(0.3)
+	rc.state.move = Vector2.ZERO
+	rc.state.sprint = false
+	await _film(dev, tr, Vector3(0.0, 1.0, 4.6), 0.9, 8, 0.07, "gaits_stop", 4)
+	Engine.time_scale = 1.0
 
