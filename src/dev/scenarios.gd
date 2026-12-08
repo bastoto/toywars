@@ -3783,11 +3783,11 @@ const TEXCLOSE_ROOM_VIEWS := {
 	"kitchen": {
 		"kitchen_floor": [Vector3(62.0, 1.6, -15.0), Vector3(75.0, 0.2, 0.0)],
 		"kitchen_floor_wide": [Vector3(40.0, 1.4, 0.0), Vector3(20.0, 0.4, 40.0)],
-		"kitchen_cabinets": [Vector3(-38.0, 3.0, -35.0), Vector3(-45.0, 7.0, -46.0)],
+		"kitchen_cabinets": [Vector3(-30.0, 4.0, -28.0), Vector3(-38.0, 7.0, -45.0)],
 		"kitchen_table": [Vector3(14.0, 4.0, 36.0), Vector3(4.0, 10.0, 20.0)],
 	},
 	"bathroom": {
-		"bath_floor": [Vector3(10.0, 1.6, 28.0), Vector3(0.0, 0.2, 38.0)],
+		"bath_floor": [Vector3(25.0, 1.6, 20.0), Vector3(35.0, 0.2, 5.0)],
 		"bath_floor_wide": [Vector3(30.0, 1.4, 10.0), Vector3(0.0, 0.4, -10.0)],
 		"bath_tub": [Vector3(-8.0, 4.0, -14.0), Vector3(-22.0, 7.0, -27.0)],
 		"bath_mat": [Vector3(16.0, 2.0, 12.0), Vector3(8.0, 0.2, 6.0)],
@@ -3796,7 +3796,7 @@ const TEXCLOSE_ROOM_VIEWS := {
 		"living_rug": [Vector3(10.0, 1.6, 10.0), Vector3(-5.0, 0.2, -5.0)],
 		"living_rug_wide": [Vector3(20.0, 1.3, 20.0), Vector3(-20.0, 0.4, -20.0)],
 		"living_sofa": [Vector3(-28.0, 4.0, 2.0), Vector3(-44.0, 8.0, -8.0)],
-		"living_parquet": [Vector3(50.0, 1.6, -20.0), Vector3(66.0, 0.2, -34.0)],
+		"living_parquet": [Vector3(80.0, 1.6, -20.0), Vector3(95.0, 0.2, -35.0)],
 	},
 }
 

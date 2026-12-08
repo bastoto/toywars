@@ -23,13 +23,13 @@ TEXTURES = {
     "denim_fabric": "1k",        # pillow / bean bag
     # material library (Mats.SURFACES, docs/ART.md) for the other rooms of the house
     "brick_4": "1k",             # "brick": fireplace, garden wall
-    "herringbone_parquet": "1k", # "parquet": living-room floor
+    "herringbone_parquet": "2k", # "parquet": living-room floor (seen at toy level: 2K, 1K copy on Low)
     "leather_white": "1k",       # "leather": sofa / armchair (normal + roughness, tinted)
     "velour_velvet": "1k",       # "velvet": sofa fabric (normal + roughness, tinted)
     "fabric_pattern_07": "1k",   # "gingham": kitchen tablecloth, curtains
 }
 # smaller copies for the Low profile (Mats.surface_material picks "<folder>_1k" on quality 0)
-LOW_COPIES = {"laminate_floor_02": "1k"}
+LOW_COPIES = {"laminate_floor_02": "1k", "herringbone_parquet": "1k"}
 
 MAPS = {  # poly haven map name -> our file name
     "Diffuse": "albedo",
