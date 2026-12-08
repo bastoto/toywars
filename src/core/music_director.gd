@@ -29,6 +29,7 @@ var hurry := false
 var intensity := 0.0
 var log_events := false              ## scenarios: print every decision
 var forced_intensity := -1.0         ## scenarios: >= 0 overrides the measured intensity
+var hold_scale := 1.0                ## scenarios: shortens the intensity hold times and set rotation
 
 var _beds: Array[AudioStreamPlayer] = []
 var _bed := 0                        ## index of the active bed player
@@ -472,12 +473,12 @@ func _process(delta: float) -> void:
 			_quiet_for = 0.0
 			_say("intensity %.2f -> intense" % lvl)
 			play_synced(_set_track(_set, 1), 1, 1.0)
-		elif _set_since > ROTATE_AFTER:
+		elif _set_since > ROTATE_AFTER * hold_scale:
 			_rotate_set()
 	else:
 		_intense_since += dt
 		_quiet_for = _quiet_for + dt if lvl < DOWN_LEVEL else 0.0
-		if _intense_since >= MIN_INTENSE and _quiet_for >= DOWN_HOLD:
+		if _intense_since >= MIN_INTENSE * hold_scale and _quiet_for >= DOWN_HOLD * hold_scale:
 			state = 0
 			_say("intensity %.2f -> calm" % lvl)
 			play_synced(_set_track(_set, 0), 4, 2.0)
