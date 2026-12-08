@@ -10,7 +10,7 @@ Outputs (assets/textures/)
   art/house_plaid.png      tileable plaid (sofa throw blanket)
   art/house_rug.png        living-room rug print (fitted over the rug)
   art/house_rug_q0..3.png  the same rug at 4x in 2 x 2 quadrants (2048 max each) for toy-level close-ups
-                           on Medium/High (Mats.fabric picks them; Low keeps house_rug.png)
+                           on Medium/High (Mats.fabric picks them); house_rug_x2.png = 2x for Low
   (--floors) house_checker/, house_octagon/, house_subway/, house_parquet/: tile / lino / parquet sets,
                            superseded by the material library and no longer shipped
   ../../src/map/rooms/house_art.gd   atlas UV rectangles (generated GDScript)
@@ -791,6 +791,7 @@ def pack(items, A_W, A_H, pad=8):
 
 
 def rug_hd_quadrants():
+    A.hd(rug).save(os.path.join(OUT, "house_rug_x2.png"))  # 2x single texture for the Low profile
     rq = A.hd(rug, ss=8, out=4)
     w, h = rq.width // 2, rq.height // 2
     for qi, (qx, qy) in enumerate(((0, 0), (1, 0), (0, 1), (1, 1))):

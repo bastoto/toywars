@@ -323,6 +323,9 @@ static func fabric(tint: Color, print_path := "", mapping := 1, print_scale := 0
 			prm["fit_plane"] = plane
 			# a big fitted print (the rug) is split in 2 x 2 HD quadrants on High: 2x the texels, 2048 max each
 			var q0 := print_path.replace(".png", "_q0.png")
+			var x2 := print_path.replace(".png", "_x2.png")
+			if Settings.quality == 0 and ResourceLoader.exists(x2):
+				prm["albedo_tex"] = load(x2) # Low: one 2x texture (the quadrants would not fit its VRAM budget)
 			if Settings.quality >= 1 and ResourceLoader.exists(q0):
 				prm["fit_quads"] = true
 				prm["albedo_tex"] = load(q0)
