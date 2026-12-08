@@ -227,24 +227,24 @@ def hiss(rng, sec=0.6):
 def make_all():
     rng = random.Random(7)
     s = {}
+    # Guns, explosions, rockets, bombs, laser and overheat are NOT synthesized any more: they are built
+    # from real CC0 recordings by tools/sfx/build_weapons.py (rifle_trooper_*, tank_*, plane_gun_*,
+    # explo_*, robot_laser_*...). Never add those names back here, this script would overwrite them.
     for k in range(1, 4):
-        s[f"rifle_{k}"] = pew(rng)
-        s[f"mg_{k}"] = rattle(rng, 0.8)
-        s[f"plane_gun_{k}"] = rattle(rng, 1.3, 0.06)
-        s[f"laser_{k}"] = laser(rng)
-    s["cannon"] = boom(rng, 0.8, 45, 700, False)
+        # (the rng draws the removed gun sounds used are kept so the remaining synths stay identical)
+        pew(rng), rattle(rng, 0.8), rattle(rng, 1.3, 0.06), laser(rng)
+    boom(rng, 0.8, 45, 700, False)
     for k in range(1, 4):
-        s[f"explosion_{k}"] = boom(rng, 1.2, 50, 1100, True)
-    s["rocket"] = mix(whoosh(rng, 0.5, 600, 3000), gain(pew(rng, 900, 300, 0.2), 0.4))
+        boom(rng, 1.2, 50, 1100, True)
+    whoosh(rng, 0.5, 600, 3000), pew(rng, 900, 300, 0.2)
     s["sparkle"] = chime([1568, 2093, 2637], 0.03, 0.25)
     s["possess"] = mix(boing(220, 880, 0.5, 6), gain(chime([1047, 1319, 1568, 2093], 0.06, 0.4), 0.8))
     s["eject"] = boing(700, 180, 0.4, 18)
     s["hop"] = boing(260, 620, 0.3, 22)
     s["throw"] = whoosh(rng, 0.18, 800, 2600)
     s["whoosh"] = whoosh(rng, 0.35, 300, 2000)
-    s["bomb_drop"] = apply_env(sweep_osc(1500, 600, 0.9, "sine", 1.0), 0.02, 0.6)
     s["slam"] = boom(rng, 0.7, 40, 500, False)
-    s["overheat"] = mix(hiss(rng), gain(sweep_osc(880, 880, 0.15, "square"), 0.25))
+    hiss(rng)  # (was "overheat", now real steam: build_weapons.py)
     s["engine_prop"] = engine_loop(55.0, 1.0, "prop", rng)
     s["engine_rc"] = engine_loop(110.0, 1.0, "rc", rng)
     s["engine_tank"] = engine_loop(36.0, 1.0, "tank", rng)
@@ -408,8 +408,7 @@ def make_roster():
     s["clockwork"] = clockwork_loop(rng)
     s["monkey_dash"] = eek(rng)
     s["ninja_dash"] = poof(rng)
-    s["cork_pop_1"] = cork_pop(rng)
-    s["cork_pop_2"] = cork_pop(rng)
+    # cork_pop_* (pirate gun) -> pirate_flintlock_* from build_weapons.py
     return s
 
 # Kenney CC0 sounds: our name -> (pack, file stem, variants)

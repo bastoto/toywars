@@ -222,6 +222,7 @@ func _fire_rockets() -> void:
 		p.gravity_scale = 0.05
 		p.damage = 22.0
 		p.splash_radius = 3.5
+		p.blast_sound = "explo_rocket"
 		p.splash_damage = 25.0
 		p.knockback = 9.0
 		p.lifetime = 3.0
@@ -233,7 +234,7 @@ func _fire_rockets() -> void:
 		var flame := MeshGen.sphere(0.2, Mats.emissive(Color(1.0, 0.7, 0.2), 4.0), Vector3(0, 0, 0.55), vis, 8)
 		flame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		Game.match_node.add_projectile(p)
-	Sfx.play_at("rocket", global_position)
+	Sfx.weapon("rocket_launch", global_position, self)
 	_since_rocket = 0.0
 	_body.kick(Vector3(0.6, 0, 0))
 

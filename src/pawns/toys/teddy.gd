@@ -85,13 +85,7 @@ func _build() -> void:
 	col.position.y = 3.0
 	add_child(col)
 	var tint := Color(0.72, 0.5, 0.32)
-	_fur = Mats.textured("", "res://assets/textures/knitted_fleece/normal.jpg", "res://assets/textures/knitted_fleece/rough.jpg", 0.25, tint).duplicate()
-	_fur.normal_scale = 1.4
-	_fur.uv1_world_triplanar = false # object space: fur doesn't swim while walking
-	_fur.uv1_scale = Vector3.ONE * 0.9
-	_fur.rim_enabled = true
-	_fur.rim = 0.5
-	_fur.rim_tint = 0.3
+	_fur = Mats.plush(tint) # combed-strand fur normal, fuzzy rim; shares the plastic shader variant
 	register_flash_material(_fur)
 	var fur := _fur
 	var light: StandardMaterial3D = _fur.duplicate()
@@ -200,7 +194,7 @@ func _abilities(delta: float) -> void:
 		if is_on_floor():
 			_slam_state = 0
 			var aid := participant.id if participant else -1
-			Combat.explode(Game.match_node, global_position + Vector3.UP * 0.5, SLAM_RADIUS, 55.0, aid, 16.0, 0.6)
+			Combat.explode(Game.match_node, global_position + Vector3.UP * 0.5, SLAM_RADIUS, 55.0, aid, 16.0, 0.6, -1.0, true, "none")
 			Fx.burst(global_position, Color(0.95, 0.82, 0.62), 2.0)
 			Sfx.play_at("slam", global_position, 3.0)
 	if _punch_pending > 0.0:
@@ -248,7 +242,7 @@ func _fire_pillow() -> void:
 	p.visual = vis
 	Game.match_node.add_projectile(p)
 	Fx.burst(m, Color(0.95, 0.95, 1.0), 0.7)
-	Sfx.play_at("bomb_drop", m, -2.0)
+	Sfx.weapon("pillow_launch", m, self)
 	_shots_new += 1
 
 

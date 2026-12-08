@@ -20,6 +20,12 @@ TEXTURES = {
     "oak_veneer_01": "1k",       # furniture wood
     "painted_plaster_wall": "1k",  # wall base (normal/rough under wallpaper)
     "denim_fabric": "1k",        # pillow / bean bag
+    # material library (Mats.SURFACES, docs/ART.md) for the other rooms of the house
+    "brick_4": "1k",             # "brick": fireplace, garden wall
+    "herringbone_parquet": "1k", # "parquet": living-room floor
+    "leather_white": "1k",       # "leather": sofa / armchair (normal + roughness, tinted)
+    "velour_velvet": "1k",       # "velvet": sofa fabric (normal + roughness, tinted)
+    "fabric_pattern_07": "1k",   # "gingham": kitchen tablecloth, curtains
 }
 
 MAPS = {  # poly haven map name -> our file name

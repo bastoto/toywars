@@ -1,0 +1,668 @@
+{
+ "note": "Sources of the weapon sounds built by tools/sfx/build_weapons.py (file -> source keys).",
+ "sources": {
+  "427596": {
+   "author": "michorvath",
+   "title": "AR15 rifle shot",
+   "url": "https://freesound.org/people/michorvath/sounds/427596/",
+   "preview": "https://cdn.freesound.org/previews/427/427596_3094998-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "432366": {
+   "author": "SuperPhat",
+   "title": "Ar15-Real Recording.wav",
+   "url": "https://freesound.org/people/SuperPhat/sounds/432366/",
+   "preview": "https://cdn.freesound.org/previews/432/432366_7542558-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "238916": {
+   "author": "qubodup",
+   "title": "Rifle Shooting",
+   "url": "https://freesound.org/people/qubodup/sounds/238916/",
+   "preview": "https://cdn.freesound.org/previews/238/238916_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "725402": {
+   "author": "serøutōnin--deprivəd",
+   "title": "A rifle being dry fired once",
+   "url": "https://freesound.org/people/serøutōnin--deprivəd/sounds/725402/",
+   "preview": "https://cdn.freesound.org/previews/725/725402_7157894-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "725397": {
+   "author": "serøutōnin--deprivəd",
+   "title": "An M16 Rifle being reloaded while empty; full sequence",
+   "url": "https://freesound.org/people/serøutōnin--deprivəd/sounds/725397/",
+   "preview": "https://cdn.freesound.org/previews/725/725397_7157894-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "210102": {
+   "author": "GrayJoy",
+   "title": "Brass bullet shell casing drop onto concrete, multiple takes",
+   "url": "https://freesound.org/people/GrayJoy/sounds/210102/",
+   "preview": "https://cdn.freesound.org/previews/210/210102_3278936-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "205126": {
+   "author": "Danwardvs",
+   "title": ".30 Shell Bouncing",
+   "url": "https://freesound.org/people/Danwardvs/sounds/205126/",
+   "preview": "https://cdn.freesound.org/previews/205/205126_3310361-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "482122": {
+   "author": "qubodup",
+   "title": "Clean Machine Gun Burst",
+   "url": "https://freesound.org/people/qubodup/sounds/482122/",
+   "preview": "https://cdn.freesound.org/previews/482/482122_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "482121": {
+   "author": "qubodup",
+   "title": "Machine Gun Burst",
+   "url": "https://freesound.org/people/qubodup/sounds/482121/",
+   "preview": "https://cdn.freesound.org/previews/482/482121_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "249146": {
+   "author": "klangfabrik",
+   "title": "50 CAL Machine Gun.wav",
+   "url": "https://freesound.org/people/klangfabrik/sounds/249146/",
+   "preview": "https://cdn.freesound.org/previews/249/249146_181941-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "702245": {
+   "author": "InMotionAudio",
+   "title": "GUNArtl_69thFieldArtilleryGun01_InMotionAudio_FREESampleSunday.wav",
+   "url": "https://freesound.org/people/InMotionAudio/sounds/702245/",
+   "preview": "https://cdn.freesound.org/previews/702/702245_14083205-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "175430": {
+   "author": "qubodup",
+   "title": "Excalibur Howitzer Shot",
+   "url": "https://freesound.org/people/qubodup/sounds/175430/",
+   "preview": "https://cdn.freesound.org/previews/175/175430_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "854478": {
+   "author": "qubodup",
+   "title": "120mm Mortar Shell Shot 2",
+   "url": "https://freesound.org/people/qubodup/sounds/854478/",
+   "preview": "https://cdn.freesound.org/previews/854/854478_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "189344": {
+   "author": "qubodup",
+   "title": "Tanks Shooting.flac",
+   "url": "https://freesound.org/people/qubodup/sounds/189344/",
+   "preview": "https://cdn.freesound.org/previews/189/189344_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "264889": {
+   "author": "EpicWizard",
+   "title": "SFX Metal Shed Door - Hits, Clangs, Rattle",
+   "url": "https://freesound.org/people/EpicWizard/sounds/264889/",
+   "preview": "https://cdn.freesound.org/previews/264/264889_2291325-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "34708": {
+   "author": "Jon285",
+   "title": "44_black_powder.wav",
+   "url": "https://freesound.org/people/Jon285/sounds/34708/",
+   "preview": "https://cdn.freesound.org/previews/34/34708_282197-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "656397": {
+   "author": "N3pomuk",
+   "title": "old flintlock primer gun clicking.flac",
+   "url": "https://freesound.org/people/N3pomuk/sounds/656397/",
+   "preview": "https://cdn.freesound.org/previews/656/656397_14213356-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "106850": {
+   "author": "Jon285",
+   "title": "Cannon fire.wav",
+   "url": "https://freesound.org/people/Jon285/sounds/106850/",
+   "preview": "https://cdn.freesound.org/previews/106/106850_282197-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "392624": {
+   "author": "KenRT",
+   "title": "Champagne Cork",
+   "url": "https://freesound.org/people/KenRT/sounds/392624/",
+   "preview": "https://cdn.freesound.org/previews/392/392624_5440319-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "264779": {
+   "author": "AnthonyChan0",
+   "title": "Civilian Stun Gun 1/10s zap",
+   "url": "https://freesound.org/people/AnthonyChan0/sounds/264779/",
+   "preview": "https://cdn.freesound.org/previews/264/264779_2886479-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "512471": {
+   "author": "michael_grinnell",
+   "title": "Electric zap.wav",
+   "url": "https://freesound.org/people/michael_grinnell/sounds/512471/",
+   "preview": "https://cdn.freesound.org/previews/512/512471_7372230-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "136542": {
+   "author": "JoelAudio",
+   "title": "ELECTRIC_ZAP_001.wav",
+   "url": "https://freesound.org/people/JoelAudio/sounds/136542/",
+   "preview": "https://cdn.freesound.org/previews/136/136542_1206321-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "415962": {
+   "author": "follytowers",
+   "title": "high-voltage-discharge-2.wav",
+   "url": "https://freesound.org/people/follytowers/sounds/415962/",
+   "preview": "https://cdn.freesound.org/previews/415/415962_6668765-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "456988": {
+   "author": "RegoneFF",
+   "title": "Camera with Flash Sound and then Charge (fast)",
+   "url": "https://freesound.org/people/RegoneFF/sounds/456988/",
+   "preview": "https://cdn.freesound.org/previews/456/456988_2197714-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "457294": {
+   "author": "brunoboselli",
+   "title": "Air (or steam) pressure release",
+   "url": "https://freesound.org/people/brunoboselli/sounds/457294/",
+   "preview": "https://cdn.freesound.org/previews/457/457294_300738-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "125326": {
+   "author": "adeluc4",
+   "title": "camera flash charge.wav",
+   "url": "https://freesound.org/people/adeluc4/sounds/125326/",
+   "preview": "https://cdn.freesound.org/previews/125/125326_2266204-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "184274": {
+   "author": "qubodup",
+   "title": "Launching Anti-Tank Missiles.flac",
+   "url": "https://freesound.org/people/qubodup/sounds/184274/",
+   "preview": "https://cdn.freesound.org/previews/184/184274_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "587173": {
+   "author": "derplayer",
+   "title": "firework_rocket_ignition.ogg",
+   "url": "https://freesound.org/people/derplayer/sounds/587173/",
+   "preview": "https://cdn.freesound.org/previews/587/587173_13123807-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "479924": {
+   "author": "craigsmith",
+   "title": "R12-27-Falling Bombs Whistle.wav",
+   "url": "https://freesound.org/people/craigsmith/sounds/479924/",
+   "preview": "https://cdn.freesound.org/previews/479/479924_2524442-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "876008": {
+   "author": "loganzsound",
+   "title": "Grenade with Pin Handling",
+   "url": "https://freesound.org/people/loganzsound/sounds/876008/",
+   "preview": "https://cdn.freesound.org/previews/876/876008_16682330-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "507466": {
+   "author": "Danjocross",
+   "title": "Clean fast Swoosh.aiff",
+   "url": "https://freesound.org/people/Danjocross/sounds/507466/",
+   "preview": "https://cdn.freesound.org/previews/507/507466_2977885-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "263595": {
+   "author": "PorkMuncher",
+   "title": "swoosh.wav",
+   "url": "https://freesound.org/people/PorkMuncher/sounds/263595/",
+   "preview": "https://cdn.freesound.org/previews/263/263595_4946670-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "151713": {
+   "author": "bowlingballout",
+   "title": "PVC Rocket Cannon.wav",
+   "url": "https://freesound.org/people/bowlingballout/sounds/151713/",
+   "preview": "https://cdn.freesound.org/previews/151/151713_485650-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "593948": {
+   "author": "mincedbeats",
+   "title": "Cushion Impacts.wav",
+   "url": "https://freesound.org/people/mincedbeats/sounds/593948/",
+   "preview": "https://cdn.freesound.org/previews/593/593948_723858-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "263536": {
+   "author": "grobbd",
+   "title": "firecracker",
+   "url": "https://freesound.org/people/grobbd/sounds/263536/",
+   "preview": "https://cdn.freesound.org/previews/263/263536_3277215-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "462363": {
+   "author": "keng-wai-chane-chick-te",
+   "title": "EXPLODE_FIRECRACKER.wav",
+   "url": "https://freesound.org/people/keng-wai-chane-chick-te/sounds/462363/",
+   "preview": "https://cdn.freesound.org/previews/462/462363_7522579-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "506982": {
+   "author": "SamsterBirdies",
+   "title": "Firecracker",
+   "url": "https://freesound.org/people/SamsterBirdies/sounds/506982/",
+   "preview": "https://cdn.freesound.org/previews/506/506982_5487341-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "550342": {
+   "author": "Nox_Sound",
+   "title": "Foley_Stones_Falls_Debris_Stereo_DR05.wav",
+   "url": "https://freesound.org/people/Nox_Sound/sounds/550342/",
+   "preview": "https://cdn.freesound.org/previews/550/550342_9250976-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "182429": {
+   "author": "qubodup",
+   "title": "Explosion",
+   "url": "https://freesound.org/people/qubodup/sounds/182429/",
+   "preview": "https://cdn.freesound.org/previews/182/182429_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "189778": {
+   "author": "qubodup",
+   "title": "Explosive.flac",
+   "url": "https://freesound.org/people/qubodup/sounds/189778/",
+   "preview": "https://cdn.freesound.org/previews/189/189778_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "741175": {
+   "author": "qubodup",
+   "title": "Massive Explosion",
+   "url": "https://freesound.org/people/qubodup/sounds/741175/",
+   "preview": "https://cdn.freesound.org/previews/741/741175_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "165808": {
+   "author": "sidohzen",
+   "title": "Explosion with debris - authentic. 4kg TNT",
+   "url": "https://freesound.org/people/sidohzen/sounds/165808/",
+   "preview": "https://cdn.freesound.org/previews/165/165808_2872744-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "560510": {
+   "author": "Nox_Sound",
+   "title": "Explosion_Debris_Short_Stereo.wav",
+   "url": "https://freesound.org/people/Nox_Sound/sounds/560510/",
+   "preview": "https://cdn.freesound.org/previews/560/560510_9250976-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "516914": {
+   "author": "Kinoton",
+   "title": "Explosion, Medium Blast",
+   "url": "https://freesound.org/people/Kinoton/sounds/516914/",
+   "preview": "https://cdn.freesound.org/previews/516/516914_2247456-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "400643": {
+   "author": "LampEight",
+   "title": "Wood panel board debris clatter falling constant",
+   "url": "https://freesound.org/people/LampEight/sounds/400643/",
+   "preview": "https://cdn.freesound.org/previews/400/400643_706234-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "156500": {
+   "author": "unfa",
+   "title": "Big Far Explosion",
+   "url": "https://freesound.org/people/unfa/sounds/156500/",
+   "preview": "https://cdn.freesound.org/previews/156/156500_1038806-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "855248": {
+   "author": "qubodup",
+   "title": "Real Bullet Flyby Sound",
+   "url": "https://freesound.org/people/qubodup/sounds/855248/",
+   "preview": "https://cdn.freesound.org/previews/855/855248_71257-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "505238": {
+   "author": "Daleonfire",
+   "title": "Whizzby",
+   "url": "https://freesound.org/people/Daleonfire/sounds/505238/",
+   "preview": "https://cdn.freesound.org/previews/505/505238_150886-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "789222": {
+   "author": "modusmogulus",
+   "title": "Fly-by whiz SFX (subsonic)",
+   "url": "https://freesound.org/people/modusmogulus/sounds/789222/",
+   "preview": "https://cdn.freesound.org/previews/789/789222_15956618-hq.mp3",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  },
+  "kenney": {
+   "author": "Kenney (kenney.nl)",
+   "title": "Impact Sounds pack",
+   "url": "https://kenney.nl/assets/impact-sounds",
+   "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+  }
+ },
+ "files": {
+  "bomb_release_1": [
+   "264889",
+   "479924"
+  ],
+  "bomb_release_2": [
+   "264889",
+   "479924"
+  ],
+  "bullet_whizz_1": [
+   "855248"
+  ],
+  "bullet_whizz_2": [
+   "505238"
+  ],
+  "bullet_whizz_3": [
+   "789222"
+  ],
+  "explo_bomb_1": [
+   "156500",
+   "560510"
+  ],
+  "explo_bomb_2": [
+   "156500",
+   "560510"
+  ],
+  "explo_bomb_3": [
+   "156500",
+   "560510"
+  ],
+  "explo_grenade_1": [
+   "263536",
+   "550342"
+  ],
+  "explo_grenade_2": [
+   "506982",
+   "550342"
+  ],
+  "explo_grenade_3": [
+   "462363",
+   "550342"
+  ],
+  "explo_rocket_1": [
+   "182429",
+   "550342"
+  ],
+  "explo_rocket_2": [
+   "182429",
+   "550342"
+  ],
+  "explo_rocket_3": [
+   "189778",
+   "550342"
+  ],
+  "explo_shell_1": [
+   "165808",
+   "400643",
+   "516914"
+  ],
+  "explo_shell_2": [
+   "165808",
+   "400643",
+   "516914"
+  ],
+  "explo_shell_3": [
+   "165808",
+   "400643",
+   "516914"
+  ],
+  "explo_wreck_1": [
+   "189778",
+   "400643",
+   "550342"
+  ],
+  "explo_wreck_2": [
+   "189778",
+   "400643",
+   "550342"
+  ],
+  "explo_wreck_3": [
+   "400643",
+   "550342",
+   "741175"
+  ],
+  "grenade_throw_1": [
+   "507466",
+   "876008"
+  ],
+  "grenade_throw_2": [
+   "263595",
+   "876008"
+  ],
+  "grenade_throw_3": [
+   "263595",
+   "876008"
+  ],
+  "imp_fabric_1": [
+   "kenney:impactSoft_heavy_001"
+  ],
+  "imp_fabric_2": [
+   "kenney:impactSoft_heavy_002"
+  ],
+  "imp_fabric_3": [
+   "kenney:impactSoft_heavy_003"
+  ],
+  "imp_metal_1": [
+   "kenney:impactMetal_light_001"
+  ],
+  "imp_metal_2": [
+   "kenney:impactMetal_light_002"
+  ],
+  "imp_metal_3": [
+   "kenney:impactMetal_light_003"
+  ],
+  "imp_plastic_1": [
+   "kenney:impactGeneric_light_001"
+  ],
+  "imp_plastic_2": [
+   "kenney:impactGeneric_light_002"
+  ],
+  "imp_plastic_3": [
+   "kenney:impactGeneric_light_003"
+  ],
+  "imp_tile_1": [
+   "kenney:impactGlass_light_001",
+   "kenney:impactMining_001"
+  ],
+  "imp_tile_2": [
+   "kenney:impactGlass_light_002",
+   "kenney:impactMining_002"
+  ],
+  "imp_tile_3": [
+   "kenney:impactGlass_light_003",
+   "kenney:impactMining_003"
+  ],
+  "imp_wood_1": [
+   "34708",
+   "kenney:impactWood_light_001"
+  ],
+  "imp_wood_2": [
+   "34708",
+   "kenney:impactWood_light_002"
+  ],
+  "imp_wood_3": [
+   "34708",
+   "kenney:impactWood_light_003"
+  ],
+  "pillow_launch_1": [
+   "151713",
+   "593948"
+  ],
+  "pillow_launch_2": [
+   "151713",
+   "593948"
+  ],
+  "pillow_launch_3": [
+   "151713",
+   "593948"
+  ],
+  "pirate_flintlock_1": [
+   "106850",
+   "34708",
+   "392624",
+   "656397"
+  ],
+  "pirate_flintlock_2": [
+   "106850",
+   "34708",
+   "392624",
+   "656397"
+  ],
+  "pirate_flintlock_3": [
+   "106850",
+   "34708",
+   "392624",
+   "656397"
+  ],
+  "pirate_flintlock_4": [
+   "106850",
+   "34708",
+   "392624",
+   "656397"
+  ],
+  "plane_gun_1": [
+   "249146"
+  ],
+  "plane_gun_2": [
+   "249146"
+  ],
+  "plane_gun_3": [
+   "249146"
+  ],
+  "plane_gun_4": [
+   "249146"
+  ],
+  "plane_gun_5": [
+   "249146"
+  ],
+  "rifle_dry": [
+   "725402"
+  ],
+  "rifle_reload": [
+   "725397"
+  ],
+  "rifle_trooper_1": [
+   "427596",
+   "725397"
+  ],
+  "rifle_trooper_2": [
+   "210102",
+   "238916",
+   "725397"
+  ],
+  "rifle_trooper_3": [
+   "238916",
+   "725402"
+  ],
+  "rifle_trooper_4": [
+   "205126",
+   "432366",
+   "725397"
+  ],
+  "rifle_trooper_5": [
+   "238916",
+   "725397"
+  ],
+  "robot_laser_1": [
+   "264779",
+   "415962",
+   "456988"
+  ],
+  "robot_laser_2": [
+   "415962",
+   "456988",
+   "512471"
+  ],
+  "robot_laser_3": [
+   "136542",
+   "415962",
+   "456988"
+  ],
+  "robot_laser_4": [
+   "136542",
+   "415962",
+   "456988"
+  ],
+  "robot_laser_5": [
+   "136542",
+   "415962",
+   "456988"
+  ],
+  "robot_overheat_1": [
+   "125326",
+   "264889",
+   "457294"
+  ],
+  "robot_overheat_2": [
+   "125326",
+   "264889",
+   "457294"
+  ],
+  "rocket_launch_1": [
+   "184274",
+   "587173"
+  ],
+  "rocket_launch_2": [
+   "184274",
+   "587173"
+  ],
+  "rocket_launch_3": [
+   "184274",
+   "587173"
+  ],
+  "rocket_launch_4": [
+   "184274",
+   "587173"
+  ],
+  "tank_cannon_1": [
+   "264889",
+   "702245"
+  ],
+  "tank_cannon_2": [
+   "175430",
+   "264889"
+  ],
+  "tank_cannon_3": [
+   "189344",
+   "264889"
+  ],
+  "tank_cannon_4": [
+   "264889",
+   "854478"
+  ],
+  "tank_mg_1": [
+   "264889",
+   "482122"
+  ],
+  "tank_mg_2": [
+   "264889",
+   "482122"
+  ],
+  "tank_mg_3": [
+   "264889",
+   "482122"
+  ],
+  "tank_mg_4": [
+   "264889",
+   "482121"
+  ],
+  "tank_mg_5": [
+   "264889",
+   "482121"
+  ]
+ }
+}

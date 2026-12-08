@@ -137,14 +137,18 @@ func sc_bots(dev: Node) -> void:
 	var me := m.local_participants()[0]
 	var rc: RemoteController = dev.script_controller(me)
 	me.trooper.invulnerable_time = 9999.0
-	_teleport(me.trooper, Vector3(0, 0.5, -54))
+	# out of the way (other rooms of the house give a spectator spot); cameras scale with the room
+	var spot: Variant = m.map_data.get("spectator")
+	_teleport(me.trooper, MapBuilder.v3(spot) if spot is Array else Vector3(0, 0.5, -54))
 	Engine.time_scale = float(dev.args.get("speed", "1"))
 	var possessions := {}
 	var t := 0.0
 	var shot_i := 0
+	var rs: Vector3 = m.info.get("size", Vector3(144, 92, 112))
+	var k := Vector3(rs.x / 144.0, 1.0, rs.z / 112.0)
 	var cams := [
-		[Vector3(66, 70, 52), Vector3(-10, 5, -10)],
-		[Vector3(-66, 60, -50), Vector3(20, 0, 20)],
+		[Vector3(66, 70, 52) * k, Vector3(-10, 5, -10) * k],
+		[Vector3(-66, 60, -50) * k, Vector3(20, 0, 20) * k],
 		[Vector3(0, 85, 0.1), Vector3(0, 0, 0)],
 	]
 	while t < dur:
@@ -2742,6 +2746,560 @@ func sc_ui_leak(dev: Node) -> void:
 	await dev.wait(1.5)
 
 
+# --- rooms ---------------------------------------------------------------------------------------------
+# The other rooms of the house (rooms branch): kitchen, bathroom, living room.
+#   shot.ps1 -Scenario rooms [-Extra "--rooms=kitchen+bathroom,--views=top+table"]   beauty shots, HUD hidden
+#   shot.ps1 -Scenario bots -Extra "--map=living_room,--mode=ctf"                    any scenario takes --map=
+
+## Fixed cameras per room: name -> [from, look at]. "top" = top-down layout shot (ceiling clipped).
+const ROOM_VIEWS := {
+	"bedroom": {
+		"overview": [Vector3(40, 72, 42), Vector3(-10, 4, -10)], "window": [Vector3(4, 20, -18), Vector3(4, 46, -56)],
+		"door": [Vector3(30, 30, 10), Vector3(44, 40, 56)], "top": [],
+	},
+	"kitchen": {
+		"overview_se": [Vector3(72, 78, 56), Vector3(-20, 8, -20)], "overview_sw": [Vector3(-72, 78, 56), Vector3(20, 8, -20)],
+		"top": [], "counter": [Vector3(-74, 38, -44), Vector3(30, 33, -50)], "table": [Vector3(-44, 34, 52), Vector3(0, 26, 16)],
+		"floor": [Vector3(66, 3, 44), Vector3(-20, 9, -10)], "fridge": [Vector3(38, 36, -12), Vector3(50, 34, -38)],
+		"sink": [Vector3(-14, 46, -28), Vector3(-14, 34, -52)], "stove": [Vector3(24, 44, -26), Vector3(22, 30, -52)],
+		"window": [Vector3(-14, 42, -20), Vector3(-14, 58, -62)], "pet": [Vector3(-36, 14, 28), Vector3(-58, 2, 48)],
+	},
+	"bathroom": {
+		"overview_se": [Vector3(50, 76, 40), Vector3(-16, 6, -16)], "overview_ne": [Vector3(50, 76, -40), Vector3(-16, 6, 14)],
+		"top": [], "tub": [Vector3(-8, 32, 2), Vector3(-26, 12, -32)], "toilet": [Vector3(14, 26, -6), Vector3(42, 16, -28)],
+		"vanity": [Vector3(-12, 42, 14), Vector3(-50, 44, 14)], "floor": [Vector3(34, 3, 34), Vector3(-20, 8, -10)],
+		"ducks": [Vector3(-24, 20, -12), Vector3(-24, 12, -34)], "laundry": [Vector3(20, 24, 14), Vector3(46, 14, 38)],
+	},
+	"living_room": {
+		"overview_se": [Vector3(100, 80, 76), Vector3(-30, 8, -20)], "overview_sw": [Vector3(-104, 84, 64), Vector3(30, 4, -30)],
+		"top": [], "sofa": [Vector3(-8, 28, 34), Vector3(-50, 18, -8)], "fireplace": [Vector3(-73, 24, 24), Vector3(-102, 20, -10)],
+		"tv": [Vector3(40, 26, -8), Vector3(100, 30, -8)], "piano": [Vector3(58, 36, -28), Vector3(68, 30, -74)],
+		"floor": [Vector3(86, 3, 44), Vector3(-20, 10, -10)], "hill": [Vector3(34, 32, 30), Vector3(0, 16, -8)],
+		"bookcase": [Vector3(-56, 36, 40), Vector3(-71, 32, 80)],
+	},
+}
+
+
+func sc_rooms(dev: Node) -> void:
+	var rooms: Array = str(dev.args.get("rooms", "kitchen+bathroom+living_room+bedroom")).split("+", false)
+	var only: Array = str(dev.args.get("views", "")).split("+", false)
+	for room in rooms:
+		var tod := str(dev.args.get("tod", "afternoon"))
+		var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "koth")), "bots": 0, "map": room, "time_of_day": tod})
+		await dev.wait(1.2)
+		for v in m.views:
+			v.hud.visible = false
+		var me := m.local_participants()[0]
+		dev.script_controller(me) # no stray keyboard / pad input (a pause menu would cover the shots)
+		var spot: Variant = m.map_data.get("spectator")
+		if spot is Array:
+			_teleport(me.trooper, MapBuilder.v3(spot))
+		var views: Dictionary = ROOM_VIEWS.get(room, {})
+		var cam := m.views[0].rig.camera
+		var env: Environment = null
+		for we in m.find_children("*", "WorldEnvironment", true, false):
+			env = (we as WorldEnvironment).environment
+		var fog := env != null and env.volumetric_fog_enabled
+		for k in views:
+			if not only.is_empty() and not (k in only):
+				continue
+			var vw: Array = views[k]
+			if vw.is_empty():
+				# top-down layout: far above, near plane past the ceiling (and anything above y = 62)
+				var s: Vector3 = m.info.size
+				var dist := 400.0
+				dev.camera_at(0, Vector3(0, dist, 0.01), Vector3.ZERO)
+				cam.near = dist - 62.0
+				cam.far = dist + 20.0
+				cam.fov = rad_to_deg(2.0 * atan((maxf(s.z * 0.5, s.x * 0.5 * 9.0 / 16.0) + 6.0) / dist))
+				if env:
+					env.volumetric_fog_enabled = false # 400 units of haze would wash the plan out
+			else:
+				if env:
+					env.volumetric_fog_enabled = fog
+				cam.near = 0.05
+				cam.far = 900.0
+				cam.fov = 72.0
+				dev.camera_at(0, vw[0], vw[1])
+			await dev.wait(0.5)
+			await dev.shot("%s_%s%s" % [room, k, "" if tod == "afternoon" else "_" + tod])
+		cam.near = 0.05
+		cam.far = 900.0
+		dev.log_line("%s: %d physics props, %d toys, nav polys %d" % [room, (m.info.get("props", []) as Array).size(), m.toy_spawners.size(),
+			m.nav_region.navigation_mesh.get_polygon_count() if m.nav_region else -1])
+
+
+## Bedroom identity check for the shell refactor: builds the pre-refactor _room (shots/old_map_builder.gd,
+## from `git show 9acee07:src/map/map_builder.gd` minus its class_name) and the current one, merges both
+## like MapBuilder.build, and compares meshes per material, colliders, lights, decals and particles.
+func sc_roomdiff(dev: Node) -> void:
+	var old_path := str(dev.args.get("old", "res://shots/old_map_builder.gd"))
+	if not FileAccess.file_exists(old_path):
+		dev.log_line("roomdiff: missing %s (git show 9acee07:src/map/map_builder.gd, minus its class_name line)" % old_path)
+		return
+	var old: Script = load(old_path)
+	var room: Dictionary = MapLibrary.bedroom().room
+	var size := MapBuilder.v3(room.size)
+	var a := Node3D.new()
+	var b := Node3D.new()
+	get_tree().root.add_child(a)
+	get_tree().root.add_child(b)
+	old.call("_room", room, size, a)
+	MapBuilder._room(room, size, b)
+	MeshMerge.merge(a.get_child(0) as Node3D)
+	MeshMerge.merge(b.get_child(0) as Node3D)
+	var sa := _shell_sig(a)
+	var sb := _shell_sig(b)
+	var diffs := 0
+	for k in sa:
+		if not sb.has(k) or str(sa[k]) != str(sb[k]):
+			diffs += 1
+			dev.log_line("DIFF %s\n  old %s\n  new %s" % [k, str(sa[k]), str(sb.get(k, "-"))])
+	for k in sb:
+		if not sa.has(k):
+			diffs += 1
+			dev.log_line("DIFF %s only in new: %s" % [k, str(sb[k])])
+	dev.log_line("roomdiff: %d signature groups old, %d new, %d differences -> %s" % [sa.size(), sb.size(), diffs, "IDENTICAL" if diffs == 0 else "DIFFERENT"])
+	a.queue_free()
+	b.queue_free()
+	await dev.wait(0.5)
+
+
+static func _mat_sig(m: Material) -> String:
+	if m is ShaderMaterial:
+		var sm := m as ShaderMaterial
+		var parts: Array[String] = [sm.shader.resource_path]
+		for p in sm.shader.get_shader_uniform_list():
+			parts.append("%s=%s" % [p.name, str(sm.get_shader_parameter(p.name))])
+		return ",".join(parts)
+	if m is StandardMaterial3D:
+		var s := m as StandardMaterial3D
+		return "std %s %s %.3f %.3f %s %s" % [s.albedo_color, s.albedo_texture.resource_path if s.albedo_texture else "-", s.roughness, s.emission_energy_multiplier, s.emission, s.shading_mode]
+	return str(m)
+
+
+func _shell_sig(root: Node) -> Dictionary:
+	var out := {}
+	var meshes := {}
+	for n in root.find_children("*", "", true, false):
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh != null and (n as MeshInstance3D).visible:
+			var mi := n as MeshInstance3D
+			var key := "mesh:" + _mat_sig(mi.material_override) + " shadow=%d" % mi.cast_shadow
+			var xf := mi.global_transform
+			var acc: Array = meshes.get(key, [0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+			for s in mi.mesh.get_surface_count():
+				var arr := mi.mesh.surface_get_arrays(s)
+				var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+				var cols: Variant = arr[Mesh.ARRAY_COLOR]
+				acc[0] += v.size()
+				for p in v:
+					var w := xf * p
+					acc[1] += float(w.x)
+					acc[2] += float(w.y)
+					acc[3] += float(w.z)
+					acc[4] += float(w.length_squared()) * 0.001
+				if cols is PackedColorArray:
+					for c in cols:
+						acc[5] += float(c.r)
+						acc[6] += float(c.g)
+						acc[7] += float(c.b)
+			meshes[key] = acc
+		elif n is CollisionShape3D:
+			var cs := n as CollisionShape3D
+			var k := "col:%s" % str(cs.global_position.snapped(Vector3.ONE * 0.001))
+			out[k] = str(cs.shape.get("size") if cs.shape is BoxShape3D else cs.shape)
+		elif n.name == "DustMotes":
+			continue # moved from the shell to Lighting (light lane): follows the room's sun beam now
+		elif n is Light3D or n is Decal or n is GPUParticles3D:
+			out["%s:%s" % [n.get_class(), str((n as Node3D).global_position.snapped(Vector3.ONE * 0.001))]] = str((n as Node3D).global_basis)
+	for k in meshes:
+		var acc: Array = meshes[k]
+		out[k] = "verts=%d sum=(%.2f, %.2f, %.2f) sq=%.2f col=(%.2f, %.2f, %.2f)" % acc
+	return out
+
+
+## Nav reachability per room: paths from every spawn to the hill, both flag bases and every toy.
+## A target counts as reachable when the path ends within 3 units of it (same level).
+func sc_navcheck(dev: Node) -> void:
+	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room")).split("+", false)
+	for room in rooms:
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": room})
+		await dev.wait(0.6)
+		var targets := {"hill": m.info.hill.pos}
+		for f in m.info.flags:
+			targets["flag%d" % f.team] = f.pos
+		for i in m.toy_spawners.size():
+			var sp: Dictionary = m.toy_spawners[i]
+			targets["toy%d_%s" % [i, sp.type]] = (sp.xform as Transform3D).origin
+		var bad := 0
+		var total := 0
+		for s in m.info.spawns:
+			var from: Vector3 = (s.xform as Transform3D).origin
+			for k in targets:
+				var to: Vector3 = targets[k]
+				var path := m.nav_path(from, to)
+				total += 1
+				var end: Vector3 = path[path.size() - 1] if path.size() > 0 else from
+				var miss := end.distance_to(to)
+				if miss > 3.0:
+					bad += 1
+					if s.team <= 0 or bad < 40:
+						dev.log_line("  %s: spawn t%d %s -> %s %s ends at %s (miss %.1f)" % [room, s.team, str(from.snapped(Vector3.ONE)), k, str(to.snapped(Vector3.ONE)), str(end.snapped(Vector3.ONE)), miss])
+		dev.log_line("navcheck %s: %d/%d paths reach their target (%d polys)" % [room, total - bad, total, m.nav_region.navigation_mesh.get_polygon_count()])
+		for probe in str(dev.args.get("probe", "")).split("/", false):
+			var pv := MapBuilder.v3(Array(probe.split(":")).map(func(x: String) -> float: return float(x)))
+			dev.log_line("  probe %s closest nav point %s" % [str(pv), str(m.nav_closest(pv).snapped(Vector3.ONE * 0.1))])
+		for pp in str(dev.args.get("paths", "")).split("/", false):
+			var ends: Array = pp.split(">")
+			var a := MapBuilder.v3(Array(ends[0].split(":")).map(func(x: String) -> float: return float(x)))
+			var z := MapBuilder.v3(Array(ends[1].split(":")).map(func(x: String) -> float: return float(x)))
+			var path := m.nav_path(a, z)
+			var pts: Array[String] = []
+			for q in path:
+				pts.append(str(q.snapped(Vector3.ONE * 0.5)))
+			dev.log_line("  path %s -> %s: %s" % [str(a), str(z), " ".join(pts)])
+
+
+## Map build time per room (CPU, cold then warm mesh cache): builds each room twice into a temporary node.
+func sc_buildtime(dev: Node) -> void:
+	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room")).split("+", false)
+	if dev.args.has("props"):
+		# per-prop cost (cold), the 12 most expensive of each room
+		for room in rooms:
+			var costs: Array = []
+			var rng := RandomNumberGenerator.new()
+			for p in MapLibrary.get_map(room).get("props", []):
+				var t0 := Time.get_ticks_usec()
+				var body := PropCatalog.build(str(p.type), p.get("params", {}), rng)
+				MeshMerge.merge(body)
+				costs.append([(Time.get_ticks_usec() - t0) / 1000.0, str(p.type)])
+				body.free()
+			costs.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+			dev.log_line("props %s: %s" % [room, ", ".join(costs.slice(0, 12).map(func(c: Array) -> String: return "%s %.0f" % [c[1], c[0]]))])
+		return
+	for room in rooms:
+		var times: Array[int] = []
+		for i in 2:
+			var w := Node3D.new()
+			get_tree().root.add_child(w)
+			var t0 := Time.get_ticks_usec()
+			var info := MapBuilder.build(MapLibrary.get_map(room), w)
+			times.append(int((Time.get_ticks_usec() - t0) / 1000))
+			var nodes := w.find_children("*", "", true, false).size()
+			if i == 1:
+				dev.log_line("buildtime %s: cold %d ms, warm %d ms, %d physics props, %d nodes in the built map" % [room, times[0], times[1], (info.props as Array).size(), nodes])
+			w.queue_free()
+			await dev.wait(0.3)
+
+
+## Room selection UI: match-setup preview of every built-in room (CTF flags and KOTH hill), the loading
+## card, and the room editor starting from each built-in room. --lang=fr for the French strings.
+func sc_roomsui(dev: Node) -> void:
+	_ui_reset(dev)
+	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+	await dev.wait(2.5)
+	var menu := _ui_menu()
+	menu._open_setup(1, "")
+	await dev.wait(0.6)
+	var setup: MatchSetupScreen = menu.get("_panels")["setup"]
+	for i in MapLibrary.BUILTIN.size():
+		var room: String = MapLibrary.BUILTIN[i]
+		(setup._rows.room as Selector).set_index(i)
+		setup._mode = "ctf" if i % 2 == 0 else "koth"
+		setup._on_mode()
+		await dev.wait(0.4)
+		await dev.shot("setup_%s" % room)
+	LoadingScreen.open({"mode": "koth", "map": "living_room"})
+	await dev.wait(0.5)
+	await dev.shot("loading_living_room")
+	if LoadingScreen._current:
+		LoadingScreen._current.queue_free() # no match follows: close the card by hand
+	get_tree().change_scene_to_file("res://src/editor/room_editor.tscn")
+	await dev.wait(1.5)
+	var ed := get_tree().current_scene
+	ed.set("_mouse_mode", false)
+	for i in MapLibrary.BUILTIN.size():
+		ed.call("_toggle_menu")
+		ed.call("_load_default")
+		await dev.wait(1.0)
+		await dev.shot("editor_%s" % MapLibrary.BUILTIN[i])
+
+
+# --- tex ---
+# Texturing showcase (tex branch). shot.ps1 -Scenario tex [-Extra "--part=props+toys+swatch,--views=a+b,--tod=golden"]
+#   props  : macro close-ups of key props and room surfaces (2-12 cm from the surface at toy scale)
+#   toys   : every toy type (and the trooper) asleep, portrait + macro
+#   swatch : the material library board (Mats.surface presets on spheres and tiles)
+
+const TEX_VIEWS := {
+	# name: [camera, look-at]   (1 unit ~ 2.8 cm)
+	"block_corner": [Vector3(-8.2, 7.2, -26.0), Vector3(-11.2, 5.6, -29.2)],
+	"block_face": [Vector3(-4.5, 3.4, -24.0), Vector3(-6.0, 3.0, -30.5)],
+	"desk_edge": [Vector3(30.5, 30.4, -27.5), Vector3(33.0, 28.2, -31.2)],
+	"desk_top": [Vector3(44.0, 31.5, -33.0), Vector3(40.0, 28.2, -38.0)],
+	"floor_open": [Vector3(-38.0, 3.2, -36.0), Vector3(-44.0, 0.0, -44.0)],
+	"floor_corner": [Vector3(-62.0, 5.0, -46.0), Vector3(-71.0, 0.5, -55.0)],
+	"floor_macro": [Vector3(-45.0, 1.3, -40.0), Vector3(-46.5, 0.0, -43.0)],
+	"skirting": [Vector3(-36.0, 5.0, 46.0), Vector3(-40.0, 3.0, 56.0)],
+	"wallpaper": [Vector3(-60.0, 42.0, 40.0), Vector3(-72.0, 44.0, 46.0)],
+	"bed_duvet": [Vector3(-44.0, 21.5, 12.0), Vector3(-50.0, 18.0, 6.0)],
+	"bed_frame": [Vector3(-30.0, 10.0, 40.0), Vector3(-36.5, 7.0, 43.5)],
+	"rug": [Vector3(4.0, 2.4, 9.0), Vector3(6.0, 0.3, 4.0)],
+	"curtain": [Vector3(-19.0, 40.0, -44.0), Vector3(-25.5, 38.0, -53.0)],
+	"shelf_books": [Vector3(53.0, 23.0, 10.0), Vector3(60.0, 22.0, 14.0)],
+	"chest_corner": [Vector3(13.5, 6.5, 31.5), Vector3(9.0, 4.0, 37.0)],
+	"chest_front": [Vector3(8.0, 12.0, 27.0), Vector3(2.0, 9.0, 37.0)],
+	"lamp": [Vector3(58.5, 33.0, -42.0), Vector3(52.0, 29.5, -48.0)],
+	"cup": [Vector3(21.0, 34.0, -43.5), Vector3(25.0, 32.0, -49.0)],
+	"crayon_box": [Vector3(17.5, 33.0, -29.0), Vector3(21.0, 31.0, -35.0)],
+	"piggy": [Vector3(57.0, 71.0, -1.0), Vector3(65.0, 70.5, 4.0)],
+	"ball": [Vector3(13.0, 9.0, 52.0), Vector3(22.0, 6.0, 46.0)],
+	"door": [Vector3(36.0, 36.0, 44.0), Vector3(40.0, 34.0, 56.0)],
+}
+
+
+func sc_tex(dev: Node) -> void:
+	var parts := str(dev.args.get("part", "props+toys+swatch")).split("+")
+	var only := str(dev.args.get("views", ""))
+	var m: Match = null
+	if "props" in parts or "toys" in parts or "gpu" in parts:
+		m = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0, "time_of_day": str(dev.args.get("tod", "afternoon"))})
+		await dev.wait(1.5)
+		for v in m.views:
+			v.hud.visible = false
+	if "props" in parts:
+		for k: String in TEX_VIEWS:
+			if only != "" and not (k in only.split("+")):
+				continue
+			dev.camera_at(0, TEX_VIEWS[k][0], TEX_VIEWS[k][1])
+			await dev.wait(0.45)
+			await dev.shot("tex_" + k)
+	if "toys" in parts:
+		var p := m.local_participants()[0]
+		var t := p.trooper
+		var tp := t.global_position
+		var fwd := -t.global_basis.z
+		var right := t.global_basis.x
+		dev.camera_at(0, tp + fwd * 2.6 + right * 1.0 + Vector3(0, 1.4, 0), tp + Vector3(0, 1.0, 0))
+		await dev.wait(0.45)
+		await dev.shot("tex_toy_trooper")
+		dev.camera_at(0, tp + fwd * 1.1 + right * 0.4 + Vector3(0, 1.45, 0), tp + Vector3(0, 1.25, 0))
+		await dev.wait(0.35)
+		await dev.shot("tex_toy_trooper_macro")
+		for kind in ToyRegistry.available():
+			if only != "" and not (kind in only.split("+")):
+				continue
+			var toy := _toy(m, kind, 1 if kind == "racer" else 0)
+			if toy == null:
+				continue
+			var tf := -toy.global_basis.z
+			var tr := toy.global_basis.x
+			var h := toy.tps_pivot.y * 0.55
+			var size := maxf(toy.tps_distance * 0.6, 5.0)
+			dev.camera_at(0, toy.global_position + tf * size + tr * size * 0.6 + Vector3.UP * (h + size * 0.25), toy.global_position + Vector3.UP * h)
+			await dev.wait(0.4)
+			await dev.shot("tex_toy_" + kind)
+			var ms := size * 0.38
+			dev.camera_at(0, toy.global_position + tf * ms + tr * ms * 0.7 + Vector3.UP * (h + ms * 0.4), toy.global_position + Vector3.UP * h)
+			await dev.wait(0.35)
+			await dev.shot("tex_toy_%s_macro" % kind)
+	if "gpu" in parts:
+		await _tex_gpu(dev, m)
+	if "swatch" in parts:
+		await _tex_swatch(dev)
+
+
+## GPU time (ms, viewport timestamps) of fixed bedroom views with the full procedural shaders, then with
+## their LOW variants (no procedural noise layers) swapped in at runtime: the cost of the detail layers.
+## shot.ps1 -Scenario tex -Extra "--part=gpu"
+func _tex_gpu(dev: Node, m: Match) -> void:
+	var vp: SubViewport = m.views[0].viewport
+	RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+	var cams := [[Vector3(40, 72, 42), Vector3(-10, 4, -10)], [Vector3(-4, 5, 30), Vector3(20, 3, -10)], [Vector3(30, 36, -18), Vector3(40, 28, -46)], [Vector3(-38, 3.2, -36), Vector3(-44, 0.0, -44)]]
+	var full := Mats.toy_shader()
+	var swaps := {full: Mats.low_variant(full), Mats.surface_shader(): Mats.low_variant(Mats.surface_shader()), Mats.wallpaper_shader(): Mats.low_variant(Mats.wallpaper_shader())}
+	for pass_i in 2:
+		var line := "texgpu %s:" % ("full" if pass_i == 0 else "low-variants")
+		for c in cams:
+			dev.camera_at(0, c[0], c[1])
+			await dev.wait(0.6)
+			var acc := 0.0
+			for f in 40:
+				await RenderingServer.frame_post_draw
+				acc += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
+			line += " %.2f" % (acc / 40.0)
+		dev.log_line(line + " ms")
+		if pass_i == 0:
+			var stack: Array[Node] = [m]
+			while not stack.is_empty():
+				var n: Node = stack.pop_back()
+				for ch in n.get_children():
+					stack.append(ch)
+				if n is GeometryInstance3D:
+					var mats: Array = [(n as GeometryInstance3D).material_override]
+					if n is MeshInstance3D:
+						var mi := n as MeshInstance3D
+						for si in mi.get_surface_override_material_count():
+							mats.append(mi.get_surface_override_material(si))
+					for mt in mats:
+						if mt is ShaderMaterial and swaps.has((mt as ShaderMaterial).shader):
+							(mt as ShaderMaterial).shader = swaps[(mt as ShaderMaterial).shader]
+			await dev.wait(2.0)
+
+
+## Empty bedroom shell (same lighting as the game) for the swatch board.
+func _tex_studio_map() -> Dictionary:
+	return {
+		"name": "Swatch Studio",
+		"room": {"size": [144, 92, 112], "wallpaper": ["#9ecbee", "#b3dbf5"], "floor": "laminate"},
+		"props": [],
+		"toys": [],
+		"spawns": [{"team": 0, "pos": [-60, 0, 50], "rot": 0}, {"team": 1, "pos": [60, 0, 50], "rot": 0}],
+		"flags": [{"team": 0, "pos": [-64, 0, 52]}, {"team": 1, "pos": [64, 0, 52]}],
+		"hill": {"pos": [0, 0.0, 50], "radius": 4.0},
+	}
+
+
+const TEX_FINISH_COLORS := {"gloss": Color(0.92, 0.22, 0.2), "satin": Color(1.0, 0.8, 0.2), "paint": Color(0.97, 0.96, 0.92),
+	"matte": Color(0.25, 0.5, 0.92), "soft": Color(0.35, 0.72, 0.3), "metal": Color(0.82, 0.82, 0.85), "leaf": Color(0.35, 0.65, 0.3),
+	"rubber": Color(0.16, 0.16, 0.18), "plush": Color(0.72, 0.5, 0.32)}
+
+
+## One swatch: a bevelled tile standing on the floor (lying flat for floor presets) + a sphere and a
+## small cube in front of it (floor presets: mapped on their dominant axis instead of top-down).
+func _tex_swatch_item(root: Node3D, mat: Material, at: Vector3, label: String, flat := false, mat_round: Material = null) -> void:
+	if flat:
+		MeshGen.rbox(Vector3(10.0, 0.5, 8.0), 0.2, mat, at + Vector3(0, 0.25, -1.0), root)
+	else:
+		MeshGen.rbox(Vector3(8.0, 8.0, 1.2), 0.5, mat, at + Vector3(0, 4.2, 0), root)
+	var mr := mat_round if mat_round else mat
+	MeshGen.sphere(1.9, mr, at + Vector3(-1.9, 1.9, 3.2), root, 32)
+	MeshGen.rbox(Vector3(2.6, 2.6, 2.6), 0.35, mr, at + Vector3(2.2, 1.3, 3.0), root).rotation.y = 0.5
+	var l := Label3D.new()
+	l.text = label
+	l.font_size = 48
+	l.pixel_size = 0.02
+	l.outline_size = 12
+	l.position = at + Vector3(0, 9.4, 0)
+	root.add_child(l)
+
+
+func _tex_swatch(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": _tex_studio_map(), "time_limit": 900.0})
+	for v in m.views:
+		v.hud.visible = false
+	for p in m.participants:
+		if p.trooper:
+			_teleport(p.trooper, Vector3(-66, 0.05, 52))
+	var root := Node3D.new()
+	root.name = "Swatches"
+	m.add_child(root)
+	var only := str(dev.args.get("views", ""))
+	# row 1: toy finishes (vertex-coloured toy_plastic shader)
+	var items: Array = []
+	for f: String in Mats.FINISHES:
+		items.append([f, Mats.toy(TEX_FINISH_COLORS.get(f, Color(0.8, 0.8, 0.8)), 0.36 if f != "plush" else 0.8, f)])
+	# row 2+: the material library (Mats.surface presets)
+	for name: String in Mats.surface_names():
+		var flat: bool = (Mats.SURFACES[name] as Dictionary).get("planar", false)
+		items.append([name, Mats.surface(name), flat, Mats.surface(name, Color.WHITE, {"planar": false, "plank_rows": 0.0}) if flat else null])
+	var per_row := 8
+	for i in items.size():
+		var row := i / per_row
+		var col := i % per_row
+		var at := Vector3(-56.0 + col * 16.0, 0.0, -46.0 + row * 18.0)
+		_tex_swatch_item(root, items[i][1], at, items[i][0], items[i].size() > 2 and items[i][2], items[i][3] if items[i].size() > 3 else null)
+	await dev.wait(1.0)
+	for i in items.size():
+		var name: String = items[i][0]
+		if only != "" and not (name in only.split("+")):
+			continue
+		var row := i / per_row
+		var col := i % per_row
+		var at := Vector3(-56.0 + col * 16.0, 0.0, -46.0 + row * 18.0)
+		var flat: bool = items[i].size() > 2 and items[i][2]
+		if flat:
+			dev.camera_at(0, at + Vector3(2.5, 9.5, 9.5), at + Vector3(0, 0.5, 0))
+		else:
+			dev.camera_at(0, at + Vector3(4.5, 6.0, 13.0), at + Vector3(0, 3.5, 0))
+		await dev.wait(0.3)
+		await dev.shot("sw_%02d_%s" % [i, name])
+		dev.camera_at(0, at + Vector3(-0.6, 3.0, 6.6), at + Vector3(-1.9, 1.9, 3.2))
+		await dev.wait(0.25)
+		await dev.shot("sw_%02d_%s_macro" % [i, name])
+	# packaging & labels row (labels atlas)
+	var L := ArtRegions.L
+	var pk := Node3D.new()
+	root.add_child(pk)
+	var pz := -46.0 + ceili(float(items.size()) / per_row) * 18.0
+	var boxes := [
+		[Vector3(6.4, 8.6, 2.2), [L.cereal_side, L.cereal_side, L.cardboard, L.cardboard, L.cereal_front, L.cereal_front]],
+		[Vector3(3.6, 5.4, 3.6), [L.juice, L.juice, L.cardboard, L.cardboard, L.juice, L.juice]],
+		[Vector3(3.6, 5.4, 3.6), [L.milk, L.milk, L.cardboard, L.cardboard, L.milk, L.milk]],
+		[Vector3(3.2, 4.8, 1.6), [L.shampoo, L.shampoo, L.cardboard, L.cardboard, L.shampoo, L.shampoo]],
+		[Vector3(8.4, 6.3, 2.8), [L.toy_box_side, L.toy_box_side, L.cardboard, L.cardboard, L.toy_box, L.toy_box]],
+		[Vector3(6.0, 2.0, 2.0), [L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste]],
+		[Vector3(5.0, 5.0, 5.0), [L.tissue, L.tissue, L.tissue, L.tissue, L.tissue, L.tissue]],
+		[Vector3(9.0, 6.0, 3.4), [L.crayon_box_side, L.crayon_box_side, L.cardboard, L.cardboard, L.crayon_box, L.crayon_box]],
+	]
+	var px := -56.0
+	for bx in boxes:
+		var sz: Vector3 = bx[0]
+		MeshGen.inst(MeshGen.uv_box(sz, 0.15, bx[1]), Mats.labels(), Vector3(px, sz.y * 0.5, pz), pk).rotation.y = 0.25
+		px += maxf(sz.x, 4.0) + 5.0
+	MeshGen.rbox(Vector3(14, 10, 0.6), 0.2, Mats.surface("paper"), Vector3(px + 6.0, 5.0, pz - 1.0), pk)
+	var si := 0
+	for k in ["sticker_rocket", "sticker_smile", "sticker_dino", "sticker_rainbow"]:
+		var q := MeshGen.inst(MeshGen.atlas_quad(Vector2(4, 4), L[k]), Mats.label_decal(), Vector3(px + 3.0 + (si % 2) * 6.0, 7.4 - (si / 2) * 4.8, pz - 0.6), pk)
+		q.rotation.z = (si - 1.5) * 0.12
+		si += 1
+	await dev.wait(0.5)
+	if only == "" or "packaging" in only.split("+"):
+		dev.camera_at(0, Vector3(-36, 9, minf(pz + 15, 53.0)), Vector3(-36, 4, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_a")
+		dev.camera_at(0, Vector3(-2, 9, minf(pz + 15, 53.0)), Vector3(-2, 4, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_b")
+		dev.camera_at(0, Vector3(-55, 7, pz + 6), Vector3(-56, 5, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_macro")
+	var rows := ceili(float(items.size()) / per_row) + 1
+	for r in rows:
+		var rz := -46.0 + r * 18.0
+		dev.camera_at(0, Vector3(0, 24, minf(rz + 26.0, 52.0)), Vector3(0, 3, rz))
+		await dev.wait(0.3)
+		await dev.shot("sw_row%d" % r)
+
+
+## Working-set cost of ONE shader (fresh process per run, empty scene): --shader=res://path[,--low]
+## Logs "texcost <path> ws=+N" after the shader's pipelines are compiled (2 boxes, lit by a sun).
+func sc_tex_cost(dev: Node) -> void:
+	var root := Node3D.new()
+	get_tree().root.add_child(root)
+	MapBuilder._lighting({}, Vector3(144, 92, 112), root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.position = Vector3(0, 3, 9)
+	cam.current = true
+	get_viewport().use_taa = Settings.quality >= 2
+	await dev.wait(3.0)
+	dev.ws_now()
+	var before: Dictionary = dev.snapshot()
+	var path := str(dev.args.get("shader", "res://src/core/shaders/toy_plastic.gdshader"))
+	var sh: Shader = load(path)
+	if Settings.quality == 0:
+		sh = Mats.low_variant(sh)
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	MeshGen.inst(MeshGen.rounded_box(Vector3(2, 2, 2), 0.3), mat, Vector3(-1.5, 1, 0), root)
+	MeshGen.sphere(1.0, mat, Vector3(1.5, 1, 0), root)
+	await dev.wait(4.0)
+	dev.ws_now()
+	var after: Dictionary = dev.snapshot()
+	dev.log_line("texcost %s ws=%+.0f vid=%+.0f pipelines=%+d" % [path.get_file(), after.ws - before.ws, after.vid - before.vid, after.pipelines - before.pipelines])
+
+
 # --- light ---
 # Lighting & ambience showcase (light branch). Same fixed cameras for every time of day, then each room
 # theme on a stand-in room (the bedroom map with the theme overridden, a bigger size and a moved window,
@@ -3195,3 +3753,246 @@ func _a2_gaits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 	await _film(dev, tr, Vector3(0.0, 1.0, 4.6), 0.9, 8, 0.07, "gaits_stop", 4)
 	Engine.time_scale = 1.0
 
+
+## Contact check: every prop (and pile member) and every toy must touch what holds it up. Casts a ray
+## down under the centre of each body's visual bounds (ignoring the body itself) and reports gaps.
+## Wall-hung props are skipped. --rooms=kitchen+... ; physics props are checked as placed (they sleep).
+func sc_contact(dev: Node) -> void:
+	var rooms: Array = str(dev.args.get("rooms", "kitchen+bathroom+living_room")).split("+", false)
+	var hung := ["wall_cabinet", "range_hood", "towel_rail", "wall_shelf", "lamp"]
+	for room in rooms:
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": room})
+		await dev.frames(3)
+		var bodies: Array = []
+		var props := m.world_root.get_node_or_null("Props")
+		for c in props.get_children():
+			if c is PhysicsBody3D:
+				bodies.append(c)
+			for cc in c.get_children():
+				if cc is PhysicsProp:
+					bodies.append(cc)
+		for n in m.get_tree().get_nodes_in_group("toys"):
+			bodies.append(n)
+		var space := m.get_world_3d().direct_space_state
+		var bad := 0
+		for body: Node3D in bodies:
+			var t := str(body.get_meta("prop_type", (body as Pawn).kind if body is Pawn else body.name))
+			if t in hung:
+				continue
+			var box := AABB()
+			var first := true
+			for mi in body.find_children("*", "MeshInstance3D", true, false):
+				var gi := mi as MeshInstance3D
+				if gi.mesh == null or not gi.visible:
+					continue
+				var a := gi.global_transform * gi.get_aabb()
+				box = a if first else box.merge(a)
+				first = false
+			if first:
+				continue
+			var exclude: Array[RID] = []
+			for pb in [body] + body.find_children("*", "PhysicsBody3D", true, false):
+				exclude.append((pb as PhysicsBody3D).get_rid())
+			var c := box.get_center()
+			var bottom := box.position.y
+			if bottom < 0.15:
+				continue # on (or sunk into) the floor
+			# supported if any of five points under the footprint (centre + inset corners) finds support
+			var gap := 99.0
+			var hx := box.size.x * 0.3
+			var hz := box.size.z * 0.3
+			for o in [Vector2.ZERO, Vector2(hx, hz), Vector2(-hx, hz), Vector2(hx, -hz), Vector2(-hx, -hz)]:
+				var q := PhysicsRayQueryParameters3D.create(Vector3(c.x + o.x, bottom + 0.6, c.z + o.y), Vector3(c.x + o.x, bottom - 6.0, c.z + o.y), Layers.SOLID)
+				q.exclude = exclude
+				var hit := space.intersect_ray(q)
+				if not hit.is_empty():
+					gap = minf(gap, bottom - float(hit.position.y))
+			if gap > 0.12:
+				bad += 1
+				dev.log_line("  %s: %s at %s bottom %.2f, support %.2f below (gap %.2f)" % [room, t, str(body.global_position.snapped(Vector3.ONE * 0.1)), bottom, bottom - gap, gap])
+		dev.log_line("contact %s: %d bodies checked, %d with a gap > 0.12" % [room, bodies.size(), bad])
+
+
+# --- sfx ---
+
+## Weapon sound board (bedroom): every weapon fired through its real code path, logging which sound
+## played ([sfx] lines: level, unit/max range, distance shelf, priority), then the hearing range per
+## sound, near/far at 5/30/80/180 units, a voice-cap stress test and a voice census at the end.
+##   powershell -File tools/shot.ps1 -Scenario sfxboard -Timeout 240
+func sc_sfxboard(dev: Node) -> void:
+	Sfx.log_plays = true
+	Sfx.log_sink = func(s: String) -> void: dev.log_line(s)
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0})
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	await _gw(1.0)
+	dev.log_line("== hearing range from weapon power: unit_size (full level) / max_distance (silent) ==")
+	for nm in ["step", "rifle_trooper", "robot_laser", "pillow_launch", "pirate_flintlock", "rocket_launch", "tank_mg", "plane_gun", "tank_cannon"]:
+		var pf := Sfx.profile(nm)
+		var rg := Sfx.range_for(float(pf.power))
+		dev.log_line("  %-17s power %6.1f -> unit %5.1f, max %5.0f, level %+.1f dB" % [nm, float(pf.power), rg.x, rg.y, float(pf.db)])
+	for e in [["explo_rocket", 3.5], ["explo_grenade", 5.5], ["explo_shell", 6.5], ["explo_bomb", 7.0], ["explo_wreck", 7.2]]:
+		var pw: float = 1.1 * pow(float(e[1]), 3.0)
+		var rg2 := Sfx.range_for(pw)
+		dev.log_line("  %-17s r %.1f -> power %5.0f, unit %5.1f, max %5.0f" % [e[0], float(e[1]), pw, rg2.x, rg2.y])
+	dev.log_line("== near / far (what AudioStreamPlayer3D does): heard dB, distance shelf, reverb minus dry ==")
+	for nm in ["rifle_trooper", "tank_mg", "tank_cannon", "explo_bomb", "step"]:
+		var row := []
+		for d in [5.0, 30.0, 80.0, 180.0]:
+			var x := Sfx.describe(nm, d, 0.0, 377.0 if nm == "explo_bomb" else -1.0)
+			row.append("%3.0fu: %6.1f dB, shelf %5.1f dB@%.0f, wet-dry %+5.1f" % [d, float(x.dry_db), float(x.shelf_db), float(x.shelf_hz), float(x.wet_minus_dry)])
+		dev.log_line("  %-14s %s" % [nm, " | ".join(row)])
+	if not dev.args.has("quick"):   # --quick: tables + recordings only
+		await _sfx_tour(dev, m, p, rc)
+	dev.log_line("== same rifle shot / big blast heard at 5 / 30 / 80 / 180 / 270 units ==")
+	var ears := Sfx.listeners()
+	if not ears.is_empty():
+		var ear: Vector3 = ears[0]
+		for d in [5.0, 30.0, 80.0, 180.0, 270.0]:
+			Sfx.play_at("rifle_trooper", ear + Vector3(d, 0.0, 0.0), 0.0, -1.0, -1.0, false)
+			await _gw(0.05)
+			Sfx.play_at("explo_bomb", ear + Vector3(0.0, 0.0, d), 0.0, -1.0, -1.0, false, 377.0)
+			await _gw(0.05)
+	await _gw(1.0)
+	dev.log_line("== voice cap stress: 60 requests in one frame ==")
+	Sfx.log_plays = false
+	var names := ["imp_wood", "imp_tile", "step", "rifle_trooper", "tank_mg", "explo_grenade", "explo_bomb", "hit"]
+	for i in 60:
+		Sfx._last.clear()   # bypass the same-name throttle to really stress the cap
+		Sfx.play_at(names[i % names.size()], Vector3(randf_range(-50, 50), 2.0, randf_range(-40, 40)), 0.0, -1.0, -1.0, false)
+	Sfx._prune()
+	var counts := {}
+	for v in Sfx._voices:
+		var k: String = (v as Node).get_meta("sfx_name", "?")
+		counts[k] = int(counts.get(k, 0)) + 1
+	dev.log_line("  live voices %d (cap %d): %s" % [Sfx._voices.size(), Sfx.MAX_ACTIVE, counts])
+	await _gw(4.0)
+	Sfx._prune()
+	dev.log_line("  live voices after 4 s: %d, cached sound names: %d" % [Sfx._voices.size(), Sfx._streams.size()])
+	if dev.args.has("record"):
+		# what the SFX bus really outputs: a 3D MG burst 25 u away, with and without reverb decimation
+		Sfx.log_plays = false
+		await _sfx_record(dev, "tank_mg", 0.09, true)
+		await _sfx_record(dev, "tank_mg", 0.09, false)
+		await _sfx_record(dev, "rifle_trooper", 0.11, true)
+		await _sfx_record(dev, "rifle_trooper", 0.11, false)
+	Sfx.log_sink = Callable()
+	dev.log_line("sfxboard done")
+
+
+## Records the SFX bus (post limiter, room reverb included) while `nm` fires every `interval` s from the
+## middle of the room; `tidy` = reverb decimation + tail ducking on (the game's setting) or both off.
+func _sfx_record(dev: Node, nm: String, interval: float, tidy: bool) -> void:
+	var ears := Sfx.listeners()
+	var bi := AudioServer.get_bus_index("SFX")
+	if ears.is_empty() or bi < 0:
+		return
+	Sfx.wet_decimation = tidy
+	Sfx.tail_ducking = tidy
+	var src := Vector3(0, 3, 0) if ears[0].distance_to(Vector3(0, 3, 0)) > 12.0 else ears[0] + Vector3(14.0, 0.0, 10.0)
+	var rec := AudioEffectRecord.new()
+	AudioServer.add_bus_effect(bi, rec)
+	var idx := AudioServer.get_bus_effect_count(bi) - 1
+	await _gw(0.3)
+	rec.set_recording_active(true)
+	for i in int(1.6 / interval):
+		Sfx._last.clear()
+		Sfx.play_at(nm, src, 0.0, -1.0, -1.0, false)
+		await _gw(interval)
+	await _gw(2.0)
+	rec.set_recording_active(false)
+	var wav := rec.get_recording()
+	var file := "rec_%s_%s.wav" % [nm, "tidy" if tidy else "plain"]
+	if wav:
+		wav.save_to_wav(dev.shots_dir.path_join(file))
+	dev.log_line("recorded %s (%s), source %.0f u away" % [file, "ok" if wav else "no audio", src.distance_to(ears[0])])
+	AudioServer.remove_bus_effect(bi, idx)
+	Sfx.wet_decimation = true
+	Sfx.tail_ducking = true
+
+
+## Every weapon through its real code path: the trooper (burst, reload, grenade), then each toy's fire
+## and alt fire, then a toy wreck.
+func _sfx_tour(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	dev.log_line("== trooper ==")
+	rc.set_aim(0.0, -0.05)
+	rc.state.fire = true
+	await _gw(0.5)
+	rc.state.fire = false
+	rc.state.reload = true
+	await _gw(0.15)
+	rc.state.reload = false
+	await _gw(1.7)
+	rc.state.alt_fire = true
+	await _gw(0.1)
+	rc.state.alt_fire = false
+	await _gw(3.0)
+	for kind in ["tank", "plane", "racer", "robot", "pirate", "teddy", "doll", "ninja", "knight", "dino", "monkey"]:
+		if _toy(m, kind) == null:
+			dev.log_line("== %s: not in this map" % kind)
+			continue
+		dev.log_line("== %s ==" % kind)
+		var toy := await _possess(dev, m, p, rc, kind)
+		rc.state.possess = false
+		rc.set_aim(toy.rotation.y if toy else 0.0, -0.08)
+		rc.state.fire = true
+		await _gw(3.8 if kind == "robot" else 0.7)   # the robot holds the trigger until it overheats
+		rc.state.fire = false
+		await _gw(0.9)
+		rc.state.alt_fire = true
+		await _gw(0.4)
+		rc.state.alt_fire = false
+		await _gw(2.4 if kind == "plane" else 1.4)   # the bomb has to land
+		rc.state.possess = true
+		await _gw(0.6)
+		rc.state.possess = false
+		await _gw(0.4)
+	dev.log_line("== toy wreck ==")
+	var victim := _toy(m, "racer", 1)
+	if victim:
+		victim.take_damage(99999.0, -1)
+		await _gw(4.0)
+
+
+## Online sound check (client side of tools/nettest.ps1 -Scenario sfxnet -Port 24707): the server's
+## weapon sounds arrive with their power/owner, our own rifle comes back as our 2D "own weapon" sound.
+func sc_sfxnet(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24690"))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 20.0 and (Game.match_node == null or Game.match_node.views.is_empty()):
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	if m == null or m.views.is_empty():
+		dev.log_line("FAIL: did not join (status: %s)" % Net.last_error)
+		return
+	dev.log_line("joined after %.1fs as pid %d" % [t, Net.my_pid])
+	var counts := {}
+	var own := {}
+	Sfx.log_plays = true
+	Sfx.log_sink = func(s: String) -> void:
+		var parts := s.split(" ")
+		if parts.size() > 1:
+			var k := parts[1]
+			if s.contains("own weapon"):
+				own[k] = int(own.get(k, 0)) + 1
+			else:
+				counts[k] = int(counts.get(k, 0)) + 1
+	await dev.wait(2.0)
+	var p := m.get_participant(Net.my_pid)
+	var rc: RemoteController = dev.script_controller(p)
+	rc.state.fire = true
+	await dev.wait(1.0)
+	rc.state.fire = false
+	await dev.wait(12.0)
+	Sfx.log_plays = false
+	Sfx.log_sink = Callable()
+	dev.log_line("sounds heard from the server: %s" % counts)
+	dev.log_line("own weapon (2D): %s" % own)
+	var weapons := 0
+	for k in counts:
+		if str(k).begins_with("rifle_") or str(k).begins_with("tank_") or str(k).begins_with("explo_") or str(k).begins_with("imp_") or str(k) in ["plane_gun", "robot_laser", "pirate_flintlock", "rocket_launch", "pillow_launch"]:
+			weapons += int(counts[k])
+	dev.log_line("%s: %d replicated weapon/impact sounds, own rifle %d" % ["PASS" if weapons > 0 and int(own.get("rifle_trooper", 0)) > 0 else "FAIL", weapons, int(own.get("rifle_trooper", 0))])
