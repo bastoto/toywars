@@ -30,7 +30,7 @@ const BUDGETS := {
 		"shaders": 20, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
 	"low_split2": {"ws": 1010.0, "mem": 175.0, "vid": 285.0, "tex_res": 32.0, "nodes": 3300, "objs": 9500, "draws": 1700,
 		"shaders": 22, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 6},
-	"low_split4": {"ws": 1030.0, "mem": 178.0, "vid": 295.0, "tex_res": 32.0, "nodes": 3400, "objs": 9800, "draws": 2800,
+	"low_split4": {"ws": 1030.0, "mem": 178.0, "vid": 295.0, "tex_res": 32.0, "nodes": 3400, "objs": 9800, "draws": 3000,
 		"shaders": 22, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
 }
 

@@ -40,14 +40,18 @@ var stats := {"detach": 0, "rebatch": 0, "removed": 0}
 static func apply(root: Node3D) -> WorldBatch:
 	if not enabled or "--no-batch" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
 		return null # (a dedicated server draws nothing)
+	if Game.match_node == null:
+		return null # the menu diorama: a still showcase, not worth the build time (match builds set match_node first)
 	var t0 := Time.get_ticks_usec()
 	_class_cache.clear()
 	var wb := WorldBatch.new()
 	wb.name = "WorldBatch"
 	root.add_child(wb)
+	var lod0 := MeshLod.total_ms
 	wb._build(root)
 	if not ("--keep-mesh-cache" in OS.get_cmdline_user_args()):
 		last_stats["trimmed_meshes"] = trim_mesh_cache()
+	last_stats["lod_ms"] = snappedf(MeshLod.total_ms - lod0, 0.1)
 	last_stats["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	print("[batch] %s" % str(last_stats))
 	return wb

@@ -100,7 +100,24 @@ Reading it:
 
 Budgets (`budget`, 40 s bots match, peak values; before = main, after = this branch):
 
-BUDGET_TABLE
+| Run | before (main) ws / static / VRAM / draws | after (this branch, main d1c3345 merged) | limit (new) |
+|---|---|---|---|
+| bedroom High | 1426 / 171 / 751 / 2136 | 1353 / 172 / 763 / 2056 | PASS (1600 / 195 / 830 / 2350) |
+| bedroom Low | 934 / 149 / 252 / 777 | 937 / 160 / 233 / 567 | PASS (990 / 170 / 265 / 800) |
+| bedroom High 2 players | FAIL (checked against 1-player limits: 1042 MB / 4077 draws) | 1375 / 180 / 1070 / 4001 | PASS (high_split2) |
+| bedroom Low 2 players | - | 934 / 160 / 241 / 1223 | PASS (low_split2) |
+| bedroom High 4 players | FAIL draws 7917 / 7600 | 1377 / - / 1691 / 7142 | PASS (draws limit 8400, raised on purpose) |
+| bedroom Low 4 players | 917 / 154 / 277 / 3021 | 900 / 164 / 253 / 2684 | PASS (1030 / 178 / 295 / 3000) |
+| living room Low | 929 / 153 / 267 (limit 270) / 622 | 865 / 162 / 245 / 545 | PASS |
+| living room Low 2 / 4 players | - / 907 / 155 / 286 / 2290 | 865 / 161 / 255 / 1057 ; 879 / 164 / 267 / 2096 | PASS |
+| living room High 2 players | - | 1374 / - / 1097 / 2907 | PASS |
+
+Low VRAM headroom: -19..-23 MB in the bedroom and living room (staging buffer, fewer chunks of
+duplicated mesh data than the MeshGen cache kept); static memory +5..+11 MB (dynamic-chunk vertex copies
+for re-joining props, LOD index data, contact-shadow work of the light lane in the after column).
+`bots --dur=60` (High): no SCRIPT ERROR, nodes flat, orphans 0; `split` passes; `cycle --cycles=3`:
+CYCLE GROWTH ws +16..+30 MB (noise), static +1.1..+1.6 MB, VRAM +1 MB, nodes +0, orphans 0;
+`nettest -Port 24704`: client joins and plays.
 
 ### What was changed (and how each pass works)
 
@@ -117,6 +134,9 @@ BUDGET_TABLE
 | **AnimLod split-screen** | `anim_lod.gd` | Distance bands scale with the pane size (1 view 1.0, 2 views 1.4, 3-4 views 2.0): a pawn in a quarter pane looks like one twice as far away. | 4-player process time 3.1 -> 1.1 ms |
 | **MeshGen cache trim** | `world_batch.gd` | After merging, ~350 per-part procedural meshes only the MeshGen cache still held are dropped (rebuilt on demand). | buffers -2..-5 MB |
 | **Staging buffer 32 -> 16 MB** | `project.godot` | One frame of uploads fits (the `low_mem` preset already used 16). | budget -Low: VRAM 255.6 -> 238.2 MB, working set 961 -> 925 MB |
+| **Contact shadows tiering** (light lane's grounding pass) | `src/map/contact_shadows.gd` | Pawns standing still (most toys sleep all match) are stamped into the settled layer like resting props instead of live every update (a pawn that starts moving leaves the layer at once, no ghost); Low with 3-4 panes updates at 15 Hz instead of 20. | gfx A/B within noise; Low script physics 2.15 -> 1.90 ms/tick, p90 tick 5.65 -> 5.33 ms |
+| **2-player budgets** | `src/dev/mem_budget.gd` | `budget --players=2` was checked against the 1-player limits (a 2-pane split renders the world twice: a second SDFGI volume on High, x2 draws) and always failed; `high_split2` / `low_split2` added, all limits recalibrated. | see the budget table |
+| **No batching in the menu diorama** | `world_batch.gd` | The menu's still bedroom skips WorldBatch (menu load time). | -0.3..-1 s menu load |
 | **30 fps cap, 3-4 players on Low** | `settings.gd` | `effective_max_fps()`: quality 0 + 3-4 panes = 30 fps (a lower user cap wins), applied on every scene change. | steady pacing on Switch in split-screen |
 
 ### Rules for new content (all lanes)
@@ -162,9 +182,13 @@ BUDGET_TABLE
 
 ### Known issues / notes
 
-* **Load time**: WorldBatch + LODs add ~0.25-0.35 s per match build on this PC (chunk merges in GDScript,
-  meshoptimizer on chunks/proxies) and ~0.5 s once per session for the toy rigs (cached). A Switch CPU is
-  ~5x slower: cache the LOD'd meshes on disk if load time matters on hardware.
+* **Load time**: WorldBatch adds 0.4-0.6 s per match build on this PC (`[batch] ... ms` in the log; of it
+  LODs 120-260 ms, the rest GDScript merging), plus ~0.5 s once per session for the toy rig LODs (cached
+  per toy kind). A Switch CPU is ~5x slower: cache the LOD'd meshes on disk (keyed by map + rig) before
+  shipping, or move the merge loops to native code.
+* The contact shadows (light lane) still cost ~1-1.5 ms every 3rd physics tick on this PC when bots move
+  (p90 tick ~5 ms): on Switch that is the biggest single spike left on the main thread; next step would
+  be updating only surfaces near a camera or spreading receivers over ticks.
 * `ImporterMesh.generate_lods` needs the meshoptimizer module in the export template (it is in Godot's
   standard templates; check the console port). Without it the meshes simply have no LODs.
 * A prop that moved stays individually drawn until it falls asleep inside its chunk's bounds; on
