@@ -393,6 +393,7 @@ func _fill_card(pc: PanelContainer, i: int, s: Dictionary) -> void:
 		vb.add_child(fr)
 	var rd := PanelContainer.new()
 	rd.add_theme_stylebox_override("panel", UiTheme.box(UiTheme.GREEN if s.ready else Color(1, 1, 1, 0.08), 14, 0, Color.WHITE, Vector2(8, 4)))
+	rd.custom_minimum_size.y = 44
 	var rh := HBoxContainer.new()
 	rh.alignment = BoxContainer.ALIGNMENT_CENTER
 	rh.add_theme_constant_override("separation", 8)

@@ -15,7 +15,10 @@ static func team_name(t: int) -> String:
 
 
 static func team_full(t: int) -> String:
-	return TranslationServer.translate("%s Team") % team_name(t)
+	if t < 0:
+		return team_name(t)
+	var words: Array = TEAM_WORDS[clampi(Settings.colorblind, 0, TEAM_WORDS.size() - 1)]
+	return TranslationServer.translate("%s Team" % words[clampi(t, 0, 1)])
 
 
 static func team_color(t: int) -> Color:

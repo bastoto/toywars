@@ -2638,3 +2638,84 @@ func sc_roster_wreck(dev: Node) -> void:
 			await _gw(0.2)
 			await _snap(imgs, 0.8)
 		_save_sheet(dev, imgs, 3, "wreck_" + kind)
+
+
+## Exit-leak probe: open one menu screen and quit (--panel=home|setup|settings|online|lobby).
+func sc_ui_leak(dev: Node) -> void:
+	if dev.args.has("lang"):
+		Settings.language = str(dev.args.get("lang"))
+		Settings.apply_locale()
+	if dev.args.has("reset"):
+		_ui_reset(dev)
+	Settings.title_seen = true
+	var p := str(dev.args.get("panel", "home"))
+	if p == "none":
+		await dev.wait(float(dev.args.get("t", "2")))
+		return
+	if p == "match":
+		await dev.start_match({"mode": "tdm", "bots": 2})
+		await dev.wait(2.0)
+		return
+	if p == "dio":
+		var root := Control.new()
+		get_tree().root.add_child(root)
+		var svc := SubViewportContainer.new()
+		svc.stretch = true
+		root.add_child(svc)
+		var vp := SubViewport.new()
+		svc.add_child(vp)
+		var w := Node3D.new()
+		vp.add_child(w)
+		MapBuilder.build(MapLibrary.get_map("bedroom"), w)
+		for t in ["tank", "knight", "dino"]:
+			var toy := ToyRegistry.create(t)
+			w.add_child(toy)
+		var cam := Camera3D.new()
+		w.add_child(cam)
+		cam.current = true
+		await dev.wait(2.0)
+		return
+	if p == "title" or p == "title_nolambda":
+		var c3 := Control.new()
+		get_tree().root.add_child(c3)
+		var ts := MainMenu.TitleScreen.new()
+		if p == "title":
+			ts.done.connect(func() -> void: dev.log_line("done"))
+		c3.add_child(ts)
+		await dev.wait(1.0)
+		return
+	if p == "logo":
+		var c := Control.new()
+		get_tree().root.add_child(c)
+		c.add_child(MainMenu.ToyLogo.new())
+		await dev.wait(1.0)
+		return
+	if p == "hint":
+		var c2 := Control.new()
+		get_tree().root.add_child(c2)
+		c2.add_child(HintBar.make([HintBar.accept()]))
+		await dev.wait(1.0)
+		return
+	if p.begins_with("load:"):
+		var scr: Script = load("res://src/ui/%s.gd" % p.substr(5))
+		dev.log_line("loaded %s" % scr)
+		await dev.wait(0.5)
+		return
+	if p == "toys":
+		var w := Node3D.new()
+		get_tree().root.add_child(w)
+		for t in ToyRegistry.available():
+			var toy := ToyRegistry.create(t)
+			w.add_child(toy)
+			toy.position = Vector3(randf() * 20, 0, randf() * 20)
+		await dev.wait(2.0)
+		w.queue_free()
+		await dev.wait(0.5)
+		return
+	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+	await dev.wait(3.0)
+	if p == "lobby":
+		_ui_menu()._open_setup(2, "")
+	elif p != "home":
+		_ui_menu().show_panel(p)
+	await dev.wait(1.5)

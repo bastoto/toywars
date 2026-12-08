@@ -155,7 +155,7 @@ func _build() -> void:
 	_body.add_theme_constant_override("separation", 7)
 	pad.add_child(_body)
 	var desc := PanelContainer.new()
-	desc.custom_minimum_size.x = 310
+	desc.custom_minimum_size.x = 300
 	desc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.05, 0.03, 0.12, 0.55), 20, 2, Color(1, 1, 1, 0.12), Vector2(18, 14)))
 	body.add_child(desc)
 	var dv := VBoxContainer.new()
@@ -438,7 +438,7 @@ Ultra: sharper shadows, stronger AO and 4x MSAA for powerful GPUs.")
 	ibox.add_child(info)
 	_body.add_child(ibox)
 	_gpu_row = _sel("gpu_index", "GPU", ["Automatic (best GPU)"], [-1],
-		"Which graphics card runs the game on PCs with two GPUs (for example a laptop's integrated chip plus a dedicated card). Automatic picks the dedicated card. Needs a restart.", true, 300.0)
+		"Which graphics card runs the game on PCs with two GPUs (for example a laptop's integrated chip plus a dedicated card). Automatic picks the dedicated card. Needs a restart.", true, 280.0)
 	_gpu_row.changed.connect(func(_i: int) -> void:
 		var list: Variant = GpuInfo.cached(Settings.rendering_driver)
 		Settings.gpu_name = ""
@@ -505,7 +505,7 @@ func _tab_audio() -> void:
 	if not Settings.output_device in devs:
 		devs.append(Settings.output_device)
 	var shown: Array = devs.map(func(d: String) -> String: return tr("System default") if d == "Default" else d)
-	_sel("output_device", "Output device", shown, devs, "Speakers or headphones to play the game's sound on. System default follows Windows.", true, 300.0)
+	_sel("output_device", "Output device", shown, devs, "Speakers or headphones to play the game's sound on. System default follows Windows.", true, 280.0)
 	_toggle("mute_unfocused", "Mute in background", "Silence the game while its window isn't focused.")
 
 
@@ -572,7 +572,7 @@ func _tab_gameplay() -> void:
 
 func _tab_accessibility() -> void:
 	var cb := _sel("colorblind", "Colour-blind teams", ["Off", "Deuteranopia / Protanopia", "Tritanopia"], [0, 1, 2],
-		"Team colours that stay easy to tell apart.\nOff: green vs orange.\nDeuteranopia / Protanopia: blue vs amber.\nTritanopia: teal vs raspberry.", true, 300.0)
+		"Team colours that stay easy to tell apart.\nOff: green vs orange.\nDeuteranopia / Protanopia: blue vs amber.\nTritanopia: teal vs raspberry.", true, 280.0)
 	_slider("screen_shake", "Screen shake", 0.0, 1.0, 0.1, "How much the camera shakes near explosions and heavy landings.", _pct)
 	_toggle("reduced_flashing", "Reduced flashing", "Softer damage flashes, hit markers and glow around explosions.")
 	var lt := _toggle("large_text", "Larger text", "Bigger text in menus and the HUD.")
