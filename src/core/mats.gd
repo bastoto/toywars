@@ -291,6 +291,18 @@ static func batch_base(m: Material) -> Material:
 	return b
 
 
+## Close-range HD version of a printed texture ("x.png" -> "x_hd.png", made by make_art.py) on the
+## Medium/High profiles; the Low profile keeps the smaller file. Same layout, so UVs are shared.
+static func hd(path: String) -> String:
+	var h := path.replace(".png", "_hd.png")
+	return h if Settings.quality >= 1 and ResourceLoader.exists(h) else path
+
+
+## The laminate photo has 8 plank rows per tile and exactly one joint per row: texture u of each joint
+## (measured on laminate_floor_02/albedo.jpg). The shader redraws joints + row edges crisp from it.
+const LAMINATE_JOINTS := [121.0 / 2048.0, 1860.0 / 2048.0, 1542.0 / 2048.0, 1193.0 / 2048.0, 1845.0 / 2048.0, 1538.0 / 2048.0, 1233.0 / 2048.0, 420.0 / 2048.0]
+
+
 ## Fabric with an optional print. mapping 0 = print fitted over the XZ footprint `plane` (rugs),
 ## 1 = print tiled triplanar at print_scale (duvet, pillow). weave = texture folder for the weave normal.
 ## Drawn by surface.gdshader (kind 1): weave normal map + procedural thread weave at macro range,
@@ -305,9 +317,17 @@ static func fabric(tint: Color, print_path := "", mapping := 1, print_scale := 0
 		"normal": weave, "map_scale": weave_scale, "normal_strength": 1.0, "use_rough": false}
 	if print_path != "" and ResourceLoader.exists(print_path):
 		prm["use_albedo"] = true
-		prm["albedo_tex"] = load(print_path)
+		prm["albedo_tex"] = load(hd(print_path))
+		prm["print_sharpen"] = 0.7
 		if mapping == 0:
 			prm["fit_plane"] = plane
+			# a big fitted print (the rug) is split in 2 x 2 HD quadrants on High: 2x the texels, 2048 max each
+			var q0 := print_path.replace(".png", "_q0.png")
+			if Settings.quality >= 1 and ResourceLoader.exists(q0):
+				prm["fit_quads"] = true
+				prm["albedo_tex"] = load(q0)
+				for qi in [1, 2, 3]:
+					prm["albedo_q%d" % qi] = load(print_path.replace(".png", "_q%d.png" % qi))
 		else:
 			prm["albedo_scale"] = print_scale
 	prm.merge(extra, true)
@@ -332,7 +352,7 @@ static func art(rough := 0.6, gloss := false) -> Material:
 	var key := "a_%.2f_%s" % [rough, gloss]
 	if _cache.has(key):
 		return _cache[key]
-	var m := surface_material({"kind": 2, "albedo": ArtRegions.ATLAS, "roughness_value": rough, "specular_value": 0.4,
+	var m := surface_material({"kind": 2, "albedo": ArtRegions.ATLAS, "print_sharpen": 0.8, "roughness_value": rough, "specular_value": 0.4,
 		"clearcoat_value": 0.5 if gloss else 0.0, "clearcoat_rough": 0.15, "relief": "paper", "relief_amount": 0.4 if gloss else 1.0,
 		"dust_amount": 0.2})
 	_cache[key] = m
@@ -344,7 +364,7 @@ static func art(rough := 0.6, gloss := false) -> Material:
 static func books() -> Material:
 	if _cache.has("books"):
 		return _cache["books"]
-	var m := surface_material({"kind": 2, "albedo": ArtRegions.BOOKS, "roughness_value": 0.62, "specular_value": 0.4,
+	var m := surface_material({"kind": 2, "albedo": hd(ArtRegions.BOOKS), "print_sharpen": 0.8, "roughness_value": 0.62, "specular_value": 0.4,
 		"sheen": 0.12, "sheen_tint": 0.6, "relief": "paper", "relief_amount": 1.0, "wear_amount": 0.7, "dust_amount": 0.3})
 	_cache["books"] = m
 	return m
@@ -357,7 +377,7 @@ static func labels(gloss := false) -> Material:
 	var key := "labels_%s" % gloss
 	if _cache.has(key):
 		return _cache[key]
-	var m := surface_material({"kind": 2, "albedo": ArtRegions.LABELS, "roughness_value": 0.35 if gloss else 0.6, "specular_value": 0.45,
+	var m := surface_material({"kind": 2, "albedo": ArtRegions.LABELS, "print_sharpen": 0.8, "roughness_value": 0.35 if gloss else 0.6, "specular_value": 0.45,
 		"clearcoat_value": 0.45 if gloss else 0.1, "clearcoat_rough": 0.2, "relief": "paper", "relief_amount": 1.4, "wear_amount": 0.7, "dust_amount": 0.3})
 	_cache[key] = m
 	return m
@@ -457,9 +477,11 @@ const SURFACE_RELIEFS := {
 const SURFACES := {
 	# --- floors ---
 	"laminate": {"maps": "laminate_floor_02", "scale": 0.022, "planar": true, "plank_rows": 8.0, "plank_row_phase": 0.52, "normal_strength": 1.2,
+		"joints": LAMINATE_JOINTS, "seam_width": 0.07, "seam_dark": 0.5, "detail": "wood", "detail_scale": 0.17, "detail_strength": 0.35, "detail_normal_strength": 0.5,
 		"roughness_value": 0.95, "clearcoat_value": 0.3, "clearcoat_rough": 0.3, "relief": "pores", "grain_axis": 1, "relief_amount": 1.0, "scuff_amount": 0.8, "grime_amount": 0.0},
 	"hardwood": {"maps": "oak_veneer_01", "scale": 0.045, "planar": true, "pattern": 5, "pattern_size": Vector2(4.2, 38.0), "grout_width": 0.08,
 		"tint3": Color(0.2, 0.13, 0.08), "tile_bevel": 0.12, "tile_jitter": 0.12, "tint": Color(0.82, 0.66, 0.5), "roughness_value": 0.9, "clearcoat_value": 0.35,
+		"detail": "wood", "detail_scale": 0.2, "detail_strength": 0.35,
 		"clearcoat_rough": 0.25, "relief": "pores", "scuff_amount": 0.8},
 	"parquet": {"maps": "herringbone_parquet", "scale": 0.016, "planar": true, "roughness_value": 0.9, "clearcoat_value": 0.35, "clearcoat_rough": 0.3,
 		"relief": "pores", "scuff_amount": 0.7},
@@ -509,6 +531,7 @@ const SURFACES := {
 		"sheen_tint": 0.85, "crease_darken": 0.15, "relief": "weave"},
 	# --- wood, paper ---
 	"oak": {"maps": "oak_veneer_01", "scale": 0.03, "roughness_value": 0.85, "clearcoat_value": 0.35, "clearcoat_rough": 0.25, "relief": "pores",
+		"detail": "wood", "detail_scale": 0.2, "detail_strength": 0.4, "detail_normal_strength": 0.5,
 		"relief_amount": 1.0, "wear_amount": 0.55, "dust_amount": 0.3, "grime_amount": 0.5},
 	"cardboard": {"tint": Color(0.68, 0.52, 0.35), "tint2": Color(0.58, 0.43, 0.28), "stone": 4, "stone_scale": 1.5, "roughness_value": 0.95,
 		"specular_value": 0.3, "relief": "paper", "relief_amount": 2.0, "relief_scale": 0.7,
@@ -562,6 +585,8 @@ static func surface_material(prm: Dictionary) -> ShaderMaterial:
 			"maps", "albedo", "normal":
 				var dir := str(v)
 				var is_file := dir.ends_with(".png") or dir.ends_with(".jpg")
+				if not is_file and Settings.quality == 0 and ResourceLoader.exists(TEXD + dir + "_1k/albedo.jpg"):
+					dir += "_1k" # Low profile: the 1K set of a 2K texture (the detail layer keeps it crisp)
 				if k != "normal":
 					var ap := dir if is_file else TEXD + dir + "/albedo.jpg"
 					if ResourceLoader.exists(ap):
@@ -587,6 +612,18 @@ static func surface_material(prm: Dictionary) -> ShaderMaterial:
 							m.set_shader_parameter(rk, r[rk])
 				else:
 					m.set_shader_parameter("relief", v)
+			"detail":
+				# tiled close-range detail layer (tools/art/make_detail.py): "<name>_detail_a/_n.png", 512 on Low
+				var lo := "_low" if Settings.quality == 0 else ""
+				var da := DETAIL + "%s_detail_a%s.png" % [v, lo]
+				var dn := DETAIL + "%s_detail_n%s.png" % [v, lo]
+				if ResourceLoader.exists(da) and ResourceLoader.exists(dn):
+					m.set_shader_parameter("use_detail", true)
+					m.set_shader_parameter("detail_tex", load(da))
+					m.set_shader_parameter("detail_normal", load(dn))
+			"joints":
+				m.set_shader_parameter("use_joint_table", true)
+				m.set_shader_parameter("plank_joints", PackedFloat32Array(v))
 			"scale":
 				m.set_shader_parameter("albedo_scale", v)
 				m.set_shader_parameter("map_scale", v)

@@ -3521,15 +3521,45 @@ func _texclose_shot(dev: Node, vp: Viewport, name: String, gpu: bool) -> void:
 	await dev.shot("tc_" + name)
 
 
+## In-process A/B of a viewport setting: per view, GPU ms of setting A and B measured alternately
+## (A B A B, 20 frames each) so other GPU load on the machine cancels out. --ab=aniso | aa | sharpen
+func _texclose_ab(dev: Node, vp: Viewport, what: String, name: String) -> void:
+	var acc := [0.0, 0.0]
+	for rep in 4:
+		var b := rep % 2
+		match what:
+			"aniso":
+				vp.anisotropic_filtering_level = (Viewport.ANISOTROPY_16X if b == 1 else Viewport.ANISOTROPY_4X)
+			"aa":
+				vp.use_taa = b == 0
+				vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if b == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+		for f in 8:
+			await RenderingServer.frame_post_draw
+		for f in 20:
+			await RenderingServer.frame_post_draw
+			acc[b] += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()) / 40.0
+	dev.log_line("texclose ab %s %-14s A=%.2f ms B=%.2f ms (B-A %+.2f)" % [what, name, acc[0], acc[1], acc[1] - acc[0]])
+
+
 func sc_texclose(dev: Node) -> void:
 	var only := str(dev.args.get("views", ""))
 	var gpu: bool = dev.args.has("gpu")
+	var ab := str(dev.args.get("ab", ""))
 	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0})
 	await dev.wait(1.5)
 	for v in m.views:
 		v.hud.visible = false
 	var vp: Viewport = m.views[0].viewport
 	_texclose_apply(dev, vp)
+	if ab != "":
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+		for k: String in TEXCLOSE_VIEWS:
+			if only != "" and not (k in only.split("+")):
+				continue
+			dev.camera_at(0, TEXCLOSE_VIEWS[k][0], TEXCLOSE_VIEWS[k][1])
+			await dev.wait(0.5)
+			await _texclose_ab(dev, vp, ab, k)
+		return
 	if gpu:
 		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
 	for k: String in TEXCLOSE_VIEWS:
