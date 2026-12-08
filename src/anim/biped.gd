@@ -126,7 +126,7 @@ func update(space_xf: Transform3D, vel: Vector3, grounded: bool, dt: float) -> v
 			_foot_yaw[i] = body_yaw
 	# a teleport / respawn / big network correction: re-plant everything
 	var hip_w := space_xf * pelvis_rest
-	if _foot_w[0].distance_to(hip_w) > leg * 3.0 or _foot_w[1].distance_to(hip_w) > leg * 3.0:
+	if _foot_w[0].distance_to(hip_w) > leg * 1.7 or _foot_w[1].distance_to(hip_w) > leg * 1.7:
 		for i in 2:
 			_foot_w[i] = _neutral_world(i, space_xf)
 			_swing[i] = false

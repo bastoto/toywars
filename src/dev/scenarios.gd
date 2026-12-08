@@ -628,6 +628,15 @@ func sc_anim_trooper(dev: Node) -> void:
 		await _film(dev, tr, side, 0.9, 8, g[3], "gait_" + g[0])
 		rc.state.move = Vector2.ZERO
 		rc.state.sprint = false
+	# run seen from the front and from behind (feet must not cross)
+	_teleport(tr, start)
+	rc.state.move = Vector2(0, 1)
+	await _gw(0.3)
+	await _film(dev, tr, Vector3(4.5, 1.0, 0.0), 0.9, 4, 0.06, "run_front", 4)
+	_teleport(tr, start)
+	await _gw(0.3)
+	await _film(dev, tr, Vector3(-4.5, 1.3, 0.6), 0.9, 4, 0.06, "run_back", 4)
+	rc.state.move = Vector2.ZERO
 	# strafe + backpedal (camera in front-ish)
 	_teleport(tr, start)
 	rc.state.move = Vector2(1, 0)
@@ -919,6 +928,10 @@ func sc_anim_walkers(dev: Node) -> void:
 			dev.log_line("%s %s speed %.1f" % [kind, g[0], spd])
 			var cycle := 0.6 if kind != "robot" else 0.4
 			await _film(dev, toy, Vector3(0, h, h * 2.6 + 4.0), h, 8, cycle / 8.0, "%s_%s" % [kind, g[0]], 4)
+			if g[0] == "walk":
+				_teleport(toy, spot)
+				await _gw(0.4)
+				await _film(dev, toy, Vector3(h * 2.4 + 4.0, h * 0.8, h * 0.6), h, 4, cycle / 4.0, "%s_walk_front" % kind, 4)
 		rc.state.move = Vector2.ZERO
 		rc.state.sprint = false
 		await _gw(0.4)

@@ -18,6 +18,17 @@ rigid parts on joints driven by code is both the authentic look and the cheapest
 | Tracked vehicles | Belt path as a convex hull of wheels, links moved one pitch per travel, per-wheel vertical suspension, hull pitch/roll from acceleration | Belt path (lines + arcs around sprocket/idler) built once; 30 links per side travel at each track's own speed (`v ± ω·half_width`, so they counter-rotate when pivoting); per-wheel raycast suspension; bottom run follows the wheels; sprung hull |
 | Cars / planes | Suspension + body roll/pitch from accelerations, steering, wheel spin; planes: bank ≈ atan(v·ω/g), control surfaces from rates, gear retract, prop blur disc | Racer: per-wheel suspension with droop, articulated solid axles, stretching shocks, sprung body; Plane: banking spring, ailerons/elevator/rudder, gear, rpm with blur disc |
 
+Sources: [Valve — The Right Foot in the Wrong Place (SIGGRAPH 2021)](https://history.siggraph.org/wp-content/uploads/2022/06/2021-Talks-Heuvel_The-Right-Foot-in-the-Wrong-Place.pdf),
+[Rosen — An Indie Approach to Procedural Animation (GDC 2014)](https://gdcvault.com/play/1020049/Animation-Bootcamp-An-Indie-Approach),
+[Holden — Spring-It-On](https://theorangeduck.com/page/spring-roll-call),
+[t3ssel8r — Giving Personality to Procedural Animations using Math (2022)](https://recapio.com/digest/giving-personality-to-procedural-animations-using-math-by-t3ssel8r),
+[Disney Research — Modeling and Animating Eye Blinks](https://la.disneyresearch.com/wp-content/uploads/Modeling-and-Animating-Eye-Blinks-Paper.pdf),
+[Lee, Badler et al. — Eyes Alive](https://www.cis.upenn.edu/~badler/papers/EyesAlive.pdf),
+[Godot — Inverse kinematics returns to Godot 4.6](https://godotengine.org/article/inverse-kinematics-returns-to-godot-4-6/),
+[Godot Skeleton3D docs](https://docs.godotengine.org/en/latest/classes/class_skeleton3d.html),
+[Transition from walking to running (Froude number)](https://en.wikipedia.org/wiki/Transition_from_walking_to_running),
+tank track rigging threads ([Unreal forums](https://forums.unrealengine.com/t/tank-tracks-movement/389125), [three.js discourse](https://discourse.threejs.org/t/tank-controller-track-system-in-three-js-any-implementations/91233)).
+
 ### Godot 4.6/4.7 features considered
 * `SkeletonModifier3D` family: `LookAtModifier3D` (4.4), `SpringBoneSimulator3D` + `BoneConstraint3D` (4.5),
   the IK modifiers `TwoBoneIK3D`, `ChainIK3D`, `FABRIK3D`, `CCDIK3D`, `JacobianIK3D` (4.6).
@@ -57,9 +68,16 @@ Pawn._process    -> AnimLod gate -> _pose(dt) (all bone/pivot posing) -> rig.syn
   ("just fired"/"slamming"/"bag swing"). No extra network traffic.
 
 ### Level of detail (`AnimLod`)
-Distance to the nearest local camera (scaled by `anim_size`): NEAR = every frame, faces, secondary
-motion, foot ground rays; MID = 30 Hz; FAR = 12 Hz, no faces/pendulums/belt links. The Low
-("Switch") profile pulls every band closer. A dedicated server has no camera → always FAR.
+Distance to the nearest local camera (scaled by `anim_size`) and a frustum test against every local
+camera: NEAR = every frame, faces, secondary motion, foot ground rays; MID = 30 Hz; FAR = 12 Hz, no
+faces/pendulums/belt links; HIDDEN (outside every view) = 6 Hz. The Low ("Switch") profile pulls
+the bands closer (near 15 / mid 38 units instead of 26 / 70) and lowers MID to 20 Hz and FAR to
+8 Hz. A dedicated server has no camera and poses at 5 Hz (only muzzles/weapon origins matter).
+
+**Measured** (`sc_anim_perf`, 12 bots + 1 player, ~24 pawns, desktop RTX 3060 / Ryzen, noisy):
+High profile mean 0.9 ms of posing per rendered frame (worst 2.0 ms with ~10 pawns NEAR in a
+melee); Low profile mean 0.46 ms (worst 1.06 ms). Roughly 0.12–0.18 ms per NEAR pose of a biped in
+GDScript. Skinning cut a trooper from 8 draw calls (+8 shadow) to 1 (+1).
 
 ### Files (`src/anim/`)
 | File | What |
@@ -89,10 +107,15 @@ motion, foot ground rays; MID = 30 Hz; FAR = 12 Hz, no faces/pendulums/belt link
 * **Racer** — suspension with droop, axles, shocks, steering, spin, body squat/dive/roll/wheelie,
   windshield eyes with a visor lid.
 * **Plane** — banking, control surfaces, gear retract, prop blur disc, canopy eyes.
-* **Doll** — catwalk gait on heels, hip sway, arm swing, aimed weapon arm (IK), double-jump flip,
-  chambered high kick, ponytail / skirt / handbag secondary motion, lashes and brows.
-* **Teddy** — waddle with big hip roll, belly jiggle, ears, wind-up → snap → overshoot punches,
-  slam stretch/squash, stitched face with lids and brows.
+* **Doll** — catwalk gait on heels, hip sway, arm swing, **Glam Blaster** (pink toy ray gun held in
+  the right hand, aimed by arm IK, recoil, emitter rings pulse on every glitter bolt), double-jump
+  flip, chambered high kick (Alt), **handbag swing** melee on Special (wind-up, whip, follow-through;
+  the bag swings on its own pendulum), ponytail / skirt secondary motion, lashes and brows.
+* **Teddy** — waddle with big hip roll, belly jiggle, ears, **Pillow Bazooka** riding the right
+  shoulder (aims with the view, slides back on recoil, a fresh pillow pops into the muzzle as it
+  reloads; arcing foam rounds with a soft splash), left-paw punches on Alt with wind-up → snap →
+  overshoot (the blow lands at full extension), ground slam on Special with stretch/squash,
+  stitched face with lids, brows and a roaring mouth.
 * **Robot** — rigid-leg clockwork waddle (planted leg pivots, body rocks over it), stiff arm swing,
   arms point while lasering, dangling hover, visor shutters, springy antenna, ratcheting key.
 * **Books** — see section 5.
@@ -179,13 +202,32 @@ Legacy: `WalkerToy.walk_cycle()` / `_walk_phase` / `_land_squash` (sine walk) st
 scripts that pose in `_animate`; new toys should use `Biped` in `_pose`.
 
 ## 5. Books
-(See `src/map/book_prop.gd`.) Shelf and floor books start as cheap static meshes. When a book is
-knocked loose it swaps to a hinged rig (spine, two covers, page block, loose sheets). Each cover and
-sheet is a 1-DOF hinge with gravity + inertial forces from the body's motion, air drag, binding
-stiffness, damping, angle limits and ground contact, so books flap open while tumbling and settle
-open or closed depending on how they land. Only moving books simulate; clients derive the motion
-from the replicated transforms.
+(See `src/map/book_prop.gd`.) Shelf books, floor books and book stacks are `BookProp`s built by
+`PropCatalog.make_book()` with a hinge frame (`setup_book(width, height, thickness, frame)`).
+At rest they are the usual cheap static meshes (cover box + page block; same masses and hp as
+before). When a book moves (speed or spin > 1.2) it swaps to a hinged rig: spine, two covers each
+carrying half of the page block, and loose sheets (3, or 1 on Low). Every leaf is a 1-DOF hinge:
+* gravity and inertia felt in the book's frame (g − a) plus centrifugal force from the book's spin
+  about its centre — a spinning book flings its covers open;
+* air drag on the leaf (sheets feel ~6× more than covers, plus noise ∝ airspeed: flutter);
+* a loose binding spring, damping, hinge limits (covers up to ~190°, sheets kept between them);
+* the floor (a ray under the book every 0.1 s; leaves are pushed back above it).
+A book flips open in flight and lands open, closed or tented depending on how it hits the floor.
+Once the body and all leaves are at rest it stops simulating; if it ended shut it swaps back to the
+static mesh. Clients compute velocity/spin from the replicated (interpolated) transforms, so the
+same thing happens everywhere with no extra traffic. Art decals added to the static book later
+would not show on the flapping rig (it reuses the cover and page materials).
 
 ## 6. Verifying
 `powershell -File tools/shot.ps1 -Scenario anim_trooper` (also `anim_fps`, `anim_tank`,
-`anim_vehicles`, `anim_walkers`, `anim_books`) writes contact sheets to `shots/<scenario>/`.
+`anim_vehicles`, `anim_walkers` [`-Extra "--kind=doll"`], `anim_books`, `anim_perf`) writes contact
+sheets to `shots/<scenario>/`. Online: `tools/nettest.ps1 -Scenario netanim -Port 24751` films remote
+pawns on a client of a headless dedicated server (their animation must come from replicated state).
+
+## 7. Known limits / next steps
+* GDScript cost of NEAR bipeds (~0.15 ms each): for Switch consider a NEAR budget per frame, or
+  moving `Biped` to C++ / using native `TwoBoneIK3D`.
+* Planted feet ignore slopes (feet stay level); stepping onto props is handled by ground rays at
+  touchdown only on NEAR pawns.
+* Clients replay rapid-fire recoil from the fire flag with a local cadence (can be off by a shot).
+* Books: the open rig doesn't collide with other props (leaves only respect the floor).
