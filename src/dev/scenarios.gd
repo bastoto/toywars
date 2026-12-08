@@ -3754,6 +3754,161 @@ func _a2_gaits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 	Engine.time_scale = 1.0
 
 
+
+# --- tex: close-range texel density (texclose) ---
+# Toy-height views (1-30 cm from surfaces) for the close-range sharpness pass. Both profiles:
+#   shot.ps1 -Scenario texclose [-Low] [-OutName x] [-Extra "--views=a+b,--aa=taa|smaa|fxaa|fsr2|off,--aniso=0..4,--mipbias=-0.5,--gpu,--map=kitchen"]
+# --gpu logs the GPU time of every view (viewport timestamps); the overrides are for A/B only.
+const TEXCLOSE_VIEWS := {
+	"floor_grazing": [Vector3(-34.0, 1.4, -30.0), Vector3(-52.0, 0.2, -48.0)],
+	"floor_fps": [Vector3(-36.0, 1.6, -40.0), Vector3(-44.0, 0.0, -46.0)],
+	"rug_close": [Vector3(4.0, 1.6, 15.0), Vector3(7.0, 0.2, 9.0)],
+	"rug_grazing": [Vector3(-22.0, 1.3, 22.0), Vector3(2.0, 0.3, 4.0)],
+	"bed_leg": [Vector3(-31.0, 2.4, 46.5), Vector3(-37.0, 2.4, 41.0)],
+	"bed_side": [Vector3(-8.0, 3.0, 31.0), Vector3(-20.0, 4.0, 20.0)],
+	"desk_leg": [Vector3(55.5, 2.4, -27.0), Vector3(61.0, 3.4, -32.5)],
+	"book_cover": [Vector3(26.5, 6.5, 9.0), Vector3(23.5, 2.2, 3.5)],
+	"chest_side": [Vector3(15.0, 2.6, 39.0), Vector3(9.0, 4.5, 44.0)],
+	"shelf_spines": [Vector3(55.0, 3.0, 10.0), Vector3(60.0, 5.5, 14.0)],
+	"books_floor": [Vector3(-15.5, 2.2, -8.5), Vector3(-22.0, 3.5, -14.0)],
+	"skirting": [Vector3(-30.0, 1.8, 50.0), Vector3(-32.0, 3.0, 56.0)],
+	"wall_low": [Vector3(-65.0, 2.2, -8.0), Vector3(-72.0, 6.0, -13.0)],
+	"blocks": [Vector3(-7.5, 2.4, -24.5), Vector3(-12.0, 3.0, -30.0)],
+	"desk_top": [Vector3(31.0, 29.6, -36.5), Vector3(42.0, 28.4, -44.0)],
+}
+
+
+## The other rooms (--map=kitchen | bathroom | living_room): floors, rugs, sofa, cabinets, tub at toy height.
+const TEXCLOSE_ROOM_VIEWS := {
+	"kitchen": {
+		"kitchen_floor": [Vector3(62.0, 1.6, -15.0), Vector3(75.0, 0.2, 0.0)],
+		"kitchen_floor_wide": [Vector3(40.0, 1.4, 0.0), Vector3(20.0, 0.4, 40.0)],
+		"kitchen_cabinets": [Vector3(-30.0, 4.0, -28.0), Vector3(-38.0, 7.0, -45.0)],
+		"kitchen_table": [Vector3(14.0, 4.0, 36.0), Vector3(4.0, 10.0, 20.0)],
+	},
+	"bathroom": {
+		"bath_floor": [Vector3(25.0, 1.6, 20.0), Vector3(35.0, 0.2, 5.0)],
+		"bath_floor_wide": [Vector3(30.0, 1.4, 10.0), Vector3(0.0, 0.4, -10.0)],
+		"bath_tub": [Vector3(-8.0, 4.0, -14.0), Vector3(-22.0, 7.0, -27.0)],
+		"bath_mat": [Vector3(16.0, 2.0, 12.0), Vector3(8.0, 0.2, 6.0)],
+	},
+	"living_room": {
+		"living_rug": [Vector3(10.0, 1.6, 10.0), Vector3(-5.0, 0.2, -5.0)],
+		"living_rug_wide": [Vector3(20.0, 1.3, 20.0), Vector3(-20.0, 0.4, -20.0)],
+		"living_sofa": [Vector3(-28.0, 4.0, 2.0), Vector3(-44.0, 8.0, -8.0)],
+		"living_parquet": [Vector3(80.0, 1.6, -20.0), Vector3(95.0, 0.2, -35.0)],
+	},
+}
+
+
+func _texclose_apply(dev: Node, vp: Viewport) -> void:
+	var aa := str(dev.args.get("aa", ""))
+	if aa != "":
+		vp.use_taa = aa == "taa"
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if aa == "smaa" else (Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED)
+		if aa == "fsr2":
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+			vp.scaling_3d_scale = 1.0
+	if dev.args.has("aniso"):
+		vp.anisotropic_filtering_level = clampi(int(dev.args.aniso), 0, 4) as Viewport.AnisotropicFiltering
+	if dev.args.has("mipbias"):
+		vp.texture_mipmap_bias = float(dev.args.mipbias)
+	dev.log_line("texclose viewport: taa=%s ssaa=%d scaling=%d aniso=%d mipbias=%.2f msaa=%d" % [vp.use_taa, vp.screen_space_aa, vp.scaling_3d_mode, vp.anisotropic_filtering_level, vp.texture_mipmap_bias, vp.msaa_3d])
+
+
+func _texclose_shot(dev: Node, vp: Viewport, name: String, gpu: bool) -> void:
+	await dev.wait(0.7)
+	if gpu:
+		var acc := 0.0
+		for f in 30:
+			await RenderingServer.frame_post_draw
+			acc += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
+		dev.log_line("texclose gpu %-14s %.2f ms" % [name, acc / 30.0])
+	await dev.shot("tc_" + name)
+
+
+## In-process A/B of a viewport setting: per view, GPU ms of setting A and B measured alternately
+## (A B A B, 20 frames each) so other GPU load on the machine cancels out. --ab=aniso (4x vs 16x) | aa (TAA vs
+## SMAA) | fsr2 (TAA vs FSR2 at native resolution)
+func _texclose_ab(dev: Node, vp: Viewport, what: String, name: String) -> void:
+	var acc := [0.0, 0.0]
+	for rep in 4:
+		var b := rep % 2
+		match what:
+			"aniso":
+				vp.anisotropic_filtering_level = (Viewport.ANISOTROPY_16X if b == 1 else Viewport.ANISOTROPY_4X)
+			"aa":
+				vp.use_taa = b == 0
+				vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if b == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+			"fsr2":
+				vp.use_taa = b == 0
+				vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if b == 1 else Viewport.SCALING_3D_MODE_BILINEAR
+				vp.scaling_3d_scale = 1.0
+		for f in 8:
+			await RenderingServer.frame_post_draw
+		for f in 20:
+			await RenderingServer.frame_post_draw
+			acc[b] += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()) / 40.0
+	dev.log_line("texclose ab %s %-14s A=%.2f ms B=%.2f ms (B-A %+.2f)" % [what, name, acc[0], acc[1], acc[1] - acc[0]])
+
+
+func sc_texclose(dev: Node) -> void:
+	var only := str(dev.args.get("views", ""))
+	var gpu: bool = dev.args.has("gpu")
+	var ab := str(dev.args.get("ab", ""))
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0})
+	await dev.wait(1.5)
+	for v in m.views:
+		v.hud.visible = false
+	var vp: Viewport = m.views[0].viewport
+	_texclose_apply(dev, vp)
+	var room := str(dev.args.get("map", "bedroom"))
+	if TEXCLOSE_ROOM_VIEWS.has(room):
+		if gpu:
+			RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+		var rv: Dictionary = TEXCLOSE_ROOM_VIEWS[room]
+		for k: String in rv:
+			dev.camera_at(0, rv[k][0], rv[k][1])
+			await _texclose_shot(dev, vp, k, gpu)
+		return
+	if ab != "":
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+		for k: String in TEXCLOSE_VIEWS:
+			if only != "" and not (k in only.split("+")):
+				continue
+			dev.camera_at(0, TEXCLOSE_VIEWS[k][0], TEXCLOSE_VIEWS[k][1])
+			await dev.wait(0.5)
+			await _texclose_ab(dev, vp, ab, k)
+		return
+	if gpu:
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+	for k: String in TEXCLOSE_VIEWS:
+		if only != "" and not (k in only.split("+")):
+			continue
+		dev.camera_at(0, TEXCLOSE_VIEWS[k][0], TEXCLOSE_VIEWS[k][1])
+		await _texclose_shot(dev, vp, k, gpu)
+	if only != "" and not ("fps" in only.split("+")):
+		return
+	# first person: the trooper looking across the floor towards the rug, then inside the tank
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	_teleport(p.trooper, Vector3(-34.0, 0.05, -24.0))
+	dev.camera_release(0)
+	p.camera_fps = true
+	rc.set_aim(-2.25, -0.12)
+	await _gw(0.6)
+	await _texclose_shot(dev, vp, "trooper_fps", gpu)
+	p.camera_fps = false
+	await _gw(0.4)
+	await _texclose_shot(dev, vp, "trooper_tps", gpu)
+	await _possess(dev, m, p, rc, "tank")
+	p.camera_fps = true
+	rc.set_aim(PI, -0.05)
+	await _gw(1.0)
+	await _texclose_shot(dev, vp, "tank_fps", gpu)
+
+
 ## Contact check: every prop (and pile member) and every toy must touch what holds it up. Casts a ray
 ## down under the centre of each body's visual bounds (ignoring the body itself) and reports gaps.
 ## Wall-hung props are skipped. --rooms=kitchen+... ; physics props are checked as placed (they sleep).
