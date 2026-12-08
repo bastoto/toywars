@@ -23,7 +23,7 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 	rng.seed = hash(map.get("name", "room"))
 	_room(room, size, parent)
 	MeshMerge.merge(parent.get_child(parent.get_child_count() - 1) as Node3D)
-	_lighting(size, parent)
+	_lighting(room, size, parent)
 	var phys: Array = []
 	var props := Node3D.new()
 	props.name = "Props"
@@ -66,6 +66,19 @@ static func _collect_props(n: Node, out: Array) -> void:
 		out.append(n)
 	for c in n.get_children():
 		_collect_props(c, out)
+
+
+## Room type: "bedroom" (default), and the other rooms of the same house. Decor and lighting mood key off it.
+static func theme_of(room: Dictionary) -> String:
+	return str(room.get("theme", "bedroom"))
+
+
+## The main (sun) window on the north (-Z) wall: centre x, width w, sill and top heights.
+## A room overrides any of them with room.window = {x, w, sill, top}.
+static func window_of(room: Dictionary) -> Dictionary:
+	var wnd: Dictionary = room.get("window", {})
+	return {"x": float(wnd.get("x", 4.0)), "w": float(wnd.get("w", 46.0)),
+		"sill": float(wnd.get("sill", 32.0)), "top": float(wnd.get("top", 74.0))}
 
 
 static func _xform(d: Dictionary) -> Transform3D:
@@ -114,11 +127,12 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	_static_box(shell, Vector3(w + t * 2, h, t), Vector3(0, h * 0.5, hd + t * 0.5), wp, 0.05)
 	_static_box(shell, Vector3(t, h, d), Vector3(-hw - t * 0.5, h * 0.5, 0), wp, 0.05)
 	_static_box(shell, Vector3(t, h, d), Vector3(hw + t * 0.5, h * 0.5, 0), wp, 0.05)
-	# north wall with a window opening
-	var win_w := 46.0
-	var win_x := 4.0
-	var sill := 32.0
-	var win_top := 74.0
+	# north wall with a window opening (room.window overrides, see window_of)
+	var wnd := window_of(room)
+	var win_w: float = wnd.w
+	var win_x: float = wnd.x
+	var sill: float = wnd.sill
+	var win_top: float = wnd.top
 	var zN := -hd - t * 0.5
 	var left_w := (win_x - win_w * 0.5) - (-hw - t)
 	var right_w := (hw + t) - (win_x + win_w * 0.5)
@@ -457,7 +471,8 @@ static func _decals(parent: Node3D, hw: float, hd: float) -> void:
 		parent.add_child(dc)
 
 
-static func _lighting(size: Vector3, parent: Node3D) -> void:
+static func _lighting(room: Dictionary, size: Vector3, parent: Node3D) -> void:
+	var _theme := theme_of(room)
 	var q: int = Settings.quality
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"

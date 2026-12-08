@@ -39,8 +39,14 @@ $argList += @("--", "--scenario=$Scenario", "--shots=`"$out`"", "--timeout=$Time
 
 $stdout = Join-Path $out "stdout.txt"
 $stderr = Join-Path $out "stderr.txt"
+# at most 3 windowed test games on the machine at once (parallel agents share this PC)
+. (Join-Path $PSScriptRoot "game_slot.ps1")
+if (-not $Headless) {
+    if (-not (Wait-GameSlot)) { "EXIT: busy (no free game slot)"; exit 5 }
+}
 $proc = Start-Process -FilePath $godot -ArgumentList $argList -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 $null = $proc.Handle   # keep the handle so ExitCode is available after exit
+if (-not $Headless) { Exit-GameSlot $proc.Id }
 $start = Get-Date
 $peak = 0
 $peakPriv = 0

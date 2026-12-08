@@ -2026,7 +2026,7 @@ func sc_shadercost(dev: Node) -> void:
 	get_tree().root.add_child(root)
 	var size := Vector3(144, 92, 112)
 	if not dev.args.has("nolight"):
-		MapBuilder._lighting(size, root)
+		MapBuilder._lighting({}, size, root)
 		for n in root.get_children():
 			if (n is ReflectionProbe and dev.args.has("noprobe")) or (n is DirectionalLight3D and dev.args.has("nosun")) 					or (n is WorldEnvironment and dev.args.has("noenv")) or (n is OmniLight3D and dev.args.has("noomni")):
 				n.free()

@@ -79,7 +79,7 @@ func _rebuild_all() -> void:
 	var size := MapBuilder.v3(room.get("size", [144, 92, 112]))
 	MapBuilder._room(room, size, _shell)
 	_tag_walls(size)
-	MapBuilder._lighting(size, _shell)
+	MapBuilder._lighting(room, size, _shell)
 	for c in _shell.get_children():
 		if c is WorldEnvironment:
 			var env: Environment = (c as WorldEnvironment).environment
