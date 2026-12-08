@@ -354,7 +354,7 @@ func _break_up() -> void:
 	var headless := DisplayServer.get_name() == "headless"
 	if not headless:
 		Fx.explosion(pos + Vector3.UP * 1.0, 7.2, false)
-		Sfx.play_at("explosion", pos, 3.8, 0.08, 120.0, false)
+		Sfx.explosion(pos, 7.2, "explo_wreck", 0.0, false)
 		Sfx.play_at("toy_wreck", pos, 0.0, 0.08, 120.0, false)
 	# the toy breaks into its real parts: physical, charred, tumbling debris
 	var blast_center := pos + Vector3.UP * 0.5

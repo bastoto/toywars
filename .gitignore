@@ -34,3 +34,4 @@ assets/third_party/
 
 # Downloaded source recordings for tools/sfx/build_weapons.py (re-downloadable, see tools/sfx/sources.json)
 tools/sfx/_src/
+tools/sfx/__pycache__/

@@ -17,6 +17,7 @@ var visual: Node3D = null
 var spin := Vector3.ZERO
 var fx_scale := 1.0
 var visual_kind := ""        ## for network replication (see ProjectileVisuals)
+var blast_sound := ""        ## explosion sound family (Sfx.explosion; "" = by radius)
 var cosmetic := false          ## client-side copy: no damage, no effects, just looks
 var _age := 0.0
 var _dead := false
@@ -85,7 +86,9 @@ func _impact(pos: Vector3, normal: Vector3, col: Object) -> void:
 		var at := pos + normal * 0.3
 		if col is PhysicsProp:
 			at = pos + velocity.normalized() * 1.2 # punches into the object, then detonates
-		Combat.explode(Game.match_node, at, splash_radius, splash_damage, attacker_id, knockback, fx_scale)
+		Combat.explode(Game.match_node, at, splash_radius, splash_damage, attacker_id, knockback, fx_scale, -1.0, true, blast_sound)
 	else:
 		Fx.impact(pos, normal, col is Pawn)
+		if not (col is Pawn) and Game.is_authority():
+			Sfx.surface(pos, col, normal, -5.0)
 	queue_free()

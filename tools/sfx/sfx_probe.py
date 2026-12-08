@@ -61,6 +61,31 @@ def onsets(x, thr_db=-24.0, gap=0.06):
     return out, e
 
 
+def shots(x, rise_db=14.0, floor_db=-36.0):
+    """Transient onsets: the 1 ms envelope jumps by rise_db within 6 ms and is above peak+floor_db.
+    Returns [(t, level_db_rel_peak, isolation_s)]."""
+    e = env(x, 1.0)
+    le = 20 * np.log10(e + 1e-9)
+    pk = le.max()
+    lag = int(0.006 * SR)
+    jump = le[lag:] - le[:-lag]
+    cand = np.where((jump > rise_db) & (le[lag:] > pk + floor_db))[0] + lag
+    out = []
+    last = -10 ** 9
+    for c in cand:
+        if c - last > int(0.04 * SR):
+            # refine: back up to where the rise starts
+            s0 = c - lag
+            seg = le[s0:c + 1]
+            s = s0 + int(np.argmax(seg > seg.min() + 3.0))
+            w = le[s:s + int(0.03 * SR)]
+            out.append([s / SR, float(w.max() - pk)])
+        last = c
+    for i in range(len(out)):
+        out[i].append((out[i + 1][0] - out[i][0]) if i + 1 < len(out) else len(x) / SR - out[i][0])
+    return out
+
+
 def analyse(x):
     pk = np.abs(x).max()
     clip = float((np.abs(x) > 0.985 * pk).mean()) if pk > 0.95 else 0.0
@@ -96,8 +121,32 @@ def show(sid, r, a):
         print("   t=%6.3f lvl=%5.1f att=%5.1fms d20=%.2f d30=%.2f cen=%5.0f  sub=%.2f low=%.2f mid=%.2f hi=%.2f air=%.2f" % (ev["t"], ev["lvl"], ev["att_ms"], ev["d20"], ev["d30"], ev["cen"], *b))
 
 
+def montage(out, specs, w=700, h=96):
+    """specs: ["id@start:dur", ...] -> one PNG of stacked spectrograms (log magnitude, linear freq 0..24k)."""
+    args, fc, labels = ["ffmpeg", "-v", "error", "-y"], [], []
+    for i, sp in enumerate(specs):
+        sid, rng = sp.split("@")
+        st, du = rng.split(":")
+        mp3, _ = fetch(int(sid))
+        args += ["-ss", st, "-t", du, "-i", mp3]
+        fc.append("[%d:a]apad=whole_dur=%s,showspectrumpic=s=%dx%d:legend=0:scale=log:color=intensity[a%d]" % (i, du, w, h, i))
+    fc.append("".join("[a%d]" % i for i in range(len(specs))) + "vstack=inputs=%d" % len(specs))
+    subprocess.run(args + ["-filter_complex", ";".join(fc), "-frames:v", "1", out], check=True)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
+    if sys.argv[1] == "--img":
+        montage(sys.argv[2], sys.argv[3:])
+        sys.exit(0)
+    if sys.argv[1] == "--shots":
+        for a in sys.argv[2:]:
+            mp3, r = fetch(int(a))
+            x = load(mp3)
+            sh = shots(x)
+            print("== %s %s | %s | %.2fs | %d transients" % (a, r["user"], r["title"][:50], len(x) / SR, len(sh)))
+            print("   " + "  ".join("%.3f(%.0f,%.2f)" % tuple(v) for v in sh[:40]))
+        sys.exit(0)
     for a in sys.argv[1:]:
         sid = int(a)
         try:

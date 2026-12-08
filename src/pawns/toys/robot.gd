@@ -185,14 +185,14 @@ func _abilities(delta: float) -> void:
 		_heat += HEAT_PER_SHOT
 		if _heat >= 1.0:
 			_overheated = true
-			Sfx.play_at("overheat", global_position)
+			Sfx.weapon("robot_overheat", global_position, self)
 		var eye := _eyes[0] if int(Time.get_ticks_msec() / 70) % 2 == 0 else _eyes[1]
 		var from := eye.global_position
 		var target := aim_target()
 		var hit := Combat.hitscan(self, from, target, LASER_DAMAGE, 0.004, 300.0, 0.6, false, 0.5)
 		var end: Vector3 = hit.position if not hit.is_empty() else from + (target - from).normalized() * 300.0
 		Fx.tracer(from, end, true, Color(1.0, 0.25, 0.25, 0.9), 0.16)
-		Sfx.play_at("laser", from, -4.0)
+		Sfx.weapon("robot_laser", from, self)
 
 
 func _show_beam(from: Vector3, to: Vector3) -> void:

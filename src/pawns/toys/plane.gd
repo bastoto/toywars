@@ -283,7 +283,7 @@ func _weapons(aim: Vector3) -> void:
 			target = m + nose.slerp(dir, 0.3 / dir.angle_to(nose)) * 300.0
 		Combat.hitscan(self, m, target, 7.0, 0.015, 350.0, 1.5, true, 1.6)
 		Fx.muzzle(m, nose, 0.5)
-		Sfx.play_at("plane_gun", m, -2.0)
+		Sfx.weapon("plane_gun", m, self)
 	if input.alt_fire and _bomb_cd <= 0.0:
 		_bomb_cd = BOMB_COOLDOWN
 		var p := Projectile.new()
@@ -292,6 +292,7 @@ func _weapons(aim: Vector3) -> void:
 		p.gravity_scale = 1.0
 		p.damage = 40.0
 		p.splash_radius = 7.0
+		p.blast_sound = "explo_bomb"
 		p.splash_damage = 85.0
 		p.knockback = 16.0
 		p.lifetime = 8.0
@@ -302,7 +303,7 @@ func _weapons(aim: Vector3) -> void:
 		bomb.rotation.x = PI * 0.5
 		MeshGen.rbox(Vector3(0.7, 0.05, 0.3), 0.02, Mats.plastic(Color(0.95, 0.3, 0.3)), Vector3(0, 0, 0.55), vis)
 		Game.match_node.add_projectile(p)
-		Sfx.play_at("bomb_drop", global_position)
+		Sfx.weapon("bomb_release", global_position, self)
 
 
 func _animate(_delta: float) -> void:
