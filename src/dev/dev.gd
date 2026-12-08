@@ -114,6 +114,8 @@ func frames(n: int) -> void:
 
 func start_match(cfg: Dictionary) -> Match:
 	cfg["stay_after_end"] = true
+	if args.has("map") and not cfg.has("map"):
+		cfg["map"] = str(args.map) # --map=kitchen etc. for any scenario (bots, budget, split...)
 	Game.start_match(cfg)
 	while Game.match_node == null or not Game.match_node.is_node_ready():
 		await get_tree().process_frame

@@ -105,26 +105,40 @@ static func _static_box(parent: Node3D, size: Vector3, pos: Vector3, mat: Materi
 	return b
 
 
+## Where the (decorative) door is: south wall, centred at x. A room overrides it with room.door = {x}.
+static func door_of(room: Dictionary) -> Dictionary:
+	var dr: Dictionary = room.get("door", {})
+	return {"x": float(dr.get("x", 44.0))}
+
+
+## Room shell = the house (same in every room: floor, walls with the north window, frame, sill, glass
+## collider, curtains, garden and sky, ceiling, mouldings, door) + the decor of the room's theme.
 static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	var shell := Node3D.new()
 	shell.name = "Room"
 	parent.add_child(shell)
+	var theme := theme_of(room)
+	_house_shell(room, size, shell)
+	if theme == "bedroom":
+		_bedroom_decor(size, shell)
+	else:
+		HouseProps.decor(theme, room, size, shell) # src/map/rooms/*
+	if Settings.quality >= 2:
+		_dust_motes(shell)
+
+
+static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void:
+	var theme := theme_of(room)
 	var w := size.x
 	var h := size.y
 	var d := size.z
 	var hw := w * 0.5
 	var hd := d * 0.5
 	# floor
-	var floor_mat := Mats.surface("laminate", Color.WHITE, {"room": size})
+	var floor_mat := RoomMats.floor(theme, size)
 	_static_box(shell, Vector3(w + WALL_T * 2, 4, d + WALL_T * 2), Vector3(0, -2, 0), floor_mat, 0.1)
-	# wallpaper
-	var wp := ShaderMaterial.new()
-	wp.shader = Mats.wallpaper_shader()
-	var cols: Array = room.get("wallpaper", ["#9ecbee", "#b3dbf5"])
-	wp.set_shader_parameter("color_a", Color(str(cols[0])))
-	wp.set_shader_parameter("color_b", Color(str(cols[1])))
-	if ResourceLoader.exists(TEX + "painted_plaster_wall/normal.jpg"):
-		wp.set_shader_parameter("plaster_normal", load(TEX + "painted_plaster_wall/normal.jpg"))
+	# wallpaper / paint / tiles
+	var wp := RoomMats.walls(theme, room)
 	var t := WALL_T
 	# south, west, east walls (full)
 	_static_box(shell, Vector3(w + t * 2, h, t), Vector3(0, h * 0.5, hd + t * 0.5), wp, 0.05)
@@ -144,7 +158,7 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	_static_box(shell, Vector3(win_w, sill, t), Vector3(win_x, sill * 0.5, zN), wp, 0.05)
 	_static_box(shell, Vector3(win_w, h - win_top, t), Vector3(win_x, (h + win_top) * 0.5, zN), wp, 0.05)
 	# window frame, sill ledge, mullions, glass
-	var white := Mats.toy(Color(0.98, 0.98, 0.96), 0.42, "paint")
+	var white := RoomMats.window_frame()
 	_static_box(shell, Vector3(win_w + 6, 1.6, 7), Vector3(win_x, sill + 0.8, -hd + 1.0), white, 0.5)
 	MeshGen.rbox(Vector3(win_w + 4, 2.2, 1.2), 0.4, white, Vector3(win_x, sill - 1.1, -hd + 0.4), shell)
 	for fx in [-1.0, 1.0]:
@@ -167,19 +181,23 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	pane.add_child(pane_cs)
 	shell.add_child(pane)
 	# curtains: draped cloth with folds, tie-backs, rod with ball finials
-	var curtain := Mats.fabric(Color(1.0, 0.72, 0.5), "", 1, 0.04, Vector2.ONE, "denim_fabric", 0.1, 0.5)
+	# (room.curtains = {w, off} narrows them beside wall cabinets; defaults = the bedroom's)
+	var curtain := RoomMats.curtain(theme)
+	var cur: Dictionary = room.get("curtains", {})
+	var cw: float = cur.get("w", 13.0)
+	var coff: float = cur.get("off", 6.5)
 	var ch := win_top - sill + 22.0
 	for fx in [-1.0, 1.0]:
-		var cx: float = win_x + fx * (win_w * 0.5 + 6.5)
-		var c := MeshGen.inst(MeshGen.cloth(13.0, ch, 4.5, 0.8, 0.3, 0.42, 0.5, fx), curtain, Vector3(cx, sill - 10.0, -hd + 2.4), shell)
+		var cx: float = win_x + fx * (win_w * 0.5 + coff)
+		var c := MeshGen.inst(MeshGen.cloth(cw, ch, 4.5 * cw / 13.0, 0.8, 0.3, 0.42, 0.5, fx), curtain, Vector3(cx, sill - 10.0, -hd + 2.4), shell)
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		var tie := MeshGen.rbox(Vector3(7.4, 1.3, 4.4), 0.6, Mats.toy(Color(1.0, 0.85, 0.3), 0.55, "matte"), Vector3(cx + fx * 3.25, sill - 10.0 + ch * 0.42, -hd + 2.4), shell)
+		var tie := MeshGen.rbox(Vector3(7.4, 1.3, 4.4), 0.6, RoomMats.curtain_tie(theme), Vector3(cx + fx * 3.25 * cw / 13.0, sill - 10.0 + ch * 0.42, -hd + 2.4), shell)
 		tie.rotation.z = fx * 0.12
-	var brass := Mats.toy(Color(0.9, 0.75, 0.45), 0.3, "metal")
-	MeshGen.cylinder(0.7, win_w + 34, brass, Vector3(win_x, win_top + 12, -hd + 1.8), shell).rotation.z = PI * 0.5
+	var brass := RoomMats.brass()
+	MeshGen.cylinder(0.7, win_w + (coff + 10.5) * 2.0, brass, Vector3(win_x, win_top + 12, -hd + 1.8), shell).rotation.z = PI * 0.5
 	for fx in [-1.0, 1.0]:
-		MeshGen.sphere(1.5, brass, Vector3(win_x + fx * (win_w * 0.5 + 17.6), win_top + 12, -hd + 1.8), shell, 14)
-		MeshGen.rbox(Vector3(1.0, 1.0, 2.4), 0.3, brass, Vector3(win_x + fx * (win_w * 0.5 + 14.0), win_top + 12, -hd + 0.8), shell)
+		MeshGen.sphere(1.5, brass, Vector3(win_x + fx * (win_w * 0.5 + coff + 11.1), win_top + 12, -hd + 1.8), shell, 14)
+		MeshGen.rbox(Vector3(1.0, 1.0, 2.4), 0.3, brass, Vector3(win_x + fx * (win_w * 0.5 + coff + 7.5), win_top + 12, -hd + 0.8), shell)
 	# sky backdrop seen through the window
 	var sky := MeshInstance3D.new()
 	var quad := QuadMesh.new()
@@ -191,11 +209,14 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sky.position = Vector3(win_x, sill + 60, -hd - 170)
 	shell.add_child(sky)
-	_garden(shell, win_x, hd)
+	# the same garden for every room of the house, seen from where this room's window is
+	var garden: Dictionary = room.get("garden", {})
+	_garden(shell, float(garden.get("x", win_x)), hd)
 	# ceiling
-	_static_box(shell, Vector3(w + t * 2, t, d + t * 2), Vector3(0, h + t * 0.5, 0), Mats.matte(Color(0.97, 0.97, 0.95)), 0.05)
+	_static_box(shell, Vector3(w + t * 2, t, d + t * 2), Vector3(0, h + t * 0.5, 0), RoomMats.ceiling(), 0.05)
 	# skirting boards with a rounded top bead, chair rail, crown moulding (one batched material)
-	var base := Mats.toy(Color(0.98, 0.97, 0.94), 0.45, "paint")
+	var base := RoomMats.trim()
+	var door_x: float = door_of(room).x
 	var runs := [ # [length, centre, axis-is-x, inward normal]
 		[w, Vector3(0, 0, hd), true, Vector3(0, 0, -1)],
 		[d, Vector3(-hw, 0, 0), false, Vector3(1, 0, 0)],
@@ -215,27 +236,41 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 		if not (along_x and n.z < 0.0): # the south wall rail is split around the door below
 			MeshGen.rbox(sz.call(1.2, 1.6), 0.5, base, c + n * 0.6 + Vector3(0, 30.0, 0), shell)
 		MeshGen.rbox(sz.call(2.2, 2.6), 0.9, base, c + n * 1.1 + Vector3(0, h - 1.3, 0), shell)
-	MeshGen.rbox(Vector3(26.0 + hw, 1.6, 1.2), 0.5, base, Vector3((-hw + 26.0) * 0.5, 30.0, hd - 0.6), shell)
-	MeshGen.rbox(Vector3(hw - 62.0, 1.6, 1.2), 0.5, base, Vector3((hw + 62.0) * 0.5, 30.0, hd - 0.6), shell)
+	MeshGen.rbox(Vector3(door_x - 18.0 + hw, 1.6, 1.2), 0.5, base, Vector3((-hw + door_x - 18.0) * 0.5, 30.0, hd - 0.6), shell)
+	MeshGen.rbox(Vector3(hw - door_x - 18.0, 1.6, 1.2), 0.5, base, Vector3((hw + door_x + 18.0) * 0.5, 30.0, hd - 0.6), shell)
 	# north wall skirting stops at the window wall sections
 	MeshGen.rbox(Vector3(win_x - win_w * 0.5 + hw, 4.6, 1.0), 0.3, base, Vector3((-hw + win_x - win_w * 0.5) * 0.5, 2.3, -hd + 0.5), shell)
 	MeshGen.rbox(Vector3(hw - win_x - win_w * 0.5, 4.6, 1.0), 0.3, base, Vector3((hw + win_x + win_w * 0.5) * 0.5, 2.3, -hd + 0.5), shell)
 	MeshGen.rbox(Vector3(win_w, 4.6, 1.0), 0.3, base, Vector3(win_x, 2.3, -hd + 0.5), shell)
-	# door (south wall, decorative): casing, raised panels, lever handle, hinges, a sticker
-	var door := Mats.toy(Color(0.96, 0.95, 0.92), 0.45, "paint")
-	MeshGen.rbox(Vector3(30, 72, 1.2), 0.4, door, Vector3(44, 36, hd - 0.4), shell)
+	# door (south wall, decorative): casing, raised panels, lever handle, hinges
+	var door := RoomMats.door(theme)
+	MeshGen.rbox(Vector3(30, 72, 1.2), 0.4, door, Vector3(door_x, 36, hd - 0.4), shell)
 	for py in [20.0, 52.0]:
-		MeshGen.rbox(Vector3(22, 26, 0.6), 0.6, door, Vector3(44, py, hd - 1.1), shell)
-		MeshGen.rbox(Vector3(19, 23, 0.5), 0.8, door, Vector3(44, py, hd - 1.4), shell)
-	for cx in [27.6, 60.4]:
+		MeshGen.rbox(Vector3(22, 26, 0.6), 0.6, door, Vector3(door_x, py, hd - 1.1), shell)
+		MeshGen.rbox(Vector3(19, 23, 0.5), 0.8, door, Vector3(door_x, py, hd - 1.4), shell)
+	for cx in [door_x - 16.4, door_x + 16.4]:
 		MeshGen.rbox(Vector3(3.2, 75, 1.6), 0.5, base, Vector3(cx, 37.5, hd - 0.6), shell)
-	MeshGen.rbox(Vector3(36, 3.2, 1.6), 0.5, base, Vector3(44, 73.6, hd - 0.6), shell)
-	MeshGen.rcyl(1.3, 0.8, 0.3, brass, Vector3(33, 36, hd - 1.3), shell, 14).rotation.x = PI * 0.5
-	var lever := MeshGen.rbox(Vector3(5.0, 1.0, 1.0), 0.45, brass, Vector3(35.0, 36, hd - 2.2), shell)
+	MeshGen.rbox(Vector3(36, 3.2, 1.6), 0.5, base, Vector3(door_x, 73.6, hd - 0.6), shell)
+	MeshGen.rcyl(1.3, 0.8, 0.3, brass, Vector3(door_x - 11.0, 36, hd - 1.3), shell, 14).rotation.x = PI * 0.5
+	var lever := MeshGen.rbox(Vector3(5.0, 1.0, 1.0), 0.45, brass, Vector3(door_x - 9.0, 36, hd - 2.2), shell)
 	lever.rotation.z = -0.06
-	MeshGen.rbox(Vector3(1.6, 4.5, 0.4), 0.2, brass, Vector3(33, 30.5, hd - 1.0), shell)
+	MeshGen.rbox(Vector3(1.6, 4.5, 0.4), 0.2, brass, Vector3(door_x - 11.0, 30.5, hd - 1.0), shell)
 	for hy in [12.0, 60.0]:
-		MeshGen.rcyl(0.6, 4.0, 0.2, brass, Vector3(58.6, hy, hd - 1.0), shell, 10)
+		MeshGen.rcyl(0.6, 4.0, 0.2, brass, Vector3(door_x + 14.6, hy, hd - 1.0), shell, 10)
+	# light switch beside the door + a socket near the west corner
+	MeshGen.rbox(Vector3(3.0, 4.6, 0.4), 0.3, base, Vector3(door_x + 20.5, 38, hd - 0.2), shell)
+	MeshGen.rbox(Vector3(1.0, 1.8, 0.6), 0.25, base, Vector3(door_x + 20.5, 38.4, hd - 0.5), shell)
+	MeshGen.rbox(Vector3(3.6, 3.6, 0.4), 0.3, base, Vector3(-hw + 12.0, 9, hd - 0.2), shell)
+	for ox in [-0.7, 0.7]:
+		MeshGen.rbox(Vector3(0.3, 0.9, 0.3), 0.1, Mats.toy(Color(0.2, 0.2, 0.22), 0.6, "matte"), Vector3(-hw + 12.0 + ox, 9, hd - 0.42), shell)
+
+
+## The kid's bedroom: posters, taped drawings, growth chart, clock, dome lamp, glow stars, mobile, decals.
+static func _bedroom_decor(size: Vector3, shell: Node3D) -> void:
+	var h := size.y
+	var hw := size.x * 0.5
+	var hd := size.z * 0.5
+	var brass := RoomMats.brass()
 	# wall art from the generated atlas: framed posters, taped drawings, growth chart, clock
 	_framed(shell, "poster_space", Vector3(-hw + 0.6, 56, 4), Vector3(0, PI * 0.5, 0), 34.0, Color(0.25, 0.5, 0.95))
 	_framed(shell, "poster_dino", Vector3(-12, 56, hd - 0.6), Vector3(0, PI, 0), 30.0, Color(0.3, 0.75, 0.4))
@@ -245,30 +280,27 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	_taped(shell, "drawing_rainbow", Vector3(-hw + 0.25, 40, 30), Vector3(0, PI * 0.5, 0.06), 11.0)
 	var chart := MeshGen.inst(MeshGen.atlas_quad(Vector2(6, 48), ArtRegions.R["growth"]), Mats.art(0.5, true), Vector3(20, 28, hd - 0.25), shell)
 	chart.rotation.y = PI
+	_clock(shell, Vector3(44, 83, hd - 0.4), PI)
+	# ceiling lamp
+	MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(7.5, 0), Vector2(7.6, 0.4), Vector2(6.8, 2.4), Vector2(4.5, 3.6), Vector2(0, 4.0)]), 32, "ceiling_dome"), Mats.emissive(Color(1.0, 0.97, 0.9), 1.2), Vector3(0, h - 4.0, 6), shell).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	MeshGen.rcyl(8.2, 0.8, 0.3, brass, Vector3(0, h - 0.3, 6), shell, 32)
+	_ceiling_decor(shell, h)
+	if Settings.quality >= 1:
+		_decals(shell, hw, hd)
+
+
+## Red wall clock (atlas face, hands), facing the room. rot_y = PI on the south wall.
+static func _clock(parent: Node3D, pos: Vector3, rot_y: float) -> void:
 	var clock := Node3D.new()
-	clock.position = Vector3(44, 83, hd - 0.4)
-	clock.rotation.y = PI
-	shell.add_child(clock)
+	clock.position = pos
+	clock.rotation.y = rot_y
+	parent.add_child(clock)
 	MeshGen.inst(MeshGen.lathe(MeshGen.rounded_cyl_profile(6.2, 1.6, 0.7), 32, "clock_rim"), Mats.toy(Color(0.95, 0.35, 0.3), 0.3, "gloss"), Vector3(0, 0, -0.4), clock).rotation.x = PI * 0.5
 	MeshGen.inst(MeshGen.atlas_disc(5.4, ArtRegions.R["clock"]), Mats.art(0.4, true), Vector3(0, 0, 0.45), clock)
 	var hands := Mats.toy(Color(0.15, 0.15, 0.2), 0.4, "gloss")
 	MeshGen.rbox(Vector3(0.45, 3.2, 0.15), 0.1, hands, Vector3(0.8, 1.2, 0.6), clock).rotation.z = -0.6
 	MeshGen.rbox(Vector3(0.35, 4.4, 0.15), 0.1, hands, Vector3(-1.1, -1.6, 0.7), clock).rotation.z = 2.5
 	MeshGen.sphere(0.45, hands, Vector3(0, 0, 0.75), clock, 8)
-	# light switch + socket
-	MeshGen.rbox(Vector3(3.0, 4.6, 0.4), 0.3, base, Vector3(64.5, 38, hd - 0.2), shell)
-	MeshGen.rbox(Vector3(1.0, 1.8, 0.6), 0.25, base, Vector3(64.5, 38.4, hd - 0.5), shell)
-	MeshGen.rbox(Vector3(3.6, 3.6, 0.4), 0.3, base, Vector3(-60, 9, hd - 0.2), shell)
-	for ox in [-0.7, 0.7]:
-		MeshGen.rbox(Vector3(0.3, 0.9, 0.3), 0.1, Mats.toy(Color(0.2, 0.2, 0.22), 0.6, "matte"), Vector3(-60 + ox, 9, hd - 0.42), shell)
-	# ceiling lamp
-	MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(7.5, 0), Vector2(7.6, 0.4), Vector2(6.8, 2.4), Vector2(4.5, 3.6), Vector2(0, 4.0)]), 32, "ceiling_dome"), Mats.emissive(Color(1.0, 0.97, 0.9), 1.2), Vector3(0, h - 4.0, 6), shell).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	MeshGen.rcyl(8.2, 0.8, 0.3, brass, Vector3(0, h - 0.3, 6), shell, 32)
-	_ceiling_decor(shell, h)
-	if Settings.quality >= 2:
-		_dust_motes(shell)
-	if Settings.quality >= 1:
-		_decals(shell, hw, hd)
 
 
 ## What the window looks out on: lawn, white picket fence, a big leafy tree (its shadow dapples the
