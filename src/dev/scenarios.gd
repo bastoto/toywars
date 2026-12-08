@@ -1020,3 +1020,43 @@ func sc_anim_books(dev: Node) -> void:
 			if bp._ang.size() > 1 and (absf(bp._ang[0]) > 0.5 or absf(bp._ang[1]) > 0.5):
 				open += 1
 	dev.log_line("after: rigs shown %d, lying open %d" % [shown, open])
+
+
+## Online client: joins a local dedicated server and films remote pawns (bots) to check that their
+## animation is derived correctly from replicated state. Run: tools/nettest.ps1 -Scenario netanim
+func sc_netanim(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24690"))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 20.0 and (Game.match_node == null or Game.match_node.views.is_empty()):
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	if m == null or m.views.is_empty():
+		dev.log_line("FAIL: did not join (status: %s)" % Net.last_error)
+		return
+	for v in m.views:
+		v.hud.visible = false
+	await dev.wait(5.0)
+	var filmed := 0
+	var seen := {}
+	for round in 6:
+		for n in m.pawns_root.get_children():
+			var pw := n as Pawn
+			if pw == null or not pw.alive or not pw.visible or seen.has(pw.kind):
+				continue
+			if pw.participant and pw.participant.id == Net.my_pid:
+				continue
+			if Vector2(pw.velocity.x, pw.velocity.z).length() < 2.0:
+				continue
+			seen[pw.kind] = true
+			var h := pw.tps_pivot.y * 0.5
+			dev.log_line("filming remote %s speed %.1f lod %d" % [pw.kind, pw.velocity.length(), pw.anim_lod])
+			await _film(dev, pw, Vector3(h * 1.5 + 2.5, h + 1.0, h * 1.5 + 2.5), h, 8, 0.07, "remote_" + pw.kind, 4)
+			filmed += 1
+			if filmed >= 4:
+				break
+		if filmed >= 4:
+			break
+		await dev.wait(2.0)
+	dev.log_line("filmed %d remote pawns" % filmed)
