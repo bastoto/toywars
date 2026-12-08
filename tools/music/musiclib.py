@@ -66,21 +66,29 @@ def key_of(chroma_mean):
 
 
 def beat_grid(onset, fps, bpm_hint, dur):
-    """Fits a fixed tempo grid to an onset envelope: best (period, phase) by comb search around the hint
-    (also tries half/double). Returns period, phase, comb score."""
-    # ACE-Step follows the requested tempo closely: search +-2 % around it (the beat tracker then refines)
-    best = (-1.0, 0.0, 0.0)
+    """Fits a fixed tempo grid to an onset envelope: coarse comb scan over +-14 % of the requested tempo
+    (ACE-Step usually honours it, but not always: a "160" ska take came out at 152-155), then a fine scan.
+    Returns period, phase, comb score (relative to the mean onset strength)."""
     t_env = np.arange(len(onset)) / fps
-    p0 = 60.0 / bpm_hint
-    for p in np.linspace(p0 * 0.98, p0 * 1.02, 81):
-        phases = np.arange(0.0, p, 0.004)
-        k = np.arange(int(dur / p) - 1)
-        t = phases[:, None] + p * k[None, :]
-        v = np.interp(t, t_env, onset).mean(axis=1)
+    def comb(p, step, span):
+        phases = np.arange(0.0, p, step)
+        k = np.arange(int(span / p) - 1)
+        v = np.interp(phases[:, None] + p * k[None, :], t_env, onset).mean(axis=1)
         j = int(np.argmax(v))
-        if v[j] > best[0]:
-            best = (v[j], p, phases[j])
-    return best[1], best[2], best[0]
+        return v[j], phases[j]
+    best = (-1.0, 0.0, 0.0)
+    span = min(dur, 45.0)    # coarse pass on 45 s: wide peaks, so 0.1 bpm steps can't miss the tempo
+    for bpm in np.arange(bpm_hint * 0.86, bpm_hint * 1.14, 0.1):
+        v, ph = comb(60.0 / bpm, 0.008, span)
+        if v > best[0]:
+            best = (v, 60.0 / bpm, ph)
+    p0 = best[1]
+    best = (-1.0, 0.0, 0.0)
+    for p in np.linspace(p0 * 0.997, p0 * 1.003, 121):
+        v, ph = comb(p, 0.004, dur)
+        if v > best[0]:
+            best = (v, p, ph)
+    return best[1], best[2], best[0] / (onset.mean() + 1e-9)
 
 
 def refine_grid(beat_times, period, phase):
@@ -129,7 +137,7 @@ def analyze(path_or_audio, bpm_hint=120.0, beats_per_bar=4, sr=SR, want_features
     rep['bpm'] = round(60.0 / period, 3)
     rep['grid_res_ms'] = round(res_ms, 1)
     rep['drift_ms'] = round(drift_ms, 1)
-    rep['comb'] = round(float(comb / (onset.mean() + 1e-9)), 2)
+    rep['comb'] = round(float(comb), 2)
     # beat-synchronous features on the grid
     nb = int((dur - phase) / period)
     bt = phase + period * np.arange(nb)
@@ -198,7 +206,7 @@ def analyze(path_or_audio, bpm_hint=120.0, beats_per_bar=4, sr=SR, want_features
     return rep
 
 
-def find_loop(rep, min_bars=None, max_bars=128, beats_per_bar=4, win_beats=8, start_min_bar=1, end_max_bar=None):
+def find_loop(rep, min_bars=None, max_bars=128, beats_per_bar=4, win_beats=8, start_min_bar=1, end_max_bar=None, ranked=False):
     """Best bar-aligned loop (start bar a, end bar b) by similarity of the music before/after both points."""
     f = rep['_f']
     period = f['period']
@@ -217,7 +225,7 @@ def find_loop(rep, min_bars=None, max_bars=128, beats_per_bar=4, win_beats=8, st
     body = max(4, end_max - a_min)
     if min_bars is None:   # long loops repeat less: at least ~60 % of the usable body
         min_bars = max(8, int(body * 0.6) // 4 * 4)
-    best = None
+    cands = []
     for a in range(a_min, end_max):
         for b in range(a + min_bars, min(end_max, a + max_bars) + 1, 4):
             ia, ib = bidx(a), bidx(b)
@@ -232,13 +240,13 @@ def find_loop(rep, min_bars=None, max_bars=128, beats_per_bar=4, win_beats=8, st
             post = sim(slice(ia, ia + win_beats), slice(ib, ib + win_beats))
             n = b - a
             sc = 0.5 * pre + 0.5 * post + 0.08 * n / body + (0.02 if n % 8 == 0 else 0) + (0.01 if n % 16 == 0 else 0)
-            if best is None or sc > best[0]:
-                best = (sc, a, b, pre, post)
-    if best is None:
-        return None
-    sc, a, b, pre, post = best
-    return {'a_bar': a, 'b_bar': b, 'loop_start': off + a * bar, 'loop_end': off + b * bar, 'score': round(float(sc), 3),
-            'pre_sim': round(float(pre), 3), 'post_sim': round(float(post), 3)}
+            cands.append((sc, a, b, pre, post))
+    if not cands:
+        return [] if ranked else None
+    cands.sort(key=lambda c: -c[0])
+    out = [{'a_bar': a, 'b_bar': b, 'loop_start': off + a * bar, 'loop_end': off + b * bar, 'score': round(float(sc), 3),
+            'pre_sim': round(float(pre), 3), 'post_sim': round(float(post), 3)} for sc, a, b, pre, post in cands]
+    return out if ranked else out[0]
 
 
 def fine_onsets(audio, sr=SR):
@@ -269,7 +277,7 @@ def refine_loop_end(env, fps, a_t, b_t, period, span_beats=8):
     return b_t + best[1] / fps, best[0]
 
 
-def rhythm_seam(dec, a, b, period, sr=SR, secs=6.0):
+def rhythm_seam(dec, a, b, period, sr=SR, secs=10.0):
     """Simulated loop (audio before the end, then from the loop start): the onset pattern folded on the beat
     period on each side of the seam, circularly cross-correlated. The lag (ms) must be ~0, else the beat
     stumbles at the loop point."""

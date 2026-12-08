@@ -9,6 +9,7 @@
   "loop_score": 0.942,
   "align": 0.921,
   "shift_ms": 0.0,
+  "seam_fix_ms": 0.0,
   "bpm": 115.998,
   "offset": 1.5975,
   "key": "F major",
@@ -17,6 +18,8 @@
   "drift_ms": 3.4,
   "downbeat_conf": 0.43,
   "gaps": [],
+  "stretched": 1.0,
+  "comb": 9.0,
   "src_lufs": -15.7,
   "src_tp": -1.3,
   "lufs": -17.1,
@@ -32,7 +35,7 @@
    "beat_ms": -2.0
   },
   "after_end_db": -72.80000305175781,
-  "hash": "3515a77b7077e426399588a6326ed747"
+  "hash": "b1f315f4907e9fd83668486456f727ab"
  },
  "menu_lobby": {
   "loop_start": 12.23272,
@@ -44,6 +47,7 @@
   "loop_score": 0.927,
   "align": 0.951,
   "shift_ms": -1.5,
+  "seam_fix_ms": 0.0,
   "bpm": 95.997,
   "offset": 2.2324,
   "key": "F major",
@@ -52,6 +56,8 @@
   "drift_ms": 0.8,
   "downbeat_conf": 0.02,
   "gaps": [],
+  "stretched": 1.0,
+  "comb": 10.52,
   "src_lufs": -14.3,
   "src_tp": -0.4,
   "lufs": -17.0,
@@ -64,10 +70,10 @@
    "jump_ratio": 1.49,
    "step_db": 0.63,
    "step_p95_db": 6.57,
-   "beat_ms": -2.0
+   "beat_ms": 0.0
   },
   "after_end_db": -65.9000015258789,
-  "hash": "dd91e4a6f7fdd55964d0d67b2dcc1d6e"
+  "hash": "737d6ffa25a0dbd635c7b2dfb1d80fe5"
  },
  "bedroom_a_calm": {
   "loop_start": 6.04771,
@@ -79,6 +85,7 @@
   "loop_score": 1.072,
   "align": 0.991,
   "shift_ms": 0.0,
+  "seam_fix_ms": 0.0,
   "bpm": 120.0,
   "offset": 0.0477,
   "key": "F# minor",
@@ -96,6 +103,8 @@
     0.35
    ]
   ],
+  "stretched": 1.0,
+  "comb": 11.52,
   "src_lufs": -16.1,
   "src_tp": -1.6,
   "lufs": -17.0,
@@ -111,7 +120,7 @@
    "beat_ms": 2.0
   },
   "after_end_db": -75.69999694824219,
-  "hash": "7c971cd3ac30792c21ffead4fe3afa22"
+  "hash": "9771e99278160b68b6ff86df98358f14"
  },
  "bedroom_a_intense": {
   "loop_start": 44.06578,
@@ -123,6 +132,7 @@
   "loop_score": 0.973,
   "align": 0.987,
   "shift_ms": 1.5,
+  "seam_fix_ms": 0.0,
   "bpm": 120.001,
   "offset": 0.0662,
   "key": "F# minor",
@@ -131,6 +141,8 @@
   "drift_ms": 2.9,
   "downbeat_conf": 0.15,
   "gaps": [],
+  "stretched": 1.0,
+  "comb": 10.73,
   "src_lufs": -14.4,
   "src_tp": -1.3,
   "lufs": -17.0,
@@ -146,7 +158,7 @@
    "beat_ms": 0.0
   },
   "after_end_db": -71.0999984741211,
-  "hash": "db77a6c1068b238c53af1d547f670d1b"
+  "hash": "e9821517d7829f06ed08d7eec1cd7449"
  },
  "bedroom_b_calm": {
   "loop_start": 36.15354,
@@ -172,6 +184,8 @@
     0.6
    ]
   ],
+  "stretched": 1.0,
+  "comb": 8.9,
   "src_lufs": -15.3,
   "src_tp": -1.5,
   "lufs": -17.0,
@@ -187,7 +201,7 @@
    "beat_ms": 0.0
   },
   "after_end_db": -65.69999694824219,
-  "hash": "1cc170ef2e61d81cdac83a13b51b433a"
+  "hash": "ef511cd8b9327ab453972f3a5bc72fe1"
  },
  "bedroom_b_intense": {
   "loop_start": 15.52891,
@@ -199,6 +213,7 @@
   "loop_score": 0.976,
   "align": 0.992,
   "shift_ms": 0.0,
+  "seam_fix_ms": 0.0,
   "bpm": 128.001,
   "offset": 0.529,
   "key": "A major",
@@ -207,6 +222,8 @@
   "drift_ms": 6.0,
   "downbeat_conf": 0.5,
   "gaps": [],
+  "stretched": 1.0,
+  "comb": 8.72,
   "src_lufs": -14.7,
   "src_tp": -1.6,
   "lufs": -17.1,
@@ -222,11 +239,11 @@
    "beat_ms": 0.0
   },
   "after_end_db": -65.0999984741211,
-  "hash": "e9b39d72f67df36fd5c24795005f464b"
+  "hash": "eb60aa2aa542af4d7d64f24b3495f8cb"
  },
  "kitchen_a_calm": {
   "loop_start": 46.03531,
-  "loop_end": 116.74791,
+  "loop_end": 116.74991,
   "loop_bars": [
    26,
    66
@@ -234,7 +251,7 @@
   "loop_score": 0.786,
   "align": 0.358,
   "shift_ms": -16.0,
-  "seam_fix_ms": -22.0,
+  "seam_fix_ms": -20.0,
   "bpm": 135.719,
   "offset": 0.0578,
   "key": "F major",
@@ -252,22 +269,24 @@
     0.9
    ]
   ],
+  "stretched": 1.0,
+  "comb": 6.95,
   "src_lufs": -17.6,
   "src_tp": -1.1,
   "lufs": -17.0,
   "tp": -1.6,
   "lra": 3.3,
-  "length": 116.898,
+  "length": 116.9,
   "mb": 2.15,
   "clip": 0,
   "seam": {
-   "jump_ratio": 0.05,
-   "step_db": 5.2,
+   "jump_ratio": 0.06,
+   "step_db": 5.08,
    "step_p95_db": 5.8,
-   "beat_ms": 0.0
+   "beat_ms": -2.0
   },
-  "after_end_db": -73.80000305175781,
-  "hash": "130efc1a32d34042fabc88cddcfb34d1"
+  "after_end_db": -70.80000305175781,
+  "hash": "c6d24ac5d2cb636d77a84b2a2883d42b"
  },
  "kitchen_a_intense": {
   "loop_start": 37.74043,
@@ -279,6 +298,7 @@
   "loop_score": 0.769,
   "align": 0.767,
   "shift_ms": -7.3,
+  "seam_fix_ms": 0.0,
   "bpm": 135.723,
   "offset": 0.6059,
   "key": "F minor",
@@ -287,6 +307,8 @@
   "drift_ms": 13.2,
   "downbeat_conf": 0.25,
   "gaps": [],
+  "stretched": 1.0,
+  "comb": 6.24,
   "src_lufs": -16.4,
   "src_tp": -1.7,
   "lufs": -17.0,
@@ -299,10 +321,10 @@
    "jump_ratio": 0.32,
    "step_db": 3.4,
    "step_p95_db": 7.72,
-   "beat_ms": 2.0
+   "beat_ms": 4.0
   },
   "after_end_db": -67.5,
-  "hash": "6d43890a44cc9dae92d7d43b45a47328"
+  "hash": "6e2947dfdb826bf10a09503ec8661417"
  },
  "kitchen_b_calm": {
   "loop_start": 14.75426,
@@ -314,6 +336,7 @@
   "loop_score": 0.788,
   "align": 0.596,
   "shift_ms": -10.2,
+  "seam_fix_ms": 0.0,
   "bpm": 107.076,
   "offset": 1.3059,
   "key": "A minor",
@@ -322,6 +345,8 @@
   "drift_ms": 70.5,
   "downbeat_conf": 0.68,
   "gaps": [],
+  "stretched": 1.0,
+  "comb": 5.77,
   "src_lufs": -15.7,
   "src_tp": -0.9,
   "lufs": -17.0,
@@ -334,10 +359,10 @@
    "jump_ratio": 0.16,
    "step_db": 1.79,
    "step_p95_db": 6.87,
-   "beat_ms": 0.0
+   "beat_ms": -2.0
   },
   "after_end_db": -76.5,
-  "hash": "a071237abba0bf1d76f68c828d89e869"
+  "hash": "1b1808a70873e2792d7e7f75501022da"
  },
  "kitchen_b_intense": {
   "loop_start": 50.81834,
@@ -349,6 +374,7 @@
   "loop_score": 0.76,
   "align": 0.684,
   "shift_ms": 0.0,
+  "seam_fix_ms": 0.0,
   "bpm": 106.999,
   "offset": 1.4722,
   "key": "C major",
@@ -357,6 +383,8 @@
   "drift_ms": 4.7,
   "downbeat_conf": 0.95,
   "gaps": [],
+  "stretched": 1.0,
+  "comb": 4.81,
   "src_lufs": -17.3,
   "src_tp": -1.8,
   "lufs": -17.1,
@@ -372,7 +400,7 @@
    "beat_ms": 0.0
   },
   "after_end_db": -64.9000015258789,
-  "hash": "a7fed455b718fc4ed32651f48ca13447"
+  "hash": "ca277b834b46277ec7856722282fcadb"
  },
  "bathroom_a_calm": {
   "loop_start": 31.22578,
@@ -384,6 +412,7 @@
   "loop_score": 1.109,
   "align": 0.964,
   "shift_ms": 0.0,
+  "seam_fix_ms": 0.0,
   "bpm": 153.999,
   "offset": 0.0567,
   "key": "E minor",
@@ -392,6 +421,8 @@
   "drift_ms": 2.0,
   "downbeat_conf": 1.21,
   "gaps": [],
+  "stretched": 1.0,
+  "comb": 11.19,
   "src_lufs": -16.9,
   "src_tp": -1.3,
   "lufs": -17.0,
@@ -407,42 +438,277 @@
    "beat_ms": 0.0
   },
   "after_end_db": -71.0999984741211,
-  "hash": "fd1adccd4152f2037bec27ac22df09d3"
+  "hash": "521f1e9c3e2487db4d4d4f4ea09c1fdb"
  },
  "bathroom_a_intense": {
-  "loop_start": 42.72902,
-  "loop_end": 117.87569,
+  "loop_start": 42.53354,
+  "loop_end": 117.3368,
   "loop_bars": [
    27,
    75
   ],
-  "loop_score": 0.805,
-  "align": 0.893,
-  "shift_ms": -2.9,
+  "loop_score": 0.8,
+  "align": 0.873,
+  "shift_ms": -1.5,
   "seam_fix_ms": 0.0,
-  "bpm": 153.294,
-  "offset": 0.4574,
+  "bpm": 154.001,
+  "offset": 0.4559,
   "key": "E major",
-  "key_conf": 0.64,
-  "grid_res_ms": 6.3,
-  "drift_ms": 6.9,
-  "downbeat_conf": 0.09,
+  "key_conf": 0.6,
+  "grid_res_ms": 6.5,
+  "drift_ms": 7.8,
+  "downbeat_conf": 0.02,
   "gaps": [],
-  "src_lufs": -13.9,
-  "src_tp": -1.1,
+  "stretched": 1.00461,
+  "comb": 6.66,
+  "src_lufs": -14.6,
+  "src_tp": 0.1,
+  "lufs": -17.1,
+  "tp": -2.5,
+  "lra": 2.9,
+  "length": 117.487,
+  "mb": 2.29,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.32,
+   "step_db": 4.48,
+   "step_p95_db": 6.68,
+   "beat_ms": -2.0
+  },
+  "after_end_db": -73.9000015258789,
+  "hash": "549a4817a629da4029965e07c835dcdf"
+ },
+ "bathroom_b_calm": {
+  "loop_start": 17.05807,
+  "loop_end": 79.80209,
+  "loop_bars": [
+   10,
+   50
+  ],
+  "loop_score": 0.889,
+  "align": 0.938,
+  "shift_ms": -1.5,
+  "seam_fix_ms": 0.0,
+  "bpm": 152.999,
+  "offset": 1.3717,
+  "key": "B minor",
+  "key_conf": 0.64,
+  "grid_res_ms": 9.1,
+  "drift_ms": 14.5,
+  "downbeat_conf": 0.05,
+  "gaps": [],
+  "stretched": 0.98713,
+  "comb": 7.83,
+  "src_lufs": -16.7,
+  "src_tp": 0.8,
+  "lufs": -17.1,
+  "tp": -1.4,
+  "lra": 2.4,
+  "length": 79.952,
+  "mb": 1.64,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.29,
+   "step_db": 4.19,
+   "step_p95_db": 7.03,
+   "beat_ms": -2.0
+  },
+  "after_end_db": -70.30000305175781,
+  "hash": "48aacc82b97986bc174e3374bfb787e8"
+ },
+ "bathroom_b_intense": {
+  "loop_start": 9.06823,
+  "loop_end": 109.46172,
+  "loop_bars": [
+   5,
+   69
+  ],
+  "loop_score": 1.005,
+  "align": 0.96,
+  "shift_ms": 1.5,
+  "seam_fix_ms": 0.0,
+  "bpm": 153.0,
+  "offset": 1.2251,
+  "key": "G major",
+  "key_conf": 0.54,
+  "grid_res_ms": 4.5,
+  "drift_ms": 3.0,
+  "downbeat_conf": 0.1,
+  "gaps": [],
+  "stretched": 1.0,
+  "comb": 7.67,
+  "src_lufs": -15.4,
+  "src_tp": -1.5,
   "lufs": -17.0,
-  "tp": -4.9,
-  "lra": 3.0,
-  "length": 118.026,
-  "mb": 2.24,
+  "tp": -2.9,
+  "lra": 1.3,
+  "length": 109.612,
+  "mb": 2.35,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.4,
+   "step_db": 3.8,
+   "step_p95_db": 7.65,
+   "beat_ms": -2.0
+  },
+  "after_end_db": -73.69999694824219,
+  "hash": "7be91e7c10393414a1d52f9a25d6f104"
+ },
+ "living_a_calm": {
+  "loop_start": 23.01413,
+  "loop_end": 100.65837,
+  "loop_bars": [
+   13,
+   57
+  ],
+  "loop_score": 0.722,
+  "align": 0.58,
+  "shift_ms": 1.5,
+  "seam_fix_ms": 0.0,
+  "bpm": 136.007,
+  "offset": 0.0742,
+  "key": "D minor",
+  "key_conf": 0.82,
+  "grid_res_ms": 8.3,
+  "drift_ms": 3.1,
+  "downbeat_conf": 0.71,
+  "gaps": [
+   [
+    73.55,
+    0.55
+   ]
+  ],
+  "stretched": 1.0,
+  "comb": 9.47,
+  "src_lufs": -15.8,
+  "src_tp": -0.9,
+  "lufs": -17.0,
+  "tp": -2.0,
+  "lra": 12.0,
+  "length": 100.808,
+  "mb": 1.83,
   "clip": 0,
   "seam": {
    "jump_ratio": 0.21,
-   "step_db": 1.87,
-   "step_p95_db": 6.83,
+   "step_db": 0.61,
+   "step_p95_db": 5.25,
+   "beat_ms": -2.0
+  },
+  "after_end_db": -67.0999984741211,
+  "hash": "acc5126eedb550c49c1285026533ddab"
+ },
+ "living_a_intense": {
+  "loop_start": 49.48678,
+  "loop_end": 120.07637,
+  "loop_bars": [
+   28,
+   68
+  ],
+  "loop_score": 0.89,
+  "align": 0.702,
+  "shift_ms": 1.5,
+  "seam_fix_ms": 0.0,
+  "bpm": 136.0,
+  "offset": 0.0751,
+  "key": "A minor",
+  "key_conf": 0.67,
+  "grid_res_ms": 6.0,
+  "drift_ms": 6.0,
+  "downbeat_conf": 0.21,
+  "gaps": [],
+  "stretched": 1.0,
+  "comb": 6.79,
+  "src_lufs": -14.0,
+  "src_tp": -1.2,
+  "lufs": -17.0,
+  "tp": -4.2,
+  "lra": 5.1,
+  "length": 120.226,
+  "mb": 2.55,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.64,
+   "step_db": 5.27,
+   "step_p95_db": 6.38,
    "beat_ms": 0.0
   },
-  "after_end_db": -66.5999984741211,
-  "hash": "3c44507146ba56d3f2dc415e7065c9c8"
+  "after_end_db": -74.30000305175781,
+  "hash": "7605875edbbd2d4ff7df68dfb2d13322"
+ },
+ "living_b_calm": {
+  "loop_start": 50.68494,
+  "loop_end": 95.6858,
+  "loop_bars": [
+   27,
+   51
+  ],
+  "loop_score": 0.84,
+  "align": 0.842,
+  "shift_ms": -7.3,
+  "seam_fix_ms": 0.0,
+  "bpm": 127.977,
+  "offset": 0.0508,
+  "key": "C major",
+  "key_conf": 0.82,
+  "grid_res_ms": 13.0,
+  "drift_ms": 35.3,
+  "downbeat_conf": 1.2,
+  "gaps": [],
+  "stretched": 1.0,
+  "comb": 10.19,
+  "src_lufs": -16.1,
+  "src_tp": -1.4,
+  "lufs": -17.0,
+  "tp": -4.2,
+  "lra": 11.6,
+  "length": 95.836,
+  "mb": 1.77,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.28,
+   "step_db": 2.82,
+   "step_p95_db": 5.54,
+   "beat_ms": 2.0
+  },
+  "after_end_db": -68.9000015258789,
+  "hash": "6803e3063ac73eab6374566a00e04190"
+ },
+ "living_b_intense": {
+  "loop_start": 31.01871,
+  "loop_end": 106.01653,
+  "loop_bars": [
+   16,
+   56
+  ],
+  "loop_score": 0.998,
+  "align": 0.961,
+  "shift_ms": -1.5,
+  "seam_fix_ms": 0.0,
+  "bpm": 128.001,
+  "offset": 1.019,
+  "key": "E minor",
+  "key_conf": 0.47,
+  "grid_res_ms": 6.3,
+  "drift_ms": 1.2,
+  "downbeat_conf": 0.09,
+  "gaps": [],
+  "stretched": 1.0,
+  "comb": 9.07,
+  "src_lufs": -13.7,
+  "src_tp": -1.5,
+  "lufs": -17.0,
+  "tp": -4.8,
+  "lra": 4.7,
+  "length": 106.167,
+  "mb": 2.16,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.54,
+   "step_db": 3.88,
+   "step_p95_db": 5.29,
+   "beat_ms": 4.0
+  },
+  "after_end_db": -72.0999984741211,
+  "hash": "6f049659e9b30a573ef167b591d93d61"
  }
 }
