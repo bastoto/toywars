@@ -3754,6 +3754,383 @@ func _a2_gaits(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 	Engine.time_scale = 1.0
 
 
+
+# --- tex: close-range texel density (texclose) ---
+# Toy-height views (1-30 cm from surfaces) for the close-range sharpness pass. Both profiles:
+#   shot.ps1 -Scenario texclose [-Low] [-OutName x] [-Extra "--views=a+b,--aa=taa|smaa|fxaa|fsr2|off,--aniso=0..4,--mipbias=-0.5,--gpu,--map=kitchen"]
+# --gpu logs the GPU time of every view (viewport timestamps); the overrides are for A/B only.
+const TEXCLOSE_VIEWS := {
+	"floor_grazing": [Vector3(-34.0, 1.4, -30.0), Vector3(-52.0, 0.2, -48.0)],
+	"floor_fps": [Vector3(-36.0, 1.6, -40.0), Vector3(-44.0, 0.0, -46.0)],
+	"rug_close": [Vector3(4.0, 1.6, 15.0), Vector3(7.0, 0.2, 9.0)],
+	"rug_grazing": [Vector3(-22.0, 1.3, 22.0), Vector3(2.0, 0.3, 4.0)],
+	"bed_leg": [Vector3(-31.0, 2.4, 46.5), Vector3(-37.0, 2.4, 41.0)],
+	"bed_side": [Vector3(-8.0, 3.0, 31.0), Vector3(-20.0, 4.0, 20.0)],
+	"desk_leg": [Vector3(55.5, 2.4, -27.0), Vector3(61.0, 3.4, -32.5)],
+	"book_cover": [Vector3(26.5, 6.5, 9.0), Vector3(23.5, 2.2, 3.5)],
+	"chest_side": [Vector3(15.0, 2.6, 39.0), Vector3(9.0, 4.5, 44.0)],
+	"shelf_spines": [Vector3(55.0, 3.0, 10.0), Vector3(60.0, 5.5, 14.0)],
+	"books_floor": [Vector3(-15.5, 2.2, -8.5), Vector3(-22.0, 3.5, -14.0)],
+	"skirting": [Vector3(-30.0, 1.8, 50.0), Vector3(-32.0, 3.0, 56.0)],
+	"wall_low": [Vector3(-65.0, 2.2, -8.0), Vector3(-72.0, 6.0, -13.0)],
+	"blocks": [Vector3(-7.5, 2.4, -24.5), Vector3(-12.0, 3.0, -30.0)],
+	"desk_top": [Vector3(31.0, 29.6, -36.5), Vector3(42.0, 28.4, -44.0)],
+}
+
+
+## The other rooms (--map=kitchen | bathroom | living_room): floors, rugs, sofa, cabinets, tub at toy height.
+const TEXCLOSE_ROOM_VIEWS := {
+	"kitchen": {
+		"kitchen_floor": [Vector3(62.0, 1.6, -15.0), Vector3(75.0, 0.2, 0.0)],
+		"kitchen_floor_wide": [Vector3(40.0, 1.4, 0.0), Vector3(20.0, 0.4, 40.0)],
+		"kitchen_cabinets": [Vector3(-30.0, 4.0, -28.0), Vector3(-38.0, 7.0, -45.0)],
+		"kitchen_table": [Vector3(14.0, 4.0, 36.0), Vector3(4.0, 10.0, 20.0)],
+	},
+	"bathroom": {
+		"bath_floor": [Vector3(25.0, 1.6, 20.0), Vector3(35.0, 0.2, 5.0)],
+		"bath_floor_wide": [Vector3(30.0, 1.4, 10.0), Vector3(0.0, 0.4, -10.0)],
+		"bath_tub": [Vector3(-8.0, 4.0, -14.0), Vector3(-22.0, 7.0, -27.0)],
+		"bath_mat": [Vector3(16.0, 2.0, 12.0), Vector3(8.0, 0.2, 6.0)],
+	},
+	"living_room": {
+		"living_rug": [Vector3(10.0, 1.6, 10.0), Vector3(-5.0, 0.2, -5.0)],
+		"living_rug_wide": [Vector3(20.0, 1.3, 20.0), Vector3(-20.0, 0.4, -20.0)],
+		"living_sofa": [Vector3(-28.0, 4.0, 2.0), Vector3(-44.0, 8.0, -8.0)],
+		"living_parquet": [Vector3(80.0, 1.6, -20.0), Vector3(95.0, 0.2, -35.0)],
+	},
+}
+
+
+func _texclose_apply(dev: Node, vp: Viewport) -> void:
+	var aa := str(dev.args.get("aa", ""))
+	if aa != "":
+		vp.use_taa = aa == "taa"
+		vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if aa == "smaa" else (Viewport.SCREEN_SPACE_AA_FXAA if aa == "fxaa" else Viewport.SCREEN_SPACE_AA_DISABLED)
+		if aa == "fsr2":
+			vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2
+			vp.scaling_3d_scale = 1.0
+	if dev.args.has("aniso"):
+		vp.anisotropic_filtering_level = clampi(int(dev.args.aniso), 0, 4) as Viewport.AnisotropicFiltering
+	if dev.args.has("mipbias"):
+		vp.texture_mipmap_bias = float(dev.args.mipbias)
+	dev.log_line("texclose viewport: taa=%s ssaa=%d scaling=%d aniso=%d mipbias=%.2f msaa=%d" % [vp.use_taa, vp.screen_space_aa, vp.scaling_3d_mode, vp.anisotropic_filtering_level, vp.texture_mipmap_bias, vp.msaa_3d])
+
+
+func _texclose_shot(dev: Node, vp: Viewport, name: String, gpu: bool) -> void:
+	await dev.wait(0.7)
+	if gpu:
+		var acc := 0.0
+		for f in 30:
+			await RenderingServer.frame_post_draw
+			acc += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid())
+		dev.log_line("texclose gpu %-14s %.2f ms" % [name, acc / 30.0])
+	await dev.shot("tc_" + name)
+
+
+## In-process A/B of a viewport setting: per view, GPU ms of setting A and B measured alternately
+## (A B A B, 20 frames each) so other GPU load on the machine cancels out. --ab=aniso (4x vs 16x) | aa (TAA vs
+## SMAA) | fsr2 (TAA vs FSR2 at native resolution)
+func _texclose_ab(dev: Node, vp: Viewport, what: String, name: String) -> void:
+	var acc := [0.0, 0.0]
+	for rep in 4:
+		var b := rep % 2
+		match what:
+			"aniso":
+				vp.anisotropic_filtering_level = (Viewport.ANISOTROPY_16X if b == 1 else Viewport.ANISOTROPY_4X)
+			"aa":
+				vp.use_taa = b == 0
+				vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if b == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+			"fsr2":
+				vp.use_taa = b == 0
+				vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if b == 1 else Viewport.SCALING_3D_MODE_BILINEAR
+				vp.scaling_3d_scale = 1.0
+		for f in 8:
+			await RenderingServer.frame_post_draw
+		for f in 20:
+			await RenderingServer.frame_post_draw
+			acc[b] += RenderingServer.viewport_get_measured_render_time_gpu(vp.get_viewport_rid()) / 40.0
+	dev.log_line("texclose ab %s %-14s A=%.2f ms B=%.2f ms (B-A %+.2f)" % [what, name, acc[0], acc[1], acc[1] - acc[0]])
+
+
+func sc_texclose(dev: Node) -> void:
+	var only := str(dev.args.get("views", ""))
+	var gpu: bool = dev.args.has("gpu")
+	var ab := str(dev.args.get("ab", ""))
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0})
+	await dev.wait(1.5)
+	for v in m.views:
+		v.hud.visible = false
+	var vp: Viewport = m.views[0].viewport
+	_texclose_apply(dev, vp)
+	var room := str(dev.args.get("map", "bedroom"))
+	if TEXCLOSE_ROOM_VIEWS.has(room):
+		if gpu:
+			RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+		var rv: Dictionary = TEXCLOSE_ROOM_VIEWS[room]
+		for k: String in rv:
+			dev.camera_at(0, rv[k][0], rv[k][1])
+			await _texclose_shot(dev, vp, k, gpu)
+		return
+	if ab != "":
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+		for k: String in TEXCLOSE_VIEWS:
+			if only != "" and not (k in only.split("+")):
+				continue
+			dev.camera_at(0, TEXCLOSE_VIEWS[k][0], TEXCLOSE_VIEWS[k][1])
+			await dev.wait(0.5)
+			await _texclose_ab(dev, vp, ab, k)
+		return
+	if gpu:
+		RenderingServer.viewport_set_measure_render_time(vp.get_viewport_rid(), true)
+	for k: String in TEXCLOSE_VIEWS:
+		if only != "" and not (k in only.split("+")):
+			continue
+		dev.camera_at(0, TEXCLOSE_VIEWS[k][0], TEXCLOSE_VIEWS[k][1])
+		await _texclose_shot(dev, vp, k, gpu)
+	if only != "" and not ("fps" in only.split("+")):
+		return
+	# first person: the trooper looking across the floor towards the rug, then inside the tank
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	_teleport(p.trooper, Vector3(-34.0, 0.05, -24.0))
+	dev.camera_release(0)
+	p.camera_fps = true
+	rc.set_aim(-2.25, -0.12)
+	await _gw(0.6)
+	await _texclose_shot(dev, vp, "trooper_fps", gpu)
+	p.camera_fps = false
+	await _gw(0.4)
+	await _texclose_shot(dev, vp, "trooper_tps", gpu)
+	await _possess(dev, m, p, rc, "tank")
+	p.camera_fps = true
+	rc.set_aim(PI, -0.05)
+	await _gw(1.0)
+	await _texclose_shot(dev, vp, "tank_fps", gpu)
+
+
+# --- grounding (light branch) ---
+# Contact shadows / grounding at toy height. Fixed cameras on every contact case; --tod=afternoon+golden+night;
+# per tier: default High, --quality=1, -Low. --gaps logs the measured gap under every prop and pawn.
+#   shot.ps1 -Scenario grounding [-Low] [-Extra "--tod=afternoon,--views=desk_legs+crayon,--gaps"]
+
+const GROUND_VIEWS := {
+	"desk_legs": [Vector3(10, 2.6, -25), Vector3(15, 1.2, -32.5)],
+	"book_stack": [Vector3(-12, 4.0, -4), Vector3(-22, 3.5, -14)],
+	"castle": [Vector3(44, 4.0, 46), Vector3(38, 2.0, 38)],
+	"chair_legs": [Vector3(19, 2.5, -9), Vector3(25.2, 1.0, -15.2)],
+	"chest": [Vector3(-33, 3.2, 29), Vector3(-22, 1.0, 37.5)],
+	"blocks": [Vector3(-1, 2.8, -19), Vector3(-8, 2.0, -30)],
+	"book_rug": [Vector3(31, 2.2, 12), Vector3(24, 0.6, 4)],
+	"crayon": [Vector3(21, 1.6, -11), Vector3(16, 0.3, -18)],
+	"ball": [Vector3(31, 2.5, 36), Vector3(22, 3.0, 46)],
+	"tank": [Vector3(46, 2.6, 13), Vector3(54, 1.0, 4)],
+	"desk_items": [Vector3(29, 31.5, -27), Vector3(40, 28.6, -38)],
+	"bed_teddy": [Vector3(-45, 21.5, 30), Vector3(-53, 18.8, 22)],
+}
+
+
+## Toy-height views for any room: up to 5 things on the floor and 5 on raised surfaces (counter, tub rim,
+## sofa, table, TV stand...), camera on the room-centre side of each, looking at its base.
+func _ground_auto_views(m: Match) -> Dictionary:
+	var out := {}
+	var floor_items: Array = []
+	var raised: Array = []
+	for b in m.world_root.get_node("Props").get_children():
+		if not (b is Node3D):
+			continue
+		var lp := _lowest_point(b)
+		if is_inf(float(lp[0])):
+			continue
+		var bottom: float = lp[0]
+		(raised if bottom > 4.0 else floor_items).append([b, bottom])
+	var pick := func(list: Array, n: int, tag: String) -> void:
+		var step := maxi(1, list.size() / n)
+		var k := 0
+		for i in range(0, list.size(), step):
+			if k >= n:
+				break
+			var b: Node3D = list[i][0]
+			var bottom: float = list[i][1]
+			var bb := _vis_aabb(b)
+			var c := bb.get_center()
+			var ext := maxf(bb.size.x, bb.size.z)
+			if ext > 60.0:
+				continue   # rugs and the like
+			var d := Vector3(-c.x, 0, -c.z).normalized()
+			if d == Vector3.ZERO:
+				d = Vector3(0, 0, 1)
+			var dist := clampf(ext * 0.9 + 5.0, 7.0, 32.0)
+			var name := "%s_%d_%s" % [tag, k, str(b.get_meta("prop_type", b.name))]
+			out[name] = [Vector3(c.x, bottom, c.z) + d * dist + Vector3(0, clampf(ext * 0.18, 1.8, 5.0), 0), Vector3(c.x, bottom + clampf(ext * 0.08, 0.5, 2.5), c.z)]
+			k += 1
+	pick.call(floor_items, 5, "floor")
+	pick.call(raised, 5, "raised")
+	return out
+
+
+func _vis_aabb(n: Node) -> AABB:
+	var out := AABB()
+	var first := true
+	var stack: Array = [n]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh:
+			var a := (c as MeshInstance3D).global_transform * (c as MeshInstance3D).get_aabb()
+			out = a if first else out.merge(a)
+			first = false
+		stack.append_array(c.get_children())
+	return out
+
+
+func _ground_shoot(dev: Node, m: Match, tag: String, views: Array, table := GROUND_VIEWS) -> void:
+	for v in m.views:
+		v.hud.visible = false
+	for k in views:
+		if not table.has(k):
+			continue
+		var c: Array = table[k]
+		dev.camera_at(0, c[0], c[1])
+		await dev.wait(0.5)
+		await dev.shot("ground_%s_%s" % [tag, k])
+
+
+## Lowest visible vertex of a node's meshes (world space): [y, Vector3 point]. Skips sleep "zZ" labels etc.
+func _lowest_point(n: Node) -> Array:
+	var best := INF
+	var at := Vector3.ZERO
+	var stack: Array = [n]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh and (c as MeshInstance3D).is_visible_in_tree() \
+				and (c as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			var mi := c as MeshInstance3D
+			var xf := mi.global_transform
+			for p in mi.mesh.get_faces():
+				var w: Vector3 = xf * p
+				if w.y < best:
+					best = w.y
+					at = w
+		for ch in c.get_children():
+			if not (ch is Pawn) or ch == n:
+				stack.append(ch)
+	return [best, at]
+
+
+## Up to ~16 spread vertices of a node's meshes below `max_y` (world space).
+func _bottom_points(n: Node, max_y: float) -> Array:
+	var pts: Array = []
+	var stack: Array = [n]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		if c is MeshInstance3D and (c as MeshInstance3D).mesh and (c as MeshInstance3D).is_visible_in_tree() 				and (c as MeshInstance3D).cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF:
+			var xf := (c as MeshInstance3D).global_transform
+			for p in (c as MeshInstance3D).mesh.get_faces():
+				var w: Vector3 = xf * p
+				if w.y <= max_y:
+					pts.append(w)
+		for ch in c.get_children():
+			if not (ch is Pawn):
+				stack.append(ch)
+	var step := maxi(1, pts.size() / 16)
+	var out: Array = []
+	for i in range(0, pts.size(), step):
+		out.append(pts[i])
+	return out
+
+
+func _gap_under(m: Match, n: Node, from: Vector3) -> float:
+	var q := PhysicsRayQueryParameters3D.create(from + Vector3(0, 0.4, 0), from - Vector3(0, 40, 0), Layers.SOLID | Layers.PROPS)
+	var ex: Array[RID] = []
+	var stack: Array = [n]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		if c is CollisionObject3D:
+			ex.append((c as CollisionObject3D).get_rid())
+		stack.append_array(c.get_children())
+	q.exclude = ex
+	var hit := m.get_world_3d().direct_space_state.intersect_ray(q)
+	return from.y - (hit.position as Vector3).y if not hit.is_empty() else -1.0
+
+
+func _ground_gaps(dev: Node, m: Match) -> void:
+	var rows: Array = []
+	var bodies: Array = []
+	var stack: Array = [m.world_root.get_node("Props")]
+	while not stack.is_empty():
+		var c: Node = stack.pop_back()
+		if c is PhysicsBody3D and c != m.world_root.get_node("Props"):
+			bodies.append(c)
+		else:
+			stack.append_array(c.get_children())
+	for b in bodies:
+		var lp := _lowest_point(b)
+		if is_inf(float(lp[0])):
+			continue
+		# resting = the smallest gap under any of its bottom points (an overhanging corner is not floating)
+		var g := INF
+		for pt: Vector3 in _bottom_points(b, float(lp[0]) + 0.25):
+			var gg := _gap_under(m, b, pt)
+			if gg >= 0.0:
+				g = minf(g, gg)
+		var par: Node = b.get_parent()
+		var ty := str(b.get_meta("prop_type", par.get_meta("prop_type", "") if par else ""))
+		rows.append([g if not is_inf(g) else -1.0, "%s %s" % [ty if ty != "" else str(b.name), str((lp[1] as Vector3).snapped(Vector3.ONE * 0.1))]])
+	for p in m.pawns_root.get_children():
+		if p is Pawn:
+			var pw := p as Pawn
+			var g2 := _gap_under(m, pw, pw.global_position)
+			var lp2 := _lowest_point(pw)
+			rows.append([g2, "PAWN %s origin y=%.2f lowest mesh y=%.2f (rest pose)" % [pw.kind, pw.global_position.y, float(lp2[0])]])
+	rows.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var n_big := 0
+	for r in rows:
+		if float(r[0]) > 0.15:
+			n_big += 1
+	dev.log_line("GAPS: %d bodies/pawns checked, %d with a gap > 0.15" % [rows.size(), n_big])
+	for r in rows.slice(0, 30):
+		dev.log_line("  GAP %.2f  %s" % [r[0], r[1]])
+
+
+func sc_grounding(dev: Node) -> void:
+	var views := _light_list(dev, "views", GROUND_VIEWS.keys() + ["trooper", "jump"])
+	for tod in _light_list(dev, "tod", ["afternoon", "golden", "night"]):
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_of_day": tod, "time_limit": 900.0})
+		await dev.wait(2.5)   # props settle
+		if dev.args.has("gaps") and tod == _light_list(dev, "tod", ["afternoon", "golden", "night"])[0]:
+			_ground_gaps(dev, m)
+		var csn := m.world_root.get_node_or_null("ContactShadows")
+		if csn and dev.args.has("contactdump"):
+			csn.call("dump", dev.shots_dir)
+
+		if str(dev.args.get("map", "bedroom")) != "bedroom":
+			var auto := _ground_auto_views(m)
+			await _ground_shoot(dev, m, "%s_%s" % [dev.args.map, tod], auto.keys(), auto)
+		else:
+			await _ground_shoot(dev, m, tod, views)
+		if csn:   # steady state (after the views: props have settled into the layer)
+			dev.log_line("CONTACT %s: update %.2f ms (every 3rd physics frame), %d live stamps" % [tod, float(csn.get("update_us")) / 1000.0, int(csn.get("stamps_last"))])
+		# the trooper standing on the floor, then mid-jump
+		var p := m.local_participants()[0]
+		var rc: RemoteController = dev.script_controller(p)
+		p.trooper.invulnerable_time = 9999.0
+		var spot := Vector3(-36, 0.5, -36)
+		_teleport(p.trooper, spot)
+		await dev.wait(1.0)
+		var tp := p.trooper.global_position
+		if "trooper" in views:
+			dev.camera_at(0, tp + Vector3(3.2, 1.6, 3.2), tp + Vector3(0, 1.0, 0))
+			await dev.wait(0.3)
+			await dev.shot("ground_%s_trooper" % tod)
+		if "jump" in views:
+			dev.camera_at(0, tp + Vector3(4.0, 1.4, 4.0), tp + Vector3(0, 1.6, 0))
+			rc.state.jump = true
+			await dev.wait(0.22)
+			rc.state.jump = false
+			await dev.shot("ground_%s_jump" % tod)
+		dev.camera_release(0)
+
+
 ## Contact check: every prop (and pile member) and every toy must touch what holds it up. Casts a ray
 ## down under the centre of each body's visual bounds (ignoring the body itself) and reports gaps.
 ## Wall-hung props are skipped. --rooms=kitchen+... ; physics props are checked as placed (they sleep).
