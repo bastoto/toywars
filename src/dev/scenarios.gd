@@ -510,3 +510,267 @@ func sc_move(dev: Node) -> void:
 	rc.state.alt_fire = false
 	await dev.wait(2.0)
 	await dev.shot("move_grenade")
+
+
+# =============================================================================================
+# Animation scenarios (anim branch). Frames are captured on a tracking camera and composed into
+# contact sheets (shots/<scenario>/<name>.png) so a whole cycle can be judged in one image.
+# =============================================================================================
+
+## An open "studio" room: empty floor, one bookshelf + book stacks, a row of sleeping toys.
+func _studio_map() -> Dictionary:
+	return {
+		"name": "Anim Studio",
+		"room": {"size": [144, 92, 112], "wallpaper": ["#9ecbee", "#b3dbf5"], "floor": "laminate"},
+		"props": [
+			{"type": "bookshelf", "pos": [65, 0, -30], "rot": -90},
+			{"type": "book_stack", "pos": [40, 0, -40], "rot": 10, "params": {"count": 5}},
+			{"type": "book", "pos": [44, 0.0, -28], "rot": 35},
+		],
+		"toys": [
+			{"type": "tank", "pos": [-40, 0.2, 34], "rot": 0},
+			{"type": "racer", "pos": [-22, 0.2, 34], "rot": 0},
+			{"type": "plane", "pos": [-4, 0.2, 36], "rot": 0},
+			{"type": "doll", "pos": [14, 0.2, 34], "rot": 0},
+			{"type": "teddy", "pos": [28, 0.2, 34], "rot": 0},
+			{"type": "robot", "pos": [42, 0.2, 34], "rot": 0},
+		],
+		"spawns": [{"team": 0, "pos": [-50, 0, -10], "rot": 0}, {"team": 1, "pos": [50, 0, 50], "rot": 0}],
+		"flags": [{"team": 0, "pos": [-60, 0, -45]}, {"team": 1, "pos": [60, 0, 45]}],
+		"hill": {"pos": [0, 0.0, -40], "radius": 8.0},
+	}
+
+
+func _studio(dev: Node) -> Match:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": _studio_map(), "time_limit": 900.0})
+	for v in m.views:
+		v.hud.visible = false
+	return m
+
+
+## Camera at `pawn` + offset (world space if `world`, else in the pawn's frame), looking at its centre.
+func _cam_on(dev: Node, pawn: Node3D, off: Vector3, look_h: float, world := true) -> void:
+	var xf := (pawn as Node3D).get_global_transform_interpolated() if pawn is Node3D else Transform3D()
+	var o := xf.origin
+	var from := o + (off if world else xf.basis * off)
+	dev.camera_at(0, from, o + Vector3.UP * look_h)
+
+
+## Capture `frames` images every `interval` seconds (game time) while the camera tracks the pawn.
+## Wait in game time (follows Engine.time_scale, unlike dev.wait).
+func _gw(t: float) -> void:
+	await get_tree().create_timer(t, true, false, false).timeout
+
+
+func _film(dev: Node, pawn: Node3D, off: Vector3, look_h: float, frames: int, interval: float, sheet: String, cols := 4, world := true, crop := 0.5) -> void:
+	var imgs: Array[Image] = []
+	var t := 0.0
+	var next := 0.0
+	while imgs.size() < frames:
+		if not is_instance_valid(pawn):
+			break
+		_cam_on(dev, pawn, off, look_h, world)
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if t >= next:
+			next += interval
+			await RenderingServer.frame_post_draw
+			imgs.append(_grab(crop))
+	_save_sheet(dev, imgs, cols, sheet)
+
+
+## Screen capture, cropped around the centre (crop 0.5 = middle half: a 2x zoom at full detail).
+func _grab(crop := 0.5) -> Image:
+	var img := get_viewport().get_texture().get_image()
+	var w := img.get_width()
+	var h := img.get_height()
+	var cw := int(w * crop)
+	var ch := int(h * crop)
+	return img.get_region(Rect2i((w - cw) / 2, (h - ch) / 2, cw, ch))
+
+
+func _save_sheet(dev: Node, imgs: Array[Image], cols: int, sheet: String) -> void:
+	if imgs.is_empty():
+		return
+	var w := imgs[0].get_width()
+	var h := imgs[0].get_height()
+	var rows := ceili(float(imgs.size()) / cols)
+	var out := Image.create(w * mini(cols, imgs.size()), h * rows, false, imgs[0].get_format())
+	for i in imgs.size():
+		out.blit_rect(imgs[i], Rect2i(0, 0, w, h), Vector2i((i % cols) * w, (i / cols) * h))
+	var path: String = dev.shots_dir.path_join(sheet + ".png")
+	out.save_png(path)
+	dev.log_line("sheet " + path)
+
+
+## Trooper: idle, walk, run, sprint, strafe, backpedal, crouch, jump, fire, throw, reload, hit, death.
+func sc_anim_trooper(dev: Node) -> void:
+	var m := await _studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	var tr := p.trooper as Trooper
+	tr.invulnerable_time = 9999.0
+	var start := Vector3(-55, 0.05, 0)
+	var east := -PI * 0.5   # facing +X
+	_teleport(tr, start)
+	rc.set_aim(east, 0.0)
+	await _gw(1.2)
+	var side := Vector3(0, 0.9, 4.2)       # camera on the trooper's right (+Z when facing +X)
+	await _film(dev, tr, Vector3(2.6, 1.4, 2.4), 1.0, 4, 0.6, "idle")
+	Engine.time_scale = 0.25
+	for g in [["walk", 0.3, false, 0.07], ["run", 1.0, false, 0.05], ["sprint", 1.0, true, 0.05]]:
+		_teleport(tr, start)
+		rc.set_aim(east, 0.0)
+		rc.state.move = Vector2(0, g[1])
+		rc.state.sprint = g[2]
+		await _gw(0.35)
+		dev.log_line("%s speed %.2f  phase %.2f" % [g[0], Vector2(tr.velocity.x, tr.velocity.z).length(), tr._biped.phase])
+		await _film(dev, tr, side, 0.9, 8, g[3], "gait_" + g[0])
+		rc.state.move = Vector2.ZERO
+		rc.state.sprint = false
+	# strafe + backpedal (camera in front-ish)
+	_teleport(tr, start)
+	rc.state.move = Vector2(1, 0)
+	await _gw(0.3)
+	await _film(dev, tr, Vector3(4.0, 1.2, 1.5), 0.9, 4, 0.06, "strafe")
+	_teleport(tr, start + Vector3(10, 0, 0))
+	rc.state.move = Vector2(0, -1)
+	await _gw(0.3)
+	await _film(dev, tr, Vector3(1.8, 1.0, 4.0), 0.9, 4, 0.06, "backpedal")
+	rc.state.move = Vector2.ZERO
+	# crouch walk
+	_teleport(tr, start)
+	rc.state.crouch = true
+	rc.state.move = Vector2(0, 0.6)
+	await _gw(0.4)
+	await _film(dev, tr, side, 0.7, 4, 0.07, "crouch_walk")
+	rc.state.move = Vector2.ZERO
+	await _gw(0.3)
+	await _film(dev, tr, Vector3(2.2, 1.2, 2.6), 0.7, 1, 0.1, "crouch_idle", 1)
+	rc.state.crouch = false
+	# jump (standing): takeoff, rise, apex, fall, land, recover
+	_teleport(tr, start)
+	await _gw(0.4)
+	rc.state.jump = true
+	await _gw(0.05)
+	rc.state.jump = false
+	await _film(dev, tr, side + Vector3(0, -0.3, 0), 0.9, 8, 0.11, "jump")
+	# running jump
+	_teleport(tr, start)
+	rc.state.move = Vector2(0, 1)
+	await _gw(0.3)
+	rc.state.jump = true
+	await _gw(0.05)
+	rc.state.jump = false
+	await _film(dev, tr, side + Vector3(0, -0.3, 0), 0.9, 8, 0.1, "jump_run")
+	rc.state.move = Vector2.ZERO
+	Engine.time_scale = 1.0
+	await _gw(0.5)
+	# aim pitch: up / level / down
+	_teleport(tr, start)
+	var imgs: Array[Image] = []
+	for pitch in [0.7, 0.0, -0.6]:
+		rc.set_aim(east, pitch)
+		rc.state.fire = true
+		await _gw(0.3)
+		rc.state.fire = false
+		_cam_on(dev, tr, Vector3(1.0, 1.3, 3.4), 1.2)
+		await _gw(0.05)
+		await RenderingServer.frame_post_draw
+		imgs.append(_grab(0.5))
+	_save_sheet(dev, imgs, 3, "aim_pitch")
+	rc.set_aim(east, 0.0)
+	# firing burst (recoil) in slow motion
+	Engine.time_scale = 0.25
+	rc.state.fire = true
+	await _film(dev, tr, Vector3(1.2, 1.4, 2.8), 1.2, 4, 0.03, "fire")
+	rc.state.fire = false
+	await _gw(0.3)
+	# grenade throw
+	tr.grenade_cd = 0.0
+	rc.state.alt_fire = true
+	await _gw(0.05)
+	rc.state.alt_fire = false
+	await _film(dev, tr, Vector3(1.6, 1.4, 3.2), 1.2, 8, 0.07, "throw")
+	# reload
+	tr.ammo = 3
+	rc.state.reload = true
+	await _gw(0.05)
+	await _film(dev, tr, Vector3(1.4, 1.4, 2.6), 1.2, 8, 0.19, "reload")
+	Engine.time_scale = 1.0
+	# turn in place: feet step to follow
+	_teleport(tr, start)
+	await _gw(0.5)
+	rc.set_aim(east + 1.2, 0.0)
+	Engine.time_scale = 0.35
+	await _film(dev, tr, Vector3(0.1, 4.0, 2.0), 0.3, 4, 0.12, "turn_in_place")
+	Engine.time_scale = 1.0
+	rc.set_aim(east, 0.0)
+	# hit reactions + death topple
+	await _gw(0.5)
+	tr.invulnerable_time = 0.0
+	Engine.time_scale = 0.4
+	tr.take_damage(25.0, -1, tr.global_position + Vector3(2, 1.2, 0), Vector3(-6, 0, 0))
+	await _film(dev, tr, Vector3(0.5, 1.4, 3.6), 1.0, 4, 0.06, "hit")
+	tr.take_damage(500.0, -1, tr.global_position + Vector3(2, 1.2, 0), Vector3(-6, 0, 0))
+	await _film(dev, tr, Vector3(0.2, 1.2, 4.6), 0.6, 8, 0.12, "death")
+	Engine.time_scale = 1.0
+
+
+## Grab one centred frame (crop) into `imgs`.
+func _snap(imgs: Array[Image], crop := 1.0) -> void:
+	await RenderingServer.frame_post_draw
+	var img := _grab(crop)
+	if crop >= 0.99:
+		img.resize(img.get_width() / 2, img.get_height() / 2, Image.INTERPOLATE_BILINEAR)
+	imgs.append(img)
+
+
+## First-person: viewmodel at rest, walking bob, sprint, firing, reload, throw; camera feel.
+func sc_anim_fps(dev: Node) -> void:
+	var m := await _studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	var tr := p.trooper as Trooper
+	tr.invulnerable_time = 9999.0
+	_teleport(tr, Vector3(-55, 0.05, 0))
+	rc.set_aim(-PI * 0.5, -0.05)
+	p.camera_fps = true
+	m.views[0].hud.visible = true
+	await _gw(1.0)
+	var imgs: Array[Image] = []
+	await _snap(imgs)
+	rc.state.move = Vector2(0, 1)
+	for k in 3:
+		await _gw(0.11)
+		await _snap(imgs)
+	rc.state.sprint = true
+	await _gw(0.5)
+	await _snap(imgs)
+	await _gw(0.12)
+	await _snap(imgs)
+	rc.state.sprint = false
+	rc.state.move = Vector2.ZERO
+	await _gw(0.4)
+	rc.state.fire = true
+	await _gw(0.25)
+	await _snap(imgs)
+	rc.state.fire = false
+	tr.ammo = 2
+	rc.state.reload = true
+	await _gw(0.5)
+	await _snap(imgs)
+	await _gw(1.4)
+	tr.grenade_cd = 0.0
+	rc.state.alt_fire = true
+	await _gw(0.1)
+	rc.state.alt_fire = false
+	await _snap(imgs)
+	await _gw(0.08)
+	await _snap(imgs)
+	await _gw(0.6)
+	# fast look turn: sway
+	rc.set_aim(-PI * 0.5 + 0.6, 0.1)
+	await _gw(0.05)
+	await _snap(imgs)
+	_save_sheet(dev, imgs, 3, "fps")

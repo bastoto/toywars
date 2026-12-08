@@ -39,6 +39,13 @@ var invulnerable_time := 0.0
 var model: Node3D                       ## visual root (built by _build)
 var tint_color := Color(0.3, 0.78, 0.22)
 
+## Animation: the baked skeleton (see RigSkin) and its level of detail.
+var rig: RigSkin
+var anim_lod := AnimLod.NEAR
+var anim_size := 2.0                    ## rough size for LOD distance bands
+var _pose_acc := 0.0
+var hit_dir := Vector3.ZERO             ## last hit direction (local, for hit reactions)
+
 var _flash_time := -1.0
 var _flash_materials: Array[StandardMaterial3D] = []
 var _local_hidden_for := -1             ## local index whose camera must not see us (FPS)
@@ -58,8 +65,30 @@ func _ready() -> void:
 	model.name = "Model"
 	add_child(model)
 	_build()
-	MeshMerge.merge_per_pivot(model)
+	rig = RigSkin.bake(model, _rig_key())
+	if rig == null:
+		MeshMerge.merge_per_pivot(model)
 	_apply_tint()
+
+
+## Cache key for the baked rig geometry (override when one kind has several shapes).
+func _rig_key() -> String:
+	return kind
+
+
+## Render frame: pose the rig (at a rate set by the camera distance), then push it to the skeleton.
+func _process(delta: float) -> void:
+	if rig == null or not is_visible_in_tree():
+		return
+	_pose_acc += delta
+	var lvl := AnimLod.level(global_position, anim_size, self)
+	if _pose_acc < AnimLod.interval(lvl):
+		return
+	var dt := minf(_pose_acc, 0.1)
+	_pose_acc = 0.0
+	anim_lod = lvl
+	_pose(dt)
+	rig.sync()
 
 
 func _physics_process(delta: float) -> void:
@@ -108,6 +137,16 @@ func _simulate(_delta: float) -> void:
 
 
 func _animate(_delta: float) -> void:
+	pass
+
+
+## Pose the rig pivots (render rate, LOD-gated). Runs on every peer from replicated state.
+func _pose(_dt: float) -> void:
+	pass
+
+
+## Visual flinch: amount in hit points, dir = local direction the hit came FROM (zero if unknown).
+func _hit_react(_amount: float, _dir: Vector3) -> void:
 	pass
 
 
@@ -169,6 +208,13 @@ func take_damage(amount: float, attacker_id: int, hit_point := Vector3.ZERO, imp
 	if _flash_time <= -0.06:
 		_flash_time = 0.07 # brief pulse; rate-limited so constant fire doesn't keep it white
 	_on_damaged(amount, hit_point, impulse)
+	var from := Vector3.ZERO
+	if impulse.length_squared() > 0.0001:
+		from = -impulse.normalized()
+	elif hit_point != Vector3.ZERO:
+		from = (hit_point - global_position).normalized()
+	hit_dir = global_basis.inverse() * from if from != Vector3.ZERO else Vector3.ZERO
+	_hit_react(amount, hit_dir)
 	health_changed.emit(self)
 	if Game.match_node:
 		Game.match_node.on_pawn_damaged(self, amount, attacker_id)
@@ -256,6 +302,7 @@ const NF_FLOOR := 4
 const NF_FIRE := 8
 const NF_ALT := 16
 const NF_EXTRA_BOOL := 32
+const NF_CROUCH := 64
 
 var _net_has := false
 var _net_pos := Vector3.ZERO
@@ -295,6 +342,7 @@ func net_pack(out: PackedFloat32Array) -> void:
 	if input.fire: flags |= NF_FIRE
 	if input.alt_fire: flags |= NF_ALT
 	if net_extra_bool(): flags |= NF_EXTRA_BOOL
+	if input.crouch: flags |= NF_CROUCH
 	var ex := net_extra()
 	out.append_array([float(net_id), float(KINDS.find(kind)), float(participant.id if participant else -1),
 		global_position.x, global_position.y, global_position.z, q.x, q.y, q.z, q.w,
@@ -318,6 +366,7 @@ func net_apply(a: PackedFloat32Array, i: int) -> void:
 	visible = flags & NF_VISIBLE != 0
 	input.fire = flags & NF_FIRE != 0
 	input.alt_fire = flags & NF_ALT != 0
+	input.crouch = flags & NF_CROUCH != 0
 	input.aim_yaw = a[i + 15]
 	input.aim_pitch = a[i + 16]
 	velocity = _net_vel
