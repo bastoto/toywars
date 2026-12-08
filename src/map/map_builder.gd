@@ -124,20 +124,33 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	_static_box(shell, Vector3(right_w, h, t), Vector3(hw + t - right_w * 0.5, h * 0.5, zN), wp, 0.05)
 	_static_box(shell, Vector3(win_w, sill, t), Vector3(win_x, sill * 0.5, zN), wp, 0.05)
 	_static_box(shell, Vector3(win_w, h - win_top, t), Vector3(win_x, (h + win_top) * 0.5, zN), wp, 0.05)
-	# window frame, sill ledge, mullions
-	var white := Mats.plastic(Color(0.98, 0.98, 0.96), 0.45)
+	# window frame, sill ledge, mullions, glass
+	var white := Mats.toy(Color(0.98, 0.98, 0.96), 0.42, "satin")
 	_static_box(shell, Vector3(win_w + 6, 1.6, 7), Vector3(win_x, sill + 0.8, -hd + 1.0), white, 0.5)
+	MeshGen.rbox(Vector3(win_w + 4, 2.2, 1.2), 0.4, white, Vector3(win_x, sill - 1.1, -hd + 0.4), shell)
 	for fx in [-1.0, 1.0]:
 		_static_box(shell, Vector3(2.0, win_top - sill, 2.0), Vector3(win_x + fx * (win_w * 0.5 - 1.0), (sill + win_top) * 0.5, -hd - 1.0), white, 0.5)
+		MeshGen.rbox(Vector3(2.6, win_top - sill + 2.6, 0.9), 0.35, white, Vector3(win_x + fx * (win_w * 0.5 + 1.0), (sill + win_top) * 0.5, -hd + 0.25), shell)
 	_static_box(shell, Vector3(win_w, 2.0, 2.0), Vector3(win_x, win_top - 1.0, -hd - 1.0), white, 0.5)
+	MeshGen.rbox(Vector3(win_w + 4.6, 2.6, 0.9), 0.35, white, Vector3(win_x, win_top + 1.0, -hd + 0.25), shell)
 	MeshGen.rbox(Vector3(1.4, win_top - sill, 1.4), 0.4, white, Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.0), shell)
 	MeshGen.rbox(Vector3(win_w, 1.4, 1.4), 0.4, white, Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.0), shell)
-	# curtains (soft fabric, no collision)
-	var curtain := Mats.textured(TEX + "denim_fabric/albedo.jpg", TEX + "denim_fabric/normal.jpg", TEX + "denim_fabric/rough.jpg", 0.06, Color(1.0, 0.75, 0.55))
+	var glass := MeshGen.rbox(Vector3(win_w - 2.0, win_top - sill - 1.0, 0.12), 0.05, Mats.glass(), Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.8), shell)
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# curtains: draped cloth with folds, tie-backs, rod with ball finials
+	var curtain := Mats.fabric(Color(1.0, 0.72, 0.5), "", 1, 0.04, Vector2.ONE, "denim_fabric", 0.1, 0.5)
+	var ch := win_top - sill + 22.0
 	for fx in [-1.0, 1.0]:
-		var c := MeshGen.rbox(Vector3(9, win_top - sill + 18, 2.4), 1.0, curtain, Vector3(win_x + fx * (win_w * 0.5 + 6.0), (sill + win_top) * 0.5 + 6.0, -hd + 1.6), shell)
-		c.scale = Vector3(1, 1, 1)
-	MeshGen.cylinder(0.7, win_w + 34, Mats.metal(Color(0.85, 0.75, 0.5)), Vector3(win_x, win_top + 12, -hd + 1.8), shell).rotation.z = PI * 0.5
+		var cx: float = win_x + fx * (win_w * 0.5 + 6.5)
+		var c := MeshGen.inst(MeshGen.cloth(13.0, ch, 4.5, 0.8, 0.3, 0.42, 0.5, fx), curtain, Vector3(cx, sill - 10.0, -hd + 2.4), shell)
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		var tie := MeshGen.rbox(Vector3(7.4, 1.3, 4.4), 0.6, Mats.toy(Color(1.0, 0.85, 0.3), 0.55, "matte"), Vector3(cx + fx * 3.25, sill - 10.0 + ch * 0.42, -hd + 2.4), shell)
+		tie.rotation.z = fx * 0.12
+	var brass := Mats.toy(Color(0.9, 0.75, 0.45), 0.3, "metal")
+	MeshGen.cylinder(0.7, win_w + 34, brass, Vector3(win_x, win_top + 12, -hd + 1.8), shell).rotation.z = PI * 0.5
+	for fx in [-1.0, 1.0]:
+		MeshGen.sphere(1.5, brass, Vector3(win_x + fx * (win_w * 0.5 + 17.6), win_top + 12, -hd + 1.8), shell, 14)
+		MeshGen.rbox(Vector3(1.0, 1.0, 2.4), 0.3, brass, Vector3(win_x + fx * (win_w * 0.5 + 14.0), win_top + 12, -hd + 0.8), shell)
 	# sky backdrop seen through the window
 	var sky := MeshInstance3D.new()
 	var quad := QuadMesh.new()
@@ -151,32 +164,137 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	shell.add_child(sky)
 	# ceiling
 	_static_box(shell, Vector3(w + t * 2, t, d + t * 2), Vector3(0, h + t * 0.5, 0), Mats.matte(Color(0.97, 0.97, 0.95)), 0.05)
-	# baseboards
-	var base := Mats.plastic(Color(0.98, 0.97, 0.94), 0.5)
-	MeshGen.rbox(Vector3(w, 3.5, 1.0), 0.3, base, Vector3(0, 1.75, hd - 0.5), shell)
-	MeshGen.rbox(Vector3(1.0, 3.5, d), 0.3, base, Vector3(-hw + 0.5, 1.75, 0), shell)
-	MeshGen.rbox(Vector3(1.0, 3.5, d), 0.3, base, Vector3(hw - 0.5, 1.75, 0), shell)
-	MeshGen.rbox(Vector3(win_x - win_w * 0.5 + hw, 3.5, 1.0), 0.3, base, Vector3((-hw + win_x - win_w * 0.5) * 0.5, 1.75, -hd + 0.5), shell)
-	MeshGen.rbox(Vector3(hw - win_x - win_w * 0.5, 3.5, 1.0), 0.3, base, Vector3((hw + win_x + win_w * 0.5) * 0.5, 1.75, -hd + 0.5), shell)
-	MeshGen.rbox(Vector3(win_w, 3.5, 1.0), 0.3, base, Vector3(win_x, 1.75, -hd + 0.5), shell)
-	# door (south wall, decorative)
-	var door := Mats.plastic(Color(0.96, 0.95, 0.92), 0.5)
+	# skirting boards with a rounded top bead, chair rail, crown moulding (one batched material)
+	var base := Mats.toy(Color(0.98, 0.97, 0.94), 0.45, "satin")
+	var runs := [ # [length, centre, axis-is-x, inward normal]
+		[w, Vector3(0, 0, hd), true, Vector3(0, 0, -1)],
+		[d, Vector3(-hw, 0, 0), false, Vector3(1, 0, 0)],
+		[d, Vector3(hw, 0, 0), false, Vector3(-1, 0, 0)],
+		[w, Vector3(0, 0, -hd), true, Vector3(0, 0, 1)],
+	]
+	for r in runs:
+		var len: float = r[0]
+		var c: Vector3 = r[1]
+		var along_x: bool = r[2]
+		var n: Vector3 = r[3]
+		var sz := func(thick: float, tall: float) -> Vector3:
+			return Vector3(len, tall, thick) if along_x else Vector3(thick, tall, len)
+		if not (along_x and n.z > 0.0):
+			MeshGen.rbox(sz.call(1.0, 4.6), 0.3, base, c + n * 0.5 + Vector3(0, 2.3, 0), shell)
+			MeshGen.rbox(sz.call(1.5, 0.9), 0.4, base, c + n * 0.6 + Vector3(0, 4.6, 0), shell)
+		if not (along_x and n.z < 0.0): # the south wall rail is split around the door below
+			MeshGen.rbox(sz.call(1.2, 1.6), 0.5, base, c + n * 0.6 + Vector3(0, 30.0, 0), shell)
+		MeshGen.rbox(sz.call(2.2, 2.6), 0.9, base, c + n * 1.1 + Vector3(0, h - 1.3, 0), shell)
+	MeshGen.rbox(Vector3(26.0 + hw, 1.6, 1.2), 0.5, base, Vector3((-hw + 26.0) * 0.5, 30.0, hd - 0.6), shell)
+	MeshGen.rbox(Vector3(hw - 62.0, 1.6, 1.2), 0.5, base, Vector3((hw + 62.0) * 0.5, 30.0, hd - 0.6), shell)
+	# north wall skirting stops at the window wall sections
+	MeshGen.rbox(Vector3(win_x - win_w * 0.5 + hw, 4.6, 1.0), 0.3, base, Vector3((-hw + win_x - win_w * 0.5) * 0.5, 2.3, -hd + 0.5), shell)
+	MeshGen.rbox(Vector3(hw - win_x - win_w * 0.5, 4.6, 1.0), 0.3, base, Vector3((hw + win_x + win_w * 0.5) * 0.5, 2.3, -hd + 0.5), shell)
+	MeshGen.rbox(Vector3(win_w, 4.6, 1.0), 0.3, base, Vector3(win_x, 2.3, -hd + 0.5), shell)
+	# door (south wall, decorative): casing, raised panels, lever handle, hinges, a sticker
+	var door := Mats.toy(Color(0.96, 0.95, 0.92), 0.45, "satin")
 	MeshGen.rbox(Vector3(30, 72, 1.2), 0.4, door, Vector3(44, 36, hd - 0.4), shell)
 	for py in [20.0, 52.0]:
 		MeshGen.rbox(Vector3(22, 26, 0.6), 0.6, door, Vector3(44, py, hd - 1.1), shell)
-	MeshGen.sphere(1.4, Mats.metal(Color(0.85, 0.75, 0.45)), Vector3(33, 36, hd - 1.8), shell, 12)
-	# posters / frames on the walls
-	_poster(shell, Vector3(-hw + 0.3, 56, 6), Vector3(0, PI * 0.5, 0), Vector2(26, 34), Color(1.0, 0.85, 0.3))
-	_poster(shell, Vector3(-10, 58, hd - 0.3), Vector3(0, PI, 0), Vector2(30, 22), Color(0.4, 0.8, 0.5))
+		MeshGen.rbox(Vector3(19, 23, 0.5), 0.8, door, Vector3(44, py, hd - 1.4), shell)
+	for cx in [27.6, 60.4]:
+		MeshGen.rbox(Vector3(3.2, 75, 1.6), 0.5, base, Vector3(cx, 37.5, hd - 0.6), shell)
+	MeshGen.rbox(Vector3(36, 3.2, 1.6), 0.5, base, Vector3(44, 73.6, hd - 0.6), shell)
+	MeshGen.rcyl(1.3, 0.8, 0.3, brass, Vector3(33, 36, hd - 1.3), shell, 14).rotation.x = PI * 0.5
+	var lever := MeshGen.rbox(Vector3(5.0, 1.0, 1.0), 0.45, brass, Vector3(35.0, 36, hd - 2.2), shell)
+	lever.rotation.z = -0.06
+	MeshGen.rbox(Vector3(1.6, 4.5, 0.4), 0.2, brass, Vector3(33, 30.5, hd - 1.0), shell)
+	for hy in [12.0, 60.0]:
+		MeshGen.rcyl(0.6, 4.0, 0.2, brass, Vector3(58.6, hy, hd - 1.0), shell, 10)
+	# wall art from the generated atlas: framed posters, taped drawings, growth chart, clock
+	_framed(shell, "poster_space", Vector3(-hw + 0.6, 56, 4), Vector3(0, PI * 0.5, 0), 34.0, Color(0.25, 0.5, 0.95))
+	_framed(shell, "poster_dino", Vector3(-12, 56, hd - 0.6), Vector3(0, PI, 0), 30.0, Color(0.3, 0.75, 0.4))
+	_framed(shell, "poster_abc", Vector3(52, 58, -hd + 0.6), Vector3.ZERO, 20.0, Color(1.0, 0.6, 0.2))
+	_taped(shell, "drawing_tank", Vector3(46, 40, -hd + 0.25), Vector3(0, 0, 0.05), 10.0)
+	_taped(shell, "drawing_house", Vector3(60, 39, -hd + 0.25), Vector3(0, 0, -0.07), 10.0)
+	_taped(shell, "drawing_rainbow", Vector3(-hw + 0.25, 40, 30), Vector3(0, PI * 0.5, 0.06), 11.0)
+	var chart := MeshGen.inst(MeshGen.atlas_quad(Vector2(6, 48), ArtRegions.R["growth"]), Mats.art(0.5, true), Vector3(20, 28, hd - 0.25), shell)
+	chart.rotation.y = PI
+	var clock := Node3D.new()
+	clock.position = Vector3(44, 83, hd - 0.4)
+	clock.rotation.y = PI
+	shell.add_child(clock)
+	MeshGen.inst(MeshGen.lathe(MeshGen.rounded_cyl_profile(6.2, 1.6, 0.7), 32, "clock_rim"), Mats.toy(Color(0.95, 0.35, 0.3), 0.3, "gloss"), Vector3(0, 0, -0.4), clock).rotation.x = PI * 0.5
+	MeshGen.inst(MeshGen.atlas_disc(5.4, ArtRegions.R["clock"]), Mats.art(0.4, true), Vector3(0, 0, 0.45), clock)
+	var hands := Mats.toy(Color(0.15, 0.15, 0.2), 0.4, "gloss")
+	MeshGen.rbox(Vector3(0.45, 3.2, 0.15), 0.1, hands, Vector3(0.8, 1.2, 0.6), clock).rotation.z = -0.6
+	MeshGen.rbox(Vector3(0.35, 4.4, 0.15), 0.1, hands, Vector3(-1.1, -1.6, 0.7), clock).rotation.z = 2.5
+	MeshGen.sphere(0.45, hands, Vector3(0, 0, 0.75), clock, 8)
+	# light switch + socket
+	MeshGen.rbox(Vector3(3.0, 4.6, 0.4), 0.3, base, Vector3(64.5, 38, hd - 0.2), shell)
+	MeshGen.rbox(Vector3(1.0, 1.8, 0.6), 0.25, base, Vector3(64.5, 38.4, hd - 0.5), shell)
+	MeshGen.rbox(Vector3(3.6, 3.6, 0.4), 0.3, base, Vector3(-60, 9, hd - 0.2), shell)
+	for ox in [-0.7, 0.7]:
+		MeshGen.rbox(Vector3(0.3, 0.9, 0.3), 0.1, Mats.toy(Color(0.2, 0.2, 0.22), 0.6, "matte"), Vector3(-60 + ox, 9, hd - 0.42), shell)
+	# ceiling lamp
+	MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(7.5, 0), Vector2(7.6, 0.4), Vector2(6.8, 2.4), Vector2(4.5, 3.6), Vector2(0, 4.0)]), 32, "ceiling_dome"), Mats.emissive(Color(1.0, 0.97, 0.9), 1.2), Vector3(0, h - 4.0, 6), shell).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	MeshGen.rcyl(8.2, 0.8, 0.3, brass, Vector3(0, h - 0.3, 6), shell, 32)
+	if Settings.quality >= 1:
+		_decals(shell, hw, hd)
 
 
-static func _poster(parent: Node3D, pos: Vector3, rot: Vector3, sz: Vector2, accent: Color) -> void:
-	var frame := MeshGen.rbox(Vector3(sz.x + 2, sz.y + 2, 0.8), 0.3, Mats.plastic(Color(0.98, 0.98, 0.98), 0.4), pos, parent)
-	frame.rotation = rot
-	var inner := MeshGen.rbox(Vector3(sz.x, sz.y, 0.4), 0.1, Mats.matte(accent.lerp(Color.WHITE, 0.5)), Vector3.ZERO, frame)
-	inner.position.z = 0.3
-	MeshGen.sphere(sz.x * 0.22, Mats.matte(accent), Vector3(0, sz.y * 0.12, 0.45), frame, 16).scale = Vector3(1, 1, 0.05)
-	MeshGen.rbox(Vector3(sz.x * 0.7, sz.y * 0.12, 0.2), 0.1, Mats.matte(accent.darkened(0.3)), Vector3(0, -sz.y * 0.3, 0.55), frame)
+## Framed print from the art atlas. width = picture width; frame colour = accent.
+static func _framed(parent: Node3D, region: String, pos: Vector3, rot: Vector3, width: float, accent: Color) -> void:
+	var r: Rect2 = ArtRegions.R[region]
+	var hgt := width / (r.size.x / r.size.y)
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation = rot
+	parent.add_child(root)
+	var frame := Mats.toy(accent, 0.35, "gloss")
+	var t := 1.6
+	for s in [-1.0, 1.0]:
+		MeshGen.rbox(Vector3(width + t * 2.0, t, 1.2), 0.5, frame, Vector3(0, s * (hgt + t) * 0.5, 0.3), root)
+		MeshGen.rbox(Vector3(t, hgt, 1.2), 0.5, frame, Vector3(s * (width + t) * 0.5, 0, 0.3), root)
+	MeshGen.rbox(Vector3(width + 0.4, hgt + 0.4, 0.3), 0.1, Mats.toy(Color(0.97, 0.97, 0.95), 0.6, "matte"), Vector3(0, 0, 0.1), root)
+	MeshGen.inst(MeshGen.atlas_quad(Vector2(width, hgt), r), Mats.art(0.35, true), Vector3(0, 0, 0.3), root)
+
+
+## Paper drawing stuck to the wall with two strips of tape.
+static func _taped(parent: Node3D, region: String, pos: Vector3, rot: Vector3, width: float) -> void:
+	var r: Rect2 = ArtRegions.R[region]
+	var hgt := width / (r.size.x / r.size.y)
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation = rot
+	parent.add_child(root)
+	MeshGen.inst(MeshGen.atlas_quad(Vector2(width, hgt), r), Mats.art(0.85), Vector3(0, 0, 0.02), root)
+	var tape := Mats.toy(Color(0.98, 0.95, 0.75), 0.5, "matte")
+	for s in [-1.0, 1.0]:
+		var tp := MeshGen.rbox(Vector3(3.0, 1.0, 0.06), 0.02, tape, Vector3(s * width * 0.42, hgt * 0.5, 0.06), root)
+		tp.rotation.z = s * 0.5
+
+
+## Floor scuffs, a crayon scribble on the wall and stickers (projected decals; not on the low profile).
+static func _decals(parent: Node3D, hw: float, hd: float) -> void:
+	var A := "res://assets/textures/art/"
+	var defs := [ # texture, position, rotation, size
+		["decal_scuff.png", Vector3(-6, 0, -22), Vector3(0, 0.4, 0), Vector3(22, 2, 22)],
+		["decal_scuff.png", Vector3(40, 0, 18), Vector3(0, 2.1, 0), Vector3(26, 2, 26)],
+		["decal_scuff.png", Vector3(-40, 0, -40), Vector3(0, 1.2, 0), Vector3(20, 2, 20)],
+		["decal_scribble.png", Vector3(-hw, 12, 32), Vector3(0, 0, -PI * 0.5), Vector3(14, 2, 14)],
+		["decal_star.png", Vector3(44, 62, hd - 1.4), Vector3(-PI * 0.5, 0, 0), Vector3(5, 2, 5)],
+		["decal_heart.png", Vector3(50, 48, hd - 1.4), Vector3(-PI * 0.5, 0, 0.3), Vector3(4, 2, 4)],
+		["decal_bolt.png", Vector3(38, 10, hd - 1.4), Vector3(-PI * 0.5, 0, -0.2), Vector3(4, 2, 4)],
+	]
+	for dd in defs:
+		var p: String = A + dd[0]
+		if not ResourceLoader.exists(p):
+			continue
+		var dc := Decal.new()
+		dc.texture_albedo = load(p)
+		dc.position = dd[1]
+		dc.rotation = dd[2]
+		dc.size = dd[3]
+		dc.cull_mask = 1
+		dc.upper_fade = 0.2
+		dc.lower_fade = 0.2
+		parent.add_child(dc)
 
 
 static func _lighting(size: Vector3, parent: Node3D) -> void:
@@ -216,14 +334,14 @@ static func _lighting(size: Vector3, parent: Node3D) -> void:
 	env.ambient_light_color = Color(0.78, 0.8, 0.88)
 	env.ambient_light_energy = 0.75 if q >= 2 else 1.1
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	env.tonemap_exposure = 1.05
+	env.tonemap_exposure = 1.02
 	env.glow_enabled = true
 	env.glow_intensity = 0.35
 	env.glow_bloom = 0.05
 	env.glow_hdr_threshold = 1.1
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.04
+	env.adjustment_contrast = 1.08
 	if q >= 1:
 		env.ssao_enabled = true
 		env.ssao_radius = 2.5
@@ -234,7 +352,7 @@ static func _lighting(size: Vector3, parent: Node3D) -> void:
 		env.ssil_radius = 8.0
 		env.ssil_intensity = 0.8
 		env.volumetric_fog_enabled = true
-		env.volumetric_fog_density = 0.0025
+		env.volumetric_fog_density = 0.0015
 		env.volumetric_fog_albedo = Color(1.0, 0.97, 0.92)
 		env.volumetric_fog_anisotropy = 0.6
 		env.volumetric_fog_length = 260.0
