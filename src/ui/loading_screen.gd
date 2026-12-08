@@ -94,7 +94,7 @@ func _ready() -> void:
 		kicker.text = tr("Joining the battle") if cfg.get("net_client", false) else tr("Get ready!")
 		title.text = tr(GameText.MODE_NAMES.get(str(cfg.get("mode", "tdm")), "Team Battle")).to_upper()
 		var map: Variant = cfg.get("map", "bedroom")
-		room.text = str((map as Dictionary).get("name", "Custom room")) if map is Dictionary else (tr("Kid's Bedroom") if str(map) == "bedroom" else str(map).capitalize())
+		room.text = tr(str((map as Dictionary).get("name", "Custom room"))) if map is Dictionary else tr(MapLibrary.display_name(str(map)))
 	_spinner = Control.new()
 	_spinner.custom_minimum_size = Vector2(0, 90)
 	_spinner.draw.connect(_draw_spinner)

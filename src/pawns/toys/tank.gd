@@ -323,7 +323,7 @@ func _simulate(delta: float) -> void:
 		var t := aim_target()
 		Combat.hitscan(self, m, t, 6.0, 0.02, 350.0, 1.5, true, 2.0)
 		Fx.muzzle(m, (t - m).normalized(), 0.5)
-		Sfx.play_at("mg", m)
+		Sfx.weapon("tank_mg", m, self)
 
 
 func apply_knockback(v: Vector3) -> void:
@@ -345,6 +345,7 @@ func _fire_cannon() -> void:
 	p.gravity_scale = 0.22
 	p.damage = 45.0
 	p.splash_radius = 6.5
+	p.blast_sound = "explo_shell"
 	p.splash_damage = 70.0
 	p.knockback = 16.0
 	p.lifetime = 4.0
@@ -357,7 +358,7 @@ func _fire_cannon() -> void:
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Game.match_node.add_projectile(p)
 	Fx.muzzle(m, dir, 2.2)
-	Sfx.play_at("cannon", m, 3.0)
+	Sfx.weapon("tank_cannon", m, self)
 	_since_fire = 0.0
 	_cannon_kick()
 	if Game.match_node:

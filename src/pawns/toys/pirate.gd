@@ -348,7 +348,7 @@ func _fire_cork() -> void:
 	p.visual = vis
 	Game.match_node.add_projectile(p)
 	start_mv(MV_SHOT)
-	Sfx.play_at("cork_pop", from, 1.0, 0.12)
+	Sfx.weapon("pirate_flintlock", from, self)
 
 
 ## Where corks leave the popgun: the posed muzzle when aiming, else the body-relative spot.

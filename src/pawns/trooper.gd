@@ -439,10 +439,13 @@ func _weapons(delta: float) -> void:
 		return
 	if input.reload and ammo < MAG_SIZE:
 		reload_left = RELOAD_TIME
+		Sfx.weapon("rifle_reload", global_position + Vector3.UP * 1.3, self)
 		return
 	if input.fire and fire_cd <= 0.0:
 		if ammo <= 0:
 			reload_left = RELOAD_TIME
+			Sfx.weapon("rifle_dry", global_position + Vector3.UP * 1.3, self)
+			Sfx.weapon("rifle_reload", global_position + Vector3.UP * 1.3, self)
 			return
 		fire_cd = FIRE_INTERVAL
 		ammo -= 1
@@ -457,7 +460,7 @@ func _weapons(delta: float) -> void:
 		Combat.hitscan(self, muzzle, target, DAMAGE, spread)
 		Fx.muzzle(muzzle, (target - muzzle).normalized(), 0.6)
 		_shots_pending += 1
-		Sfx.play_at("rifle", muzzle)
+		Sfx.weapon("rifle_trooper", muzzle, self)
 	if _throw_spawn > 0.0:
 		_throw_spawn -= delta
 		if _throw_spawn <= 0.0:
@@ -494,6 +497,7 @@ func _throw_grenade() -> void:
 	p.lifetime = 5.0
 	p.damage = 0.0
 	p.splash_radius = 5.5
+	p.blast_sound = "explo_grenade"
 	p.splash_damage = 80.0
 	p.knockback = 14.0
 	p.spin = Vector3(8, 3, 0)
@@ -503,7 +507,7 @@ func _throw_grenade() -> void:
 	MeshGen.sphere(0.16, Mats.plastic(Color(0.25, 0.35, 0.2)), Vector3.ZERO, vis, 10).scale = Vector3(1, 1.25, 1)
 	MeshGen.cylinder(0.06, 0.08, Mats.metal(Color(0.6, 0.6, 0.6)), Vector3(0, 0.22, 0), vis, -1.0, 8)
 	Game.match_node.add_projectile(p)
-	Sfx.play_at("throw", from)
+	Sfx.weapon("grenade_throw", from, self)
 
 
 # --- animation -----------------------------------------------------------------------------

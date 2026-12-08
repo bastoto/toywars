@@ -9,7 +9,8 @@
 
 | Area | State |
 |---|---|
-| Room | Detailed kid's bedroom: toy-plastic + printed-fabric shaders, road play-mat, posters/drawings/clock/growth chart (generated art), gathered curtains, garden through solid glass, mobile + glow stars, decals, sunbeam dust; see `docs/ART.md` |
+| Rooms | Four rooms of the same house: kid's bedroom, kitchen, bathroom, living room (the biggest, 220 × 170); each with ramps to high ground, CTF bases, a central hill, bot-reachable everything (`docs/ROOMS.md`) |
+| Bedroom | Detailed kid's bedroom: toy-plastic + printed-fabric shaders, road play-mat, posters/drawings/clock/growth chart (generated art), gathered curtains, garden through solid glass, mobile + glow stars, decals, sunbeam dust; see `docs/ART.md` |
 | Trooper | Skinned green army man (waxy soft plastic): stride-matched walk/run/sprint, strafe, crouch, aim, recoil, reload, throw, hit/death, parachute; FPS viewmodel; see `docs/ANIMATION.md` |
 | Toys | RC Tank, Prop Plane, Monster Racer, Glam Doll (Glam Blaster), Teddy Bear (Pillow Bazooka), Wind-up Robot, Knight, Wind-up Dino, Cymbal Monkey, Ninja, Pirate Captain — all possessable, skinned, animated faces, printed liveries |
 | Modes | Team Battle, Free-for-all, Capture the Flag, King of the Toybox, Toy Takeover |
@@ -25,7 +26,7 @@
 | Perf | Colour-batched merging, one draw per book/skinned toy, shared shader variants; 60 s bots on High ~1.5 GB peak, ~136 fps; Low static+VRAM ~380 MB; `budget` scenario guards limits (`docs/PERFORMANCE.md`) |
 
 **Known gaps / next:** CTF bot flag-running needs tuning · client-side prediction for online movement ·
-Windows export + installer · LAN server browser · more rooms · Blender-made hero models (portable
+Windows export + installer · LAN server browser · Blender-made hero models (portable
 Blender 5.3 in `D:\tools`) · controller rumble · options for key rebinding.
 
 ## 1. The pitch

@@ -107,7 +107,7 @@ func _lan_info() -> Dictionary:
 	var cfg: Dictionary = m.config if m else Game.config
 	var map: Variant = cfg.get("map", "bedroom")
 	return {"name": str(cfg.get("server_name", "Toybox server")), "mode": str(cfg.get("mode", "tdm")), "port": port,
-		"map": str((map as Dictionary).get("name", "Custom room")) if map is Dictionary else str(map),
+		"map": str((map as Dictionary).get("name", "Custom room")) if map is Dictionary else MapLibrary.display_name(str(map)),
 		"players": humans, "total": total, "max": int(cfg.get("max_players", 16)), "id": _lan_id, "version": 1}
 
 

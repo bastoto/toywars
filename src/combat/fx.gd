@@ -69,7 +69,7 @@ static func play(kind: String, args: Array) -> void:
 	match kind:
 		"tracer": tracer(args[0], args[1], false, args[2], args[3])
 		"proj": Game.match_node.spawn_cosmetic_projectile(args)
-		"sfx": Sfx.play_at(args[0], args[1], args[2], 0.08, 120.0, false)
+		"sfx": Sfx.play_remote(args)
 		"sfx_ui": Sfx.play_ui(args[0], args[1], false)
 		"impact": impact(args[0], args[1], args[2], false)
 		"explosion": explosion(args[0], args[1], false)
@@ -81,6 +81,8 @@ static func play(kind: String, args: Array) -> void:
 static func tracer(from: Vector3, to: Vector3, replicate := true, color := Color(1.0, 0.92, 0.45, 0.85), width := 0.06) -> void:
 	if replicate and _replicate("tracer", [from, to, color, width]):
 		return
+	if width < 0.1:
+		Sfx.near_miss(from, to) # bullets (not lasers) whizz past a local listener
 	var root := _root()
 	if root == null or _over_budget(root):
 		return

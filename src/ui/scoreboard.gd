@@ -73,7 +73,7 @@ static func header(m: Match) -> Control:
 	t.add_theme_color_override("font_color", UiTheme.YELLOW)
 	hb.add_child(t)
 	var room := UiTheme.label(18, HORIZONTAL_ALIGNMENT_LEFT, 4, true)
-	room.text = str(m.map_data.get("name", ""))
+	room.text = TranslationServer.translate(str(m.map_data.get("name", "")))
 	room.add_theme_color_override("font_color", UiTheme.DIM)
 	room.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	room.size_flags_vertical = Control.SIZE_SHRINK_CENTER

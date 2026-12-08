@@ -194,7 +194,7 @@ func _abilities(delta: float) -> void:
 		if is_on_floor():
 			_slam_state = 0
 			var aid := participant.id if participant else -1
-			Combat.explode(Game.match_node, global_position + Vector3.UP * 0.5, SLAM_RADIUS, 55.0, aid, 16.0, 0.6)
+			Combat.explode(Game.match_node, global_position + Vector3.UP * 0.5, SLAM_RADIUS, 55.0, aid, 16.0, 0.6, -1.0, true, "none")
 			Fx.burst(global_position, Color(0.95, 0.82, 0.62), 2.0)
 			Sfx.play_at("slam", global_position, 3.0)
 	if _punch_pending > 0.0:
@@ -242,7 +242,7 @@ func _fire_pillow() -> void:
 	p.visual = vis
 	Game.match_node.add_projectile(p)
 	Fx.burst(m, Color(0.95, 0.95, 1.0), 0.7)
-	Sfx.play_at("bomb_drop", m, -2.0)
+	Sfx.weapon("pillow_launch", m, self)
 	_shots_new += 1
 
 
