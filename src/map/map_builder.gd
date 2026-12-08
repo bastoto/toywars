@@ -37,7 +37,7 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 		props.add_child(body)
 		_collect_props(body, phys)
 	Lighting.practicals(map, props, parent)
-	if Game.match_node != null and DisplayServer.get_name() != "headless":
+	if Game.match_node != null and DisplayServer.get_name() != "headless" and not Lighting.off("ambience"):
 		Ambience.build(map, size, parent)
 	for i in phys.size():
 		(phys[i] as PhysicsProp).prop_id = i # same order on every machine -> stable network ids

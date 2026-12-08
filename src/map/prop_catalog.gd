@@ -681,7 +681,8 @@ static func _lamp(b: Node3D) -> void:
 	light.spot_range = 42.0
 	light.spot_attenuation = 0.3 # (mood) a readable pool of lamp light at toy scale
 	light.spot_angle = 40.0
-	light.shadow_enabled = Settings.quality >= 1
+	# shadows only when the lamp matters (golden hour, night): by day it is dim and its shadow pass cost ~150 draws
+	light.shadow_enabled = Settings.quality >= 1 and Lighting.lamp_gain() >= 1.0
 	light.light_volumetric_fog_energy = 0.25
 	b.add_child(light)
 	# warm spill from the bulb all around the head (no shadow): the lamp reads as "on" whichever way it faces

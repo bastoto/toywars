@@ -31,10 +31,10 @@ const TIME := {
 	},
 	"afternoon": {
 		"sun_el": 31.0, "sun_az": 19.0, "sun_col": Color(1.0, 0.85, 0.64), "sun_e": 4.6, "sun_soft": 0.8,
-		"amb_col": Color(0.66, 0.73, 0.95), "amb_e": 0.44, "fill_col": Color(0.8, 0.88, 1.0), "fill_e": 1.7,
+		"amb_col": Color(0.62, 0.71, 1.0), "amb_e": 0.44, "fill_col": Color(0.8, 0.88, 1.0), "fill_e": 1.7,
 		"bounce_e": 2.2, "lamp_e": 0.0, "desk": 0.7, "night_light": 0.0, "stars_glow": 0.55,
 		"exposure": 0.96, "agx_contrast": 1.22, "sat": 1.12, "curve": 0.14,
-		"shadow_tint": Color(0.9, 0.95, 1.1), "high_tint": Color(1.05, 1.0, 0.93),
+		"shadow_tint": Color(0.88, 0.94, 1.12), "high_tint": Color(1.05, 1.0, 0.93),
 		"fog": 1.0, "shaft": 1.0, "dust": 1.0,
 		"sky_top": Color(0.35, 0.62, 0.98), "sky_bottom": Color(0.82, 0.92, 1.0), "hedge": Color(0.3, 0.62, 0.28),
 		"horizon": Color(1.0, 0.88, 0.7), "horizon_amt": 0.1, "cloud": Color(1.0, 0.99, 0.95), "cloud_shade": Color(0.76, 0.82, 0.94),
@@ -88,6 +88,18 @@ static var current := {}
 static var _luts := {}
 static var _shaft_shader: Shader
 static var _vignette_shader: Shader
+static var _off: Variant = null
+
+
+## Dev knob for cost measurements: --light_off=shafts+dust+fill+bounce+lamps+grade+fog+ambience+vignette
+## builds the room without those parts (see docs/LIGHTING.md, "Cost").
+static func off(part: String) -> bool:
+	if _off == null:
+		_off = []
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--light_off="):
+				_off = a.get_slice("=", 1).split("+")
+	return part in (_off as Array)
 
 
 ## Time of day of a room: room.time_of_day, else the running match's config, else "afternoon".
@@ -161,23 +173,23 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	sun.light_angular_distance = m.sun_soft
 	sun.light_volumetric_fog_energy = 2.5
 	parent.add_child(sun)
-	# --- fill: sky light through the window (no shadow), falls off across the room ---
-	var fill := SpotLight3D.new()
+	# --- fill: sky light from the window (no shadow), falling off across the room ---
+	# An omni, not a spot: on the Mobile renderer every object lit by a spot compiles a second set of
+	# pipeline variants (measured: +58 pipelines, +200 MB working set on Low with a room-wide spot).
+	var fill := OmniLight3D.new()
 	fill.name = "WindowFill"
-	var wc := Vector3(wnd.x, (wnd.sill + wnd.top) * 0.5, -hd + 4.0)
-	fill.position = wc
-	var aim := (Vector3(wnd.x * 0.5, size.y * 0.12, -hd + size.z * 0.55) - wc).normalized()
-	fill.basis = Basis.looking_at(aim, Vector3.UP)
+	fill.position = Vector3(wnd.x, (wnd.sill + wnd.top) * 0.5 + 4.0, -hd + 10.0)
 	fill.light_color = m.fill_col
 	fill.light_energy = m.fill_e
-	fill.spot_range = size.z * 1.5
-	fill.spot_angle = 72.0
-	fill.spot_angle_attenuation = 0.6
-	fill.spot_attenuation = 0.35
+	fill.omni_range = size.z * 1.6
+	fill.omni_attenuation = 0.35
 	fill.light_specular = 0.25
 	fill.light_volumetric_fog_energy = 0.0
 	fill.shadow_enabled = false
-	parent.add_child(fill)
+	if not off("fill"):
+		parent.add_child(fill)
+	else:
+		fill.free()
 	# --- bounce: warm light on the sun patch, lighting the room back up (fake first bounce) ---
 	var bounce := OmniLight3D.new()
 	bounce.name = "SunBounce"
@@ -189,10 +201,13 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	bounce.light_specular = 0.0
 	bounce.light_volumetric_fog_energy = 0.0
 	bounce.shadow_enabled = false
-	parent.add_child(bounce)
+	if not off("bounce"):
+		parent.add_child(bounce)
+	else:
+		bounce.free()
 	# --- ceiling lamp (evening / theme) ---
 	var lamp_e := float(m.lamp_e)
-	if lamp_e > 0.01:
+	if lamp_e > 0.01 and not off("lamps"):
 		var cl := OmniLight3D.new()
 		cl.name = "CeilingLamp"
 		cl.position = MapBuilder.v3(room.get("ceiling_lamp"), Vector3(0, size.y - 9.0, 6.0 if m.theme == "bedroom" else 0.0))
@@ -205,12 +220,13 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 		parent.add_child(cl)
 	# ceiling glow stars: brighter at night (shared cached material, set on every build)
 	Mats.emissive(Color(0.92, 1.0, 0.78), 0.55).emission_energy_multiplier = m.stars_glow
-	_night_light(room, size, parent, m)
+	if not off("lamps"):
+		_night_light(room, size, parent, m)
 	# --- environment ---
 	var we := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = (m.sky_top as Color)  # seen above the backdrop when looking up through the window
+	env.background_color = (m.sky_top as Color).lerp(m.sky_bottom, 0.35)  # above the backdrop / around the room in the editor
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = m.amb_col
 	var amb_gi := float(m.amb_e) * 0.8
@@ -237,7 +253,10 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	env.adjustment_contrast = 1.0
 	var grade := {"sat": m.sat, "curve": m.curve, "shadow_tint": m.shadow_tint, "high_tint": m.high_tint}
 	env.set_meta("tt_grade", grade)
-	env.adjustment_color_correction = grade_texture(grade, Settings.gamma)
+	if not off("grade"):
+		env.adjustment_color_correction = grade_texture(grade, Settings.gamma)
+	else:
+		env.remove_meta("tt_grade")
 	if q >= 1:
 		env.ssao_enabled = true
 		env.ssao_radius = 2.2
@@ -272,10 +291,12 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	parent.add_child(we)
 	# --- the air: god rays (High: fog volume in the beam; else shaft cards), dust in the beam ---
 	if fog_on:
-		_fog_volume(beam, wnd, m, parent)
-	else:
+		if not off("fog"):
+			_fog_volume(beam, wnd, m, parent)
+	elif not off("shafts"):
 		_shaft_cards(beam, wnd, m, parent)
-	_dust(beam, wnd, m, parent, q)
+	if not off("dust"):
+		_dust(beam, wnd, m, parent, q)
 	# reflection probe so glossy plastic and the floor pick up the room
 	var probe := ReflectionProbe.new()
 	probe.size = size + Vector3(2, 2, 2)
@@ -348,7 +369,7 @@ static func _fog_volume(beam: Dictionary, wnd: Dictionary, m: Dictionary, parent
 	fv.transform = Transform3D(b, start + dir * (len * 0.5 - 3.0))
 	fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
 	var fm := FogMaterial.new()
-	fm.density = 0.016 * float(m.fog)
+	fm.density = 0.013 * float(m.fog)
 	fm.albedo = Color(1.0, 0.98, 0.95)
 	fm.edge_fade = 0.75
 	fv.material = fm
@@ -506,6 +527,8 @@ static func practicals(map: Dictionary, props_root: Node3D, parent: Node3D) -> v
 				continue
 			items.append({"kind": kind, "pos": (body as Node3D).global_position if body.is_inside_tree() else (body as Node3D).position,
 				"rot": rad_to_deg((body as Node3D).rotation.y), "node": body, "data": {}})
+	if off("lamps"):
+		return
 	for it in items:
 		_practical(it, m, parent)
 
@@ -755,7 +778,7 @@ static func grade_texture(g: Dictionary, gamma := 1.0) -> ImageTexture3D:
 ## A subtle darkening of the picture's corners for a player view (strength from the room's mood).
 static func vignette_rect() -> ColorRect:
 	var s := float(current.get("vignette", 0.0))
-	if s <= 0.0:
+	if s <= 0.0 or off("vignette"):
 		return null
 	if _vignette_shader == null:
 		_vignette_shader = Shader.new()

@@ -2759,13 +2759,13 @@ const LIGHT_VIEWS := {
 	"toys": [Vector3(16, 6, 28), Vector3(10, 1.5, 36)],
 }
 
-## Stand-in rooms for the other house themes: [theme, size, window]
+## Stand-in rooms for the other house themes: [theme, size, window, room.lights, signature time of day]
 const LIGHT_STANDINS := [
 	["kitchen", [170, 96, 124], {"x": -26.0, "w": 40.0, "sill": 34.0, "top": 74.0},
-		[{"type": "fridge", "pos": [76, 0, -50], "rot": -90}]],
-	["bathroom", [150, 92, 116], {"x": 30.0, "w": 30.0, "sill": 40.0, "top": 72.0}, []],
+		[{"type": "fridge", "pos": [76, 0, -50], "rot": -90}], "morning"],
+	["bathroom", [150, 92, 116], {"x": 30.0, "w": 30.0, "sill": 40.0, "top": 72.0}, [], "afternoon"],
 	["living_room", [220, 100, 150], {"x": -40.0, "w": 72.0, "sill": 26.0, "top": 82.0},
-		[{"type": "fire", "pos": [-108, 0, 10], "rot": 90}, {"type": "tv", "pos": [104, 14, 30], "rot": -90}]],
+		[{"type": "fire", "pos": [-108, 0, 10], "rot": 90}, {"type": "tv", "pos": [104, 14, 30], "rot": -90}], "golden"],
 ]
 
 
@@ -2830,7 +2830,7 @@ func sc_light(dev: Node) -> void:
 		map.room["lights"] = sd[3]
 		map["name"] = "Stand-in " + theme
 		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": map, "time_limit": 900.0,
-			"time_of_day": str(dev.args.get("theme_tod", "afternoon"))})
+			"time_of_day": str(dev.args.get("theme_tod", sd[4]))})
 		await dev.wait(1.5)
 		_light_report(dev, m, theme)
 		var s := Vector3(float(sd[1][0]) / 144.0, float(sd[1][1]) / 92.0, float(sd[1][2]) / 112.0)
@@ -2849,3 +2849,24 @@ func sc_light(dev: Node) -> void:
 			dev.camera_at(0, from, to)
 			await dev.wait(0.6)
 			await dev.shot("light_%s_%s" % [theme, k])
+
+
+## Frame-time cost of the lighting: fixed cameras, mean frame time over 240 frames each (no bots).
+## Compare a normal run with --light_off=shafts+dust+fill+bounce+lamps+grade+fog+vignette (+ambience).
+func sc_lightfps(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 900.0, "time_of_day": str(dev.args.get("tod", "afternoon"))})
+	for v in m.views:
+		v.hud.visible = false
+	await dev.wait(2.0)
+	var total := 0.0
+	for k in ["overview", "beam", "floor", "window"]:
+		var c: Array = LIGHT_VIEWS[k]
+		dev.camera_at(0, c[0], c[1])
+		await dev.wait(1.0)
+		var t0 := Time.get_ticks_usec()
+		for i in 240:
+			await get_tree().process_frame
+		var ms := (Time.get_ticks_usec() - t0) / 240000.0
+		total += ms
+		dev.log_line("FRAME %s %.2f ms (%.0f fps)" % [k, ms, 1000.0 / ms])
+	dev.log_line("FRAME mean %.2f ms (%.0f fps) light_off=%s" % [total / 4.0, 4000.0 / total, str(dev.args.get("light_off", "-"))])
