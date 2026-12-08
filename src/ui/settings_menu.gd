@@ -13,7 +13,7 @@ const TABS := ["Display", "Graphics", "Audio", "Controls", "Gameplay", "Accessib
 const TAB_KEYS := {
 	"Display": ["window_mode", "monitor", "resolution", "vsync", "max_fps", "render_scale", "upscaler", "fsr_sharpness",
 		"brightness", "gamma", "fov", "ui_scale", "show_fps"],
-	"Graphics": ["gfx_preset", "quality", "shadow_quality", "sdfgi", "ssao", "ssil", "volumetric_fog", "glow", "decals",
+	"Graphics": ["gfx_preset", "quality", "shadow_quality", "shadow_atlas_size", "sdfgi", "ssao", "ssil", "volumetric_fog", "glow", "decals",
 		"particle_density", "msaa", "post_aa", "anisotropic", "gpu_index", "gpu_name", "rendering_driver", "rendering_method"],
 	"Audio": ["master_volume", "music_volume", "sfx_volume", "voice_volume", "output_device", "mute_unfocused"],
 	"Controls": ["mouse_sensitivity", "pad_look_speed", "invert_y", "deadzone", "vibration", "sprint_toggle", "default_fps",
@@ -416,6 +416,8 @@ Ultra: sharper shadows, stronger AO and 4x MSAA for powerful GPUs.")
 		"Detail of the room and effects: decorations, dust motes, debris pieces and how many effects can play at once.")
 	_sel("shadow_quality", "Shadows", ["Low", "Medium", "High", "Ultra"], [0, 1, 2, 3],
 		"Resolution and softness of shadows. High adds more shadow detail near the camera; Ultra uses a 4x bigger shadow map and smoother edges.")
+	_sel("shadow_atlas_size", "Sun shadow map", ["Automatic", "2048", "4096", "8192"], [0, 2048, 4096, 8192],
+		"Size of the sunlight's shadow map. Automatic follows Shadows (2048 on Low, 4096 on Medium and High, 8192 on Ultra). Bigger is sharper but uses more video memory: 8 MB, 32 MB, 128 MB.")
 	_toggle("sdfgi", "Global illumination", "Light bouncing around the room (SDFGI): warm sunlight spilling onto walls and under furniture. The most expensive effect.")
 	_sel("ssao", "Ambient occlusion", ["Off", "Low", "Medium", "High"], [0, 1, 2, 3], "Soft contact shadows in corners and under toys (SSAO).")
 	_sel("ssil", "Indirect light", ["Off", "Low", "Medium", "High"], [0, 1, 2, 3], "Coloured light bounced from nearby surfaces (SSIL).")

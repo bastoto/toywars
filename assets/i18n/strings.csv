@@ -4,6 +4,7 @@
 "%d joined · waiting for %d to get ready","%d inscrits · %d pas encore prêt(s)"
 "%d min","%d min"
 "%d players","%d joueurs"
+"%d toy","%d jouet"
 "%d toys","%d jouets"
 "%d toys · %d props","%d jouets · %d objets"
 "%s is King of the Toybox!","%s est le roi du coffre !"
@@ -404,6 +405,7 @@ Ultra : ombres plus nettes, occlusion plus forte et MSAA 4x pour les cartes puis
 "Size of menus and the HUD.","Taille des menus et de l'interface en jeu."
 "Size of the aiming reticle.","La taille du viseur."
 "Size of the health, ammo and score displays during a match.","Taille de la vie, des munitions et du score pendant la partie."
+"Size of the sunlight's shadow map. Automatic follows Shadows (2048 on Low, 4096 on Medium and High, 8192 on Ultra). Bigger is sharper but uses more video memory: 8 MB, 32 MB, 128 MB.","Taille de la carte d'ombres du soleil. Automatique suit les Ombres (2048 en Bas, 4096 en Moyen et Élevé, 8192 en Ultra). Plus grand = plus net, mais plus de mémoire vidéo : 8 Mo, 32 Mo, 128 Mo."
 "Smooths remaining jaggies.
 FXAA: fastest, slightly blurry.
 SMAA: sharper.
@@ -430,6 +432,7 @@ TAA : le meilleur sur les détails fins et le scintillement, peut laisser de lé
 "Stick look speed","Vitesse du stick"
 "Stop hosting","Arrêter l'hébergement"
 "Stop hosting?","Arrêter l'hébergement ?"
+"Sun shadow map","Carte d'ombres du soleil"
 "Sunbeams through the window and a light haze in the air.","Rayons de soleil par la fenêtre et légère brume dans l'air."
 "Swapped with %s.","Échangé avec %s."
 "Switch between first and third person any time with the camera button.","Passe de la première à la troisième personne à tout moment avec le bouton caméra."

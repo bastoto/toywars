@@ -2393,6 +2393,26 @@ func sc_ui_match(dev: Node) -> void:
 		Settings.input_device_changed.emit(true)
 		await dev.wait(0.3)
 		await dev.shot("ui_m3_prompt_pad")
+	# ride a fighter toy for a moment (its controls show in the ammo card), then hop out again
+	var fighter: Pawn = null
+	for n in m.get_tree().get_nodes_in_group("toys"):
+		var tp := n as Pawn
+		if tp.alive and tp.occupant == null and tp.kind in ["knight", "ninja", "pirate", "monkey", "dino", "teddy", "doll"]:
+			fighter = tp
+			break
+	if fighter and p.trooper:
+		var hc := p.controller
+		var rc: RemoteController = dev.script_controller(p)
+		_teleport(p.trooper, fighter.global_position + fighter.global_basis.x * 3.0)
+		await dev.wait(0.3)
+		rc.state.possess = true
+		await dev.wait(1.2)
+		dev.log_line("riding: %s" % (p.pawn.kind if p.pawn else "none"))
+		await dev.shot("ui_m3b_in_toy")
+		rc.state.possess = true
+		await dev.wait(0.6)
+		p.controller = hc
+		rc.queue_free()
 	# scoreboard (hold Tab)
 	var e := InputEventKey.new()
 	e.keycode = KEY_TAB

@@ -579,7 +579,7 @@ func _update_objectives(m: Match) -> void:
 		var c: Array[int] = (mode as ModeTakeover).controlled_counts()
 		for t in 2:
 			var w := _obj("toys%d" % t, "toy", GameText.team_color(t))
-			(w.label as Label).text = tr("%d toys") % c[t]
+			(w.label as Label).text = (tr("%d toy") if c[t] == 1 else tr("%d toys")) % c[t]
 
 
 func _draw_respawn() -> void:

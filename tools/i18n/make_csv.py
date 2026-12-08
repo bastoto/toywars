@@ -253,6 +253,9 @@ FR = {
     "Scuffs, stickers and scorch marks on the floor and walls.": "Éraflures, autocollants et traces de brûlure sur le sol et les murs.",
     "Particles": "Particules",
     "How many sparks, smoke puffs and splinters effects spawn.": "Quantité d'étincelles, de fumée et d'éclats produits par les effets.",
+    "Sun shadow map": "Carte d'ombres du soleil",
+    "Size of the sunlight's shadow map. Automatic follows Shadows (2048 on Low, 4096 on Medium and High, 8192 on Ultra). Bigger is sharper but uses more video memory: 8 MB, 32 MB, 128 MB.":
+        "Taille de la carte d'ombres du soleil. Automatique suit les Ombres (2048 en Bas, 4096 en Moyen et Élevé, 8192 en Ultra). Plus grand = plus net, mais plus de mémoire vidéo : 8 Mo, 32 Mo, 128 Mo.",
     "Anti-aliasing (MSAA)": "Anticrénelage (MSAA)",
     "Smooths the edges of objects. Costs more at higher resolutions.": "Lisse les bords des objets. Plus coûteux à haute résolution.",
     "Post-process AA": "Anticrénelage post-traitement",
@@ -401,7 +404,7 @@ FR = {
     "Nobody holds the Toybox": "Personne ne tient le coffre",
     "Contested!": "Disputé !",
     "Held by %s": "Tenu par %s",
-    "%d toys": "%d jouets",
+    "%d toys": "%d jouets", "%d toy": "%d jouet",
     "Get ready...": "Prépare-toi...",
     "Take over the %s": "Prendre le contrôle : %s",
     "Open parachute!": "Ouvre le parachute !",

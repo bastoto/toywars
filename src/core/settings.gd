@@ -111,7 +111,7 @@ const KEYS := {
 	"window_mode": "display", "monitor": "display", "resolution": "display", "vsync": "display", "max_fps": "display",
 	"render_scale": "display", "upscaler": "display", "fsr_sharpness": "display", "brightness": "display", "gamma": "display",
 	"fov": "display", "ui_scale": "display", "show_fps": "display",
-	"gfx_preset": "graphics", "quality": "graphics", "shadow_quality": "graphics", "sdfgi": "graphics", "ssao": "graphics",
+	"gfx_preset": "graphics", "quality": "graphics", "shadow_quality": "graphics", "shadow_atlas_size": "graphics", "sdfgi": "graphics", "ssao": "graphics",
 	"ssil": "graphics", "volumetric_fog": "graphics", "glow": "graphics", "decals": "graphics", "particle_density": "graphics",
 	"msaa": "graphics", "post_aa": "graphics", "anisotropic": "graphics", "gpu_index": "graphics", "gpu_name": "graphics",
 	"rendering_driver": "graphics", "rendering_method": "graphics",
