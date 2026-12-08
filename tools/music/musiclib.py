@@ -198,7 +198,7 @@ def analyze(path_or_audio, bpm_hint=120.0, beats_per_bar=4, sr=SR, want_features
     return rep
 
 
-def find_loop(rep, min_bars=16, max_bars=128, beats_per_bar=4, win_beats=8, start_min_bar=1, end_max_bar=None):
+def find_loop(rep, min_bars=None, max_bars=128, beats_per_bar=4, win_beats=8, start_min_bar=1, end_max_bar=None):
     """Best bar-aligned loop (start bar a, end bar b) by similarity of the music before/after both points."""
     f = rep['_f']
     period = f['period']
@@ -214,6 +214,9 @@ def find_loop(rep, min_bars=16, max_bars=128, beats_per_bar=4, win_beats=8, star
     nbeats = ch.shape[1]
     end_max = end_max_bar if end_max_bar is not None else rep['body_end_bar']
     a_min = max(start_min_bar, rep['intro_bars'], 1)
+    body = max(4, end_max - a_min)
+    if min_bars is None:   # long loops repeat less: at least ~60 % of the usable body
+        min_bars = max(8, int(body * 0.6) // 4 * 4)
     best = None
     for a in range(a_min, end_max):
         for b in range(a + min_bars, min(end_max, a + max_bars) + 1, 4):
@@ -228,7 +231,7 @@ def find_loop(rep, min_bars=16, max_bars=128, beats_per_bar=4, win_beats=8, star
             pre = sim(slice(ia - win_beats, ia), slice(ib - win_beats, ib))
             post = sim(slice(ia, ia + win_beats), slice(ib, ib + win_beats))
             n = b - a
-            sc = 0.5 * pre + 0.5 * post + 0.04 * min(n, 64) / 64 + (0.02 if n % 8 == 0 else 0) + (0.01 if n % 16 == 0 else 0)
+            sc = 0.5 * pre + 0.5 * post + 0.08 * n / body + (0.02 if n % 8 == 0 else 0) + (0.01 if n % 16 == 0 else 0)
             if best is None or sc > best[0]:
                 best = (sc, a, b, pre, post)
     if best is None:

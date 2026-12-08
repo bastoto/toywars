@@ -1,0 +1,9 @@
+{
+ "_doc": "Soundtrack spec for tools/music/build.py. src = chosen ACE-Step take in G:/Mon Drive/Reels/music. kind: loop | sting. role: menu | lobby | credits | match | hurry | results | sting. Optional: loop_bars [a,b], min_bars, end_bar, start_bar, xfade_beats, lufs, cut [s,e], fade_out.",
+ "tracks": [
+  {"id": "menu_main", "src": "toybox_menu_main_v2.mp3", "kind": "loop", "bpm": 116, "role": "menu", "title": "Toybox March (main theme)"},
+  {"id": "menu_lobby", "src": "toybox_menu_lobby_v1.mp3", "kind": "loop", "bpm": 96, "role": "lobby", "title": "Picking Teams"},
+  {"id": "bedroom_a_calm", "src": "toybox_bedroom_a_calm_v1.mp3", "kind": "loop", "bpm": 120, "role": "match", "theme": "bedroom", "set": "bedroom_a", "intensity": 0, "title": "Bedroom Parade (calm)"},
+  {"id": "bedroom_a_intense", "src": "toybox_bedroom_a_intense_v1.mp3", "kind": "loop", "bpm": 120, "role": "match", "theme": "bedroom", "set": "bedroom_a", "intensity": 1, "title": "Bedroom Parade (battle)"}
+ ]
+}

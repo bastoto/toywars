@@ -1,0 +1,139 @@
+{
+ "menu_main": {
+  "loop_start": 34.70145,
+  "loop_end": 100.90934,
+  "loop_bars": [
+   16,
+   48
+  ],
+  "loop_score": 0.942,
+  "bpm": 115.998,
+  "offset": 1.5975,
+  "key": "F major",
+  "key_conf": 0.59,
+  "grid_res_ms": 5.8,
+  "drift_ms": 3.4,
+  "downbeat_conf": 0.43,
+  "gaps": [],
+  "src_lufs": -15.7,
+  "src_tp": -1.3,
+  "lufs": -17.1,
+  "tp": -3.1,
+  "lra": 1.6,
+  "length": 101.059,
+  "mb": 1.99,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.55,
+   "step_db": 0.14,
+   "step_p95_db": 7.5
+  },
+  "after_end_db": -72.80000305175781,
+  "hash": "4753a01e6ec74d9e7497b342b751714b"
+ },
+ "menu_lobby": {
+  "loop_start": 12.23272,
+  "loop_end": 92.23531,
+  "loop_bars": [
+   4,
+   36
+  ],
+  "loop_score": 0.927,
+  "bpm": 95.997,
+  "offset": 2.2324,
+  "key": "F major",
+  "key_conf": 0.79,
+  "grid_res_ms": 6.6,
+  "drift_ms": 0.8,
+  "downbeat_conf": 0.02,
+  "gaps": [],
+  "src_lufs": -14.3,
+  "src_tp": -0.4,
+  "lufs": -17.0,
+  "tp": -3.2,
+  "lra": 1.1,
+  "length": 92.385,
+  "mb": 1.78,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 1.13,
+   "step_db": 0.66,
+   "step_p95_db": 6.58
+  },
+  "after_end_db": -64.5,
+  "hash": "e9e0750c5346d4ce22f9f013a59779cc"
+ },
+ "bedroom_a_calm": {
+  "loop_start": 6.04771,
+  "loop_end": 86.04785,
+  "loop_bars": [
+   3,
+   43
+  ],
+  "loop_score": 1.072,
+  "bpm": 120.0,
+  "offset": 0.0477,
+  "key": "F# minor",
+  "key_conf": 0.8,
+  "grid_res_ms": 5.1,
+  "drift_ms": 3.0,
+  "downbeat_conf": 0.69,
+  "gaps": [
+   [
+    39.65,
+    0.35
+   ],
+   [
+    79.65,
+    0.35
+   ]
+  ],
+  "src_lufs": -16.1,
+  "src_tp": -1.6,
+  "lufs": -17.0,
+  "tp": -2.2,
+  "lra": 3.4,
+  "length": 86.198,
+  "mb": 1.74,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.42,
+   "step_db": 0.26,
+   "step_p95_db": 4.87
+  },
+  "after_end_db": -75.69999694824219,
+  "hash": "74f166f146e80d909374f84af63009e0"
+ },
+ "bedroom_a_intense": {
+  "loop_start": 44.06578,
+  "loop_end": 116.06508,
+  "loop_bars": [
+   22,
+   58
+  ],
+  "loop_score": 0.973,
+  "bpm": 120.001,
+  "offset": 0.0662,
+  "key": "F# minor",
+  "key_conf": 0.4,
+  "grid_res_ms": 4.1,
+  "drift_ms": 2.9,
+  "downbeat_conf": 0.15,
+  "gaps": [],
+  "src_lufs": -14.4,
+  "src_tp": -1.3,
+  "lufs": -17.0,
+  "tp": -3.9,
+  "lra": 2.0,
+  "length": 116.215,
+  "mb": 2.39,
+  "clip": 0,
+  "seam": {
+   "jump_ratio": 0.03,
+   "step_db": 6.05,
+   "step_p95_db": 6.25
+  },
+  "after_end_db": -71.5,
+  "hash": "18838652a14871a772672fa6bb70899d"
+ }
+}

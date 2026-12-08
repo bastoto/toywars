@@ -8,7 +8,7 @@ import musiclib as ml
 ap = argparse.ArgumentParser()
 ap.add_argument('files', nargs='+')
 ap.add_argument('--bpm', type=float, required=True)
-ap.add_argument('--min_bars', type=int, default=16)
+ap.add_argument('--min_bars', type=int, default=None)
 ap.add_argument('--json', default='')
 ap.add_argument('--bars', action='store_true', help='print the per-bar loudness profile')
 args = ap.parse_args()
