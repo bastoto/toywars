@@ -9,9 +9,9 @@
 
 | Area | State |
 |---|---|
-| Room | Kid's bedroom with CC0 PBR textures, wallpaper shader, window sun + soft shadows, GI (High), fog |
-| Trooper | Green soldier, FPS/TPS (V / R3), rifle, grenades, procedural walk/jump/recoil |
-| Toys | RC Tank, Prop Plane, Monster Racer, Glam Doll, Teddy Bear, Wind-up Robot, Knight, Wind-up Dino, Cymbal Monkey, Ninja, Pirate Captain — all possessable |
+| Room | Detailed kid's bedroom: toy-plastic + printed-fabric shaders, road play-mat, posters/drawings/clock/growth chart (generated art), gathered curtains, garden through solid glass, mobile + glow stars, decals, sunbeam dust; see `docs/ART.md` |
+| Trooper | Skinned green army man (waxy soft plastic): stride-matched walk/run/sprint, strafe, crouch, aim, recoil, reload, throw, hit/death, parachute; FPS viewmodel; see `docs/ANIMATION.md` |
+| Toys | RC Tank, Prop Plane, Monster Racer, Glam Doll (Glam Blaster), Teddy Bear (Pillow Bazooka), Wind-up Robot, Knight, Wind-up Dino, Cymbal Monkey, Ninja, Pirate Captain — all possessable, skinned, animated faces, printed liveries |
 | Modes | Team Battle, Free-for-all, Capture the Flag, King of the Toybox, Toy Takeover |
 | Bots | Nav-mesh bots that fight, ride every toy type, play objectives; 4 skill levels |
 | Local MP | 1–4 player split-screen (keyboard+mouse + controllers) |
@@ -19,10 +19,10 @@
 | Room editor | Place/move/rotate/delete furniture, toys, spawns, flags, hill; wallpapers; save/test/host |
 | Audio | Generated music (menu/battle/victory), synthesized toy SFX, engines, footsteps, announcer |
 | Menus | 3D diorama main menu, match setup, settings, online, pause — all gamepad navigable |
-| Physics | 108 physical props with realistic mass (books 2 kg, blocks 2.6–6 kg, chest 20 kg); weapons push by impulse, toys by momentum; breakable into debris |
-| Effects | Particle fireballs, smoke, sparks, dust, splinters, paper; burning/smoking damaged toys; physical charred wrecks |
+| Physics | ~117 physical props with realistic mass (books 2 kg, blocks 2.6–6 kg, chest 20 kg, crayons, piggy bank, trophy, cactus); hinged books fall open and flutter; weapons push by impulse, toys by momentum; breakable into debris |
+| Effects | Particle fireballs, smoke, sparks, dust, splinters, paper; scorch marks; burning/smoking damaged toys; wrecks break into charred per-bone parts |
 | Parachute | Eject from planes any time (ejection seat), parachute with opening delay + steering, fall damage |
-| Perf | Mesh merging (draws ~1230 → ~640), Low "Switch" profile (mobile renderer: 450 MB VRAM) |
+| Perf | Colour-batched merging, one draw per book/skinned toy, shared shader variants; 60 s bots on High ~1.5 GB peak, ~136 fps; Low static+VRAM ~380 MB; `budget` scenario guards limits (`docs/PERFORMANCE.md`) |
 
 **Known gaps / next:** CTF bot flag-running needs tuning · client-side prediction for online movement ·
 Windows export + installer · LAN server browser · more rooms · Blender-made hero models (portable
