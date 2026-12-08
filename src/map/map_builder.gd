@@ -429,7 +429,7 @@ static func _lighting(size: Vector3, parent: Node3D) -> void:
 		env.volumetric_fog_length = 260.0
 		env.volumetric_fog_ambient_inject = 0.0
 		env.volumetric_fog_sky_affect = 0.0
-		env.ssr_enabled = false
+		env.ssr_enabled = false # tried: barely visible on the laminate, not worth the cost
 		env.sdfgi_enabled = true
 		env.sdfgi_use_occlusion = true
 		env.sdfgi_cascades = 4
