@@ -845,6 +845,28 @@ def livery_items():
     out["heart_patch"] = done(im, 256, 256)
     return out
 
+def decal_scorch(s=256, seed=61):
+    """Soot blotch for explosion marks: dark core, ragged rim, radial streaks (alpha)."""
+    rnd = random.Random(seed)
+    im = Image.new("RGBA", (s * SS, s * SS), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im, "RGBA")
+    c = s / 2
+    for k in range(70):  # radial soot streaks
+        a = rnd.uniform(0, math.tau)
+        l = rnd.uniform(0.25, 0.48) * s
+        w = rnd.uniform(2, 7)
+        line(d, [(c, c), (c + math.cos(a) * l, c + math.sin(a) * l)], (20, 16, 14, rnd.randint(70, 150)), w)
+    for r in range(int(s * 0.36), 0, -3):  # layered blotch, darker inside
+        t = 1.0 - r / (s * 0.36)
+        pts = []
+        for k in range(36):
+            a = k / 36 * math.tau
+            rr = r * (1.0 + rnd.uniform(-0.12, 0.12))
+            pts.append((c + math.cos(a) * rr, c + math.sin(a) * rr))
+        poly(d, pts, (14, 11, 10, int(40 + 60 * t)))
+    im = im.filter(ImageFilter.GaussianBlur(SS * 0.9))
+    return done(im, s, s)
+
 # ---------------------------------------------------------------------------------------------
 def main():
     os.makedirs(OUT, exist_ok=True)
@@ -856,6 +878,7 @@ def main():
     decal_sticker(kind="star").save(os.path.join(OUT, "decal_star.png"))
     decal_sticker(kind="heart").save(os.path.join(OUT, "decal_heart.png"))
     decal_sticker(kind="bolt").save(os.path.join(OUT, "decal_bolt.png"))
+    decal_scorch().save(os.path.join(OUT, "decal_scorch.png"))
 
     A = 2048
     atlas = Image.new("RGBA", (A, A), (255, 255, 255, 255))
@@ -878,11 +901,11 @@ def main():
     lv = livery_items()
     x = 0
     for name in ("army_star", "race_3", "race_7", "roundel", "polka", "heart_patch"):
-        put(name, lv[name], x, 1100)
+        put(name, lv[name], x, 1690)
         x += 264
-    put("flames", lv["flames"], 1584, 1100)
-    put("hazard", lv["hazard"], 1584, 1236)
-    put("stencil", lv["stencil"], 1584, 1308)
+    put("flames", lv["flames"].resize((448, 112), Image.LANCZOS), 1592, 1690)
+    put("hazard", lv["hazard"].resize((448, 56), Image.LANCZOS), 1592, 1810)
+    put("stencil", lv["stencil"], 1592, 1874)
     atlas.save(os.path.join(OUT, "atlas.png"))
     bimg, bregions = books_atlas()
     bimg.convert("RGB").save(os.path.join(OUT, "books.png"))

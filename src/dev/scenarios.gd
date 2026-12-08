@@ -565,3 +565,20 @@ func sc_gfxmodes(dev: Node) -> void:
 	dev.camera_at(0, Vector3(-4, 3, 14), Vector3(0, 0.6, 20))
 	await dev.wait(0.6)
 	await dev.shot("crayon_close")
+
+## Explosion soot marks on the floor and against a wall.
+func sc_scorch(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	await dev.wait(0.8)
+	for v in m.views:
+		v.hud.visible = false
+	Fx.explosion(Vector3(-20, 1.0, -14), 5.0)
+	Fx.explosion(Vector3(-6, 1.0, -20), 3.0)
+	Fx.explosion(Vector3(-69, 8.0, -30), 5.0)
+	await dev.wait(2.5)
+	dev.camera_at(0, Vector3(-4, 26, -44), Vector3(-16, 0, -16))
+	await dev.wait(0.4)
+	await dev.shot("scorch_marks")
+	dev.camera_at(0, Vector3(-48, 18, -40), Vector3(-72, 8, -30))
+	await dev.wait(0.4)
+	await dev.shot("scorch_wall")
