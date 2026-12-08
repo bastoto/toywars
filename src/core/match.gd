@@ -874,7 +874,7 @@ func client_apply_snapshot(rows: PackedFloat32Array) -> void:
 				pw.owner_pid = owner
 				pw.set_participant(op)
 				if pw.is_toy:
-					pw.occupant = op.trooper if op else null
+					pw.occupant = op.trooper if op and is_instance_valid(op.trooper) else null
 			pw.net_apply(rows, i)
 		i += stride
 	# who controls what, right now (camera follows immediately after possessing)
@@ -882,8 +882,11 @@ func client_apply_snapshot(rows: PackedFloat32Array) -> void:
 		var toy: Pawn = null
 		var tr: Pawn = null
 		for nid2 in _pawn_by_net:
-			var q: Pawn = _pawn_by_net[nid2]
-			if is_instance_valid(q) and q.alive and q.owner_pid == p.id:
+			var qv: Variant = _pawn_by_net[nid2]
+			if not is_instance_valid(qv):
+				continue # freed this frame (wrecked toy, dead trooper)
+			var q := qv as Pawn
+			if q.alive and q.owner_pid == p.id:
 				if q.is_toy:
 					toy = q
 				else:

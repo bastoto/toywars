@@ -1153,6 +1153,314 @@ func sc_scorch(dev: Node) -> void:
 	await dev.shot("scorch_wall")
 
 
+# =============================================================================================
+# Toy roster scenarios (toys branch): new walking fighters (knight, dino, monkey, ninja, pirate).
+# =============================================================================================
+
+const ROSTER := ["knight", "dino", "monkey", "ninja", "pirate"]
+
+
+## Open studio with a row of the new fighters (+ a teddy and a doll as sparring partners).
+func _roster_map() -> Dictionary:
+	var toys: Array = []
+	var x := -30.0
+	for k in ROSTER:
+		if ResourceLoader.exists("res://src/pawns/toys/%s.gd" % k):
+			toys.append({"type": k, "pos": [x, 0.2, 30], "rot": 0})
+			x += 13.0
+	toys.append({"type": "teddy", "pos": [40, 0.2, 10], "rot": 90})
+	toys.append({"type": "doll", "pos": [40, 0.2, -10], "rot": 90})
+	return {
+		"name": "Roster Studio",
+		"room": {"size": [144, 92, 112], "wallpaper": ["#f7c9a8", "#fad8c0"], "floor": "laminate"},
+		"props": [
+			{"type": "block", "pos": [-20, 0, -20], "rot": 15, "params": {"size": 6.0, "color": 0}},
+			{"type": "block", "pos": [-12, 0, -22], "rot": -10, "params": {"size": 5.0, "color": 2}},
+			{"type": "book", "pos": [-16, 0.3, -12], "rot": 35},
+			{"type": "book_stack", "pos": [20, 0, -30], "rot": 10, "params": {"count": 4}},
+			{"type": "ball", "pos": [0, 0, -34], "rot": 0, "params": {"radius": 5.0}},
+		],
+		"toys": toys,
+		"spawns": [{"team": 0, "pos": [-50, 0, -10], "rot": 0}, {"team": 1, "pos": [50, 0, 50], "rot": 0}],
+		"flags": [{"team": 0, "pos": [-60, 0, -45]}, {"team": 1, "pos": [60, 0, 45]}],
+		"hill": {"pos": [0, 0.0, -40], "radius": 8.0},
+	}
+
+
+func _roster_studio(dev: Node) -> Match:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": _roster_map(), "time_limit": 900.0})
+	for v in m.views:
+		v.hud.visible = false
+	return m
+
+
+## Close-up portraits of every new fighter: asleep (3/4 front), then awake from the front.
+func sc_roster(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	_teleport(p.trooper, Vector3(-55, 0.05, -40))
+	await _gw(1.0)
+	dev.camera_at(0, Vector3(-4, 8.5, 4), Vector3(-4, 3.4, 30))
+	await _gw(0.4)
+	await dev.shot("roster_lineup")
+	for kind in ROSTER:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var h := toy.tps_pivot.y * 0.5
+		await _film(dev, toy, Vector3(4.5, h + 1.5, -8.5), h, 1, 0.1, "%s_asleep" % kind, 1, true, 0.62)
+		await _film(dev, toy, Vector3(-1.5, h + 0.6, -5.5), h + 1.5, 1, 0.1, "%s_face" % kind, 1, true, 0.62)
+		toy = await _possess(dev, m, p, rc, kind)
+		rc.set_aim(0.0, 0.0)
+		await _gw(1.4)
+		await _film(dev, toy, Vector3(-4.5, h + 1.2, -8.0), h, 1, 0.1, "%s_awake" % kind, 1, true, 0.62)
+		await _film(dev, toy, Vector3(6.0, h + 0.8, 5.0), h, 1, 0.1, "%s_back" % kind, 1, true, 0.62)
+		rc.state.possess = true
+		await _gw(0.6)
+		_teleport(p.trooper, Vector3(-55, 0.05, -40))
+		await _gw(0.3)
+
+
+## Knight: walk/run cycle, the 3-hit combo, raising the shield and blocking shots, hit + stagger.
+func sc_anim_knight(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var kn := await _possess(dev, m, p, rc, "knight")
+	kn.invulnerable_time = 0.0
+	var east := -PI * 0.5
+	_teleport(kn, Vector3(-50, 0.1, 0))
+	rc.set_aim(east, 0.0)
+	await _gw(1.0)
+	var side := Vector3(0, 2.6, 11.0)
+	Engine.time_scale = 0.3
+	for g in [["walk", 0.55, false], ["run", 1.0, true]]:
+		_teleport(kn, Vector3(-50, 0.1, 0))
+		rc.state.move = Vector2(0, g[1])
+		rc.state.sprint = g[2]
+		await _gw(0.4)
+		dev.log_line("knight %s speed %.2f" % [g[0], Vector2(kn.velocity.x, kn.velocity.z).length()])
+		await _film(dev, kn, side, 3.0, 8, 0.06, "knight_" + g[0])
+		rc.state.move = Vector2.ZERO
+		rc.state.sprint = false
+	await _gw(0.5)
+	# combo against the air, slow motion, camera front-right
+	_teleport(kn, Vector3(-40, 0.1, 0))
+	rc.set_aim(east, 0.0)
+	await _gw(0.6)
+	rc.state.fire = true
+	await _film(dev, kn, Vector3(7.0, 3.5, 7.5), 3.2, 16, 0.04, "knight_combo", 4)
+	rc.state.fire = false
+	await _gw(0.6)
+	# block: raise the shield; get shot by the teddy-side
+	rc.state.alt_fire = true
+	await _gw(0.5)
+	await _film(dev, kn, Vector3(6.0, 3.5, -7.0), 3.2, 1, 0.1, "knight_block", 1)
+	Engine.time_scale = 1.0
+	var hp0 := kn.health
+	for i in 6:
+		kn.take_damage(20.0, -1, kn.global_position + Vector3(4, 3, 0), Vector3(-6, 0, 0))
+		await _gw(0.15)
+	dev.log_line("knight blocked 6x20 frontal: lost %.0f hp, hud '%s'" % [hp0 - kn.health, kn.call("ammo_text")])
+	Engine.time_scale = 0.3
+	kn.take_damage(20.0, -1, kn.global_position + Vector3(4, 3, 0), Vector3(-6, 0, 0))
+	await _film(dev, kn, Vector3(6.0, 3.5, -7.0), 3.2, 4, 0.05, "knight_blockhit", 4)
+	rc.state.alt_fire = false
+	Engine.time_scale = 1.0
+	await _gw(0.5)
+	hp0 = kn.health
+	kn.take_damage(20.0, -1, kn.global_position + Vector3(-4, 3, 0), Vector3(6, 0, 0))
+	dev.log_line("knight unblocked 20 from behind: lost %.0f hp" % (hp0 - kn.health))
+	Engine.time_scale = 0.3
+	await _film(dev, kn, Vector3(6.0, 3.5, -7.0), 3.2, 4, 0.06, "knight_hit", 4)
+	Engine.time_scale = 1.0
+	# swing at the teddy: knockback + damage
+	var ted := _toy(m, "teddy")
+	_teleport(kn, ted.global_position + Vector3(-4.2, 0.1, 0))
+	rc.set_aim(east, 0.0)
+	await _gw(0.5)
+	var t_hp := ted.health
+	rc.state.fire = true
+	await _gw(1.4)
+	rc.state.fire = false
+	dev.log_line("teddy took %.0f from a combo, moved %.1f" % [t_hp - ted.health, ted.global_position.distance_to(Vector3(40, 0.2, 10))])
+	await _film(dev, kn, Vector3(3.0, 5.0, 10.0), 3.0, 1, 0.1, "knight_vs_teddy", 1)
+
+
+## Possess `kind` in the roster studio, park it at `at` facing east. Returns the toy.
+func _roster_take(dev: Node, m: Match, p: Participant, rc: RemoteController, kind: String, at: Vector3) -> Pawn:
+	var toy := await _possess(dev, m, p, rc, kind)
+	toy.invulnerable_time = 0.0
+	_teleport(toy, at)
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.8)
+	return toy
+
+
+## A gait sheet: walk (half stick) and run (sprint), side camera, slow motion.
+func _roster_gaits(dev: Node, rc: RemoteController, toy: Pawn, start: Vector3, cam: Vector3, look_h: float) -> void:
+	Engine.time_scale = 0.3
+	for g in [["walk", 0.55, false], ["run", 1.0, true]]:
+		_teleport(toy, start)
+		await _gw(0.05)
+		_teleport(toy, start)
+		rc.state.move = Vector2(0, g[1])
+		rc.state.sprint = g[2]
+		await _gw(0.5)
+		dev.log_line("%s %s speed %.2f" % [toy.kind, g[0], Vector2(toy.velocity.x, toy.velocity.z).length()])
+		await _film(dev, toy, cam, look_h, 8, 0.06, "%s_%s" % [toy.kind, g[0]])
+		rc.state.move = Vector2.ZERO
+		rc.state.sprint = false
+	Engine.time_scale = 1.0
+	await _gw(0.4)
+
+
+## Dino: stompy walk, bite, roar shoving a teddy and a blocking knight.
+func sc_anim_dino(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var dn := await _roster_take(dev, m, p, rc, "dino", Vector3(-50, 0.1, 0))
+	await _roster_gaits(dev, rc, dn, Vector3(-50, 0.1, 0), Vector3(0, 3.0, 13.0), 2.8)
+	_teleport(dn, Vector3(-40, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.6)
+	Engine.time_scale = 0.3
+	rc.state.fire = true
+	await _gw(0.02)
+	rc.state.fire = false
+	await _film(dev, dn, Vector3(8.0, 4.0, 9.0), 3.0, 12, 0.05, "dino_bite", 4)
+	await _gw(0.3)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _film(dev, dn, Vector3(9.0, 4.0, 9.0), 3.0, 12, 0.11, "dino_roar", 4)
+	Engine.time_scale = 1.0
+	# roar at the teddy and a (sleeping) knight
+	var ted := _toy(m, "teddy")
+	var kn := _toy(m, "knight")
+	var t0 := ted.global_position
+	_teleport(dn, ted.global_position + Vector3(-7.0, 0.1, 0))
+	if kn:
+		_teleport(kn, ted.global_position + Vector3(-1.0, 0.1, 5.0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.8)
+	var hp := ted.health
+	dn.set("_roar_cd", 0.0)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _gw(0.55)
+	await _film(dev, dn, Vector3(4.0, 7.0, 14.0), 2.0, 4, 0.12, "dino_roar_hit", 4)
+	dev.log_line("roar: teddy lost %.0f hp, pushed %.1f; dino hud '%s'" % [hp - ted.health, ted.global_position.distance_to(t0), dn.call("ammo_text")])
+	await _gw(1.0)
+	hp = ted.health
+	rc.state.fire = true
+	await _gw(1.3)
+	rc.state.fire = false
+	dev.log_line("bites: teddy lost %.0f hp" % (hp - ted.health))
+
+
+## Cymbal monkey: waddle, clash sequence, dash into a teddy.
+func sc_anim_monkey(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var mk := await _roster_take(dev, m, p, rc, "monkey", Vector3(-50, 0.1, 0))
+	await _roster_gaits(dev, rc, mk, Vector3(-50, 0.1, 0), Vector3(0, 2.4, 10.0), 2.2)
+	_teleport(mk, Vector3(-40, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.6)
+	Engine.time_scale = 0.3
+	rc.state.fire = true
+	await _gw(0.02)
+	rc.state.fire = false
+	await _film(dev, mk, Vector3(6.5, 3.0, -6.5), 2.6, 12, 0.045, "monkey_clap", 4)
+	Engine.time_scale = 1.0
+	await _gw(0.4)
+	var ted := _toy(m, "teddy")
+	var t0 := ted.global_position
+	_teleport(mk, ted.global_position + Vector3(-5.0, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.6)
+	var hp := ted.health
+	rc.state.fire = true
+	await _gw(0.02)
+	rc.state.fire = false
+	await _gw(0.35)
+	await _film(dev, mk, Vector3(3.0, 6.0, 11.0), 2.0, 1, 0.1, "monkey_clap_hit", 1)
+	dev.log_line("clap: teddy lost %.0f hp, pushed %.1f" % [hp - ted.health, ted.global_position.distance_to(t0)])
+	# dash
+	_teleport(mk, Vector3(-40, 0.1, -20))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.5)
+	Engine.time_scale = 0.3
+	rc.state.move = Vector2(0, 1)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _film(dev, mk, Vector3(0.0, 3.0, 11.0), 2.2, 8, 0.05, "monkey_dash", 4)
+	rc.state.move = Vector2.ZERO
+	Engine.time_scale = 1.0
+
+
+## Ninja: run, star throws, dash, double-jump flip, stars hitting a teddy.
+func sc_anim_ninja(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var nj := await _roster_take(dev, m, p, rc, "ninja", Vector3(-50, 0.1, 0))
+	await _roster_gaits(dev, rc, nj, Vector3(-50, 0.1, 0), Vector3(0, 3.0, 11.0), 2.8)
+	_teleport(nj, Vector3(-40, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.0)
+	await _gw(0.6)
+	Engine.time_scale = 0.25
+	rc.state.fire = true
+	await _film(dev, nj, Vector3(6.0, 3.5, -7.0), 3.4, 12, 0.04, "ninja_throw", 4)
+	rc.state.fire = false
+	Engine.time_scale = 1.0
+	dev.log_line("ninja hud after throwing: '%s'" % nj.call("ammo_text"))
+	await _gw(0.6)
+	# dash sideways, then double jump with a flip
+	Engine.time_scale = 0.3
+	rc.state.move = Vector2(1, 0)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _film(dev, nj, Vector3(-2.0, 3.0, 11.0), 3.0, 4, 0.06, "ninja_dash", 4)
+	rc.state.move = Vector2.ZERO
+	await _gw(0.3)
+	rc.state.jump = true
+	await _gw(0.05)
+	rc.state.jump = false
+	await _gw(0.25)
+	rc.state.jump = true
+	await _gw(0.05)
+	rc.state.jump = false
+	await _film(dev, nj, Vector3(0.0, 2.0, 13.0), 4.5, 8, 0.06, "ninja_flip", 4)
+	Engine.time_scale = 1.0
+	await _gw(1.0)
+	# stars into the teddy from range
+	var ted := _toy(m, "teddy")
+	_teleport(nj, ted.global_position + Vector3(-16.0, 0.1, 0))
+	rc.set_aim(-PI * 0.5, -0.12)
+	await _gw(0.8)
+	var hp := ted.health
+	rc.state.fire = true
+	await _gw(0.3)
+	await _film(dev, nj, Vector3(-3.0, 5.0, 9.0), 3.0, 1, 0.1, "ninja_stars_fly", 1)
+	await _gw(2.0)
+	rc.state.fire = false
+	await _gw(0.4)
+	dev.log_line("stars: teddy lost %.0f hp in ~2.3 s; hud '%s'" % [hp - ted.health, nj.call("ammo_text")])
+
+
 ## Animation cost in a full bot match: microseconds of posing per rendered frame (all pawns),
 ## with the camera overview (most pawns MID/FAR) and following a bot (some NEAR).
 func sc_anim_perf(dev: Node) -> void:
@@ -1196,6 +1504,259 @@ func sc_anim_perf(dev: Node) -> void:
 	dev.log_line("ANIM COST: mean %.3f ms/frame, worst %.3f ms/frame" % [sum / maxf(n, 1), worst])
 
 
+## Bedroom placement check: candidate spots for the new fighters, marked from above.
+func sc_roster_spots(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	for v in m.views:
+		v.hud.visible = false
+	await dev.wait(1.0)
+	var spots: Array = str(dev.args.get("spots", "")).split("/", false)
+	var i := 0
+	for s in spots:
+		var c: PackedStringArray = (s as String).split(":")
+		var pos := Vector3(float(c[0]), float(c[1]) if c.size() > 2 else 0.0, float(c[c.size() - 1]))
+		var mk := MeshGen.cylinder(1.6, 0.4, Mats.emissive(Color.from_hsv(float(i) / maxf(spots.size(), 1), 0.9, 1.0), 2.0), pos + Vector3.UP * 0.3, m.fx_root, -1.0, 16)
+		mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lb := Label3D.new()
+		lb.text = str(i)
+		lb.font_size = 160
+		lb.pixel_size = 0.03
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lb.no_depth_test = true
+		lb.outline_size = 30
+		m.fx_root.add_child(lb)
+		lb.global_position = pos + Vector3.UP * 4.0
+		i += 1
+	# free-space check: a fat capsule at each spot against furniture, props and pawns
+	var space := m.get_world_3d().direct_space_state
+	i = 0
+	for s in spots:
+		var c: PackedStringArray = (s as String).split(":")
+		var pos := Vector3(float(c[0]), float(c[1]) if c.size() > 2 else 0.0, float(c[c.size() - 1]))
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 8.0, pos + Vector3.DOWN * 4.0, Layers.SOLID))
+		var floor_y: float = (down.position as Vector3).y if not down.is_empty() else -99.0
+		var q := PhysicsShapeQueryParameters3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 2.0
+		cap.height = 6.5
+		q.shape = cap
+		q.transform = Transform3D(Basis.IDENTITY, Vector3(pos.x, floor_y + 3.4, pos.z))
+		q.collision_mask = Layers.SOLID | Layers.PAWNS
+		var names: Array[String] = []
+		for r in space.intersect_shape(q, 8):
+			var o: Object = r.collider
+			names.append((o as Node).name if o is Node else str(o))
+		var near := ""
+		for t in m.get_tree().get_nodes_in_group("toys"):
+			var d := (t as Node3D).global_position.distance_to(Vector3(pos.x, floor_y, pos.z))
+			if d < 10.0:
+				near += " %s@%.0f" % [(t as Pawn).kind, d]
+		dev.log_line("spot %d %s floor=%.1f hits=%s near:%s" % [i, str(pos), floor_y, str(names), near])
+		i += 1
+	dev.camera_at(0, Vector3(0, 88, 1.0), Vector3(0, 0, 0))
+	await dev.wait(0.5)
+	await dev.shot("spots_top")
+	dev.camera_at(0, Vector3(40, 70, 70), Vector3(-5, 0, 0))
+	await dev.wait(0.4)
+	await dev.shot("spots_se")
+	dev.camera_at(0, Vector3(-50, 70, -60), Vector3(5, 0, 5))
+	await dev.wait(0.4)
+	await dev.shot("spots_nw")
+
+
+## Online client (tools/nettest.ps1 -Scenario nettoys): walks to the nearest free fighter toy and
+## possesses it over the network, fights with it (checks the replicated HUD / moves), then films
+## bot-driven fighters on the server and logs which replicated moves the client saw.
+func sc_nettoys(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24690"))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 20.0 and (Game.match_node == null or Game.match_node.views.is_empty()):
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	if m == null or m.views.is_empty():
+		dev.log_line("FAIL: did not join (status: %s)" % Net.last_error)
+		return
+	dev.log_line("joined after %.1fs as pid %d" % [t, Net.my_pid])
+	await dev.wait(1.5)
+	var p := m.get_participant(Net.my_pid)
+	var rc: RemoteController = dev.script_controller(p)
+	# watch every fighter's replicated move counters from now on
+	var starts := {}
+	var blocks := {}
+	var last_seq := {}
+	var watch := func() -> void:
+		for n in m.pawns_root.get_children():
+			var f := n as FighterToy
+			if f == null or not f.alive:
+				continue
+			var key := f.get_instance_id()
+			var seq := f.act_seq * 100 + f.mv_seq
+			if last_seq.has(key) and last_seq[key] != seq:
+				starts[f.kind] = int(starts.get(f.kind, 0)) + 1
+			last_seq[key] = seq
+			if f.fstate & 1 != 0:
+				blocks[f.kind] = int(blocks.get(f.kind, 0)) + 1
+	# walk to the nearest free fighter and jump in
+	var target: FighterToy = null
+	var mine: Pawn = null
+	var press_t := -9.0
+	t = 0.0
+	while t < 22.0:
+		watch.call()
+		var me := p.pawn
+		if me and me is FighterToy:
+			mine = me
+			break
+		if me and is_instance_valid(me):
+			if target == null or not is_instance_valid(target) or not target.alive or target.participant != null:
+				target = null
+				var best := INF
+				for n in m.pawns_root.get_children():
+					var f := n as FighterToy
+					if f and f.alive and f.participant == null and absf(f.global_position.y - me.global_position.y) < 4.0:
+						var d := f.global_position.distance_to(me.global_position)
+						if d < best:
+							best = d
+							target = f
+			if target:
+				var to := target.global_position - me.global_position
+				rc.set_aim(atan2(-to.x, -to.z), 0.0)
+				rc.state.move = Vector2(0, 1)
+				rc.state.sprint = to.length() > 8.0
+				rc.state.jump = fmod(t, 1.6) < 0.2 and me.velocity.length() < 2.0
+				if to.length() < target.possess_radius * 0.75 and t - press_t > 1.2:
+					press_t = t
+					rc.state.possess = true
+		await dev.wait(0.2)
+		t += 0.2
+	rc.state.move = Vector2.ZERO
+	rc.state.sprint = false
+	rc.state.jump = false
+	if mine == null:
+		dev.log_line("FAIL: could not reach a free fighter toy (pawn %s)" % (p.pawn.kind if p.pawn else "none"))
+	else:
+		dev.log_line("client possessed a %s after %.1fs" % [mine.kind, t])
+		await dev.wait(1.0)
+		var hud0: String = mine.call("ammo_text")
+		for v in m.views:
+			v.hud.visible = false
+		var h := mine.tps_pivot.y * 0.5
+		rc.state.fire = true
+		await _film(dev, mine, Vector3(5.0, h + 1.5, 6.0), h, 8, 0.08, "client_%s_fire" % mine.kind, 4)
+		rc.state.fire = false
+		await dev.wait(0.4)
+		rc.state.alt_fire = true
+		await dev.wait(0.1)
+		await _film(dev, mine, Vector3(5.0, h + 1.5, 6.0), h, 4, 0.08, "client_%s_alt" % mine.kind, 4)
+		rc.state.alt_fire = false
+		await dev.wait(5.0)
+		dev.log_line("client %s hud before '%s' after '%s' hp %.0f" % [mine.kind, hud0, mine.call("ammo_text"), mine.health])
+		rc.state.possess = true
+		await dev.wait(0.6)
+	# film fighters driven by the server's bots
+	var filmed := {}
+	t = 0.0
+	while t < 22.0 and filmed.size() < 3:
+		watch.call()
+		for n in m.pawns_root.get_children():
+			var f := n as FighterToy
+			if f == null or not f.alive or f.participant == null or filmed.has(f.kind) or f == mine:
+				continue
+			if f.act == 0 and f.mv == 0 and Vector2(f.velocity.x, f.velocity.z).length() < 2.0:
+				continue
+			filmed[f.kind] = true
+			var h := f.tps_pivot.y * 0.5
+			dev.log_line("filming remote %s act %d mv %d fstate %d hud '%s'" % [f.kind, f.act, f.mv, f.fstate, f.call("ammo_text")])
+			await _film(dev, f, Vector3(h * 1.6 + 3.0, h + 1.5, h * 1.6 + 3.0), h, 8, 0.08, "remote_" + f.kind, 4)
+			break
+		await dev.wait(0.25)
+		t += 0.25
+	dev.log_line("client saw move starts %s, blocking frames %s" % [str(starts), str(blocks)])
+	dev.log_line("score: %s | pawns: %d" % [m.mode.hud_text(p), m.pawns_root.get_child_count()])
+
+
+## Pirate: limping peg-leg gait, cork shots, re-corking, cutlass slash.
+func sc_anim_pirate(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var pr := await _roster_take(dev, m, p, rc, "pirate", Vector3(-50, 0.1, 0))
+	await _roster_gaits(dev, rc, pr, Vector3(-50, 0.1, 0), Vector3(0, 3.0, 11.0), 2.8)
+	_teleport(pr, Vector3(-40, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.05)
+	await _gw(0.6)
+	Engine.time_scale = 0.3
+	rc.state.fire = true
+	await _film(dev, pr, Vector3(6.0, 4.0, -6.5), 3.6, 8, 0.06, "pirate_fire", 4)
+	await _gw(1.5)
+	await _film(dev, pr, Vector3(5.0, 4.0, -6.0), 3.6, 8, 0.12, "pirate_recork", 4)
+	rc.state.fire = false
+	await _gw(0.5)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _film(dev, pr, Vector3(6.5, 4.0, 6.5), 3.2, 8, 0.04, "pirate_slash", 4)
+	Engine.time_scale = 1.0
+	await _gw(0.5)
+	var ted := _toy(m, "teddy")
+	_teleport(pr, ted.global_position + Vector3(-14.0, 0.1, 0))
+	rc.set_aim(-PI * 0.5, -0.05)
+	await _gw(0.8)
+	var hp := ted.health
+	rc.state.fire = true
+	await _gw(2.5)
+	rc.state.fire = false
+	dev.log_line("corks: teddy lost %.0f hp in 2.5 s; hud '%s'" % [hp - ted.health, pr.call("ammo_text")])
+
+
+## Bots in the bedroom (team battle): which fighters they ride, which moves they use (replicated
+## move starts), how long knights keep the shield up; films a few bot fights up close.
+func sc_roster_bots(dev: Node) -> void:
+	var dur := float(dev.args.get("dur", "60"))
+	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "tdm")), "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6})
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 9999.0
+	_teleport(me.trooper, Vector3(0, 0.5, -54))
+	for v in m.views:
+		v.hud.visible = false
+	var secs := {}
+	var moves := {}
+	var blocks := {}
+	var last := {}
+	var filmed := {}
+	var t := 0.0
+	while t < dur:
+		await _gw(0.25)
+		t += 0.25
+		me.trooper.invulnerable_time = 9999.0 if me.trooper else 0.0
+		for p in m.participants:
+			var f := p.pawn as FighterToy
+			if not p.is_bot or f == null or not is_instance_valid(f):
+				continue
+			secs[f.kind] = float(secs.get(f.kind, 0.0)) + 0.25
+			var key := f.get_instance_id()
+			var seq := f.act_seq * 100 + f.mv_seq
+			if last.has(key) and last[key] != seq:
+				moves[f.kind] = int(moves.get(f.kind, 0)) + 1
+			last[key] = seq
+			if f.fstate & 1 != 0 and f.kind == "knight":
+				blocks[f.kind] = float(blocks.get(f.kind, 0.0)) + 0.25
+			if t > 8.0 and not filmed.has(f.kind) and (f.act != 0 or f.mv != 0) and filmed.size() < 5:
+				filmed[f.kind] = true
+				var h := f.tps_pivot.y * 0.5
+				await _film(dev, f, Vector3(h * 1.8 + 3.0, h + 2.0, h * 1.8 + 3.0), h, 4, 0.15, "bot_" + f.kind, 4)
+	var lines: Array[String] = []
+	for p in m.participants:
+		lines.append("%s k=%d d=%d pawn=%s" % [p.name, p.kills, p.deaths, p.pawn.kind if p.pawn and is_instance_valid(p.pawn) else "-"])
+	dev.log_line("\n".join(lines))
+	dev.log_line("fighter seconds %s" % str(secs))
+	dev.log_line("fighter moves %s, knight shield-up seconds %s" % [str(moves), str(blocks)])
+
+
 ## Wrecked toys break into their real (per-bone) parts.
 func sc_anim_wreck(dev: Node) -> void:
 	var m := await _studio(dev)
@@ -1211,6 +1772,27 @@ func sc_anim_wreck(dev: Node) -> void:
 		var imgs: Array[Image] = []
 		for k in 3:
 			await _gw(0.18)
+			await _snap(imgs, 0.8)
+		_save_sheet(dev, imgs, 3, "wreck_" + kind)
+
+
+## Fighters wrecked: they break into their (charred) per-bone parts.
+func sc_roster_wreck(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	_teleport(p.trooper, Vector3(-55, 0.05, -40))
+	await _gw(0.8)
+	for kind in ROSTER:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var at := toy.global_position
+		dev.camera_at(0, at + Vector3(8, 7, -12), at + Vector3(0, 2.0, 0))
+		await _gw(0.2)
+		toy.take_damage(9999.0, -1)
+		var imgs: Array[Image] = []
+		for k in 3:
+			await _gw(0.2)
 			await _snap(imgs, 0.8)
 		_save_sheet(dev, imgs, 3, "wreck_" + kind)
 
