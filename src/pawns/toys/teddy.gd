@@ -448,3 +448,40 @@ func ammo_text() -> String:
 	var z := "PILLOW BAZOOKA" if _zooka_cd <= 0.0 else "RELOADING PILLOW"
 	var sl := "[Q] SLAM READY" if _slam_cd <= 0.0 else "SLAM %d%%" % int((1.0 - _slam_cd / SLAM_COOLDOWN) * 100.0)
 	return "%s   %s" % [z, sl]
+
+
+# --- death -------------------------------------------------------------------------------------
+
+## The plush flop: the bear plops onto its bottom, then flops backward, arms and legs out, ears
+## flapping; the pillow bazooka rolls away.
+func death_time() -> float:
+	return 1.4
+
+
+func death_face() -> Face:
+	return _face
+
+
+func _death_rig() -> Dictionary:
+	var d := super._death_rig()
+	var back := global_basis.z
+	d.lin = (d.lin as Vector3) * 0.4 + back * 1.5 + Vector3.UP * 1.0
+	d.ang = (d.ang as Vector3) * 0.3 + global_basis.x * 2.4
+	d.bounce = 0.4
+	for i in 2:
+		d.limbs.append([_arms[i], Vector3.DOWN, 1.7, 1.7, 2.0, 0.22])
+		d.limbs.append([_legs[i], Vector3.DOWN, 1.0, 0.62, 2.4, 0.25])
+		d.limbs.append([_shins[i], Vector3.DOWN, 1.0, 0.58, 2.8, 0.3, 1.0])
+	d.limbs.append([_head, Vector3.UP, 0.55, 2.0, 1.6, 0.25])
+	d.drops = [[_zooka, global_basis.x * 3.0 + Vector3.UP * 4.0]]
+	return d
+
+
+func _death_begin() -> void:
+	squash_kick(-10.0)
+
+
+## First person: which of our own parts the driver sees (see ToyViewmodel).
+func vm_spec() -> Dictionary:
+	return {"parts": [[_arms[0], -1.0], [_arms[1], 1.0], [_zooka, 1.0]], "anchor": _body, "aim_w": 0.8,
+		"offset": Vector3(0, 0.5, -1.4), "inward": 0.3}

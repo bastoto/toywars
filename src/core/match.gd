@@ -438,8 +438,11 @@ func request_possess_toggle(pawn: Pawn) -> void:
 func possess(p: Participant, trooper: Pawn, toy: Pawn) -> void:
 	trooper.host_toy = toy
 	toy.occupant = trooper
-	trooper.visible = false
 	trooper.process_mode = Node.PROCESS_MODE_DISABLED
+	if trooper.has_method("dive_into") and DisplayServer.get_name() != "headless":
+		trooper.call("dive_into", toy)   # cosmetic: dives in head first, then hides
+	else:
+		trooper.visible = false
 	trooper.collision_layer = 0
 	trooper.collision_mask = 0
 	toy.set_participant(p)
@@ -635,6 +638,21 @@ func _announce_end() -> void:
 				best = o
 		won = best == me
 	Sfx.play_ui("vo_you_win" if won else "vo_you_lose", 0.0, false)
+	_end_poses()
+
+
+## Results: winners cheer, losers slump (every pawn on every machine; cosmetic).
+func _end_poses() -> void:
+	var lead := mode.leading_team() if mode.team_based else -1
+	var best: Participant = null
+	for o in participants:
+		if best == null or o.score > best.score:
+			best = o
+	for n in pawns_root.get_children():
+		var pw := n as Pawn
+		if pw == null or not pw.alive or pw.participant == null:
+			continue
+		pw.end_pose(pw.participant.team == lead if mode.team_based else pw.participant == best)
 
 
 # --- HUD text -------------------------------------------------------------------
