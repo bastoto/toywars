@@ -44,6 +44,25 @@ uniform float map_scale = 0.05;
 uniform float normal_strength = 1.0;
 uniform float plank_rows = 0.0;
 uniform float plank_row_phase = 0.0;
+// laminate: x position (texture u) of the one plank joint in each texture row -> crisp seams + board tones
+uniform bool use_joint_table = false;
+uniform float plank_joints[8];
+uniform float seam_width = 0.06;
+uniform float seam_dark = 0.45;
+// close-range detail layer (tiled, grey 0.5 = neutral, fades out with distance and in the small mips)
+uniform bool use_detail = false;
+uniform sampler2D detail_tex : filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D detail_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float detail_scale = 0.17;
+uniform float detail_strength = 0.5;
+uniform float detail_normal_strength = 0.6;
+uniform vec2 detail_fade = vec2(12.0, 48.0);
+// printed art: the print split in 2 x 2 quadrant textures (2048 max each) for a big fitted print (rug)
+uniform bool fit_quads = false;
+uniform sampler2D albedo_q1 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D albedo_q2 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D albedo_q3 : source_color, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform float print_sharpen = 0.0; // unsharp mask when a print is magnified (flat cartoon art stays crisp)
 // pattern (on the dominant-axis plane)
 uniform int pattern = 0; // 0 none, 1 square tiles, 2 hex tiles, 3 checker tiles, 4 running bond, 5 planks
 uniform vec2 pattern_size = vec2(4.0, 4.0);
@@ -129,6 +148,22 @@ vec3 plank_tint(vec2 uv) {
 	return vec3(1.0 + (h.x - 0.5) * 0.22) * vec3(1.0, 1.0 - (h.y - 0.5) * 0.06, 1.0 - (h.y - 0.5) * 0.12);
 }
 
+#ifndef LOW
+// Unsharp mask for magnified prints: when a texel covers more than a pixel, push the colour away from
+// the next mip (a blurred copy). Edges of flat cartoon art stay crisp instead of going soft.
+vec3 print_sharp(sampler2D t, vec2 uv, vec3 c) {
+	vec2 ts = vec2(textureSize(t, 0));
+	vec2 g = max(abs(dFdx(uv * ts)), abs(dFdy(uv * ts)));
+	float tpp = max(g.x, g.y); // texels per pixel
+	float mag = clamp(1.0 / max(tpp, 1e-4) - 1.0, 0.0, 2.0);
+	if (mag <= 0.0) {
+		return c;
+	}
+	vec3 blur = textureLod(t, uv, 1.2).rgb;
+	return clamp(c + (c - blur) * print_sharpen * mag * 0.6, vec3(0.0), vec3(1.0));
+}
+#endif
+
 vec3 unpack_n(vec4 t) {
 	vec2 xy = t.rg * 2.0 - 1.0;
 	return vec3(xy, sqrt(max(1.0 - dot(xy, xy), 0.0)));
@@ -180,22 +215,76 @@ void fragment() {
 
 	// ---------- base colour ----------
 	vec3 col = tint.rgb;
+	vec2 seam_g = vec2(0.0); // laminate seam bevel gradient (uv2 frame)
+	float seam = 0.0;
 	if (use_albedo) {
 		vec3 tex;
 		if (kind == 2) {
 			tex = texture(albedo_tex, UV).rgb;
+#ifndef LOW
+			if (print_sharpen > 0.0) {
+				tex = print_sharp(albedo_tex, UV, tex);
+			}
+#endif
 		} else if (fit_plane.x > 0.0) {
-			tex = texture(albedo_tex, vec2(p.x / fit_plane.x + 0.5, p.z / fit_plane.y + 0.5)).rgb;
+			vec2 fu = vec2(p.x / fit_plane.x + 0.5, p.z / fit_plane.y + 0.5);
+			if (fit_quads) {
+				vec2 q = fu * 2.0;
+				vec2 qd = floor(clamp(q, vec2(0.0), vec2(1.999)));
+				vec2 qu = q - qd;
+				vec2 dx = dFdx(q);
+				vec2 dy = dFdy(q);
+				if (qd.y < 0.5) {
+					tex = qd.x < 0.5 ? textureGrad(albedo_tex, qu, dx, dy).rgb : textureGrad(albedo_q1, qu, dx, dy).rgb;
+				} else {
+					tex = qd.x < 0.5 ? textureGrad(albedo_q2, qu, dx, dy).rgb : textureGrad(albedo_q3, qu, dx, dy).rgb;
+				}
+			} else {
+				tex = texture(albedo_tex, fu).rgb;
+#ifndef LOW
+				if (print_sharpen > 0.0) {
+					tex = print_sharp(albedo_tex, fu, tex);
+				}
+#endif
+			}
 		} else if (planar) {
 			vec2 u = uv2 * albedo_scale;
 			if (plank_rows > 0.0) {
-				tex = textureGrad(albedo_tex, plank_uv(u), dFdx(u), dFdy(u)).rgb * plank_tint(u);
+				vec2 su = plank_uv(u);
+				tex = textureGrad(albedo_tex, su, dFdx(u), dFdy(u)).rgb;
+				if (use_joint_table) {
+					// the texture's own joints, redrawn crisp: one joint per row + the row edges
+					float rv = u.y * plank_rows - plank_row_phase;
+					float fr = fract(rv);
+					float sr = clamp(floor(su.y * plank_rows - plank_row_phase + 0.001), 0.0, plank_rows - 1.0);
+					float t = su.x - plank_joints[int(sr)];
+					float ft = fract(t);
+					float tile_u = 1.0 / albedo_scale;
+					float d_row = min(fr, 1.0 - fr) * tile_u / plank_rows;
+					float d_joint = min(ft, 1.0 - ft) * tile_u;
+					seam = 1.0 - smoothstep(seam_width * 0.5 - fw, seam_width * 0.5 + fw, min(d_row, d_joint));
+					float bev = seam_width * 2.5;
+					float sy = (1.0 - smoothstep(0.0, bev, d_row)) * (fr < 0.5 ? 1.0 : -1.0);
+					float sx = (1.0 - smoothstep(0.0, bev, d_joint)) * (ft < 0.5 ? 1.0 : -1.0);
+					seam_g = vec2(sx * step(d_joint, d_row), -sy * step(d_row, d_joint)) * 0.35;
+					// board tone: one per board (row x joint segment), matching the photo's planks
+					vec2 h = th_hash22(vec2(floor(rv), floor(t)) + 13.7);
+					tex *= vec3(1.0 + (h.x - 0.5) * 0.2) * vec3(1.0, 1.0 - (h.y - 0.5) * 0.06, 1.0 - (h.y - 0.5) * 0.12);
+				} else {
+					tex *= plank_tint(u);
+				}
 			} else {
 				tex = texture(albedo_tex, u).rgb;
 			}
 		} else {
 			vec3 q = p * albedo_scale;
-			tex = texture(albedo_tex, q.zy).rgb * w.x + texture(albedo_tex, q.xz).rgb * w.y + texture(albedo_tex, q.xy).rgb * w.z;
+			vec3 ty = texture(albedo_tex, q.xz).rgb;
+#ifndef LOW
+			if (print_sharpen > 0.0 && w.y > 0.5) {
+				ty = print_sharp(albedo_tex, q.xz, ty); // printed bedding: sharpen the top projection
+			}
+#endif
+			tex = texture(albedo_tex, q.zy).rgb * w.x + ty * w.y + texture(albedo_tex, q.xy).rgb * w.z;
 		}
 		col *= grade(tex);
 	}
@@ -239,6 +328,25 @@ void fragment() {
 		}
 	}
 	vec3 grad = vec3(0.0);
+	// ---------- close-range detail layer (tiled, faded out with distance) ----------
+	if (use_detail) {
+		float fade = 1.0 - smoothstep(detail_fade.x, detail_fade.y, length(VERTEX));
+		if (fade > 0.0) {
+			vec2 du = (grain_axis == 1 ? uv2.yx : uv2) * detail_scale;
+			float dt = texture(detail_tex, du).r;
+			col *= 1.0 + (dt - 0.5) * 2.0 * detail_strength * fade;
+			rough *= 1.0 - (dt - 0.5) * 0.4 * fade;
+			vec3 dn = unpack_n(texture(detail_normal, du));
+			vec2 dxy = (grain_axis == 1 ? dn.yx : dn.xy) * detail_normal_strength * fade;
+			nmap = normalize(nmap + ta * dxy.x + ba * dxy.y);
+		}
+	}
+	if (seam > 0.0 || dot(seam_g, seam_g) > 0.0) {
+		col *= 1.0 - seam * seam_dark;
+		rough = mix(rough, 0.95, seam);
+		clear *= 1.0 - seam;
+		grad += ta * seam_g.x + ba * seam_g.y;
+	}
 	// ---------- pattern: tiles, bricks, planks ----------
 	if (pattern > 0) {
 		vec4 pe = pattern_eval(uv2);

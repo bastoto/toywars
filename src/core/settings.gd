@@ -67,7 +67,7 @@ var decals := true
 var particle_density := 1.0
 var msaa := 1                        ## Viewport.MSAA: 0 off, 1 2x, 2 4x, 3 8x
 var post_aa := 3                     ## 0 off, 1 FXAA, 2 SMAA, 3 TAA
-var anisotropic := 2                 ## Viewport.AnisotropicFiltering: 0 off .. 4 16x
+var anisotropic := 4                 ## Viewport.AnisotropicFiltering: 0 off .. 4 16x (High preset)
 var gpu_index := -1                  ## -1 = automatic (restart)
 var gpu_name := ""
 var rendering_driver := ""           ## "" default (Vulkan) | "vulkan" | "d3d12" (restart)
@@ -131,11 +131,11 @@ const KEYS := {
 ## Graphics presets (index = gfx_preset). Low/Medium/High reproduce the original quality levels exactly.
 const PRESETS := [
 	{"quality": 0, "shadow_quality": 0, "sdfgi": false, "ssao": 0, "ssil": 0, "volumetric_fog": false, "glow": true, "decals": false,
-		"particle_density": 0.75, "msaa": 0, "post_aa": 1, "anisotropic": 1},
+		"particle_density": 0.75, "msaa": 0, "post_aa": 1, "anisotropic": 2},
 	{"quality": 1, "shadow_quality": 1, "sdfgi": false, "ssao": 2, "ssil": 0, "volumetric_fog": false, "glow": true, "decals": true,
-		"particle_density": 1.0, "msaa": 1, "post_aa": 0, "anisotropic": 2},
+		"particle_density": 1.0, "msaa": 1, "post_aa": 0, "anisotropic": 4},
 	{"quality": 2, "shadow_quality": 2, "sdfgi": true, "ssao": 2, "ssil": 2, "volumetric_fog": true, "glow": true, "decals": true,
-		"particle_density": 1.0, "msaa": 1, "post_aa": 3, "anisotropic": 2},
+		"particle_density": 1.0, "msaa": 1, "post_aa": 3, "anisotropic": 4},
 	{"quality": 2, "shadow_quality": 3, "sdfgi": true, "ssao": 3, "ssil": 3, "volumetric_fog": true, "glow": true, "decals": true,
 		"particle_density": 1.0, "msaa": 2, "post_aa": 3, "anisotropic": 4},
 ]
@@ -304,6 +304,8 @@ func load_settings() -> void:
 	if not cf.has_section_key("graphics", "gfx_preset"):
 		_set_preset_values(clampi(quality, 0, 2))   # old config: the features follow its quality level
 		gfx_preset = clampi(quality, 0, 2)
+	elif gfx_preset >= 0 and gfx_preset < PRESETS.size():
+		_set_preset_values(gfx_preset)   # a named preset always means its current values (tuned presets reach old configs)
 	bindings = Bindings.sanitize(bindings)
 	fullscreen = window_mode >= 2
 
@@ -421,7 +423,7 @@ func apply_graphics() -> void:
 	for n in tree.get_nodes_in_group("tt_sun"):
 		_apply_sun(n as DirectionalLight3D)
 	for n in tree.get_nodes_in_group("tt_decal"):
-		(n as Decal).visible = decals
+		(n as Decal).visible = decals or n.has_meta("tt_keep")   # contact shadows stay on every tier
 	for n in tree.get_nodes_in_group("tt_particles"):
 		(n as GPUParticles3D).amount_ratio = particle_density
 	for n in tree.get_nodes_in_group("tt_viewport"):
@@ -459,6 +461,9 @@ func apply_viewport(vp: Viewport, game_view := false) -> void:
 	vp.fsr_sharpness = fsr_sharpness
 	vp.use_taa = post_aa == 3 and vp.scaling_3d_mode != Viewport.SCALING_3D_MODE_FSR2 and not is_mobile_renderer()
 	vp.anisotropic_filtering_level = clampi(anisotropic, 0, 4) as Viewport.AnisotropicFiltering
+	# toy-level camera: floors are seen at grazing angles from 2-5 cm. TAA already biases mips by -0.5;
+	# another -0.5 keeps textures as crisp as SMAA while TAA still resolves the shimmer (tex lane, measured).
+	vp.texture_mipmap_bias = -0.5 if vp.use_taa else 0.0
 	vp.use_debanding = shadow_quality >= 3
 	if game_view:
 		vp.positional_shadow_atlas_size = 1024 if shadow_quality == 0 else (4096 if shadow_quality >= 3 else 2048)
@@ -479,7 +484,7 @@ func _on_node_added(n: Node) -> void:
 		(n as GPUParticles3D).amount_ratio = particle_density
 	elif n is Decal:
 		n.add_to_group("tt_decal")
-		(n as Decal).visible = decals
+		(n as Decal).visible = decals or n.has_meta("tt_keep")   # contact shadows stay on every tier
 	elif n is WorldEnvironment:
 		n.add_to_group("tt_env")
 		_apply_env(n as WorldEnvironment)
@@ -501,10 +506,12 @@ func _apply_env(we: WorldEnvironment) -> void:
 	var b: Dictionary = env.get_meta("tt_base")
 	var mobile := is_mobile_renderer()
 	env.ssao_enabled = ssao > 0 and not mobile
-	if env.ssao_enabled and not b.ssao:
-		env.ssao_radius = 2.5
-		env.ssao_intensity = 1.6
-		env.ssao_power = 1.3
+	if env.ssao_enabled and not b.ssao:   # same toy-scale values as Lighting.build
+		env.ssao_radius = 1.5
+		env.ssao_intensity = 2.4
+		env.ssao_power = 1.6
+		env.ssao_detail = 1.4
+		env.ssao_light_affect = 0.3
 	env.ssil_enabled = ssil > 0 and not mobile
 	if env.ssil_enabled and not b.ssil:
 		env.ssil_radius = 8.0

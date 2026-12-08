@@ -2,6 +2,7 @@
 
 Usage: python tools/fetch_textures.py            (fetches the list below)
        python tools/fetch_textures.py name:res   (fetch one, e.g. laminate_floor_02:2k)
+       python tools/fetch_textures.py name:res:folder  (into another folder, e.g. laminate_floor_02:1k:laminate_floor_02_1k)
 All Poly Haven assets are CC0 (https://polyhaven.com/license).
 """
 import json
@@ -22,11 +23,13 @@ TEXTURES = {
     "denim_fabric": "1k",        # pillow / bean bag
     # material library (Mats.SURFACES, docs/ART.md) for the other rooms of the house
     "brick_4": "1k",             # "brick": fireplace, garden wall
-    "herringbone_parquet": "1k", # "parquet": living-room floor
+    "herringbone_parquet": "2k", # "parquet": living-room floor (seen at toy level: 2K, 1K copy on Low)
     "leather_white": "1k",       # "leather": sofa / armchair (normal + roughness, tinted)
     "velour_velvet": "1k",       # "velvet": sofa fabric (normal + roughness, tinted)
     "fabric_pattern_07": "1k",   # "gingham": kitchen tablecloth, curtains
 }
+# smaller copies for the Low profile (Mats.surface_material picks "<folder>_1k" on quality 0)
+LOW_COPIES = {"laminate_floor_02": "1k", "herringbone_parquet": "1k"}
 
 MAPS = {  # poly haven map name -> our file name
     "Diffuse": "albedo",
@@ -40,9 +43,9 @@ def get_json(url):
         return json.loads(r.read().decode("utf-8"))
 
 
-def fetch(name, res):
+def fetch(name, res, folder=None):
     files = get_json(f"https://api.polyhaven.com/files/{name}")
-    out_dir = os.path.join(ROOT, name)
+    out_dir = os.path.join(ROOT, folder or name)
     os.makedirs(out_dir, exist_ok=True)
     for src, dst in MAPS.items():
         if src not in files and src == "Diffuse":
@@ -61,13 +64,19 @@ def fetch(name, res):
             data = r.read()
         with open(path, "wb") as f:
             f.write(data)
-        print(f"  {name}/{dst}{ext}  {len(data)//1024} KB")
+        print(f"  {folder or name}/{dst}{ext}  {len(data)//1024} KB")
 
 
 if __name__ == "__main__":
-    todo = TEXTURES
     if len(sys.argv) > 1:
-        todo = dict(a.split(":") if ":" in a else (a, "1k") for a in sys.argv[1:])
-    for n, r in todo.items():
-        print(n)
-        fetch(n, r)
+        for a in sys.argv[1:]:
+            parts = a.split(":")
+            print(parts[0])
+            fetch(parts[0], parts[1] if len(parts) > 1 else "1k", parts[2] if len(parts) > 2 else None)
+    else:
+        for n, r in TEXTURES.items():
+            print(n)
+            fetch(n, r)
+        for n, r in LOW_COPIES.items():
+            print(n, "(low copy)")
+            fetch(n, r, "%s_%s" % (n, r))

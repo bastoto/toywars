@@ -37,6 +37,8 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 		props.add_child(body)
 		_collect_props(body, phys)
 	Lighting.practicals(map, props, parent)
+	if DisplayServer.get_name() != "headless" and not Lighting.off("contact"):
+		ContactShadows.create(size, parent, phys)   # grounding on every tier (contact_shadows.gd)
 	if Game.match_node != null and DisplayServer.get_name() != "headless" and not Lighting.off("ambience"):
 		Ambience.build(map, size, parent)
 	for i in phys.size():

@@ -291,6 +291,18 @@ static func batch_base(m: Material) -> Material:
 	return b
 
 
+## Close-range HD version of a printed texture ("x.png" -> "x_hd.png", made by make_art.py) on the
+## Medium/High profiles; the Low profile keeps the smaller file. Same layout, so UVs are shared.
+static func hd(path: String) -> String:
+	var h := path.replace(".png", "_hd.png")
+	return h if Settings.quality >= 1 and ResourceLoader.exists(h) else path
+
+
+## The laminate photo has 8 plank rows per tile and exactly one joint per row: texture u of each joint
+## (measured on laminate_floor_02/albedo.jpg). The shader redraws joints + row edges crisp from it.
+const LAMINATE_JOINTS := [121.0 / 2048.0, 1860.0 / 2048.0, 1542.0 / 2048.0, 1193.0 / 2048.0, 1845.0 / 2048.0, 1538.0 / 2048.0, 1233.0 / 2048.0, 420.0 / 2048.0]
+
+
 ## Fabric with an optional print. mapping 0 = print fitted over the XZ footprint `plane` (rugs),
 ## 1 = print tiled triplanar at print_scale (duvet, pillow). weave = texture folder for the weave normal.
 ## Drawn by surface.gdshader (kind 1): weave normal map + procedural thread weave at macro range,
@@ -305,9 +317,20 @@ static func fabric(tint: Color, print_path := "", mapping := 1, print_scale := 0
 		"normal": weave, "map_scale": weave_scale, "normal_strength": 1.0, "use_rough": false}
 	if print_path != "" and ResourceLoader.exists(print_path):
 		prm["use_albedo"] = true
-		prm["albedo_tex"] = load(print_path)
+		prm["albedo_tex"] = load(hd(print_path))
+		prm["print_sharpen"] = 0.7
 		if mapping == 0:
 			prm["fit_plane"] = plane
+			# a big fitted print (the rug) is split in 2 x 2 HD quadrants on High: 2x the texels, 2048 max each
+			var q0 := print_path.replace(".png", "_q0.png")
+			var x2 := print_path.replace(".png", "_x2.png")
+			if Settings.quality == 0 and ResourceLoader.exists(x2):
+				prm["albedo_tex"] = load(x2) # Low: one 2x texture (the quadrants would not fit its VRAM budget)
+			if Settings.quality >= 1 and ResourceLoader.exists(q0):
+				prm["fit_quads"] = true
+				prm["albedo_tex"] = load(q0)
+				for qi in [1, 2, 3]:
+					prm["albedo_q%d" % qi] = load(print_path.replace(".png", "_q%d.png" % qi))
 		else:
 			prm["albedo_scale"] = print_scale
 	prm.merge(extra, true)
@@ -332,7 +355,7 @@ static func art(rough := 0.6, gloss := false) -> Material:
 	var key := "a_%.2f_%s" % [rough, gloss]
 	if _cache.has(key):
 		return _cache[key]
-	var m := surface_material({"kind": 2, "albedo": ArtRegions.ATLAS, "roughness_value": rough, "specular_value": 0.4,
+	var m := surface_material({"kind": 2, "albedo": ArtRegions.ATLAS, "print_sharpen": 0.8, "roughness_value": rough, "specular_value": 0.4,
 		"clearcoat_value": 0.5 if gloss else 0.0, "clearcoat_rough": 0.15, "relief": "paper", "relief_amount": 0.4 if gloss else 1.0,
 		"dust_amount": 0.2})
 	_cache[key] = m
@@ -344,7 +367,7 @@ static func art(rough := 0.6, gloss := false) -> Material:
 static func books() -> Material:
 	if _cache.has("books"):
 		return _cache["books"]
-	var m := surface_material({"kind": 2, "albedo": ArtRegions.BOOKS, "roughness_value": 0.62, "specular_value": 0.4,
+	var m := surface_material({"kind": 2, "albedo": hd(ArtRegions.BOOKS), "print_sharpen": 0.8, "roughness_value": 0.62, "specular_value": 0.4,
 		"sheen": 0.12, "sheen_tint": 0.6, "relief": "paper", "relief_amount": 1.0, "wear_amount": 0.7, "dust_amount": 0.3})
 	_cache["books"] = m
 	return m
@@ -357,7 +380,7 @@ static func labels(gloss := false) -> Material:
 	var key := "labels_%s" % gloss
 	if _cache.has(key):
 		return _cache[key]
-	var m := surface_material({"kind": 2, "albedo": ArtRegions.LABELS, "roughness_value": 0.35 if gloss else 0.6, "specular_value": 0.45,
+	var m := surface_material({"kind": 2, "albedo": ArtRegions.LABELS, "print_sharpen": 0.8, "roughness_value": 0.35 if gloss else 0.6, "specular_value": 0.45,
 		"clearcoat_value": 0.45 if gloss else 0.1, "clearcoat_rough": 0.2, "relief": "paper", "relief_amount": 1.4, "wear_amount": 0.7, "dust_amount": 0.3})
 	_cache[key] = m
 	return m
@@ -451,48 +474,50 @@ const SURFACE_RELIEFS := {
 	"brushed": {"relief_freq": Vector3(55, 1.2, 55), "relief_aniso": true, "relief_oct": 0.3, "relief_amp": 0.0006, "relief_amp2": 0.83, "relief_rough": 0.18, "relief_tone": 0.06},
 	"leather": {"relief_freq": Vector3(9, 9, 9), "relief_ridge": true, "relief_oct": 2.9, "relief_amp": 0.0067, "relief_amp2": 0.115, "relief_rough": -0.12, "relief_tone": 0.12},
 	"pile": {"relief_freq": Vector3(13, 13, 13), "relief_oct": 3.08, "relief_amp": 0.0046, "relief_amp2": 0.33, "relief_tone": 0.45},
-	"plaster": {"relief_freq": Vector3(3.5, 3.5, 3.5), "relief_oct": 4.0, "relief_amp": 0.0057, "relief_amp2": 0.15, "relief_tone": 0.05},
+	"plaster": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.2, "detail_normal_strength": 0.3, "relief_freq": Vector3(3.5, 3.5, 3.5), "relief_oct": 4.0, "relief_amp": 0.0057, "relief_amp2": 0.15, "relief_tone": 0.05},
 	"paper": {"relief_freq": Vector3(60, 22, 60), "relief_oct": 0.15, "relief_amp": 0.00035, "relief_amp2": 1.9, "relief_tone": 0.05},
 }
 const SURFACES := {
 	# --- floors ---
-	"laminate": {"maps": "laminate_floor_02", "scale": 0.022, "planar": true, "plank_rows": 8.0, "plank_row_phase": 0.52, "normal_strength": 1.2,
-		"roughness_value": 0.95, "clearcoat_value": 0.3, "clearcoat_rough": 0.3, "relief": "pores", "grain_axis": 1, "relief_amount": 1.0, "scuff_amount": 0.8, "grime_amount": 0.0},
+	"laminate": {"maps": "laminate_floor_02", "scale": 0.03, "planar": true, "plank_rows": 8.0, "plank_row_phase": 0.52, "normal_strength": 1.2,
+		"joints": LAMINATE_JOINTS, "seam_width": 0.07, "seam_dark": 0.5, "detail": "wood", "detail_scale": 0.25, "detail_strength": 0.5, "detail_normal_strength": 0.6,
+		"roughness_value": 0.95, "clearcoat_value": 0.15, "clearcoat_rough": 0.4, "relief": "pores", "grain_axis": 1, "relief_amount": 1.0, "scuff_amount": 0.8, "grime_amount": 0.0},
 	"hardwood": {"maps": "oak_veneer_01", "scale": 0.045, "planar": true, "pattern": 5, "pattern_size": Vector2(4.2, 38.0), "grout_width": 0.08,
 		"tint3": Color(0.2, 0.13, 0.08), "tile_bevel": 0.12, "tile_jitter": 0.12, "tint": Color(0.82, 0.66, 0.5), "roughness_value": 0.9, "clearcoat_value": 0.35,
+		"detail": "wood", "detail_scale": 0.2, "detail_strength": 0.35,
 		"clearcoat_rough": 0.25, "relief": "pores", "scuff_amount": 0.8},
-	"parquet": {"maps": "herringbone_parquet", "scale": 0.016, "planar": true, "roughness_value": 0.9, "clearcoat_value": 0.35, "clearcoat_rough": 0.3,
+	"parquet": {"maps": "herringbone_parquet", "scale": 0.022, "planar": true, "detail": "fine", "detail_scale": 0.4, "detail_strength": 0.3, "detail_normal_strength": 0.4, "roughness_value": 0.9, "clearcoat_value": 0.35, "clearcoat_rough": 0.3,
 		"relief": "pores", "scuff_amount": 0.7},
-	"tile_floor": {"pattern": 1, "pattern_size": Vector2(10.7, 10.7), "grout_width": 0.14, "tint": Color(0.93, 0.9, 0.84), "tint3": Color(0.55, 0.53, 0.5),
+	"tile_floor": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.15, "detail_normal_strength": 0.25, "pattern": 1, "pattern_size": Vector2(10.7, 10.7), "grout_width": 0.14, "tint": Color(0.93, 0.9, 0.84), "tint3": Color(0.55, 0.53, 0.5),
 		"tile_jitter": 0.04, "tile_bevel": 0.3, "roughness_value": 0.35, "clearcoat_value": 0.4, "relief": "glaze", "relief_amount": 0.5, "scuff_amount": 0.4, "planar": true},
-	"tile_checker": {"pattern": 3, "pattern_size": Vector2(7.1, 7.1), "grout_width": 0.1, "tint": Color(0.95, 0.94, 0.9), "tint2": Color(0.12, 0.12, 0.14),
+	"tile_checker": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.15, "detail_normal_strength": 0.25, "pattern": 3, "pattern_size": Vector2(7.1, 7.1), "grout_width": 0.1, "tint": Color(0.95, 0.94, 0.9), "tint2": Color(0.12, 0.12, 0.14),
 		"tint3": Color(0.6, 0.6, 0.58), "tile_jitter": 0.03, "tile_bevel": 0.25, "roughness_value": 0.3, "clearcoat_value": 0.5, "relief": "glaze", "relief_amount": 0.5,
 		"scuff_amount": 0.5, "planar": true},
-	"tile_hex": {"pattern": 2, "pattern_size": Vector2(1.8, 1.8), "grout_width": 0.09, "tint": Color(0.96, 0.96, 0.94), "tint3": Color(0.62, 0.63, 0.64),
+	"tile_hex": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.15, "detail_normal_strength": 0.25, "pattern": 2, "pattern_size": Vector2(1.8, 1.8), "grout_width": 0.09, "tint": Color(0.96, 0.96, 0.94), "tint3": Color(0.62, 0.63, 0.64),
 		"tile_jitter": 0.05, "tile_bevel": 0.12, "roughness_value": 0.3, "clearcoat_value": 0.4, "relief": "glaze", "relief_amount": 0.4, "planar": true},
-	"terrazzo": {"stone": 3, "stone_scale": 1.0, "tint": Color(0.88, 0.86, 0.82), "tint2": Color(0.8, 0.5, 0.42), "tint3": Color(0.45, 0.55, 0.62),
+	"terrazzo": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.2, "detail_normal_strength": 0.2, "stone": 3, "stone_scale": 1.0, "tint": Color(0.88, 0.86, 0.82), "tint2": Color(0.8, 0.5, 0.42), "tint3": Color(0.45, 0.55, 0.62),
 		"roughness_value": 0.35, "clearcoat_value": 0.5, "relief": "glaze", "relief_amount": 0.3, "scuff_amount": 0.5, "planar": true},
-	"linoleum": {"stone": 4, "stone_scale": 0.6, "tint": Color(0.78, 0.84, 0.72), "tint2": Color(0.65, 0.72, 0.6), "roughness_value": 0.5,
+	"linoleum": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.25, "detail_normal_strength": 0.3, "stone": 4, "stone_scale": 0.6, "tint": Color(0.78, 0.84, 0.72), "tint2": Color(0.65, 0.72, 0.6), "roughness_value": 0.5,
 		"clearcoat_value": 0.25, "relief": "glaze", "relief_amount": 0.4, "scuff_amount": 0.7, "planar": true},
 	"carpet": {"tint": Color(0.42, 0.52, 0.75), "roughness_value": 1.0, "specular_value": 0.2, "sheen": 0.45, "sheen_tint": 0.7, "relief": "pile",
 		"relief_amount": 1.0, "dust_amount": 0.2},
 	# --- walls ---
-	"tile_wall": {"pattern": 4, "pattern_size": Vector2(5.4, 2.7), "grout_width": 0.1, "tint": Color(0.95, 0.96, 0.95), "tint3": Color(0.75, 0.75, 0.73),
+	"tile_wall": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.1, "detail_normal_strength": 0.2, "pattern": 4, "pattern_size": Vector2(5.4, 2.7), "grout_width": 0.1, "tint": Color(0.95, 0.96, 0.95), "tint3": Color(0.75, 0.75, 0.73),
 		"tile_jitter": 0.025, "tile_bevel": 0.35, "roughness_value": 0.18, "clearcoat_value": 0.7, "clearcoat_rough": 0.08, "relief": "glaze", "relief_amount": 0.8},
-	"tile_mint": {"pattern": 1, "pattern_size": Vector2(3.6, 3.6), "grout_width": 0.1, "tint": Color(0.62, 0.85, 0.78), "tint3": Color(0.9, 0.9, 0.88),
+	"tile_mint": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.12, "detail_normal_strength": 0.2, "pattern": 1, "pattern_size": Vector2(3.6, 3.6), "grout_width": 0.1, "tint": Color(0.62, 0.85, 0.78), "tint3": Color(0.9, 0.9, 0.88),
 		"tile_jitter": 0.05, "tile_bevel": 0.25, "roughness_value": 0.2, "clearcoat_value": 0.7, "clearcoat_rough": 0.08, "relief": "glaze", "relief_amount": 0.8},
 	"plaster": {"normal": "painted_plaster_wall", "scale": 0.04, "normal_strength": 0.6, "tint": Color(0.93, 0.91, 0.86), "roughness_value": 0.85,
 		"specular_value": 0.35, "relief": "plaster", "relief_amount": 1.0},
 	"brick": {"maps": "brick_4", "scale": 0.028, "tex_saturation": 0.85, "tex_contrast": 1.05, "roughness_value": 1.0, "normal_strength": 1.3,
 		"specular_value": 0.3, "dust_amount": 0.3},
 	# --- counters, fixtures ---
-	"marble": {"stone": 1, "stone_scale": 0.7, "tint": Color(0.95, 0.94, 0.92), "tint2": Color(0.55, 0.57, 0.62), "roughness_value": 0.12,
+	"marble": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.12, "detail_normal_strength": 0.15, "stone": 1, "stone_scale": 0.7, "tint": Color(0.95, 0.94, 0.92), "tint2": Color(0.55, 0.57, 0.62), "roughness_value": 0.12,
 		"clearcoat_value": 0.6, "clearcoat_rough": 0.05, "relief": "glaze", "relief_amount": 0.2, "wear_amount": 0.3},
 	"granite": {"stone": 2, "stone_scale": 1.0, "tint": Color(0.22, 0.22, 0.24), "tint2": Color(0.75, 0.73, 0.7), "tint3": Color(0.06, 0.06, 0.07),
 		"roughness_value": 0.15, "clearcoat_value": 0.6, "clearcoat_rough": 0.05, "relief": "glaze", "relief_amount": 0.2},
 	"steel": {"tint": Color(0.78, 0.79, 0.8), "metallic_value": 1.0, "roughness_value": 0.4, "relief": "brushed", "relief_amount": 1.0, "wear_amount": 0.4},
 	"chrome": {"tint": Color(0.92, 0.93, 0.95), "metallic_value": 1.0, "roughness_value": 0.06, "relief": "glaze", "relief_amount": 0.15},
-	"enamel": {"tint": Color(0.97, 0.97, 0.96), "roughness_value": 0.12, "clearcoat_value": 1.0, "clearcoat_rough": 0.05, "specular_value": 0.6,
+	"enamel": {"detail": "fine", "detail_scale": 0.5, "detail_strength": 0.06, "detail_normal_strength": 0.12, "tint": Color(0.97, 0.97, 0.96), "roughness_value": 0.12, "clearcoat_value": 1.0, "clearcoat_rough": 0.05, "specular_value": 0.6,
 		"relief": "glaze", "relief_amount": 0.6, "wear_amount": 0.3},
 	"ceramic": {"tint": Color(0.98, 0.95, 0.88), "roughness_value": 0.15, "clearcoat_value": 0.9, "clearcoat_rough": 0.06, "relief": "glaze",
 		"relief_amount": 1.0, "wear_amount": 0.4},
@@ -501,7 +526,7 @@ const SURFACES := {
 	# --- upholstery, textiles ---
 	"leather": {"maps": "leather_white", "scale": 0.06, "tex_saturation": 0.0, "tex_contrast": 1.2, "tint": Color(0.55, 0.3, 0.18),
 		"roughness_value": 0.75, "clearcoat_value": 0.2, "clearcoat_rough": 0.35, "sheen": 0.15, "wear_amount": 0.5, "relief": "leather", "relief_amount": 0.3},
-	"velvet": {"maps": "velour_velvet", "scale": 0.1, "tex_saturation": 0.0, "tex_contrast": 1.3, "tint": Color(0.35, 0.45, 0.75), "kind": 1,
+	"velvet": {"normal": "velour_velvet", "scale": 0.1, "tint": Color(0.36, 0.48, 0.82), "kind": 1, "relief": "pile", "relief_amount": 0.5, "relief_scale": 2.0,
 		"roughness_value": 1.0, "specular_value": 0.25, "sheen": 0.65, "sheen_tint": 0.4, "crease_darken": 0.2, "dust_amount": 0.2},
 	"fabric": {"normal": "fabric_pattern_05", "scale": 0.16, "kind": 1, "tint": Color(0.8, 0.75, 0.62), "roughness_value": 0.92, "specular_value": 0.25,
 		"sheen": 0.35, "sheen_tint": 0.85, "crease_darken": 0.15, "relief": "weave", "dust_amount": 0.25},
@@ -509,6 +534,7 @@ const SURFACES := {
 		"sheen_tint": 0.85, "crease_darken": 0.15, "relief": "weave"},
 	# --- wood, paper ---
 	"oak": {"maps": "oak_veneer_01", "scale": 0.03, "roughness_value": 0.85, "clearcoat_value": 0.35, "clearcoat_rough": 0.25, "relief": "pores",
+		"detail": "wood", "detail_scale": 0.2, "detail_strength": 0.4, "detail_normal_strength": 0.5,
 		"relief_amount": 1.0, "wear_amount": 0.55, "dust_amount": 0.3, "grime_amount": 0.5},
 	"cardboard": {"tint": Color(0.68, 0.52, 0.35), "tint2": Color(0.58, 0.43, 0.28), "stone": 4, "stone_scale": 1.5, "roughness_value": 0.95,
 		"specular_value": 0.3, "relief": "paper", "relief_amount": 2.0, "relief_scale": 0.7,
@@ -562,6 +588,8 @@ static func surface_material(prm: Dictionary) -> ShaderMaterial:
 			"maps", "albedo", "normal":
 				var dir := str(v)
 				var is_file := dir.ends_with(".png") or dir.ends_with(".jpg")
+				if not is_file and Settings.quality == 0 and ResourceLoader.exists(TEXD + dir + "_1k/albedo.jpg"):
+					dir += "_1k" # Low profile: the 1K set of a 2K texture (the detail layer keeps it crisp)
 				if k != "normal":
 					var ap := dir if is_file else TEXD + dir + "/albedo.jpg"
 					if ResourceLoader.exists(ap):
@@ -587,6 +615,18 @@ static func surface_material(prm: Dictionary) -> ShaderMaterial:
 							m.set_shader_parameter(rk, r[rk])
 				else:
 					m.set_shader_parameter("relief", v)
+			"detail":
+				# tiled close-range detail layer (tools/art/make_detail.py): "<name>_detail_a/_n.png", 512 on Low
+				var lo := "_low" if Settings.quality == 0 else ""
+				var da := DETAIL + "%s_detail_a%s.png" % [v, lo]
+				var dn := DETAIL + "%s_detail_n%s.png" % [v, lo]
+				if ResourceLoader.exists(da) and ResourceLoader.exists(dn):
+					m.set_shader_parameter("use_detail", true)
+					m.set_shader_parameter("detail_tex", load(da))
+					m.set_shader_parameter("detail_normal", load(dn))
+			"joints":
+				m.set_shader_parameter("use_joint_table", true)
+				m.set_shader_parameter("plank_joints", PackedFloat32Array(v))
 			"scale":
 				m.set_shader_parameter("albedo_scale", v)
 				m.set_shader_parameter("map_scale", v)
