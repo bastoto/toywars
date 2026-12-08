@@ -266,10 +266,11 @@ func _build() -> void:
 	for p in kite:
 		inner.append(p * 0.86 + Vector2(0, -0.02))
 	MeshGen.inst(MeshGen.extrude(inner, 0.1, 0.035, "kn_kite_face"), team, Vector3(0, 0, -0.06), sh)
-	MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, 0.36, 0.15), 0.08, 0.025, "kn_star2"), gold, Vector3(0, 0.12, -0.13), sh)
-	MeshGen.rbox(Vector3(0.12, 1.9, 0.05), 0.03, gold, Vector3(0, -0.25, -0.12), sh).scale = Vector3(1, 1, 1)
-	MeshGen.rbox(Vector3(1.3, 0.12, 0.05), 0.03, gold, Vector3(0, 0.45, -0.12), sh)
-	MeshGen.sphere(0.1, gold, Vector3(0, 0.45, -0.16), sh, 8) # boss
+	# crest: a printed army star under a gold chief bar with a boss
+	Livery.add(sh, "army_star", Vector2(0.92, 0.92), Vector3(0, -0.2, -0.117), Vector3(0, PI, 0))
+	MeshGen.rbox(Vector3(1.3, 0.12, 0.05), 0.03, gold, Vector3(0, 0.48, -0.12), sh)
+	MeshGen.rbox(Vector3(0.1, 0.3, 0.05), 0.03, gold, Vector3(0, -1.0, -0.11), sh) # tip ferrule
+	MeshGen.sphere(0.1, gold, Vector3(0, 0.48, -0.16), sh, 8) # boss
 	_shield_face = FighterToy.marker(sh, Vector3(0, 0, -0.3))
 
 	# legs + face controllers

@@ -131,10 +131,10 @@ func _build() -> void:
 	_key = FighterToy.pv(_torso, Vector3(0, 0.75, 0.62))
 	var shaft := MeshGen.cylinder(0.09, 0.45, gold, Vector3(0, 0, 0.22), _key, -1.0, 8)
 	shaft.rotation.x = PI * 0.5
+	# flat butterfly key with a printed caution stripe across both lobes (it spins: easy to read)
 	for side in [-1.0, 1.0]:
-		var wing := MeshGen.torus(0.16, 0.34, gold, Vector3(side * 0.3, 0, 0.48), _key)
-		wing.rotation.x = PI * 0.5
-		wing.scale = Vector3(1.0, 0.7, 1.0)
+		MeshGen.rbox(Vector3(0.44, 0.36, 0.07), 0.15, gold, Vector3(side * 0.28, 0, 0.48), _key)
+	Livery.add(_key, "hazard", Vector2(0.96, 0.12), Vector3(0, 0, 0.517))
 	# head: fur ball, heart-shaped beige face, big ears, huge eyes with lids, brows, grinning jaw
 	_head = FighterToy.pv(_torso, Vector3(0, 1.28, 0))
 	MeshGen.sphere(0.74, fur, Vector3(0, 0.62, 0.02), _head, 22)
