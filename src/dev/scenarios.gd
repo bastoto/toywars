@@ -2884,7 +2884,7 @@ func _tex_swatch(dev: Node) -> void:
 	for i in items.size():
 		var row := i / per_row
 		var col := i % per_row
-		var at := Vector3(-56.0 + col * 16.0, 0.0, -40.0 + row * 22.0)
+		var at := Vector3(-56.0 + col * 16.0, 0.0, -46.0 + row * 18.0)
 		_tex_swatch_item(root, items[i][1], at, items[i][0], items[i].size() > 2 and items[i][2], items[i][3] if items[i].size() > 3 else null)
 	await dev.wait(1.0)
 	for i in items.size():
@@ -2893,7 +2893,7 @@ func _tex_swatch(dev: Node) -> void:
 			continue
 		var row := i / per_row
 		var col := i % per_row
-		var at := Vector3(-56.0 + col * 16.0, 0.0, -40.0 + row * 22.0)
+		var at := Vector3(-56.0 + col * 16.0, 0.0, -46.0 + row * 18.0)
 		var flat: bool = items[i].size() > 2 and items[i][2]
 		if flat:
 			dev.camera_at(0, at + Vector3(2.5, 9.5, 9.5), at + Vector3(0, 0.5, 0))
@@ -2904,8 +2904,74 @@ func _tex_swatch(dev: Node) -> void:
 		dev.camera_at(0, at + Vector3(-0.6, 3.0, 6.6), at + Vector3(-1.9, 1.9, 3.2))
 		await dev.wait(0.25)
 		await dev.shot("sw_%02d_%s_macro" % [i, name])
-	var rows := ceili(float(items.size()) / per_row)
+	# packaging & labels row (labels atlas)
+	var L := ArtRegions.L
+	var pk := Node3D.new()
+	root.add_child(pk)
+	var pz := -46.0 + ceili(float(items.size()) / per_row) * 18.0
+	var boxes := [
+		[Vector3(6.4, 8.6, 2.2), [L.cereal_side, L.cereal_side, L.cardboard, L.cardboard, L.cereal_front, L.cereal_front]],
+		[Vector3(3.6, 5.4, 3.6), [L.juice, L.juice, L.cardboard, L.cardboard, L.juice, L.juice]],
+		[Vector3(3.6, 5.4, 3.6), [L.milk, L.milk, L.cardboard, L.cardboard, L.milk, L.milk]],
+		[Vector3(3.2, 4.8, 1.6), [L.shampoo, L.shampoo, L.cardboard, L.cardboard, L.shampoo, L.shampoo]],
+		[Vector3(8.4, 6.3, 2.8), [L.toy_box_side, L.toy_box_side, L.cardboard, L.cardboard, L.toy_box, L.toy_box]],
+		[Vector3(6.0, 2.0, 2.0), [L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste, L.toothpaste]],
+		[Vector3(5.0, 5.0, 5.0), [L.tissue, L.tissue, L.tissue, L.tissue, L.tissue, L.tissue]],
+		[Vector3(9.0, 6.0, 3.4), [L.crayon_box_side, L.crayon_box_side, L.cardboard, L.cardboard, L.crayon_box, L.crayon_box]],
+	]
+	var px := -56.0
+	for bx in boxes:
+		var sz: Vector3 = bx[0]
+		MeshGen.inst(MeshGen.uv_box(sz, 0.15, bx[1]), Mats.labels(), Vector3(px, sz.y * 0.5, pz), pk).rotation.y = 0.25
+		px += maxf(sz.x, 4.0) + 5.0
+	MeshGen.rbox(Vector3(14, 10, 0.6), 0.2, Mats.surface("paper"), Vector3(px + 6.0, 5.0, pz - 1.0), pk)
+	var si := 0
+	for k in ["sticker_rocket", "sticker_smile", "sticker_dino", "sticker_rainbow"]:
+		var q := MeshGen.inst(MeshGen.atlas_quad(Vector2(4, 4), L[k]), Mats.label_decal(), Vector3(px + 3.0 + (si % 2) * 6.0, 7.4 - (si / 2) * 4.8, pz - 0.6), pk)
+		q.rotation.z = (si - 1.5) * 0.12
+		si += 1
+	await dev.wait(0.5)
+	if only == "" or "packaging" in only.split("+"):
+		dev.camera_at(0, Vector3(-36, 9, minf(pz + 15, 53.0)), Vector3(-36, 4, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_a")
+		dev.camera_at(0, Vector3(-2, 9, minf(pz + 15, 53.0)), Vector3(-2, 4, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_b")
+		dev.camera_at(0, Vector3(-55, 7, pz + 6), Vector3(-56, 5, pz))
+		await dev.wait(0.3)
+		await dev.shot("sw_packaging_macro")
+	var rows := ceili(float(items.size()) / per_row) + 1
 	for r in rows:
-		dev.camera_at(0, Vector3(0, 22, -40.0 + r * 22.0 + 30.0), Vector3(0, 3, -40.0 + r * 22.0))
+		var rz := -46.0 + r * 18.0
+		dev.camera_at(0, Vector3(0, 24, minf(rz + 26.0, 52.0)), Vector3(0, 3, rz))
 		await dev.wait(0.3)
 		await dev.shot("sw_row%d" % r)
+
+
+## Working-set cost of ONE shader (fresh process per run, empty scene): --shader=res://path[,--low]
+## Logs "texcost <path> ws=+N" after the shader's pipelines are compiled (2 boxes, lit by a sun).
+func sc_tex_cost(dev: Node) -> void:
+	var root := Node3D.new()
+	get_tree().root.add_child(root)
+	MapBuilder._lighting({}, Vector3(144, 92, 112), root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.position = Vector3(0, 3, 9)
+	cam.current = true
+	get_viewport().use_taa = Settings.quality >= 2
+	await dev.wait(3.0)
+	dev.ws_now()
+	var before: Dictionary = dev.snapshot()
+	var path := str(dev.args.get("shader", "res://src/core/shaders/toy_plastic.gdshader"))
+	var sh: Shader = load(path)
+	if Settings.quality == 0:
+		sh = Mats.low_variant(sh)
+	var mat := ShaderMaterial.new()
+	mat.shader = sh
+	MeshGen.inst(MeshGen.rounded_box(Vector3(2, 2, 2), 0.3), mat, Vector3(-1.5, 1, 0), root)
+	MeshGen.sphere(1.0, mat, Vector3(1.5, 1, 0), root)
+	await dev.wait(4.0)
+	dev.ws_now()
+	var after: Dictionary = dev.snapshot()
+	dev.log_line("texcost %s ws=%+.0f vid=%+.0f pipelines=%+d" % [path.get_file(), after.ws - before.ws, after.vid - before.vid, after.pipelines - before.pipelines])

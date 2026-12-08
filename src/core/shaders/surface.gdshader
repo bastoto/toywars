@@ -50,14 +50,27 @@ uniform vec2 pattern_size = vec2(4.0, 4.0);
 uniform float grout_width = 0.2;
 uniform float tile_bevel = 0.25;
 uniform float tile_jitter = 0.06;
+uniform float tile_bump = 0.6;
+uniform bool grout_multiply = false; // grout = tint3 x colour (stitch lines on printed fabric) instead of a grout colour
 // stone / fleck layer
 uniform int stone = 0; // 0 none, 1 marble veins, 2 granite flecks, 3 terrazzo chips, 4 linoleum mottle
 uniform float stone_scale = 1.0;
 uniform float stone_amount = 1.0;
 // micro relief
-uniform int relief = 0; // 0 none, 1 glaze, 2 brushed metal, 3 leather, 4 carpet pile, 5 plaster, 6 paper, 7 wood pores, 8 weave
+// relief 1 = generic two-octave analytic noise described by data (Mats.SURFACE_RELIEFS: glaze waviness,
+// brushed metal, leather, carpet pile, plaster stipple, paper fibre); 7 = wood pores; 8 = woven threads
+uniform int relief = 0;
 uniform float relief_amount = 1.0;
 uniform float relief_scale = 1.0;
+uniform vec3 relief_freq = vec3(1.6);
+uniform bool relief_aniso = false;
+uniform bool relief_ridge = false;
+uniform float relief_oct = 3.7;
+uniform float relief_amp = 0.02;
+uniform float relief_amp2 = 0.4;
+uniform float relief_rough = 0.0;
+uniform float relief_tone = 0.0;
+uniform int grain_axis = 0;
 // finish
 uniform float roughness_value : hint_range(0.0, 1.0) = 0.8;
 uniform float metallic_value : hint_range(0.0, 1.0) = 0.0;
@@ -104,6 +117,16 @@ vec2 plank_uv(vec2 uv) {
 	vec2 h = th_hash22(vec2(r, 17.0));
 	float src_row = floor(h.x * plank_rows);
 	return vec2(uv.x + h.y * 7.31, (src_row + fract(rv) + plank_row_phase) / plank_rows);
+}
+
+// Per-board colour variation for shuffled plank rows: each row is cut into boards of random length
+// (joints follow the texture's own, plus a few of ours), every board a slightly different tone.
+vec3 plank_tint(vec2 uv) {
+	float rv = uv.y * plank_rows - plank_row_phase;
+	float r = floor(rv);
+	float seg = floor(uv.x * 2.3 + th_hash21(vec2(r, 5.0)) * 4.0);
+	vec2 h = th_hash22(vec2(r * 7.0 + seg, 31.0));
+	return vec3(1.0 + (h.x - 0.5) * 0.22) * vec3(1.0, 1.0 - (h.y - 0.5) * 0.06, 1.0 - (h.y - 0.5) * 0.12);
 }
 
 vec3 unpack_n(vec4 t) {
@@ -167,7 +190,7 @@ void fragment() {
 		} else if (planar) {
 			vec2 u = uv2 * albedo_scale;
 			if (plank_rows > 0.0) {
-				tex = textureGrad(albedo_tex, plank_uv(u), dFdx(u), dFdy(u)).rgb;
+				tex = textureGrad(albedo_tex, plank_uv(u), dFdx(u), dFdy(u)).rgb * plank_tint(u);
 			} else {
 				tex = texture(albedo_tex, u).rgb;
 			}
@@ -233,11 +256,19 @@ void fragment() {
 			tile_col = mix(col, tint2.rgb, pe.w);
 		}
 		tile_col *= 1.0 + (hcell - 0.5) * 2.0 * tile_jitter;
-		col = mix(tile_col, tint3.rgb, grout);
-		// rounded tile edge: height rises over tile_bevel from the joint
+		col = mix(tile_col, grout_multiply ? tile_col * tint3.rgb : tint3.rgb, grout);
+		// rounded tile edge (or a puffy quilted cell): height rises over tile_bevel from the joint
 		float bev = clamp((pe.x - gw) / max(tile_bevel, 1e-3), 0.0, 1.0);
-		float dh = (1.0 - grout) * (bev < 1.0 ? (1.0 - bev) * 2.0 : 0.0) * 0.6;
+		float dh = (1.0 - grout) * (bev < 1.0 ? (1.0 - bev) * 2.0 : 0.0) * tile_bump;
 		vec2 g2 = eg * dh;
+		if (grout_multiply) {
+			// quilted fabric: every stitched square puffs up like a pillow (smooth sine cushion)
+			vec2 qf = fract(uv2 / pattern_size);
+			vec2 sn = sin(qf * 3.14159);
+			vec2 cs = cos(qf * 3.14159) * 3.14159 / pattern_size;
+			g2 = vec2(cs.x * sn.y, sn.x * cs.y) * tile_bump * pattern_size * 0.35;
+			col *= 0.84 + 0.16 * sqrt(max(sn.x * sn.y, 0.0));
+		}
 		grad += ta * g2.x + ba * g2.y;
 		rough = mix(rough, 0.9, grout);
 		clear *= 1.0 - grout;
@@ -246,30 +277,32 @@ void fragment() {
 		grad += ta * tilt.x + ba * tilt.y;
 	}
 #ifndef LOW
+	// shared noise fields (reused by the layers below: compiled shader size = driver memory)
+	float q1 = th_vnoise(p * 1.3 + 2.0);
+	float q2 = th_vnoise(p * 6.0 + 7.0);
+	float q3 = th_vnoise(p * 23.0);
 	// ---------- stone & flecks ----------
 	if (stone > 0) {
 		vec3 sp = p * stone_scale;
+		float sfw = fw * stone_scale;
+		float t1 = th_vnoise(sp * 0.55);
+		float t2 = th_vnoise(sp * 1.8 + 3.0);
 		if (stone == 1) {
 			// marble: two families of warped veins over soft clouding
-			float warp = th_vnoise(sp * 0.5) * 1.6 + th_vnoise(sp * 1.7) * 0.6 + th_vnoise(sp * 5.0) * 0.15;
+			float warp = t1 * 1.6 + t2 * 0.7;
 			float v = abs(sin((sp.x * 0.8 + sp.y * 0.5 + sp.z * 0.35) * 1.7 + warp * 3.2));
-			float vein = 1.0 - smoothstep(0.0, 0.05 + 0.12 * th_vnoise(sp * 0.9), v);
+			float vein = 1.0 - smoothstep(0.0, 0.05 + 0.12 * t2, v);
 			float v2 = abs(sin((sp.z * 1.1 - sp.x * 0.7 + sp.y * 0.3) * 3.1 + warp * 5.0));
-			float fine = (1.0 - smoothstep(0.0, 0.04, v2)) * smoothstep(0.35, 0.7, th_vnoise(sp * 1.3 + 9.0));
-			float cloud = th_vnoise(sp * 0.7 + 3.0);
-			col *= 0.93 + 0.1 * cloud;
-			col = mix(col, tint2.rgb, clamp(vein * 0.8 + fine * 0.55 * th_band(3.0, fw * stone_scale), 0.0, 1.0) * stone_amount);
+			float fine = (1.0 - smoothstep(0.0, 0.04, v2)) * smoothstep(0.35, 0.7, t1);
+			col *= 0.93 + 0.1 * t2;
+			col = mix(col, tint2.rgb, clamp(vein * 0.8 + fine * 0.55 * th_band(3.0, sfw), 0.0, 1.0) * stone_amount);
 		} else if (stone == 2) {
 			// granite: dense light + dark grains (fades to their average far away)
-			float a = th_vnoise(sp * 42.0);
-			float b = th_vnoise(sp * 50.0 + 7.7);
-			float c = th_vnoise(sp * 9.0 + 3.1);
-			float vis = th_band(50.0, fw * stone_scale);
-			float light = smoothstep(0.66, 0.72, a);
-			float dark = smoothstep(0.63, 0.7, b);
-			vec3 speck = mix(mix(col * (0.8 + 0.4 * c), tint2.rgb * (0.85 + 0.3 * c), light), tint3.rgb, dark * (1.0 - light));
-			vec3 avg = col * 0.6 + tint2.rgb * 0.22 + tint3.rgb * 0.18;
-			col = mix(avg, speck, vis);
+			float vis = th_band(50.0, sfw);
+			float light = smoothstep(0.66, 0.72, th_vnoise(sp * 42.0));
+			float dark = smoothstep(0.63, 0.7, th_vnoise(sp * 50.0 + 7.7));
+			vec3 speck = mix(mix(col * (0.8 + 0.4 * t2), tint2.rgb * (0.85 + 0.3 * t2), light), tint3.rgb, dark * (1.0 - light));
+			col = mix(col * 0.6 + tint2.rgb * 0.22 + tint3.rgb * 0.18, speck, vis);
 		} else if (stone == 3) {
 			// terrazzo: angular marble chips, two sizes, muted colours
 			vec3 chipc = col;
@@ -282,19 +315,17 @@ void fragment() {
 				vec3 d = sp - c;
 				float r = cs * (0.16 + 0.2 * h.z);
 				float dist = mix(length(d), max(max(abs(d.x), abs(d.y)), abs(d.z)) * 1.2, 0.65);
-				float ch = (1.0 - smoothstep(r - fw * stone_scale, r + fw * stone_scale, dist)) * step(0.25, h.y);
+				float ch = (1.0 - smoothstep(r - sfw, r + sfw, dist)) * step(0.25, h.y);
 				vec3 cc = h.x < 0.3 ? tint2.rgb : (h.x < 0.6 ? tint3.rgb : (h.x < 0.8 ? vec3(0.95, 0.94, 0.9) : vec3(0.35, 0.34, 0.33)));
 				cc = mix(cc, vec3(dot(cc, vec3(0.33))), 0.25) * (0.85 + 0.3 * h.y);
 				chipc = mix(chipc, cc, ch);
-				vis = max(vis, th_band(1.0 / cs, fw * stone_scale));
+				vis = max(vis, th_band(1.0 / cs, sfw));
 			}
-			vec3 avg = col * 0.75 + (tint2.rgb + tint3.rgb) * 0.125;
-			col = mix(avg, chipc, vis);
+			col = mix(col * 0.75 + (tint2.rgb + tint3.rgb) * 0.125, chipc, vis);
 		} else {
-			float m = th_vnoise(sp * 0.8) * 0.6 + th_vnoise(sp * 3.1) * 0.4;
-			col = mix(col, tint2.rgb, smoothstep(0.45, 0.75, m) * 0.5 * stone_amount);
-			float sp2 = th_vnoise(sp * 14.0);
-			col *= 0.96 + 0.08 * mix(0.5, sp2, th_band(14.0, fw));
+			// linoleum / cardboard mottle
+			col = mix(col, tint2.rgb, smoothstep(0.45, 0.75, t1 * 0.6 + t2 * 0.4) * 0.5 * stone_amount);
+			col *= 0.96 + 0.08 * mix(0.5, q3, th_band(23.0, fw));
 		}
 	}
 	// ---------- micro relief ----------
@@ -302,118 +333,84 @@ void fragment() {
 		vec3 rp = p * relief_scale;
 		float rfw = fw * relief_scale;
 		if (relief == 1) {
-			vec4 a = th_vnoised(rp * 1.6);
-			vec4 b = th_vnoised(rp * 6.0 + 2.0);
-			grad += (a.yzw * 0.03 + b.yzw * 0.012 * th_band(6.0, rfw)) * relief_scale;
-		} else if (relief == 2) {
-			float top = smoothstep(0.55, 0.8, an.y);
-			vec3 sv = mix(vec3(55.0, 1.2, 55.0), vec3(1.2, 55.0, 55.0), top);
+			vec3 sv = relief_aniso ? mix(relief_freq, relief_freq.yxz, smoothstep(0.55, 0.8, an.y)) : relief_freq;
+			float fmax = max(sv.x, max(sv.y, sv.z));
 			vec4 a = th_vnoised(rp * sv);
-			vec4 b = th_vnoised(rp * sv * 0.3 + 2.0);
-			float bd = th_band(55.0, rfw);
-			float bd2 = th_band(16.5, rfw);
-			grad += (a.yzw * sv * 0.0006 * bd + b.yzw * sv * 0.3 * 0.0005 * bd2) * relief_scale;
-			float streak = (a.x - 0.5) * bd + (b.x - 0.5) * 0.5 * bd2;
-			rough += streak * 0.18;
-			col *= 1.0 + streak * 0.06;
-		} else if (relief == 3) {
-			// leather: wrinkled cells (two octaves) + fine pores
-			vec4 a = th_vnoised(rp * 9.0);
-			vec4 b = th_vnoised(rp * 26.0 + 1.3);
-			float cell = abs(a.x - 0.5) * 2.0;
-			grad += (a.yzw * sign(a.x - 0.5) * 0.06 * th_band(9.0, rfw) + b.yzw * 0.02 * th_band(26.0, rfw)) * relief_scale;
-			col *= 0.92 + 0.12 * cell;
-			rough += (0.5 - cell) * 0.12;
-		} else if (relief == 4) {
-			// carpet / pile: fibres, tufts and soft mottling (the last two survive at a distance)
-			vec4 a = th_vnoised(rp * 40.0);
-			vec4 b = th_vnoised(rp * 13.0 + 4.0);
-			float m = th_vnoise(rp * 2.2 + 1.0);
-			float b1 = th_band(40.0, rfw);
-			float b2 = th_band(13.0, rfw);
-			grad += (a.yzw * 0.06 * b1 + b.yzw * 0.06 * b2) * relief_scale;
-			col *= (0.78 + 0.44 * mix(0.5, a.x, b1)) * (0.84 + 0.32 * mix(0.5, b.x, b2)) * (0.9 + 0.2 * m);
-		} else if (relief == 5) {
-			vec4 a = th_vnoised(rp * 3.5);
-			vec4 b = th_vnoised(rp * 14.0 + 7.0);
-			grad += (a.yzw * 0.02 + b.yzw * 0.012 * th_band(14.0, rfw)) * relief_scale;
-			col *= 0.97 + 0.05 * a.x;
-		} else if (relief == 6) {
-			vec4 a = th_vnoised(rp * vec3(60.0, 22.0, 60.0));
-			vec4 b = th_vnoised(rp * 9.0 + 5.0);
-			float b1 = th_band(60.0, rfw);
-			grad += (a.yzw * vec3(60.0, 22.0, 60.0) * 0.00035 * b1 + b.yzw * 0.006) * relief_scale;
-			col *= 0.975 + 0.05 * mix(0.5, a.x, b1);
+			vec4 b = th_vnoised(rp * sv * relief_oct + 2.0);
+			float b1 = th_band(fmax, rfw);
+			float b2 = th_band(fmax * relief_oct, rfw);
+			vec3 ga = relief_ridge ? a.yzw * sign(a.x - 0.5) : a.yzw;
+			grad += (ga * sv * b1 + b.yzw * sv * (relief_oct * relief_amp2) * b2) * relief_amp * relief_scale;
+			float tone = relief_ridge ? abs(a.x - 0.5) * 2.0 - 0.5 : a.x - 0.5;
+			float streak = tone * b1 + (b.x - 0.5) * 0.6 * b2;
+			rough += streak * relief_rough;
+			col *= (1.0 + streak * relief_tone) * (1.0 + (q1 - 0.5) * relief_tone * 0.4);
 		} else if (relief == 7) {
-			// open wood pores: short dark dashes along the grain (grain assumed along the 2D frame's y)
-			vec2 pu = uv2 * relief_scale;
-			float pore = th_vnoise2(pu * vec2(70.0, 9.0));
-			float bd = th_band(70.0, rfw);
-			float dash = smoothstep(0.72, 0.9, pore) * bd;
-			col *= 1.0 - dash * 0.18;
-			rough += dash * 0.15;
-			float gr = th_vnoise2(pu * vec2(28.0, 2.0));
-			col *= 0.97 + 0.06 * mix(0.5, gr, th_band(28.0, rfw));
+			// wood at macro range: fine grain lines + open pores (short dark dashes along the grain).
+			// grain_axis 0: grain along the 2D frame's y (oak veneer, triplanar), 1: along x (laminate rows)
+			vec2 pu = (grain_axis == 1 ? uv2.yx : uv2) * relief_scale;
+			float pore = th_vnoise2(pu * vec2(75.0, 7.0));
+			float dash = smoothstep(0.7, 0.88, pore) * th_band(75.0, rfw);
+			vec4 gl = th_vnoised(vec3(pu * vec2(34.0, 1.6), 0.5));
+			float bl = th_band(34.0, rfw);
+			col *= (1.0 - dash * 0.32) * (1.0 + (gl.x - 0.5) * 0.16 * bl);
+			vec2 gg = gl.yz * vec2(34.0, 1.6) * 0.0008 * bl;
+			vec2 gw2 = grain_axis == 1 ? gg.yx : gg;
+			grad += ta * gw2.x + ba * gw2.y;
+			rough += dash * 0.2 + (gl.x - 0.5) * 0.08 * bl;
 		} else if (relief == 8) {
 			// plain weave: warp and weft threads crossing (period ~0.9 mm at relief_scale 1)
 			vec2 tu = uv2 * relief_scale / 0.032;
-			vec2 id = floor(tu);
 			vec2 f = fract(tu);
-			float over = mod(id.x + id.y, 2.0);
-			float s = over > 0.5 ? f.x : f.y;
-			float h = sin(s * 3.14159);
-			float dh = cos(s * 3.14159) * 3.14159 / 0.032 * 0.004;
+			float over = mod(floor(tu.x) + floor(tu.y), 2.0);
+			float sw = over > 0.5 ? f.x : f.y;
+			float dh = cos(sw * 3.14159) * 3.14159 / 0.032 * 0.004;
 			vec2 g2 = over > 0.5 ? vec2(dh, 0.0) : vec2(0.0, dh);
-			float bd = th_band(1.0 / 0.032 * relief_scale, fw);
+			float bd = th_band(relief_scale / 0.032, fw);
 			grad += (ta * g2.x + ba * g2.y) * bd * relief_scale;
-			col *= 1.0 - (1.0 - h) * 0.22 * bd;
+			col *= 1.0 - (1.0 - sin(sw * 3.14159)) * 0.22 * bd;
 		}
 		grad *= relief_amount;
 	}
 	// ---------- wear & dirt ----------
+	vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	if (wear_amount > 0.0) {
-		float zone = smoothstep(0.3, 0.7, th_vnoise(p * 0.3 + 2.0));
-		float wn1 = th_vnoise(p * 4.0) * 0.6 + th_vnoise(p * 16.0) * 0.4;
-		float wm = clamp(vedge * 1.4, 0.0, 1.0) * wear_amount * (0.4 + 0.6 * zone);
-		float worn = smoothstep(0.45, 0.9, wn1 + wm * 0.6) * wm;
+		float wm = clamp(vedge * 1.4, 0.0, 1.0) * wear_amount * (0.4 + 0.6 * smoothstep(0.3, 0.7, q1));
+		float worn = smoothstep(0.45, 0.9, q2 * 0.6 + q3 * 0.4 + wm * 0.6) * wm;
 		col = mix(col, min(col * 1.25 + vec3(0.05), vec3(1.0)), worn * 0.7);
 		rough = mix(rough, max(rough, 0.75), worn);
 		clear *= 1.0 - worn;
 	}
-	vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	float dn = q1 * 0.6 + q2 * 0.4;
 	if (dust_amount > 0.0) {
 		vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-		float up = smoothstep(0.5, 0.95, wn.y);
-		float dn = th_vnoise(p * 1.9 + 7.0) * 0.6 + th_vnoise(p * 9.0) * 0.4;
-		float dust = up * smoothstep(0.35, 0.85, dn) * dust_amount;
+		float dust = smoothstep(0.5, 0.95, wn.y) * smoothstep(0.35, 0.85, dn) * dust_amount;
 		col = mix(col, vec3(0.55, 0.53, 0.5) + col * 0.2, dust * 0.3);
 		rough = mix(rough, 0.9, dust * 0.8);
 		clear *= 1.0 - dust;
 	}
 	if (grime_amount > 0.0) {
-		float g = (1.0 - smoothstep(0.0, 1.6, wpos.y)) * grime_amount * (0.5 + 0.5 * th_vnoise(p * 3.0));
+		float g = (1.0 - smoothstep(0.0, 1.6, wpos.y)) * grime_amount * (0.5 + 0.5 * q2);
 		col *= 1.0 - g * 0.3;
 		rough = mix(rough, 0.85, g * 0.5);
 	}
 	bool in_room = room_rect.z > room_rect.x;
 	float rdx = min(wpos.x - room_rect.x, room_rect.z - wpos.x);
 	float rdz = min(wpos.z - room_rect.y, room_rect.w - wpos.z);
+	float floor_up = step(0.7, n.y);
 	if (in_room) {
 		// dust collects along the skirting and in the corners (and never gets vacuumed there)
-		float dx = rdx;
-		float dz = rdz;
-		float wall = 1.0 - smoothstep(0.8, 3.6, min(dx, dz));
-		float corner = (1.0 - smoothstep(0.0, 11.0, dx)) * (1.0 - smoothstep(0.0, 11.0, dz));
-		float dn = th_vnoise(wpos * 1.3) * 0.6 + th_vnoise(wpos * 6.0) * 0.4;
-		float fluff = th_vnoise(wpos * 23.0);
-		float d = clamp(wall * (0.35 + 0.65 * dn) + corner * smoothstep(0.2, 0.65, dn), 0.0, 1.0) * step(0.7, n.y);
-		d *= 0.75 + 0.25 * mix(0.5, fluff, th_band(23.0, fw));
+		float wall = 1.0 - smoothstep(0.8, 3.6, min(rdx, rdz));
+		float corner = (1.0 - smoothstep(0.0, 11.0, rdx)) * (1.0 - smoothstep(0.0, 11.0, rdz));
+		float d = clamp(wall * (0.35 + 0.65 * dn) + corner * smoothstep(0.2, 0.65, dn), 0.0, 1.0) * floor_up;
+		d *= 0.75 + 0.25 * mix(0.5, q3, th_band(23.0, fw));
 		col = mix(col, vec3(0.56, 0.54, 0.5) + col * 0.2, d * 0.55);
 		rough = mix(rough, 0.95, d * 0.8);
 		clear *= 1.0 - d;
 	}
 	if (scuff_amount > 0.0) {
-		// floor: rubber-sole / chair scuff marks (short dark arcs) + worn varnish in the busy middle
+		// floor: rubber-sole / chair scuff marks (short dark arcs), fine scratches in the varnish,
+		// worn varnish in the busy middle of the room
 		vec2 sp = wpos.xz;
 		vec2 cell = floor(sp / 9.0);
 		vec2 h = th_hash22(cell);
@@ -421,17 +418,16 @@ void fragment() {
 		float ang = th_hash21(cell + 5.0) * 6.2832;
 		vec2 dir = vec2(cos(ang), sin(ang));
 		vec2 d = sp - c;
-		float t = dot(d, dir);
 		float r = 2.0 + 2.5 * h.x;
 		float arc = abs(length(d + vec2(-dir.y, dir.x) * r) - r);
-		float mark = (1.0 - smoothstep(0.02, 0.06 + fw, arc)) * (1.0 - smoothstep(0.6, 1.8, abs(t))) * step(0.55, h.y);
+		float mark = (1.0 - smoothstep(0.02, 0.06 + fw, arc)) * (1.0 - smoothstep(0.6, 1.8, abs(dot(d, dir)))) * step(0.55, h.y);
 		float traffic = smoothstep(0.4, 0.8, th_vnoise(vec3(sp * 0.04, 1.0))) * (in_room ? smoothstep(6.0, 20.0, min(rdx, rdz)) : 1.0);
-		float fine = th_scratch(vec3(sp.x, 0.0, sp.y), vec3(0.0, 1.0, 0.0), fw, 1.3) + th_scratch(vec3(sp.x, 0.0, sp.y) + 0.37, vec3(0.0, 1.0, 0.0), fw, 0.8);
-		float s = clamp(mark * 0.8 + fine * 0.6, 0.0, 1.0) * scuff_amount * step(0.7, n.y);
-		col = mix(col, col * 0.7, mark * scuff_amount * 0.6 * step(0.7, n.y));
-		col *= 1.0 + fine * scuff_amount * 0.12 * step(0.7, n.y);
-		rough = mix(rough, min(rough + 0.35, 1.0), s);
-		rough = mix(rough, min(rough + 0.12, 1.0), traffic * scuff_amount);
+		vec3 fp = vec3(sp.x, 0.0, sp.y);
+		float fine = th_scratch(fp, vec3(0.0, 1.0, 0.0), fw, 1.3) + th_scratch(fp + 0.37, vec3(0.0, 1.0, 0.0), fw, 0.8);
+		float sa = scuff_amount * floor_up;
+		float s = clamp(mark * 0.8 + fine * 0.6, 0.0, 1.0) * sa;
+		col = mix(col, col * 0.7, mark * sa * 0.6) * (1.0 + fine * sa * 0.12);
+		rough = mix(mix(rough, min(rough + 0.35, 1.0), s), min(rough + 0.12, 1.0), traffic * sa);
 		clear *= 1.0 - s;
 	}
 #endif

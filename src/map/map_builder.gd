@@ -116,7 +116,7 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	_static_box(shell, Vector3(w + WALL_T * 2, 4, d + WALL_T * 2), Vector3(0, -2, 0), floor_mat, 0.1)
 	# wallpaper
 	var wp := ShaderMaterial.new()
-	wp.shader = load("res://src/map/wallpaper.gdshader")
+	wp.shader = Mats.wallpaper_shader()
 	var cols: Array = room.get("wallpaper", ["#9ecbee", "#b3dbf5"])
 	wp.set_shader_parameter("color_a", Color(str(cols[0])))
 	wp.set_shader_parameter("color_b", Color(str(cols[1])))

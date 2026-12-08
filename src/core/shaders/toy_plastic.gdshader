@@ -29,8 +29,17 @@ uniform float micro_scale = 5.0;
 uniform float backlight_amount : hint_range(0.0, 1.0) = 0.0;
 uniform float metallic_amount : hint_range(0.0, 1.0) = 0.0;
 // --- detail & wear (tex pass) ---
-uniform int relief = 0; // 0 moulded, 1 brushed paint, 2 brushed metal, 3 pebbled rubber, 4 plush fibre, 5 waxy
+// relief = two octaves of analytic value noise; finishes differ only by these numbers (Mats.FINISHES):
+// orange peel, brush strokes (anisotropic, along y on sides / x on tops), brushed metal, pebbled
+// rubber, plush fibres, waxy flow. Kept as data, not branches: shader code size = driver memory.
+uniform vec3 relief_freq = vec3(7.0);
+uniform bool relief_aniso = false;
+uniform float relief_oct = 3.3;
 uniform float relief_amount : hint_range(0.0, 3.0) = 0.0;
+uniform float relief_amp = 0.003;
+uniform float relief_amp2 = 0.5;
+uniform float relief_rough = 0.0;
+uniform float relief_tone = 0.0;
 uniform int wear_mode = 0; // 0 whitened scuffs (plastic), 1 paint chips (reveal wear_color), 2 polished (metal)
 uniform float wear_amount : hint_range(0.0, 1.0) = 0.0;
 uniform vec4 wear_color : source_color = vec4(0.8, 0.66, 0.48, 1.0);
@@ -64,117 +73,76 @@ void fragment() {
 	float clear = clearcoat_amount;
 	vec3 wpos = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec3 wn = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz);
-	float ground = (1.0 - smoothstep(0.0, 1.6, wpos.y)) * grime_amount;
+	float ground = (1.0 - smoothstep(0.0, 2.4, wpos.y)) * grime_amount;
 #ifndef LOW
 	vec3 on = normalize(onrm);
 	float fw = max(length(fwidth(opos)), 1e-5);
-	vec3 grad = vec3(0.0);
+	// four shared noise fields, reused by every layer below (keeps the compiled shader small)
+	float n1 = th_vnoise(opos * micro_scale);
+	float n2 = th_vnoise(opos * micro_scale * 3.7);
+	float nl = th_vnoise(opos * 0.6 + 11.0);
+	float nm = th_vnoise(opos * 2.6 + 7.0);
 	// mould micro texture + slow colour mottling (plastic is never perfectly even)
-	float n = th_vnoise(opos * micro_scale) * 0.65 + th_vnoise(opos * micro_scale * 3.7) * 0.35;
+	float n = n1 * 0.65 + n2 * 0.35;
 	rough += micro_strength * 0.16 * (n - 0.5);
-	base *= 1.0 - micro_strength * 0.05 * (n - 0.5);
-	float mott = th_vnoise(opos * 0.6 + 11.0);
-	base *= 1.0 + (mott - 0.5) * 0.08 * micro_strength;
-	// --- relief ---
+	base *= (1.0 - micro_strength * 0.05 * (n - 0.5)) * (1.0 + (nl - 0.5) * 0.08 * micro_strength);
+	vec3 grad = vec3(0.0);
 	if (relief_amount > 0.0) {
-		if (relief == 0) {
-			vec4 a = th_vnoised(opos * 7.0);
-			vec4 b = th_vnoised(opos * 23.0 + 3.1);
-			grad += a.yzw * 0.022 * th_band(7.0, fw) + b.yzw * 0.012 * th_band(23.0, fw);
-		} else if (relief == 1 || relief == 2) {
-			float fine = relief == 1 ? 11.0 : 48.0;
-			float lng = relief == 1 ? 0.7 : 1.4;
-			float top = smoothstep(0.55, 0.8, abs(on.y));
-			vec3 sv = mix(vec3(fine, lng, fine), vec3(lng, fine, fine), top);
-			vec4 a = th_vnoised(opos * sv);
-			vec4 b = th_vnoised(opos * sv * 2.7 + 5.3);
-			float bd = th_band(fine, fw);
-			float bd2 = th_band(fine * 2.7, fw);
-			grad += (a.yzw * sv * (relief == 1 ? 0.0045 : 0.0012) * bd + b.yzw * sv * 2.7 * (relief == 1 ? 0.0014 : 0.0006) * bd2);
-			float streak = (a.x - 0.5) * bd + (b.x - 0.5) * 0.6 * bd2;
-			rough += streak * (relief == 2 ? 0.3 : 0.1);
-			base *= 1.0 + streak * (relief == 2 ? 0.1 : 0.05);
-		} else if (relief == 3) {
-			vec4 a = th_vnoised(opos * 32.0);
-			grad += a.yzw * 0.03 * th_band(32.0, fw);
-			rough += (a.x - 0.5) * 0.12;
-		} else if (relief == 4) {
-			vec4 a = th_vnoised(opos * vec3(26.0, 18.0, 26.0));
-			vec4 b = th_vnoised(opos * 75.0 + 1.7);
-			float b1 = th_band(26.0, fw);
-			float b2 = th_band(75.0, fw);
-			grad += a.yzw * 0.05 * b1 + b.yzw * 0.025 * b2;
-			base *= 0.86 + 0.28 * mix(0.5, a.x * 0.6 + b.x * 0.4, max(b1, 0.3));
-		} else {
-			vec4 a = th_vnoised(opos * 2.5);
-			grad += a.yzw * 0.03;
-		}
-		grad *= relief_amount;
+		vec3 sv = relief_aniso ? mix(relief_freq, relief_freq.yxz, smoothstep(0.55, 0.8, abs(on.y))) : relief_freq;
+		float fmax = max(sv.x, max(sv.y, sv.z));
+		vec4 a = th_vnoised(opos * sv);
+		vec4 b = th_vnoised(opos * sv * relief_oct + 3.1);
+		float b1 = th_band(fmax, fw);
+		float b2 = th_band(fmax * relief_oct, fw);
+		grad = (a.yzw * sv * b1 + b.yzw * sv * (relief_oct * relief_amp2) * b2) * (relief_amp * relief_amount);
+		float streak = (a.x - 0.5) * b1 + (b.x - 0.5) * 0.6 * b2;
+		rough += streak * relief_rough;
+		base *= 1.0 + streak * relief_tone;
 	}
-	// --- edge wear ---
+	// --- edge wear, in zones (handled corners, the side that gets bumped) ---
 	if (wear_amount > 0.0) {
-		float wn1 = th_vnoise(opos * 4.0) * 0.55 + th_vnoise(opos * 15.0) * 0.3 + th_vnoise(opos * 47.0) * 0.15;
-		// wear comes in zones (handled corners, the side that gets bumped), not evenly on every edge
-		float zone = smoothstep(0.35, 0.75, th_vnoise(opos * 0.32 + 4.1));
-		float wmask = clamp(edge * 1.35, 0.0, 1.0) * wear_amount * (0.35 + 0.65 * zone);
+		float wn1 = nm * 0.55 + n2 * 0.3 + n1 * 0.15;
+		float wmask = clamp(edge * 1.35, 0.0, 1.0) * wear_amount * (0.35 + 0.65 * smoothstep(0.35, 0.75, nl));
 		float scuff = smoothstep(0.45, 0.95, wn1 + wmask * 0.55) * wmask;
 		if (wear_mode == 1) {
 			float cv = wmask - (1.0 - wn1) * 1.45;
 			float chip = smoothstep(0.0, 0.03, cv);
 			float rim = smoothstep(-0.05, 0.0, cv) * (1.0 - chip);
-			base = mix(base, base * 1.06 + 0.015, scuff * (1.0 - chip));
-			base = mix(base, base * 0.82, rim * 0.5);
+			base = mix(base * mix(1.0, 0.86, rim), base * 1.06 + 0.015, scuff * (1.0 - chip));
 			base = mix(base, wear_color.rgb * (0.8 + 0.35 * wn1), chip);
 			rough = mix(rough, 0.72, chip);
 			clear *= 1.0 - chip;
-		} else if (wear_mode == 2) {
-			base = mix(base, base * 1.18, scuff);
-			rough = mix(rough, rough * 0.45, scuff);
 		} else {
-			base = mix(base, min(base * 1.22 + vec3(0.05), vec3(1.0)), scuff * 0.75);
-			rough = mix(rough, min(rough + 0.28, 0.9), scuff);
-			clear *= 1.0 - scuff * 0.6;
+			float polish = wear_mode == 2 ? 1.0 : 0.0;
+			base = mix(base, mix(min(base * 1.22 + vec3(0.05), vec3(1.0)), base * 1.18, polish), scuff * mix(0.75, 1.0, polish));
+			rough = mix(rough, mix(min(rough + 0.28, 0.9), rough * 0.45, polish), scuff);
+			clear *= 1.0 - scuff * 0.6 * (1.0 - polish);
 		}
 	}
-	// --- fingerprints, oily smudges ---
+	// --- fingerprints + oily smudges, fine scratches (both live in the highlights) ---
 	if (smudge_amount > 0.0) {
-		float blot = smoothstep(0.58, 0.88, th_vnoise(opos * 1.2 + 3.7)) * 0.5;
 		vec2 pr = th_print(opos, on, fw);
-		float s = clamp(max(blot, pr.x * (0.3 + 0.7 * pr.y)), 0.0, 1.0) * smudge_amount;
+		float s = clamp(max(smoothstep(0.62, 0.9, 1.0 - nl) * 0.5, pr.x * (0.3 + 0.7 * pr.y)), 0.0, 1.0) * smudge_amount;
 		rough = mix(rough, 0.55, s);
 		base *= 1.0 - s * 0.05;
 		clear *= 1.0 - s * 0.7;
 	}
-	// --- fine scratches (catch the highlights) ---
 	if (scratch_amount > 0.0) {
-		float sc = th_scratch(opos, on, fw, 1.1) + th_scratch(opos + 0.29, on, fw, 0.7) * 0.8 + th_scratch(opos * 1.3 + 0.53, on, fw, 1.6) * 0.7;
+		float sc = th_scratch(opos, on, fw, 1.1) + th_scratch(opos * 1.3 + 0.53, on, fw, 0.75) * 0.8;
 		sc = clamp(sc, 0.0, 1.0) * scratch_amount;
 		rough = mix(rough, min(rough + 0.45, 1.0), sc);
 		base = mix(base, min(base * 1.3 + vec3(0.06), vec3(1.0)), sc * 0.6);
 		clear *= 1.0 - sc * 0.5;
 	}
-	// --- dust on top surfaces (cleaner on the rubbed edges) ---
-	if (dust_amount > 0.0) {
-		float up = smoothstep(0.4, 0.95, wn.y);
-		float dn = th_vnoise(opos * 2.3 + 7.0) * 0.6 + th_vnoise(opos * 11.0) * 0.4;
-		float dust = up * smoothstep(0.3, 0.85, dn) * dust_amount * (1.0 - edge * 0.8);
-		base = mix(base, vec3(0.52, 0.5, 0.47) + base * 0.25, dust * 0.3);
-		rough = mix(rough, 0.88, dust * 0.8);
-		clear *= 1.0 - dust;
-	}
-	// --- floor contact: grime + scuffs on the lowest few cm and on down-facing faces ---
-	if (grime_amount > 0.0) {
-		float gn = th_vnoise(opos * 3.0 + 1.3) * 0.6 + th_vnoise(opos * 13.0) * 0.4;
-		float g = ground * (0.45 + 0.55 * gn);
-		g = max(g, smoothstep(-0.45, -0.9, wn.y) * grime_amount * 0.55 * gn);
-		base *= 1.0 - g * 0.32;
-		rough = mix(rough, 0.82, g * 0.6);
-		clear *= 1.0 - g * 0.5;
-	}
+	// --- dust on top surfaces (cleaner on rubbed edges), grime where it meets the floor ---
+	float dust = smoothstep(0.4, 0.95, wn.y) * smoothstep(0.3, 0.85, nm * 0.6 + n2 * 0.4) * dust_amount * (1.0 - edge * 0.8);
+	float g = max(ground * (0.45 + 0.55 * (nm * 0.6 + n1 * 0.4)), smoothstep(-0.45, -0.9, wn.y) * grime_amount * 0.55 * nm);
+	base = mix(base, vec3(0.52, 0.5, 0.47) + base * 0.25, dust * 0.42) * (1.0 - g * 0.42);
+	rough = mix(mix(rough, 0.88, dust * 0.8), 0.82, g * 0.6);
+	clear *= (1.0 - dust) * (1.0 - g * 0.5);
 	// --- soft sheen (plush fibres, waxy polyethylene): darker core, light-catching grazing angles ---
 	if (sheen_amount > 0.0) {
-		float nv = clamp(dot(NORMAL, VIEW), 0.0, 1.0);
-		float fr = pow(1.0 - nv, 2.5);
+		float fr = pow(1.0 - clamp(dot(NORMAL, VIEW), 0.0, 1.0), 2.5);
 		base = mix(base * (1.0 - 0.18 * sheen_amount), min(base * 1.25 + vec3(0.03), vec3(1.0)), fr * sheen_amount);
 	}
 	if (relief_amount > 0.0) {
