@@ -170,8 +170,10 @@ func _build() -> void:
 	_turret = _pivot(_body, Vector3(0, 1.95, 0.3))
 	MeshGen.cylinder(1.45, 0.9, body, Vector3(0, 0.45, 0), _turret, 1.25, 20)
 	MeshGen.rbox(Vector3(1.0, 0.5, 1.0), 0.2, body, Vector3(0.5, 1.05, 0.4), _turret) # commander hatch
-	var star := MeshGen.sphere(0.45, team, Vector3(-1.38, 0.5, 0.1), _turret, 10)
-	star.scale = Vector3(0.15, 1, 1)
+	# printed army stars on the sloped turret sides, unit stencil on the hull rear
+	Livery.add(_turret, "army_star", Vector2(0.72, 0.72), Vector3(1.37, 0.45, 0.1), Vector3(-0.218, PI * 0.5, 0))
+	Livery.add(_turret, "army_star", Vector2(0.72, 0.72), Vector3(-1.37, 0.45, 0.1), Vector3(-0.218, -PI * 0.5, 0))
+	Livery.add(_body, "stencil", Vector2(1.6, 0.6), Vector3(0, 1.45, 3.02))
 	_barrel_pivot = _pivot(_turret, Vector3(0, 0.5, -1.0))
 	MeshGen.rbox(Vector3(0.9, 0.6, 0.5), 0.18, body, Vector3(0, 0, -0.1), _barrel_pivot) # mantlet
 	_barrel = _pivot(_barrel_pivot, Vector3.ZERO)

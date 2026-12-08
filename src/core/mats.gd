@@ -202,6 +202,24 @@ static func books() -> StandardMaterial3D:
 	return m
 
 
+## Printed decals cut out of the art atlas (alpha scissor: stays in the opaque pass, no sorting).
+static func decal() -> StandardMaterial3D:
+	if _cache.has("decal"):
+		return _cache["decal"]
+	var m := StandardMaterial3D.new()
+	if ResourceLoader.exists(ArtRegions.ATLAS):
+		m.albedo_texture = load(ArtRegions.ATLAS)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	m.alpha_scissor_threshold = 0.5
+	m.roughness = 0.4
+	m.metallic_specular = 0.5
+	m.clearcoat_enabled = true
+	m.clearcoat = 0.3
+	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	_cache["decal"] = m
+	return m
+
+
 ## Clear window glass: faint tint, sharp reflections.
 static func glass(tint := Color(0.85, 0.93, 1.0, 0.12)) -> StandardMaterial3D:
 	var key := "g_%s" % tint.to_html()

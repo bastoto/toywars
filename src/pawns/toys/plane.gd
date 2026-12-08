@@ -98,6 +98,9 @@ func _build() -> void:
 		lids.append(lid)
 	# wings with ailerons on the outer trailing edge
 	MeshGen.rbox(Vector3(7.6, 0.24, 1.25), 0.12, body, o + Vector3(0, 1.0, -0.55), _body)
+	for rs in [-1.0, 1.0]: # roundels on the wing tops, a racing number on the fuselage
+		Livery.add(_body, "roundel", Vector2(0.95, 0.95), o + Vector3(rs * 1.9, 1.135, -0.55), Vector3(-PI * 0.5, 0, 0))
+	Livery.both_sides(_body, "race_3", Vector2(0.55, 0.55), 0.9, o.y + 1.25, 1.5)
 	for side in [-1.0, 1.0]:
 		MeshGen.rbox(Vector3(1.6, 0.26, 1.27), 0.12, team, o + Vector3(side * 3.0, 1.01, -0.55), _body) # wingtip stripes
 		var gun := MeshGen.cylinder(0.08, 0.8, dark, o + Vector3(side * 1.6, 0.92, -1.3), _body, -1.0, 8)
