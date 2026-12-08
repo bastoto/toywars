@@ -1774,3 +1774,24 @@ func sc_anim_wreck(dev: Node) -> void:
 			await _gw(0.18)
 			await _snap(imgs, 0.8)
 		_save_sheet(dev, imgs, 3, "wreck_" + kind)
+
+
+## Fighters wrecked: they break into their (charred) per-bone parts.
+func sc_roster_wreck(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	_teleport(p.trooper, Vector3(-55, 0.05, -40))
+	await _gw(0.8)
+	for kind in ROSTER:
+		var toy := _toy(m, kind)
+		if toy == null:
+			continue
+		var at := toy.global_position
+		dev.camera_at(0, at + Vector3(8, 7, -12), at + Vector3(0, 2.0, 0))
+		await _gw(0.2)
+		toy.take_damage(9999.0, -1)
+		var imgs: Array[Image] = []
+		for k in 3:
+			await _gw(0.2)
+			await _snap(imgs, 0.8)
+		_save_sheet(dev, imgs, 3, "wreck_" + kind)
