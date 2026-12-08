@@ -17,6 +17,8 @@ const PALETTE := [
 	["Knick-knacks", ["crayon", "crayon_box", "piggy", "trophy", "plant"]],
 	["Toys", ["toy:tank", "toy:plane", "toy:racer", "toy:doll", "toy:teddy", "toy:robot", "toy:knight", "toy:dino", "toy:monkey", "toy:ninja", "toy:pirate"]],
 	["Teams", ["spawn:0", "spawn:1", "flag:0", "flag:1", "hill"]],
+	["House", ["sofa", "armchair", "coffee_table", "tv_stand", "fireplace", "piano", "counter", "fridge", "kitchen_table",
+		"bathtub", "toilet", "vanity", "board_ramp", "drape", "tp_stack", "duck", "cereal_stack", "brick_tower"]],
 ]
 const GRID := 1.0
 
@@ -44,6 +46,8 @@ var _menu: Control
 var _name_edit: LineEdit
 var _wall_idx := 0
 var _mouse_mode := true
+var _palette_scroll: ScrollContainer
+var _builtin_idx := 0
 
 
 func _ready() -> void:
@@ -187,9 +191,14 @@ func _build_ui() -> void:
 	pc.position = Vector2(12, 12)
 	pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.09, 0.24, 0.88), 20, 3, Color(1, 1, 1, 0.2), Vector2(12, 8)))
 	_ui.add_child(pc)
+	# scrolls when the palette is taller than the window (House category)
+	_palette_scroll = ScrollContainer.new()
+	_palette_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	_palette_scroll.custom_minimum_size = Vector2(360, maxf(get_viewport().get_visible_rect().size.y - 60.0, 300.0))
+	pc.add_child(_palette_scroll)
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 3)
-	pc.add_child(vb)
+	_palette_scroll.add_child(vb)
 	for cat in PALETTE:
 		var h := Hud.make_label(17, HORIZONTAL_ALIGNMENT_LEFT, 4)
 		h.text = cat[0]
@@ -277,7 +286,7 @@ func _build_menu() -> void:
 	_name_edit.custom_minimum_size = Vector2(360, 46)
 	_name_edit.add_theme_font_size_override("font_size", 22)
 	vb.add_child(_name_edit)
-	var specs := [["Save", _save], ["Load next saved room", _load_next], ["Start from the Kid's Bedroom", _load_default],
+	var specs := [["Save", _save], ["Load next saved room", _load_next], ["Start from a built-in room", _load_default],
 		["Start from an empty room", _clear], ["Test Play", _test_play], ["Back to main menu", _quit], ["Close", _toggle_menu]]
 	for s in specs:
 		var b := MenuButtons.big_button(s[0], Color(1.0, 0.78, 0.2) if s[0] != "Test Play" else Color(0.45, 0.85, 0.4), 420)
@@ -294,13 +303,15 @@ func _item_name(t: String) -> String:
 		return "Green flag" if t.ends_with("0") else "Orange flag"
 	if t == "hill":
 		return "Hill zone"
-	return PropCatalog.CATALOG.get(t, [t])[0]
+	return PropCatalog.label_of(t)
 
 
 func _select_palette(idx: int) -> void:
 	_sel = posmod(idx, _palette_flat.size())
 	for k in _palette_buttons:
 		(_palette_buttons[k] as Button).button_pressed = k == _sel
+	if _palette_scroll and _palette_buttons.has(_sel):
+		_palette_scroll.ensure_control_visible(_palette_buttons[_sel])
 	_item_label.text = "Placing: %s" % _item_name(_palette_flat[_sel]) if _held == null else ""
 
 
@@ -475,7 +486,7 @@ func _place_new() -> void:
 				_remove_item(old)
 	else:
 		e["type"] = t
-		e["params"] = (PropCatalog.CATALOG.get(t, ["", {}])[1] as Dictionary).duplicate(true)
+		e["params"] = PropCatalog.defaults_of(t)
 	if list == "hill":
 		data["hill"] = e
 	else:
@@ -545,7 +556,7 @@ func _label_of(n: Node3D) -> String:
 		"spawns": return "spawn"
 		"flags": return "flag"
 		"hill": return "hill zone"
-	return PropCatalog.CATALOG.get(e.get("type"), [str(e.get("type"))])[0]
+	return PropCatalog.label_of(str(e.get("type")))
 
 
 func _cycle_wallpaper() -> void:
@@ -595,10 +606,17 @@ func _load_next() -> void:
 	_status_text("Loaded \"%s\"" % room_name)
 
 
+## Cycles through the built-in rooms (bedroom, kitchen, bathroom, living room) on each press.
 func _load_default() -> void:
-	data = MapLibrary.bedroom()
+	var room_id: String = MapLibrary.BUILTIN[_builtin_idx % MapLibrary.BUILTIN.size()]
+	_builtin_idx += 1
+	data = MapLibrary.get_map(room_id)
+	var size := MapBuilder.v3(data.get("room", {}).get("size", [144, 92, 112]))
+	_cam_target = Vector3(0, 0, 4)
+	_cam_dist = maxf(120.0, maxf(size.x, size.z) * 0.85)
 	_rebuild_all()
 	_toggle_menu()
+	_status_text(tr("Loaded the %s (press again for the next built-in room)") % tr(MapLibrary.display_name(room_id)))
 
 
 func _clear() -> void:

@@ -256,6 +256,7 @@ func _exit_tree() -> void:
 	Corpse.clear_caches()
 	Sfx.clear_caches()
 	Mats._cache.clear()
+	RoomMats.release()
 	Mats._toy_shader = null
 	MeshGen._cache.clear()
 	# fonts held in static vars own glyph-atlas textures: freed after the renderer they were reported as
