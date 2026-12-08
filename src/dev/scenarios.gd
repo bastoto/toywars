@@ -2907,6 +2907,8 @@ func _shell_sig(root: Node) -> Dictionary:
 			var cs := n as CollisionShape3D
 			var k := "col:%s" % str(cs.global_position.snapped(Vector3.ONE * 0.001))
 			out[k] = str(cs.shape.get("size") if cs.shape is BoxShape3D else cs.shape)
+		elif n.name == "DustMotes":
+			continue # moved from the shell to Lighting (light lane): follows the room's sun beam now
 		elif n is Light3D or n is Decal or n is GPUParticles3D:
 			out["%s:%s" % [n.get_class(), str((n as Node3D).global_position.snapped(Vector3.ONE * 0.001))]] = str((n as Node3D).global_basis)
 	for k in meshes:
@@ -2960,6 +2962,20 @@ func sc_navcheck(dev: Node) -> void:
 ## Map build time per room (CPU, cold then warm mesh cache): builds each room twice into a temporary node.
 func sc_buildtime(dev: Node) -> void:
 	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room")).split("+", false)
+	if dev.args.has("props"):
+		# per-prop cost (cold), the 12 most expensive of each room
+		for room in rooms:
+			var costs: Array = []
+			var rng := RandomNumberGenerator.new()
+			for p in MapLibrary.get_map(room).get("props", []):
+				var t0 := Time.get_ticks_usec()
+				var body := PropCatalog.build(str(p.type), p.get("params", {}), rng)
+				MeshMerge.merge(body)
+				costs.append([(Time.get_ticks_usec() - t0) / 1000.0, str(p.type)])
+				body.free()
+			costs.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
+			dev.log_line("props %s: %s" % [room, ", ".join(costs.slice(0, 12).map(func(c: Array) -> String: return "%s %.0f" % [c[1], c[0]]))])
+		return
 	for room in rooms:
 		var times: Array[int] = []
 		for i in 2:
