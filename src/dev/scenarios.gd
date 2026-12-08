@@ -1185,7 +1185,7 @@ func sc_roster(dev: Node) -> void:
 	p.trooper.invulnerable_time = 9999.0
 	_teleport(p.trooper, Vector3(-55, 0.05, -40))
 	await _gw(1.0)
-	dev.camera_at(0, Vector3(-4, 9, 58), Vector3(-4, 3.2, 30))
+	dev.camera_at(0, Vector3(-4, 8.5, 4), Vector3(-4, 3.4, 30))
 	await _gw(0.4)
 	await dev.shot("roster_lineup")
 	for kind in ROSTER:
@@ -1658,3 +1658,38 @@ func sc_nettoys(dev: Node) -> void:
 		t += 0.25
 	dev.log_line("client saw move starts %s, blocking frames %s" % [str(starts), str(blocks)])
 	dev.log_line("score: %s | pawns: %d" % [m.mode.hud_text(p), m.pawns_root.get_child_count()])
+
+
+## Pirate: limping peg-leg gait, cork shots, re-corking, cutlass slash.
+func sc_anim_pirate(dev: Node) -> void:
+	var m := await _roster_studio(dev)
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	var pr := await _roster_take(dev, m, p, rc, "pirate", Vector3(-50, 0.1, 0))
+	await _roster_gaits(dev, rc, pr, Vector3(-50, 0.1, 0), Vector3(0, 3.0, 11.0), 2.8)
+	_teleport(pr, Vector3(-40, 0.1, 0))
+	rc.set_aim(-PI * 0.5, 0.05)
+	await _gw(0.6)
+	Engine.time_scale = 0.3
+	rc.state.fire = true
+	await _film(dev, pr, Vector3(6.0, 4.0, -6.5), 3.6, 8, 0.06, "pirate_fire", 4)
+	await _gw(1.5)
+	await _film(dev, pr, Vector3(5.0, 4.0, -6.0), 3.6, 8, 0.12, "pirate_recork", 4)
+	rc.state.fire = false
+	await _gw(0.5)
+	rc.state.alt_fire = true
+	await _gw(0.02)
+	rc.state.alt_fire = false
+	await _film(dev, pr, Vector3(6.5, 4.0, 6.5), 3.2, 8, 0.04, "pirate_slash", 4)
+	Engine.time_scale = 1.0
+	await _gw(0.5)
+	var ted := _toy(m, "teddy")
+	_teleport(pr, ted.global_position + Vector3(-14.0, 0.1, 0))
+	rc.set_aim(-PI * 0.5, -0.05)
+	await _gw(0.8)
+	var hp := ted.health
+	rc.state.fire = true
+	await _gw(2.5)
+	rc.state.fire = false
+	dev.log_line("corks: teddy lost %.0f hp in 2.5 s; hud '%s'" % [hp - ted.health, pr.call("ammo_text")])

@@ -78,6 +78,8 @@ func tteam(rough := 0.35, finish := "gloss", idle := Color(0.85, 0.85, 0.85)) ->
 
 
 func _ft_refresh_mats() -> void:
+	if not alive:
+		return # wrecked: the debris keeps the charred plastic
 	var flashing := _flash_time > 0.0
 	for m in _ft_mats:
 		var c: Color = m.get_meta("ft_base")
@@ -110,6 +112,19 @@ func ft_key(kb: String, pad: String) -> String:
 func _update_flash() -> void:
 	super._update_flash()
 	_ft_refresh_mats()
+
+
+## Wrecked: our own plastic chars (the debris pieces share these materials; Debris only chars
+## StandardMaterial3D parts), then the usual Toy break-up.
+func _on_destroyed() -> void:
+	for m in _ft_mats:
+		var c: Color = m.get_meta("ft_base")
+		if m.has_meta("ft_team"):
+			c = tint_color
+		m.set_shader_parameter("albedo", c.darkened(0.7))
+		m.set_shader_parameter("clearcoat_amount", 0.0)
+	_flash_time = -1.0
+	super._on_destroyed()
 
 
 # --- rig helpers ------------------------------------------------------------------------------

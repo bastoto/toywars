@@ -109,6 +109,7 @@ static func bedroom() -> Dictionary:
 			{"type": "monkey", "pos": [0, 0, 28], "rot": 0},
 			{"type": "ninja", "pos": [46, 28.3, -43], "rot": 135},
 			{"type": "ninja", "pos": [12, 0, -38], "rot": 180},
+			{"type": "pirate", "pos": [50, 0, -28], "rot": 135},
 		],
 		"spawns": [
 			{"team": 0, "pos": [-40, 0, -46], "rot": 200},
