@@ -238,6 +238,8 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(7.5, 0), Vector2(7.6, 0.4), Vector2(6.8, 2.4), Vector2(4.5, 3.6), Vector2(0, 4.0)]), 32, "ceiling_dome"), Mats.emissive(Color(1.0, 0.97, 0.9), 1.2), Vector3(0, h - 4.0, 6), shell).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	MeshGen.rcyl(8.2, 0.8, 0.3, brass, Vector3(0, h - 0.3, 6), shell, 32)
 	_ceiling_decor(shell, h)
+	if Settings.quality >= 2:
+		_dust_motes(shell)
 	if Settings.quality >= 1:
 		_decals(shell, hw, hd)
 
@@ -279,6 +281,65 @@ static func _garden(shell: Node3D, win_x: float, hd: float) -> void:
 		MeshGen.inst(MeshGen.blob(Vector3(16, 12, 10) * rng.randf_range(0.8, 1.2), 2.4, 0.0, 14), leaf if i % 2 else leaf2, bp, shell)
 		for k in 4:
 			MeshGen.sphere(0.9, Mats.toy(flower_cols[(i + k) % 4], 0.4, "gloss"), bp + Vector3(rng.randf_range(-6, 6), rng.randf_range(2, 6), 4.5), shell, 8)
+
+
+## A few slow dust motes floating in the window's sunbeam (one static emitter, High quality only).
+static func _dust_motes(shell: Node3D) -> void:
+	var sun_dir := Vector3(0.28, -0.52, 0.81).normalized()
+	var p := GPUParticles3D.new()
+	p.name = "DustMotes"
+	p.amount = 90
+	p.lifetime = 14.0
+	p.preprocess = 14.0
+	p.fixed_fps = 30
+	p.position = Vector3(4, 53, -56) + sun_dir * 52.0
+	p.visibility_aabb = AABB(Vector3(-40, -30, -40), Vector3(80, 60, 80))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(26, 20, 26)
+	pm.direction = Vector3(0.3, 1, 0)
+	pm.spread = 180.0
+	pm.initial_velocity_min = 0.05
+	pm.initial_velocity_max = 0.35
+	pm.gravity = Vector3(0, -0.03, 0)
+	pm.turbulence_enabled = true
+	pm.turbulence_noise_strength = 0.6
+	pm.turbulence_noise_scale = 6.0
+	pm.scale_min = 0.6
+	pm.scale_max = 1.2
+	var ramp := Gradient.new()
+	ramp.offsets = PackedFloat32Array([0.0, 0.2, 0.8, 1.0])
+	ramp.colors = PackedColorArray([Color(1, 0.97, 0.9, 0), Color(1, 0.97, 0.9, 0.85), Color(1, 0.97, 0.9, 0.85), Color(1, 0.97, 0.9, 0)])
+	var gt := GradientTexture1D.new()
+	gt.gradient = ramp
+	pm.color_ramp = gt
+	p.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.12, 0.12)
+	var m := StandardMaterial3D.new()
+	var dot := GradientTexture2D.new()
+	dot.width = 32
+	dot.height = 32
+	dot.fill = GradientTexture2D.FILL_RADIAL
+	dot.fill_from = Vector2(0.5, 0.5)
+	dot.fill_to = Vector2(1.0, 0.5)
+	var dg := Gradient.new()
+	dg.colors = PackedColorArray([Color(1, 1, 1, 1), Color(1, 1, 1, 0)])
+	dot.gradient = dg
+	m.albedo_texture = dot
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.albedo_color = Color(1, 1, 1, 0.7)
+	m.roughness = 1.0
+	m.emission_enabled = true
+	m.emission = Color(1.0, 0.95, 0.85)
+	m.emission_energy_multiplier = 0.15
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	q.material = m
+	p.draw_pass_1 = q
+	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.add_child(p)
 
 
 ## Glow-in-the-dark stars on the ceiling and a slowly turning space mobile above the play-mat.
