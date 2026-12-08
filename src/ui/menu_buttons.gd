@@ -1,39 +1,39 @@
 class_name MenuButtons
 extends RefCounted
-## Chunky, toy-like buttons shared by every menu.
+## Chunky, toy-like buttons shared by every menu: glossy plastic colour, white rim + little "pop" when
+## focused (gamepad / keyboard), click sound.
 
 
-static func big_button(text: String, color := Color(1.0, 0.78, 0.2), min_w := 360.0) -> Button:
+static func big_button(text: String, color := Color(1.0, 0.8, 0.22), min_w := 360.0, height := 56.0, font_size := 27) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(min_w, 56)
+	b.custom_minimum_size = Vector2(min_w, height)
 	b.focus_mode = Control.FOCUS_ALL
-	b.pressed.connect(func() -> void: Sfx.play_ui("ui_select", -4.0, false))
-	b.focus_entered.connect(func() -> void: Sfx.play_ui("ui_move", -10.0, false))
-	var f := UiTheme.font()
-	if f:
-		b.add_theme_font_override("font", f)
-	b.add_theme_font_size_override("font_size", 28)
-	b.add_theme_color_override("font_color", Color(0.15, 0.1, 0.2))
-	b.add_theme_color_override("font_hover_color", Color(0.1, 0.05, 0.15))
-	b.add_theme_color_override("font_focus_color", Color(0.1, 0.05, 0.15))
-	b.add_theme_color_override("font_pressed_color", Color(0.1, 0.05, 0.15))
-	for state in ["normal", "hover", "pressed", "focus"]:
-		var sb := StyleBoxFlat.new()
-		var c := color
-		if state == "hover" or state == "focus":
-			c = color.lightened(0.25)
-		elif state == "pressed":
-			c = color.darkened(0.15)
-		sb.bg_color = c
-		sb.set_corner_radius_all(18)
-		sb.border_width_bottom = 6
-		sb.border_color = c.darkened(0.35)
-		if state == "focus":
-			sb.set_border_width_all(4)
-			sb.border_width_bottom = 6
-			sb.border_color = Color(1, 1, 1)
-		sb.content_margin_left = 24
-		sb.content_margin_right = 24
-		b.add_theme_stylebox_override(state, sb)
+	b.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	UiTheme.style_button(b, color, font_size)
+	b.pressed.connect(func() -> void: UiTheme.sound("ui_select", -4.0))
+	b.focus_entered.connect(func() -> void:
+		UiTheme.sound("ui_move", -12.0)
+		pop(b))
+	# hover focuses only when the mouse really moves (a cursor parked over a button must not steal
+	# the gamepad's focus when a menu opens under it)
+	b.gui_input.connect(func(e: InputEvent) -> void:
+		if e is InputEventMouseMotion and (e as InputEventMouseMotion).relative.length() > 0.5 \
+				and b.focus_mode != Control.FOCUS_NONE and not b.disabled and not b.has_focus():
+			b.grab_focus())
 	return b
+
+
+## Smaller pill button (footer actions, list entries).
+static func small_button(text: String, color := UiTheme.LILAC, min_w := 150.0) -> Button:
+	return big_button(text, color, min_w, 44.0, 21)
+
+
+## Quick squash-and-stretch so focus feels springy.
+static func pop(c: Control, amount := 0.06) -> void:
+	if not c.is_inside_tree():
+		return
+	c.pivot_offset = c.size * 0.5
+	var tw := c.create_tween()
+	tw.tween_property(c, "scale", Vector2.ONE * (1.0 + amount), 0.07).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(c, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

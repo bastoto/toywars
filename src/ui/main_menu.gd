@@ -1,58 +1,68 @@
+class_name MainMenu
 extends Control
-## Main menu: live 3D diorama of the room behind gamepad-navigable panels.
-## Panels: home, setup (match options), settings. Online + room editor panels plug in here too.
-
-const MODES := ["Team Battle", "Free-for-all", "Capture the Flag", "King of the Toybox", "Toy Takeover"]
-const MODE_IDS := ["tdm", "ffa", "ctf", "koth", "takeover"]
-const MODE_DESC := {
-	"tdm": "Green vs Orange. Every knock-out scores for your team.",
-	"ffa": "Everyone for themselves. First to the score limit wins.",
-	"ctf": "Steal the enemy flag on foot and bring it to your base.",
-	"koth": "Hold the glowing toybox zone to score points.",
-	"takeover": "Your team scores for every toy it controls. Grab them all!",
-}
+## Main menu: live 3D diorama of the room behind a stack of gamepad-navigable screens.
+##   Title ("press any button", once per session) -> Home:
+##     Quick Play · Custom Match -> setup · Local Multiplayer -> lobby -> setup · Online -> host setup /
+##     join / LAN browser · Room Editor · Settings · Credits · Quit (confirm)
+## Screens slide in and out; B / Esc goes back one screen. Bottom hint bar follows the last device.
 
 var _world: Node3D
 var _cam: Camera3D
 var _orbit := 0.0
-var _panels := {}
-var _setup_rows := {}
-var _desc: Label
-var _local_players := 1
-var _host_mode := ""      ## "" offline, "host" when starting a hosted game from the setup panel
-var _set_rows := {}
+var _focus := Vector3(7, 2.5, 31)
+var _stack: Array[Control] = []
+var _layer: Control
+var _hints: HintBar
+var _logo: Control
+var _profile: Control
+var _svc: SubViewportContainer
+var _busy := false
+## Old panel ids (tests): "home", "setup", "settings", "online"
+var _panels := {"home": null, "setup": null, "settings": null, "online": null}
 
 
 func _ready() -> void:
+	if " ".join(OS.get_cmdline_user_args()).contains("--server"):
+		set_process(false)   # dedicated server: Net starts the match right away, no menu needed
+		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	set_anchors_preset(PRESET_FULL_RECT)
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	theme = UiTheme.theme()
 	_build_diorama()
 	Game.play_music("res://assets/audio/music/toybox_menu_theme.ogg")
 	var shade := ColorRect.new()
-	shade.set_anchors_preset(PRESET_FULL_RECT)
-	shade.color = Color(0.05, 0.04, 0.12, 0.28)
+	shade.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	shade.color = Color(0.05, 0.04, 0.12, 0.3)
 	shade.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(shade)
-	_build_home()
-	_build_setup()
-	_build_settings()
-	if has_method("_build_online"):
-		call("_build_online")
-	show_panel("home")
+	_layer = Control.new()
+	_layer.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	_layer.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_layer)
+	_hints = HintBar.make([], 26)
+	_hints.set_anchors_and_offsets_preset(PRESET_CENTER_BOTTOM)
+	_hints.grow_horizontal = GROW_DIRECTION_BOTH
+	_hints.grow_vertical = GROW_DIRECTION_BEGIN
+	_hints.offset_bottom = -16
+	_hints.offset_top = -16
+	add_child(_hints)
+	if Settings.title_seen:
+		push(_build_home(), false)
+	else:
+		push(_build_title(), false)
 
 
 # --- 3D diorama ------------------------------------------------------------------
 
 func _build_diorama() -> void:
-	var svc := SubViewportContainer.new()
-	svc.stretch = true
-	svc.set_anchors_preset(PRESET_FULL_RECT)
-	svc.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(svc)
+	_svc = SubViewportContainer.new()
+	_svc.stretch = true
+	_svc.mouse_filter = MOUSE_FILTER_IGNORE
+	add_child(_svc)
 	var vp := SubViewport.new()
-	vp.msaa_3d = Viewport.MSAA_2X
 	vp.own_world_3d = true
-	svc.add_child(vp)
+	Settings.apply_viewport(vp, true)
+	_svc.add_child(vp)
 	_world = Node3D.new()
 	vp.add_child(_world)
 	var info := MapBuilder.build(MapLibrary.get_map("bedroom"), _world)
@@ -67,72 +77,122 @@ func _build_diorama() -> void:
 		p.position = e[1]
 		p.rotation.y = deg_to_rad(e[2])
 		if e[0] == "trooper":
-			p.tint_color = Teams.TEAM_COLORS[0]
+			p.tint_color = Teams.color_of(0)
 		_world.add_child(p)
 	_cam = Camera3D.new()
 	_cam.fov = 55.0
 	_world.add_child(_cam)
 	_cam.current = true
+	resized.connect(_fit_diorama)
+	get_viewport().size_changed.connect(_fit_diorama)
+	_fit_diorama()
 	_process(0.0) # place the camera before the first frame
+
+
+## 3D at physical pixels (see PlayerView._fit).
+func _fit_diorama() -> void:
+	var k := maxf(get_viewport().get_final_transform().get_scale().x, 0.25) if is_inside_tree() else 1.0
+	_svc.scale = Vector2.ONE / k
+	_svc.position = Vector2.ZERO
+	_svc.size = (size * k).floor()
 
 
 func _process(delta: float) -> void:
 	_orbit += delta * 0.12
-	var c := Vector3(7, 2.5, 31)
 	_cam.global_position = Vector3(7.0 + sin(_orbit) * 6.0, 6.5 + sin(_orbit * 0.6) * 1.0, 13.0)
-	_cam.look_at(c, Vector3.UP)
+	_cam.look_at(_focus, Vector3.UP)
 
 
-# --- panel helpers -----------------------------------------------------------------
+func _camera_to(focus: Vector3) -> void:
+	create_tween().tween_property(self, "_focus", focus, 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
-func _panel(id: String, width := 760.0, right := false) -> VBoxContainer:
-	var center: Container
-	if right:
-		var mc := MarginContainer.new()
-		mc.add_theme_constant_override("margin_right", 70)
-		center = mc
+
+# --- screen stack ---------------------------------------------------------------------
+
+func top() -> Control:
+	return _stack.back() if not _stack.is_empty() else null
+
+
+func push(screen: Control, animate := true) -> void:
+	var prev := top()
+	if prev:
+		var f := get_viewport().gui_get_focus_owner()
+		if f and prev.is_ancestor_of(f):
+			prev.set_meta("last_focus", f)   # restored when coming back
+		if prev.has_method("on_exit"):
+			prev.call("on_exit")
+		_slide_out(prev, -1 if animate else 0)
+	if "menu" in screen:
+		screen.set("menu", self)
+	_stack.append(screen)
+	_layer.add_child(screen)
+	_enter(screen, 1 if animate else 0)
+
+
+func pop() -> void:
+	if _stack.size() <= 1 or _busy:
+		return
+	var cur: Control = _stack.pop_back()
+	if cur.has_method("on_exit"):
+		cur.call("on_exit")
+	UiTheme.sound("ui_back", -6.0)
+	var tw := create_tween()
+	tw.tween_property(cur, "modulate:a", 0.0, 0.14)
+	tw.parallel().tween_property(cur, "position:x", 70.0, 0.14)
+	tw.tween_callback(cur.queue_free)
+	var prev := top()
+	prev.visible = true
+	_enter(prev, -1)
+
+
+func _enter(screen: Control, dir: int) -> void:
+	screen.visible = true
+	screen.process_mode = Node.PROCESS_MODE_INHERIT
+	if dir != 0:
+		screen.modulate.a = 0.0
+		screen.position.x = 70.0 * dir
+		var tw := create_tween().set_parallel()
+		tw.tween_property(screen, "modulate:a", 1.0, 0.2)
+		tw.tween_property(screen, "position:x", 0.0, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	else:
-		center = CenterContainer.new() # (created only when used: it used to leak one orphan per menu)
-	center.set_anchors_preset(PRESET_FULL_RECT)
-	center.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(center)
-	var pc := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.12, 0.1, 0.24, 0.78)
-	sb.set_corner_radius_all(28)
-	sb.set_border_width_all(4)
-	sb.border_color = Color(1, 1, 1, 0.25)
-	sb.content_margin_left = 40
-	sb.content_margin_right = 40
-	sb.content_margin_top = 20
-	sb.content_margin_bottom = 20
-	sb.shadow_color = Color(0, 0, 0, 0.35)
-	sb.shadow_size = 18
-	pc.add_theme_stylebox_override("panel", sb)
-	pc.custom_minimum_size.x = width
-	if right:
-		pc.size_flags_horizontal = Control.SIZE_SHRINK_END
-		pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	center.add_child(pc)
-	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 6)
-	pc.add_child(box)
-	_panels[id] = center
-	return box
+		screen.modulate.a = 1.0
+		screen.position.x = 0.0
+	if screen.has_method("on_enter"):
+		screen.call("on_enter")
+	var h: Array = screen.call("hints") if screen.has_method("hints") else screen.get_meta("hints", [])
+	_hints.visible = not h.is_empty()
+	_hints.set_hints(h)
+	if _logo:
+		_logo.visible = screen.name == "Home"
+	if _profile:
+		_profile.visible = screen.name == "Home"
+	_camera_to(Vector3(7, 2.5, 31) if screen.name in ["Home", "Title"] else Vector3(9, 3.2, 33))
+	var last: Variant = screen.get_meta("last_focus") if screen.has_meta("last_focus") else null
+	if dir < 0 and is_instance_valid(last) and (last as Control).is_inside_tree():
+		(last as Control).grab_focus.call_deferred()
+	elif screen.has_method("focus_default"):
+		screen.call_deferred("focus_default")
+	else:
+		var f := _first_focusable(screen)
+		if f:
+			f.grab_focus.call_deferred()
 
 
-func show_panel(id: String) -> void:
-	for k in _panels:
-		(_panels[k] as Control).visible = k == id or (k == "logo" and id == "home")
-	# focus the first focusable control (gamepad)
-	var first := _first_focusable(_panels[id])
-	if first:
-		first.grab_focus.call_deferred()
+func _slide_out(screen: Control, dir: int) -> void:
+	if dir == 0:
+		screen.visible = false
+		return
+	var tw := create_tween()
+	tw.tween_property(screen, "modulate:a", 0.0, 0.12)
+	tw.parallel().tween_property(screen, "position:x", 70.0 * dir, 0.12)
+	tw.tween_callback(func() -> void:
+		if screen != top():
+			screen.visible = false)
 
 
 func _first_focusable(n: Node) -> Control:
 	for c in n.get_children():
-		if c is Control and (c as Control).focus_mode == FOCUS_ALL and (c as Control).visible:
+		if c is Control and (c as Control).focus_mode == FOCUS_ALL and (c as Control).is_visible_in_tree():
 			return c
 		var f := _first_focusable(c)
 		if f:
@@ -140,293 +200,383 @@ func _first_focusable(n: Node) -> Control:
 	return null
 
 
-func _title(box: VBoxContainer, text: String, size := 64) -> void:
-	var t := Hud.make_label(size, HORIZONTAL_ALIGNMENT_CENTER, 12)
-	t.text = text
-	t.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
-	box.add_child(t)
-
-
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("ui_cancel") and not (_panels["home"] as Control).visible:
-		show_panel("home")
+	if event.is_action_pressed("ui_cancel") and _stack.size() > 1:
+		var cur := top()
+		if cur is SettingsMenu or cur is ControlsHelp:
+			return   # they handle Back themselves (unsaved-changes check)
 		get_viewport().set_input_as_handled()
+		if cur.has_method("back") and cur.call("back"):
+			return
+		pop()
+	elif event.is_action_pressed("ui_cancel") and top() and top().name == "Home":
+		get_viewport().set_input_as_handled()
+		_confirm_quit()
+
+
+## Back-compat for older tests: show_panel("home" | "setup" | "settings" | "online").
+func show_panel(id: String) -> void:
+	while _stack.size() > 1 and top().name != "Home":
+		var s: Control = _stack.pop_back()
+		s.queue_free()
+	if top().name != "Home":
+		Settings.title_seen = true
+		var t: Control = _stack.pop_back()
+		t.queue_free()
+		push(_build_home(), false)
+	match id:
+		"setup": _open_setup(1, "")
+		"settings": _open_settings()
+		"online": _open_online()
+		_: _enter(top(), 0)
+
+
+func _open_setup(locals: int, host_mode: String) -> void:
+	if locals > 1:
+		var lobby := LocalLobby.new()
+		push(lobby)
+		return
+	var s := MatchSetupScreen.new()
+	s.variant = "host" if host_mode != "" else "solo"
+	push(s)
+	_panels["setup"] = s
+
+
+func _open_settings(tab := 0) -> void:
+	var s := SettingsMenu.new()
+	s.name = "Settings"
+	s.start_tab = tab
+	s.closed.connect(func() -> void:
+		if top() == s:
+			_stack.pop_back()
+			var prev := top()
+			prev.visible = true
+			_enter(prev, -1))
+	push(s)
+	_panels["settings"] = s
+
+
+func _open_online() -> void:
+	var o := OnlineMenu.new()
+	o.name = "Online"
+	push(o)
+	_panels["online"] = o
+
+
+# --- title -------------------------------------------------------------------------------
+
+func _build_title() -> Control:
+	var c := TitleScreen.new()
+	c.name = "Title"
+	c.done.connect(func() -> void:
+		Settings.title_seen = true
+		UiTheme.sound("ui_select", -2.0)
+		var t: Control = _stack.pop_back()
+		var tw := create_tween()
+		tw.tween_property(t, "modulate:a", 0.0, 0.25)
+		tw.tween_callback(t.queue_free)
+		push(_build_home()))
+	return c
 
 
 # --- home ----------------------------------------------------------------------------
 
-func _build_home() -> void:
+func _build_home() -> Control:
+	var root := Control.new()
+	root.name = "Home"
+	root.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	root.mouse_filter = MOUSE_FILTER_IGNORE
+	_panels["home"] = root
+	# logo (left)
 	var logo := VBoxContainer.new()
-	logo.set_anchors_preset(PRESET_CENTER_LEFT)
-	logo.position = Vector2(70, -150)
+	logo.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT)
+	logo.grow_vertical = GROW_DIRECTION_BOTH
+	logo.offset_left = 64
+	logo.offset_top = -170
 	logo.mouse_filter = MOUSE_FILTER_IGNORE
-	add_child(logo)
-	var t1 := Hud.make_label(104, HORIZONTAL_ALIGNMENT_LEFT, 18)
-	t1.text = "TOYBOX\nTAKEOVER"
-	t1.add_theme_color_override("font_color", Color(1.0, 0.85, 0.25))
-	t1.add_theme_constant_override("line_spacing", -24)
-	logo.add_child(t1)
-	var sub := Hud.make_label(26, HORIZONTAL_ALIGNMENT_LEFT, 7)
+	root.add_child(logo)
+	logo.add_child(ToyLogo.new())
+	var sub := UiTheme.label(25, HORIZONTAL_ALIGNMENT_LEFT, 7)
 	sub.text = "a tiny soldier · a giant room · every toy is yours"
 	logo.add_child(sub)
-	_panels["logo"] = logo
-	var box := _panel("home", 420, true)
-	var play := MenuButtons.big_button("Play vs Bots")
-	play.pressed.connect(func() -> void: _open_setup(1, ""))
-	box.add_child(play)
-	var local := MenuButtons.big_button("Local Multiplayer", Color(0.45, 0.85, 0.4))
-	local.pressed.connect(func() -> void: _open_setup(maxi(2, mini(4, Input.get_connected_joypads().size() + 1)), ""))
-	box.add_child(local)
-	var online := MenuButtons.big_button("Online", Color(0.4, 0.75, 1.0))
-	online.pressed.connect(func() -> void:
-		if _panels.has("online"):
-			show_panel("online"))
-	box.add_child(online)
-	var editor := MenuButtons.big_button("Room Editor", Color(0.95, 0.6, 0.85))
-	editor.pressed.connect(func() -> void:
-		if ResourceLoader.exists("res://src/editor/room_editor.tscn"):
-			get_tree().change_scene_to_file("res://src/editor/room_editor.tscn"))
-	box.add_child(editor)
-	var settings := MenuButtons.big_button("Settings", Color(0.8, 0.8, 0.85))
-	settings.pressed.connect(func() -> void: show_panel("settings"))
-	box.add_child(settings)
-	var quit := MenuButtons.big_button("Quit", Color(0.95, 0.45, 0.45))
-	quit.pressed.connect(func() -> void: get_tree().quit())
-	box.add_child(quit)
-
-
-func _spacer(h: float) -> Control:
-	var c := Control.new()
-	c.custom_minimum_size.y = h
-	return c
-
-
-# --- match setup ------------------------------------------------------------------------
-
-func _build_setup() -> void:
-	var box := _panel("setup", 820)
-	_title(box, "MATCH SETUP", 42)
-	var rooms: Array = MapLibrary.BUILTIN.duplicate()
-	var room_names: Array = ["Kid's Bedroom"]
-	for f in MapLibrary.saved_rooms():
-		rooms.append(f)
-		room_names.append(f.capitalize())
-	var rows := {
-		"mode": Selector.make("Mode", MODES, MODE_IDS, 0),
-		"room": Selector.make("Room", room_names, rooms, 0),
-		"locals": Selector.make("Local players", ["1", "2", "3", "4"], [1, 2, 3, 4], 0),
-		"bots": Selector.make("Bots", range(0, 16).map(func(i: int) -> String: return str(i)), range(0, 16), 7),
-		"skill": Selector.make("Bot skill", ["Rookie", "Soldier", "Veteran", "General"], [0.2, 0.45, 0.7, 0.95], 1),
-		"score": Selector.make("Score limit", ["Short", "Normal", "Long"], [0.5, 1.0, 2.0], 1),
-		"time": Selector.make("Time limit", ["5 min", "10 min", "15 min", "20 min"], [300.0, 600.0, 900.0, 1200.0], 1),
-		"ff": Selector.make("Friendly fire", ["Off", "On"], [false, true], 0),
-	}
-	for k in rows:
-		box.add_child(rows[k])
-	_setup_rows = rows
-	(rows["mode"] as Selector).changed.connect(func(_i: int) -> void: _update_desc())
-	_desc = Hud.make_label(20, HORIZONTAL_ALIGNMENT_CENTER, 4)
-	_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc.custom_minimum_size = Vector2(700, 56)
-	box.add_child(_desc)
-	var devices := Hud.make_label(18, HORIZONTAL_ALIGNMENT_CENTER, 4)
-	devices.name = "Devices"
-	devices.modulate = Color(1, 1, 1, 0.8)
-	box.add_child(devices)
-	var hb := HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 20)
-	box.add_child(hb)
-	var start := MenuButtons.big_button("START!", Color(0.45, 0.85, 0.4), 300)
-	start.pressed.connect(_start)
-	hb.add_child(start)
-	var back := MenuButtons.big_button("Back", Color(0.8, 0.8, 0.85), 200)
-	back.pressed.connect(func() -> void: show_panel("home"))
-	hb.add_child(back)
-	(rows["locals"] as Selector).changed.connect(func(_i: int) -> void: _update_desc())
-	_update_desc()
-
-
-func _open_setup(locals: int, host_mode: String) -> void:
-	_host_mode = host_mode
-	(_setup_rows["locals"] as Selector).set_index(locals - 1)
-	(_setup_rows["locals"] as Selector).visible = host_mode == ""
-	_update_desc()
-	show_panel("setup")
-
-
-func _update_desc() -> void:
-	var mode: String = (_setup_rows["mode"] as Selector).value()
-	_desc.text = MODE_DESC.get(mode, "")
-	var n: int = (_setup_rows["locals"] as Selector).value()
+	_logo = logo
+	# profile chip (top right)
+	var chip := PanelContainer.new()
+	chip.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.09, 0.22, 0.85), 18, 3, Color(1, 1, 1, 0.3), Vector2(14, 6)))
+	chip.set_anchors_and_offsets_preset(PRESET_TOP_RIGHT)
+	chip.grow_horizontal = GROW_DIRECTION_BEGIN
+	chip.offset_right = -24
+	chip.offset_top = 20
+	chip.mouse_filter = MOUSE_FILTER_IGNORE
+	var ch := HBoxContainer.new()
+	ch.add_theme_constant_override("separation", 10)
+	chip.add_child(ch)
+	var star := HudIcon.make("star", Teams.color_of(0), 30)
+	ch.add_child(star)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", -4)
+	ch.add_child(cv)
+	var pn := UiTheme.label(21, HORIZONTAL_ALIGNMENT_LEFT, 4)
+	pn.text = Settings.player_name
+	pn.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	cv.add_child(pn)
 	var pads := Input.get_connected_joypads().size()
-	var lines: Array[String] = []
-	for i in n:
-		lines.append("P%d: %s" % [i + 1, _device_label(i, n, pads)])
-	var lbl := (_panels["setup"] as Node).find_child("Devices", true, false) as Label
-	if lbl:
-		lbl.text = "   ·   ".join(lines) + ("" if pads >= n - 1 else "   (connect more controllers!)")
+	var pd := UiTheme.label(14, HORIZONTAL_ALIGNMENT_LEFT, 3, true)
+	pd.text = tr("%d controller(s) connected") % pads if pads > 0 else tr("Keyboard + mouse")
+	pd.add_theme_color_override("font_color", UiTheme.DIM)
+	pd.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	cv.add_child(pd)
+	root.add_child(chip)
+	_profile = chip
+	# menu (right)
+	var mc := MarginContainer.new()
+	mc.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	mc.add_theme_constant_override("margin_right", 64)
+	mc.add_theme_constant_override("margin_top", 60)
+	mc.add_theme_constant_override("margin_bottom", 56)
+	mc.mouse_filter = MOUSE_FILTER_IGNORE
+	root.add_child(mc)
+	var pc := PanelContainer.new()
+	pc.add_theme_stylebox_override("panel", UiTheme.panel_box(0.82))
+	pc.size_flags_horizontal = Control.SIZE_SHRINK_END
+	pc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mc.add_child(pc)
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 8)
+	pc.add_child(box)
+	var items := [
+		["Quick Play", "star", UiTheme.YELLOW, _quick_play],
+		["Custom Match", "ko", UiTheme.ORANGE, func() -> void: _open_setup(1, "")],
+		["Local Multiplayer", "gamepad", UiTheme.GREEN, func() -> void: _open_setup(2, "")],
+		["Online", "join", UiTheme.BLUE, _open_online],
+		["Room Editor", "toy", UiTheme.PINK, _open_editor],
+		["Settings", "clock", UiTheme.LILAC, func() -> void: _open_settings()],
+		["Credits", "trophy", UiTheme.TEAL, _open_credits],
+		["Quit", "leave", UiTheme.RED, _confirm_quit],
+	]
+	for it in items:
+		var b := MenuButtons.big_button(it[0], it[2], 340, 50, 25)
+		b.name = str(it[0]).replace(" ", "")
+		b.pressed.connect(it[3])
+		var ic := HudIcon.make(it[1], Color(1, 1, 1, 0.95), 26)
+		b.add_child(ic)
+		ic.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT, PRESET_MODE_KEEP_SIZE, 18)
+		ic.modulate = Color(0.15, 0.1, 0.22, 0.85) if it[1] in ["star", "trophy"] else Color.WHITE
+		box.add_child(b)
+	root.set_meta("hints", [HintBar.accept(), HintBar.back("Quit")])
+	return root
 
 
-## Player 1 alone uses keyboard+mouse AND any controller. With several players,
-## P1 = keyboard+mouse, P2.. = controllers in connection order.
-static func device_for(i: int, n: int) -> int:
-	if n == 1:
-		return HumanController.DEVICE_ANY
-	if i == 0:
-		return -1
-	var pads := Input.get_connected_joypads()
-	return pads[i - 1] if i - 1 < pads.size() else i - 1
-
-
-func _device_label(i: int, n: int, _pads: int) -> String:
-	var d := device_for(i, n)
-	if d == HumanController.DEVICE_ANY:
-		return "keyboard/mouse or controller"
-	if d < 0:
-		return "keyboard + mouse"
-	return Input.get_joy_name(d) if Input.get_joy_name(d) != "" else "controller %d" % (d + 1)
-
-
-func _start() -> void:
-	var r := _setup_rows
-	var mode: String = (r["mode"] as Selector).value()
-	var base_score := {"tdm": 25, "ffa": 15, "ctf": 3, "koth": 100, "takeover": 60}
-	var n: int = (r["locals"] as Selector).value() if _host_mode == "" else 1
-	var locals: Array = []
-	for i in n:
-		var team := (i % 2) if mode != "ffa" else -1
-		locals.append({"name": Settings.player_name if i == 0 else "Player %d" % (i + 1), "device": device_for(i, n), "team": team})
-	var cfg := {
-		"mode": mode,
-		"map": (r["room"] as Selector).value(),
-		"bots": (r["bots"] as Selector).value(),
-		"bot_skill": (r["skill"] as Selector).value(),
-		"score_limit": maxi(1, int(round(base_score[mode] * float((r["score"] as Selector).value())))),
-		"time_limit": (r["time"] as Selector).value(),
-		"friendly_fire": (r["ff"] as Selector).value(),
-		"locals": locals,
-	}
-	if _host_mode != "" and has_method("_start_hosted"):
-		call("_start_hosted", cfg)
-		return
+func _quick_play() -> void:
+	var last: Dictionary = Settings.last_setup
+	var mode := str(last.get("mode", "tdm"))
+	var cfg := {"mode": mode, "map": last.get("room", "bedroom"), "bots": int(last.get("bots", 7)), "bot_skill": float(last.get("skill", 0.45)),
+		"locals": [{"name": Settings.player_name, "device": HumanController.DEVICE_ANY, "team": 0 if mode != "ffa" else -1}]}
+	var scores: Array = MatchSetupScreen.SCORES.get(mode, [25])
+	cfg["score_limit"] = scores[clampi(int(last.get("score_i", 2)), 0, scores.size() - 1)]
+	cfg["time_limit"] = float(last.get("time", 600.0))
 	Game.start_match(cfg)
 
 
-# --- settings ------------------------------------------------------------------------------
-
-func _build_settings() -> void:
-	var box := _panel("settings", 820)
-	_title(box, "SETTINGS", 42)
-	var pct := func(v: float) -> int: return int(round(v * 10.0))
-	var tenths: Array = range(0, 11).map(func(i: int) -> String: return "%d%%" % (i * 10))
-	var tenth_vals: Array = range(0, 11).map(func(i: int) -> float: return i / 10.0)
-	_set_rows = {
-		"quality": Selector.make("Graphics", ["Low (Switch-like)", "Medium", "High"], [0, 1, 2], Settings.quality),
-		"fullscreen": Selector.make("Fullscreen", ["Off", "On"], [false, true], 1 if Settings.fullscreen else 0),
-		"master": Selector.make("Master volume", tenths, tenth_vals, pct.call(Settings.master_volume)),
-		"music": Selector.make("Music volume", tenths, tenth_vals, pct.call(Settings.music_volume)),
-		"sfx": Selector.make("Effects volume", tenths, tenth_vals, pct.call(Settings.sfx_volume)),
-		"mouse": Selector.make("Mouse speed", ["1", "2", "3", "4", "5", "6", "7", "8"], [0.001, 0.0015, 0.002, 0.0026, 0.0032, 0.004, 0.005, 0.0065], 2),
-		"pad": Selector.make("Stick speed", ["1", "2", "3", "4", "5", "6", "7", "8"], [2.0, 2.5, 3.0, 3.4, 3.9, 4.5, 5.2, 6.0], 3),
-		"invert": Selector.make("Invert look Y", ["Off", "On"], [false, true], 1 if Settings.invert_y else 0),
-	}
-	for k in _set_rows:
-		box.add_child(_set_rows[k])
-		(_set_rows[k] as Selector).changed.connect(func(_i: int) -> void: _apply_settings())
-	var back := MenuButtons.big_button("Back", Color(0.8, 0.8, 0.85), 260)
-	back.pressed.connect(func() -> void: show_panel("home"))
-	box.add_child(back)
+func _open_editor() -> void:
+	if ResourceLoader.exists("res://src/editor/room_editor.tscn"):
+		get_tree().change_scene_to_file("res://src/editor/room_editor.tscn")
 
 
-func _apply_settings() -> void:
-	var r := _set_rows
-	Settings.quality = (r["quality"] as Selector).value()
-	Settings.fullscreen = (r["fullscreen"] as Selector).value()
-	Settings.master_volume = (r["master"] as Selector).value()
-	Settings.music_volume = (r["music"] as Selector).value()
-	Settings.sfx_volume = (r["sfx"] as Selector).value()
-	Settings.mouse_sensitivity = (r["mouse"] as Selector).value()
-	Settings.pad_look_speed = (r["pad"] as Selector).value()
-	Settings.invert_y = (r["invert"] as Selector).value()
-	Settings.apply_audio()
-	Settings.apply_window()
-	Settings.save_settings()
-
-# --- online -------------------------------------------------------------------------------
-
-var _ip_edit: LineEdit
-var _name_edit: LineEdit
-var _net_status: Label
+func _open_credits() -> void:
+	var c := CreditsScreen.new()
+	c.name = "Credits"
+	push(c)
 
 
-func _build_online() -> void:
-	var box := _panel("online", 760)
-	_title(box, "ONLINE", 42)
-	var name_row := HBoxContainer.new()
-	var nl := Hud.make_label(23)
-	nl.text = "Your name"
-	nl.custom_minimum_size.x = 220
-	name_row.add_child(nl)
-	_name_edit = _line_edit(Settings.player_name)
-	_name_edit.text_changed.connect(func(s: String) -> void:
-		Settings.player_name = s.strip_edges().substr(0, 20)
-		Settings.save_settings())
-	name_row.add_child(_name_edit)
-	box.add_child(name_row)
-	var host := MenuButtons.big_button("Host a Game", Color(0.45, 0.85, 0.4), 420)
-	host.pressed.connect(func() -> void: _open_setup(1, "host"))
-	box.add_child(host)
-	var info := Hud.make_label(18, HORIZONTAL_ALIGNMENT_CENTER, 4)
-	var addrs := Net.local_addresses()
-	info.text = "Friends join with: %s   (port %d)" % [", ".join(addrs) if not addrs.is_empty() else "your IP", Net.DEFAULT_PORT]
-	info.modulate = Color(1, 1, 1, 0.8)
-	box.add_child(info)
-	box.add_child(_spacer(8))
-	var join_row := HBoxContainer.new()
-	join_row.add_theme_constant_override("separation", 12)
-	_ip_edit = _line_edit("127.0.0.1")
-	_ip_edit.placeholder_text = "host IP address"
-	join_row.add_child(_ip_edit)
-	var join := MenuButtons.big_button("Join", Color(0.4, 0.75, 1.0), 200)
-	join.pressed.connect(func() -> void:
-		var ip := _ip_edit.text.strip_edges()
-		Net.join(ip if ip != "" else "127.0.0.1"))
-	join_row.add_child(join)
-	box.add_child(join_row)
-	_net_status = Hud.make_label(20, HORIZONTAL_ALIGNMENT_CENTER, 4)
-	_net_status.add_theme_color_override("font_color", UiTheme.ACCENT)
-	box.add_child(_net_status)
-	Net.status.connect(func(s: String) -> void:
-		if is_instance_valid(_net_status):
-			_net_status.text = s)
-	if Net.last_error != "":
-		_net_status.text = Net.last_error
-	var back := MenuButtons.big_button("Back", Color(0.8, 0.8, 0.85), 260)
-	back.pressed.connect(func() -> void: show_panel("home"))
-	box.add_child(back)
+func _confirm_quit() -> void:
+	var d := ToyDialog.ask(self, "Quit the game?", "The toys will wait for you.", ["Quit", "Stay"], [UiTheme.RED, UiTheme.GREEN], 1)
+	d.chosen.connect(func(i: int) -> void:
+		if i == 0:
+			get_tree().quit())
 
 
-func _line_edit(text: String) -> LineEdit:
-	var e := LineEdit.new()
-	e.text = text
-	e.custom_minimum_size = Vector2(380, 48)
-	e.add_theme_font_size_override("font_size", 24)
-	var f := UiTheme.font()
-	if f:
-		e.add_theme_font_override("font", f)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(1, 1, 1, 0.15)
-	sb.set_corner_radius_all(12)
-	sb.content_margin_left = 14
-	e.add_theme_stylebox_override("normal", sb)
-	var sbf: StyleBoxFlat = sb.duplicate()
-	sbf.set_border_width_all(3)
-	sbf.border_color = Color(1.0, 0.85, 0.3)
-	e.add_theme_stylebox_override("focus", sbf)
-	return e
+# =====================================================================================================
+## Bouncy two-line logo (one label per letter).
+class ToyLogo extends VBoxContainer:
+	var _letters: Array[Label] = []
+	var _t := 0.0
+
+	func _ready() -> void:
+		add_theme_constant_override("separation", -34)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cols := [UiTheme.YELLOW, UiTheme.ORANGE, UiTheme.PINK, UiTheme.BLUE, UiTheme.GREEN, UiTheme.TEAL]
+		var i := 0
+		for word in ["TOYBOX", "TAKEOVER"]:
+			var hb := HBoxContainer.new()
+			hb.add_theme_constant_override("separation", 0)
+			add_child(hb)
+			for ch in word:
+				var l := UiTheme.label(106, HORIZONTAL_ALIGNMENT_CENTER, 20)
+				l.text = ch
+				l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+				l.add_theme_color_override("font_color", cols[i % cols.size()] if word == "TAKEOVER" else UiTheme.YELLOW)
+				l.add_theme_constant_override("shadow_offset_y", 8)
+				l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.35))
+				hb.add_child(l)
+				_letters.append(l)
+				i += 1
+
+	func _process(delta: float) -> void:
+		_t += delta
+		for i in _letters.size():
+			var l := _letters[i]
+			l.pivot_offset = l.size * Vector2(0.5, 1.0)
+			l.position.y = sin(_t * 2.2 + i * 0.55) * 4.0
+			l.rotation = sin(_t * 1.7 + i * 0.8) * 0.03
 
 
-func _start_hosted(cfg: Dictionary) -> void:
-	if not Net.host(cfg):
-		show_panel("online")
+# =====================================================================================================
+## "Press any button" title card.
+class TitleScreen extends Control:
+	signal done
+	var _t := 0.0
+	var _press: Control
+	var _fired := false
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		mouse_filter = MOUSE_FILTER_STOP
+		var cc := CenterContainer.new()
+		cc.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		cc.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(cc)
+		var vb := VBoxContainer.new()
+		vb.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_theme_constant_override("separation", 26)
+		vb.mouse_filter = MOUSE_FILTER_IGNORE
+		cc.add_child(vb)
+		var logo := ToyLogo.new()
+		logo.alignment = BoxContainer.ALIGNMENT_CENTER
+		vb.add_child(logo)
+		for hb in logo.get_children():
+			(hb as HBoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+		var sub := UiTheme.label(26, HORIZONTAL_ALIGNMENT_CENTER, 7)
+		sub.text = "a tiny soldier · a giant room · every toy is yours"
+		vb.add_child(sub)
+		var press := HBoxContainer.new()
+		press.alignment = BoxContainer.ALIGNMENT_CENTER
+		press.add_theme_constant_override("separation", 12)
+		var pl := UiTheme.label(32, HORIZONTAL_ALIGNMENT_CENTER, 8)
+		pl.text = "PRESS ANY BUTTON"
+		press.add_child(pl)
+		vb.add_child(press)
+		_press = press
+		var ver := UiTheme.label(15, HORIZONTAL_ALIGNMENT_RIGHT, 4, true)
+		ver.set_anchors_and_offsets_preset(PRESET_BOTTOM_RIGHT)
+		ver.grow_horizontal = GROW_DIRECTION_BEGIN
+		ver.grow_vertical = GROW_DIRECTION_BEGIN
+		ver.offset_right = -18
+		ver.offset_bottom = -12
+		ver.text = "v0.9 · %s" % tr("made with Godot Engine")
+		ver.add_theme_color_override("font_color", Color(1, 1, 1, 0.6))
+		ver.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		add_child(ver)
+
+	func hints() -> Array:
+		return []
+
+	func focus_default() -> void:
+		var f := get_viewport().gui_get_focus_owner()
+		if f:
+			f.release_focus()
+
+	func _process(delta: float) -> void:
+		_t += delta
+		_press.modulate.a = 0.55 + 0.45 * sin(_t * 4.0)
+
+	func _input(event: InputEvent) -> void:
+		if _fired or _t < 0.4:
+			return
+		var go := (event is InputEventKey and (event as InputEventKey).pressed) or (event is InputEventJoypadButton and (event as InputEventJoypadButton).pressed) \
+			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed)
+		if go:
+			_fired = true
+			get_viewport().set_input_as_handled()
+			done.emit()
+
+
+# =====================================================================================================
+## Credits (from docs/CREDITS.md), slowly scrolling; up/down to scroll by hand.
+class CreditsScreen extends Control:
+	var _scroll: ScrollContainer
+	var _auto := 0.0
+
+	const SECTIONS := [
+		["TOYBOX TAKEOVER", ["An original toy-possession shooter.", "Game design, code, procedural toys and props, effects, shaders and synthesized sound effects were made for this project."]],
+		["Textures", ["Floor, fabric, fleece, oak and plaster textures: Poly Haven (polyhaven.com), CC0", "laminate_floor_02 · knitted_fleece · fabric_pattern_05 · oak_veneer_01 · painted_plaster_wall · denim_fabric"]],
+		["Sound", ["Impact, footstep and interface sounds, announcer voice: Kenney (kenney.nl), CC0", "Impact Sounds · Interface Sounds · Voiceover Pack: Fighter", "Toy weapons, engines and explosions: synthesized for this project"]],
+		["Music", ["Menu, battle and victory themes: original compositions generated with ACE-Step 1.5"]],
+		["Fonts", ["Lilita One and Fredoka (Google Fonts), SIL Open Font License 1.1"]],
+		["Art", ["Posters, crayon drawings, play-mat, stickers and book covers: drawn procedurally for this project"]],
+		["Engine", ["Godot Engine 4.7 (godotengine.org), MIT licence", "Jolt Physics, MIT licence"]],
+		["Thanks for playing!", ["Now go take over some toys."]],
+	]
+
+	func _ready() -> void:
+		set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		mouse_filter = MOUSE_FILTER_IGNORE
+		var margin := MarginContainer.new()
+		margin.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+		for side in ["left", "right"]:
+			margin.add_theme_constant_override("margin_" + side, 180)
+		margin.add_theme_constant_override("margin_top", 30)
+		margin.add_theme_constant_override("margin_bottom", 64)
+		margin.mouse_filter = MOUSE_FILTER_IGNORE
+		add_child(margin)
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", UiTheme.panel_box(0.92))
+		margin.add_child(pc)
+		_scroll = ScrollContainer.new()
+		_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+		_scroll.focus_mode = Control.FOCUS_ALL
+		pc.add_child(_scroll)
+		var vb := VBoxContainer.new()
+		vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		vb.add_theme_constant_override("separation", 10)
+		_scroll.add_child(vb)
+		var top := Control.new()
+		top.custom_minimum_size.y = 200
+		vb.add_child(top)
+		var cols := [UiTheme.YELLOW, UiTheme.TEAL, UiTheme.PINK, UiTheme.BLUE, UiTheme.GREEN, UiTheme.ORANGE, UiTheme.LILAC, UiTheme.YELLOW]
+		var i := 0
+		for s in SECTIONS:
+			var h := UiTheme.label(46 if i == 0 else 30, HORIZONTAL_ALIGNMENT_CENTER, 8)
+			h.text = s[0]
+			h.add_theme_color_override("font_color", cols[i])
+			vb.add_child(h)
+			for line in s[1]:
+				var l := UiTheme.para(19, UiTheme.CREAM)
+				l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				l.text = line
+				vb.add_child(l)
+			var sp := Control.new()
+			sp.custom_minimum_size.y = 26
+			vb.add_child(sp)
+			i += 1
+		var bottom := Control.new()
+		bottom.custom_minimum_size.y = 300
+		vb.add_child(bottom)
+
+	func hints() -> Array:
+		return [[["k:%d" % KEY_UP, "k:%d" % KEY_DOWN], ["dpad:ud"], "Scroll"], HintBar.back()]
+
+	func focus_default() -> void:
+		_scroll.grab_focus()
+
+	func _process(delta: float) -> void:
+		var manual := Input.get_axis("ui_up", "ui_down")
+		if absf(manual) > 0.2:
+			_auto = float(_scroll.scroll_vertical) + manual * 600.0 * delta
+		else:
+			_auto += 32.0 * delta
+		var maxv := _scroll.get_v_scroll_bar().max_value - _scroll.size.y
+		if _auto > maxv + 40.0:
+			_auto = 0.0
+		_scroll.scroll_vertical = int(clampf(_auto, 0.0, maxf(maxv, 0.0)))

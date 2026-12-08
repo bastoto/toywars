@@ -25,6 +25,9 @@ var _ready_peers := {}           ## server: peers whose match scene is loaded
 var _pending_cfg := {}
 var _send_input := InputState.new()
 var last_error := ""
+## LAN server browser (UI): answers discovery queries while hosting; lan_scan_*() for the browser.
+var lan: LanDiscovery
+var _lan_id := ""
 
 
 func _ready() -> void:
@@ -34,6 +37,10 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(_on_connected)
 	multiplayer.connection_failed.connect(_on_connection_failed)
 	multiplayer.server_disconnected.connect(_on_server_disconnected)
+	lan = LanDiscovery.new()
+	lan.name = "Lan"
+	add_child(lan)
+	_lan_id = "%d-%d" % [OS.get_process_id(), randi() % 100000]
 	var args := " ".join(OS.get_cmdline_user_args())
 	if args.contains("--server"):
 		_start_dedicated.call_deferred()
@@ -62,6 +69,7 @@ func host(cfg: Dictionary, p := DEFAULT_PORT) -> bool:
 	cfg["online"] = true
 	Game.start_match(cfg)
 	status.emit("Hosting on port %d" % p)
+	lan.start_server(_lan_info)
 	return true
 
 
@@ -82,6 +90,34 @@ func leave() -> void:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
 	my_pid = -1
+	if lan and lan._server:
+		lan.stop()
+
+
+## What this server tells LAN browsers.
+func _lan_info() -> Dictionary:
+	var m := Game.match_node
+	var humans := 0
+	var total := 0
+	if m:
+		for p in m.participants:
+			total += 1
+			if not p.is_bot:
+				humans += 1
+	var cfg: Dictionary = m.config if m else Game.config
+	var map: Variant = cfg.get("map", "bedroom")
+	return {"name": str(cfg.get("server_name", "Toybox server")), "mode": str(cfg.get("mode", "tdm")), "port": port,
+		"map": str((map as Dictionary).get("name", "Custom room")) if map is Dictionary else str(map),
+		"players": humans, "total": total, "max": int(cfg.get("max_players", 16)), "id": _lan_id, "version": 1}
+
+
+func lan_scan_start() -> bool:
+	return lan.start_client()
+
+
+func lan_scan_stop() -> void:
+	if lan and not lan._server:
+		lan.stop()
 
 
 func _start_dedicated() -> void:
@@ -206,6 +242,8 @@ func client_match_ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	var m := Game.match_node
+	if lan._server and not Game.is_online():
+		lan.stop()   # left the hosted game (Game.go_to_menu closes the peer directly)
 	if m == null or not Game.is_online():
 		return
 	if multiplayer.is_server():

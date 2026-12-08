@@ -8,6 +8,8 @@ const ORANGE := 1
 
 const TEAM_NAMES := ["Green Team", "Orange Team"]
 const TEAM_COLORS := [Color(0.30, 0.78, 0.22), Color(1.0, 0.52, 0.10)]
+## Team colours in use (Settings swaps in a colour-blind friendly pair; defaults to TEAM_COLORS).
+static var palette: Array = [Color(0.30, 0.78, 0.22), Color(1.0, 0.52, 0.10)]
 
 ## Colours used for free-for-all players (soldier plastic tint).
 const FFA_COLORS := [
@@ -27,8 +29,8 @@ const FFA_COLORS := [
 
 
 static func color_of(team: int, slot: int = 0) -> Color:
-	if team >= 0 and team < TEAM_COLORS.size():
-		return TEAM_COLORS[team]
+	if team >= 0 and team < palette.size():
+		return palette[team]
 	return FFA_COLORS[posmod(slot, FFA_COLORS.size())]
 
 

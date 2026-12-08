@@ -79,6 +79,9 @@ static func play_ui(name: String, vol_db := 0.0, replicate := true) -> void:
 	p.stream = list[randi() % list.size()]
 	p.volume_db = vol_db + volume_db
 	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+	if name.begins_with("vo_") and AudioServer.get_bus_index("Voice") >= 0:
+		p.bus = "Voice"   # announcer: own volume slider
+	p.process_mode = Node.PROCESS_MODE_ALWAYS   # menu clicks must sound while the game is paused
 	tree.root.add_child(p)
 	p.finished.connect(p.queue_free)
 	p.play()

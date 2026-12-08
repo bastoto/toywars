@@ -2,10 +2,13 @@ class_name HumanController
 extends PawnController
 ## Local human on one device: keyboard+mouse (device -1) or one gamepad (device >= 0).
 ## Reads devices directly (not the shared InputMap) so split-screen players never mix inputs.
+## Buttons come from the rebindable table in Settings.bindings (see Bindings for the defaults):
 ##
 ## Gamepad (positional, works for Switch Pro / Joy-Con pairs / Xbox / PlayStation):
 ##   L-stick move · R-stick look · ZR/RT fire · ZL/LT alt-fire · South jump · East crouch/brake
 ##   North possess/exit · West reload · R/RB special · L/LB or L3 sprint/boost · R3 camera · +/Start pause
+## Keyboard: WASD move · mouse look · LMB fire · RMB alt · Space jump · Ctrl/C crouch · Shift sprint
+##   E/F possess · R reload · Q special · V/MMB camera · Tab scoreboard · Esc pause
 
 signal camera_toggled
 signal pause_requested
@@ -14,84 +17,118 @@ signal scoreboard_held(held: bool)
 ## -1 = keyboard+mouse, >= 0 = one gamepad, DEVICE_ANY = keyboard+mouse and every gamepad (solo play)
 var device := -1
 const DEVICE_ANY := -2
-var enabled := true
+var enabled := true:
+	set(v):
+		enabled = v
+		if not v:
+			_sprint_latched = false
 var mouse_sensitivity := 0.0022
 var pad_look_speed := Vector2(3.4, 2.3)     ## rad/s at full deflection
 var invert_y := false
 var deadzone := 0.18
 
+const EDGE_ACTIONS := ["possess", "reload", "special", "camera", "pause", "scoreboard", "sprint"]
+
 var _edge_possess := false
 var _edge_reload := false
 var _edge_special := false
 var _current_pawn: Pawn = null
+var _axis_down := {}            ## "device|code" -> bool (axis bindings act like buttons)
+var _sprint_latched := false
+var _last_pawn: Pawn = null
+var _last_health := -1.0
+
+
+func _ready() -> void:
+	_sync_settings("")
+	Settings.changed.connect(_sync_settings)
+	if participant and Settings.default_fps:
+		participant.camera_fps = true
+
+
+func _exit_tree() -> void:
+	_rumble_stop()
+
+
+func _sync_settings(_key: String) -> void:
+	mouse_sensitivity = Settings.mouse_sensitivity
+	pad_look_speed = Vector2(Settings.pad_look_speed, Settings.pad_look_speed * 0.68)
+	invert_y = Settings.invert_y
+	deadzone = Settings.deadzone
+
+
+func uses_keyboard() -> bool:
+	return device == -1 or device == DEVICE_ANY
+
+
+func uses_pad() -> bool:
+	return device >= 0 or device == DEVICE_ANY
+
+
+## Does this event come from this player's devices?
+func owns_event(event: InputEvent) -> bool:
+	if event is InputEventKey or event is InputEventMouse:
+		return uses_keyboard()
+	if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+		return device == DEVICE_ANY or (device >= 0 and event.device == device)
+	return false
 
 
 func _input(event: InputEvent) -> void:
 	if not enabled:
 		return
-	if device == -1 or device == DEVICE_ANY:
-		_kbm_event(event)
-	if device >= 0 or device == DEVICE_ANY:
-		_pad_event(event)
-
-
-func _kbm_event(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		if uses_keyboard() and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 			var rel: Vector2 = (event as InputEventMouseMotion).screen_relative
 			aim_yaw -= rel.x * mouse_sensitivity
 			aim_pitch -= rel.y * mouse_sensitivity * (-1.0 if invert_y else 1.0)
 			_clamp_pitch()
-	elif event is InputEventKey:
-		var k := event as InputEventKey
-		if k.echo:
-			return
-		if k.physical_keycode == KEY_TAB:
-			scoreboard_held.emit(k.pressed)
-		if not k.pressed:
-			return
-		match k.physical_keycode:
-			KEY_E, KEY_F:
-				_edge_possess = true
-			KEY_R:
-				_edge_reload = true
-			KEY_Q:
-				_edge_special = true
-			KEY_V:
-				participant.camera_fps = not participant.camera_fps
-				camera_toggled.emit()
-			KEY_ESCAPE:
-				pause_requested.emit()
-	elif event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_MIDDLE:
-			participant.camera_fps = not participant.camera_fps
-			camera_toggled.emit()
+		return
+	if event is InputEventKey and (event as InputEventKey).echo:
+		return
+	if not owns_event(event):
+		return
+	var pad_event := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	for action: String in EDGE_ACTIONS:
+		for code in Settings.binding_list(action, pad_event):
+			var r: Variant = Bindings.event_matches(code, event)
+			if r == null:
+				continue
+			var down: bool = r
+			if Bindings.kind(code) == "a":
+				var key := "%d|%s" % [event.device, code]
+				if bool(_axis_down.get(key, false)) == down:
+					continue
+				_axis_down[key] = down
+			_on_action(action, down)
 
 
-func _pad_event(event: InputEvent) -> void:
-	if not (event is InputEventJoypadButton) or (device != DEVICE_ANY and event.device != device):
+func _on_action(action: String, down: bool) -> void:
+	if action == "scoreboard":
+		scoreboard_held.emit(down)
 		return
-	var b := event as InputEventJoypadButton
-	if b.button_index == JOY_BUTTON_BACK:
-		scoreboard_held.emit(b.pressed)
-	if not b.pressed:
+	if not down:
 		return
-	match b.button_index:
-		JOY_BUTTON_Y:
+	match action:
+		"possess":
 			_edge_possess = true
-		JOY_BUTTON_X:
+		"reload":
 			_edge_reload = true
-		JOY_BUTTON_RIGHT_SHOULDER:
+		"special":
 			_edge_special = true
-		JOY_BUTTON_RIGHT_STICK:
-			participant.camera_fps = not participant.camera_fps
+		"camera":
+			if participant:
+				participant.camera_fps = not participant.camera_fps
 			camera_toggled.emit()
-		JOY_BUTTON_START:
+		"pause":
 			pause_requested.emit()
+		"sprint":
+			if Settings.sprint_toggle:
+				_sprint_latched = not _sprint_latched
 
 
 func _process(delta: float) -> void:
+	_watch_damage()
 	# Gamepad look integrates per render frame for smooth cameras.
 	if not enabled or device == -1:
 		return
@@ -142,43 +179,62 @@ func _stick(ax: JoyAxis, ay: JoyAxis) -> Vector2:
 	return v.normalized() * minf((l - deadzone) / (1.0 - deadzone), 1.0)
 
 
+## Is a bound action held right now on this player's devices?
+func held(action: String) -> bool:
+	if uses_keyboard():
+		var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+		for code in Settings.binding_list(action, false):
+			match Bindings.kind(code):
+				"k":
+					if Input.is_physical_key_pressed(Bindings.num(code) as Key):
+						return true
+				"m":
+					if captured and Input.is_mouse_button_pressed(Bindings.num(code) as MouseButton):
+						return true
+	if uses_pad():
+		for code in Settings.binding_list(action, true):
+			match Bindings.kind(code):
+				"b":
+					if _button(Bindings.num(code) as JoyButton):
+						return true
+				"a":
+					var ax := Bindings.num(code) as JoyAxis
+					var sg := Bindings.axis_sign(code)
+					for d in _pads():
+						if Input.get_joy_axis(d, ax) * sg > Bindings.AXIS_THRESHOLD:
+							return true
+	return false
+
+
 func fill_input(pawn: Pawn, out: InputState, _delta: float) -> void:
+	if pawn != _current_pawn:
+		_sprint_latched = false
 	_current_pawn = pawn
 	_clamp_pitch()
-	if not enabled:
-		out.move = Vector2.ZERO
-		out.fire = false
-		out.alt_fire = false
-		out.jump = false
-		out.crouch = false
-		out.sprint = false
-	else:
-		out.move = Vector2.ZERO
-		out.fire = false
-		out.alt_fire = false
-		out.jump = false
-		out.crouch = false
-		out.sprint = false
-		if device == -1 or device == DEVICE_ANY:
-			var mv := Vector2(
-				float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)),
-				float(Input.is_physical_key_pressed(KEY_W)) - float(Input.is_physical_key_pressed(KEY_S)))
+	out.move = Vector2.ZERO
+	out.fire = false
+	out.alt_fire = false
+	out.jump = false
+	out.crouch = false
+	out.sprint = false
+	if enabled:
+		if uses_keyboard():
+			var mv := Vector2(float(held("move_right")) - float(held("move_left")), float(held("move_forward")) - float(held("move_back")))
 			out.move = mv.limit_length(1.0)
-			var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
-			out.fire = captured and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-			out.alt_fire = captured and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT)
-			out.jump = Input.is_physical_key_pressed(KEY_SPACE)
-			out.crouch = Input.is_physical_key_pressed(KEY_CTRL) or Input.is_physical_key_pressed(KEY_C)
-			out.sprint = Input.is_physical_key_pressed(KEY_SHIFT)
-		if device >= 0 or device == DEVICE_ANY:
+		if uses_pad():
 			var pm := _stick(JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y)
 			if pm.length() > out.move.length():
 				out.move = Vector2(pm.x, -pm.y)
-			out.fire = out.fire or _axis(JOY_AXIS_TRIGGER_RIGHT) > 0.35
-			out.alt_fire = out.alt_fire or _axis(JOY_AXIS_TRIGGER_LEFT) > 0.35
-			out.jump = out.jump or _button(JOY_BUTTON_A)
-			out.crouch = out.crouch or _button(JOY_BUTTON_B)
-			out.sprint = out.sprint or _button(JOY_BUTTON_LEFT_SHOULDER) or _button(JOY_BUTTON_LEFT_STICK)
+		out.fire = held("fire")
+		out.alt_fire = held("alt_fire")
+		out.jump = held("jump")
+		out.crouch = held("crouch")
+		if Settings.sprint_toggle:
+			if out.move.length() < 0.15:
+				_sprint_latched = false
+			out.sprint = _sprint_latched
+		else:
+			out.sprint = held("sprint")
 	out.aim_yaw = aim_yaw
 	out.aim_pitch = aim_pitch
 	out.fps_view = participant.camera_fps if participant else false
@@ -188,3 +244,44 @@ func fill_input(pawn: Pawn, out: InputState, _delta: float) -> void:
 	_edge_possess = false
 	_edge_reload = false
 	_edge_special = false
+
+
+# --- rumble -------------------------------------------------------------------------------------------
+
+## Controller vibration when this player's pawn gets hurt (or knocked out).
+func _watch_damage() -> void:
+	if participant == null:
+		return
+	var p := participant.pawn
+	if p == null or not is_instance_valid(p):
+		if _last_pawn != null and is_instance_valid(_last_pawn) and not _last_pawn.alive:
+			_rumble(0.6, 0.9, 0.45)
+		_last_pawn = null
+		_last_health = -1.0
+		return
+	if p != _last_pawn:
+		_last_pawn = p
+		_last_health = p.health
+		return
+	if p.health < _last_health - 0.5:
+		var amt := clampf((_last_health - p.health) / 60.0, 0.15, 1.0)
+		_rumble(0.25 + amt * 0.5, amt * 0.8, 0.12 + amt * 0.2)
+	_last_health = p.health
+
+
+func _rumble(weak: float, strong: float, dur: float) -> void:
+	if not Settings.vibration or not uses_pad() or not enabled or DisplayServer.get_name() == "headless":
+		return
+	var targets: Array[int] = []
+	if device >= 0:
+		targets.append(device)
+	elif Settings.last_input_pad:
+		targets.append(Settings.last_pad_device)
+	for d in targets:
+		if d in Input.get_connected_joypads():
+			Input.start_joy_vibration(d, clampf(weak, 0, 1), clampf(strong, 0, 1), dur)
+
+
+func _rumble_stop() -> void:
+	for d in _pads():
+		Input.stop_joy_vibration(d)

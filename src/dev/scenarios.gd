@@ -963,3 +963,413 @@ func sc_budget(dev: Node) -> void:
 	var profile := MemBudget.profile_name(players)
 	if not MemBudget.check(dev, profile, measured):
 		dev.exit_code = 4
+
+
+# --- UI scenarios (UI agent) -----------------------------------------------------------------------------
+# Every menu screen and settings tab, driven only by simulated keyboard / gamepad events (no mouse).
+#   shot.ps1 -Scenario ui_menus [-Resolution 1920x1080] [-Extra "--lang=fr"]
+#   shot.ps1 -Scenario ui_match       pause, settings, controls, scoreboard, results in a real match
+#   shot.ps1 -Scenario ui_split       2-player split-screen: per-player pause and scoreboard
+#   shot.ps1 -Scenario ui_persist     settings save/load round trip + display plan checks (no window changes)
+
+## Press + release a key (physical + logical keycode, so both gameplay and UI actions see it).
+func _ui_key(dev: Node, k: Key, hold := 0.05) -> void:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.physical_keycode = k
+	e.pressed = true
+	Input.parse_input_event(e)
+	await dev.wait(hold)
+	var r := e.duplicate() as InputEventKey
+	r.pressed = false
+	Input.parse_input_event(r)
+	await dev.wait(0.12)
+
+
+## Press + release a gamepad button on a device.
+func _ui_pad(dev: Node, b: JoyButton, device := 0, hold := 0.05) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = device
+	e.button_index = b
+	e.pressed = true
+	Input.parse_input_event(e)
+	await dev.wait(hold)
+	var r := InputEventJoypadButton.new()
+	r.device = device
+	r.button_index = b
+	r.pressed = false
+	Input.parse_input_event(r)
+	await dev.wait(0.12)
+
+
+func _ui_focus(dev: Node) -> void:
+	var f := get_viewport().gui_get_focus_owner()
+	dev.log_line("focus: %s" % (str(f.get_path()).get_file() + " (" + f.get_class() + ")" if f else "none"))
+
+
+func _ui_reset(dev: Node) -> void:
+	Settings.reset_all()
+	Settings.language = str(dev.args.get("lang", "en"))
+	Settings.apply_live("")
+	Settings.last_input_pad = true
+
+
+func _ui_menu() -> MainMenu:
+	return get_tree().current_scene as MainMenu
+
+
+func sc_ui_menus(dev: Node) -> void:
+	_ui_reset(dev)
+	Settings.title_seen = false
+	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+	await dev.wait(3.5)
+	await dev.shot("ui_01_title")
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(0.8)
+	await dev.shot("ui_02_home")
+	_ui_focus(dev)
+	# Custom Match (2nd button) with the d-pad
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(0.7)
+	_ui_focus(dev)
+	await dev.shot("ui_03_setup")
+	await _ui_pad(dev, JOY_BUTTON_DPAD_RIGHT)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_RIGHT)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_RIGHT)
+	await dev.wait(0.4)
+	_ui_focus(dev)
+	await dev.shot("ui_04_setup_ctf")
+	await _ui_pad(dev, JOY_BUTTON_B)
+	await dev.wait(0.5)
+	# Local multiplayer: pad 0 opened it (auto-joined), pad 1 joins, changes team, both ready, continue
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(0.6)
+	await _ui_pad(dev, JOY_BUTTON_A, 1)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN, 1)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_LEFT, 1)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN, 0)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN, 0)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_RIGHT, 0)
+	await _ui_pad(dev, JOY_BUTTON_A, 0)
+	await dev.wait(0.5)
+	await dev.shot("ui_05_lobby")
+	var lobby := _ui_menu().top() as LocalLobby
+	dev.log_line("lobby slots: %s" % [lobby.slots if lobby else "none"])
+	await _ui_pad(dev, JOY_BUTTON_A, 1)
+	await dev.wait(0.3)
+	await dev.shot("ui_05b_lobby_ready")
+	await _ui_pad(dev, JOY_BUTTON_A, 0)
+	await dev.wait(0.7)
+	dev.log_line("after all ready: top=%s" % _ui_menu().top().get_script().get_global_name())
+	await dev.shot("ui_06_local_setup")
+	await _ui_pad(dev, JOY_BUTTON_B)
+	await dev.wait(0.4)
+	await _ui_key(dev, KEY_ESCAPE)   # the keyboard isn't in the lobby: Esc leaves it
+	await dev.wait(0.5)
+	Settings.last_input_pad = true
+	# Online: a fake LAN server answers the browser
+	var fake := LanDiscovery.new()
+	add_child(fake)
+	var fake_ok := fake.start_server(func() -> Dictionary: return {"name": "Bedroom Battle", "mode": "ctf", "port": 24680, "map": "Kid's Bedroom", "players": 3, "max": 8, "id": "fake", "version": 1})
+	dev.log_line("fake LAN server: %s" % fake_ok)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(3.5)
+	_ui_focus(dev)
+	await dev.shot("ui_07_online")
+	# join a closed port: connection card, then the error
+	var om := _ui_menu().top() as OnlineMenu
+	if om:
+		om.call("_join", "127.0.0.1:24611")
+		await dev.wait(0.4)
+		await dev.shot("ui_08_connecting")
+		var t := 0.0
+		while t < 14.0 and om.get("_connecting"):
+			await dev.wait(0.5)
+			t += 0.5
+		await dev.wait(0.3)
+		await dev.shot("ui_09_connect_error")
+		await _ui_pad(dev, JOY_BUTTON_A)
+	fake.stop()
+	fake.queue_free()
+	# host setup (focus is back on the address field)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_UP)
+	_ui_focus(dev)
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(0.6)
+	await dev.shot("ui_10_host_setup")
+	await _ui_pad(dev, JOY_BUTTON_B)
+	await dev.wait(0.3)
+	await _ui_pad(dev, JOY_BUTTON_B)
+	await dev.wait(0.5)
+	# Settings, every tab with RB
+	_ui_menu()._open_settings()
+	await dev.wait(0.8)
+	var tabs := ["display", "graphics", "audio", "controls", "gameplay", "accessibility", "language"]
+	for i in tabs.size():
+		if i > 0:
+			await _ui_pad(dev, JOY_BUTTON_RIGHT_SHOULDER)
+			await dev.wait(0.5)
+		if tabs[i] == "graphics":
+			await dev.wait(1.5)   # GPU list
+		_ui_focus(dev)
+		await dev.shot("ui_s%d_%s" % [i + 1, tabs[i]])
+	# rebinding: Controls tab, first binding row (Move forward) -> capture -> press K
+	var sm := _ui_menu().top() as SettingsMenu
+	for k in 3:
+		await _ui_pad(dev, JOY_BUTTON_LEFT_SHOULDER)
+	await dev.wait(0.4)
+	for k in 8:
+		await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	_ui_focus(dev)
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(0.5)
+	await dev.shot("ui_s8_capture")
+	await _ui_key(dev, KEY_K)
+	await dev.wait(0.3)
+	dev.log_line("move_forward kb after rebind: %s" % [Settings.binding_list("move_forward", false)])
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(0.4)
+	await _ui_key(dev, KEY_W)
+	dev.log_line("after binding W to Move back: fwd=%s back=%s" % [Settings.binding_list("move_forward", false), Settings.binding_list("move_back", false)])
+	await dev.shot("ui_s9_rebound")
+	# display apply -> keep dialog
+	for k in 3:
+		await _ui_pad(dev, JOY_BUTTON_LEFT_SHOULDER)
+	await dev.wait(0.4)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_RIGHT)
+	await dev.wait(0.2)
+	if sm:
+		sm.call("_on_apply")
+	await dev.wait(1.2)
+	await dev.shot("ui_s10_keep_display")
+	dev.log_line("window plan: %s" % Settings.window_plan())
+	await dev.wait(14.5)
+	dev.log_line("window_mode after timeout: %d (expected 0 = reverted)" % Settings.window_mode)
+	# leave with unsaved changes
+	await _ui_pad(dev, JOY_BUTTON_RIGHT_SHOULDER)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_RIGHT)
+	await _ui_pad(dev, JOY_BUTTON_B)
+	await dev.wait(0.6)
+	await dev.shot("ui_s11_unsaved")
+	await _ui_pad(dev, JOY_BUTTON_DPAD_RIGHT)
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(0.6)
+	_ui_focus(dev)
+	# credits + quit confirmation
+	_ui_menu()._open_credits()
+	await dev.wait(2.5)
+	await dev.shot("ui_12_credits")
+	await _ui_pad(dev, JOY_BUTTON_B)
+	await dev.wait(0.5)
+	await _ui_pad(dev, JOY_BUTTON_B)
+	await dev.wait(0.5)
+	await dev.shot("ui_13_quit_confirm")
+	await _ui_pad(dev, JOY_BUTTON_B)
+	await dev.wait(0.3)
+	# loading screen
+	LoadingScreen.open({"mode": "koth", "map": "bedroom"})
+	await dev.wait(0.6)
+	await dev.shot("ui_14_loading")
+	dev.log_line("ui_menus done")
+
+
+func sc_ui_match(dev: Node) -> void:
+	_ui_reset(dev)
+	Settings.last_input_pad = false
+	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "ctf")), "bots": 7, "bot_skill": 0.5, "score_limit": 3,
+		"locals": [{"name": "Player", "device": HumanController.DEVICE_ANY, "team": 0}]})
+	m.config["stay_after_end"] = true
+	await dev.wait(4.0)
+	dev.log_line("window %s  view %s  subviewport %s" % [get_window().size, m.views[0].size, m.views[0].viewport.size])
+	await dev.shot("ui_m1_hud")
+	# possess prompt with the right glyph: put the trooper next to the tank
+	var p := m.local_participants()[0]
+	var tank := _toy(m, "tank")
+	if tank and p.trooper:
+		_teleport(p.trooper, tank.global_position + tank.global_basis.x * 3.5)
+		await dev.wait(0.6)
+		await dev.shot("ui_m2_prompt_kb")
+		Settings.last_input_pad = true
+		Settings.input_device_changed.emit(true)
+		await dev.wait(0.3)
+		await dev.shot("ui_m3_prompt_pad")
+	# scoreboard (hold Tab)
+	var e := InputEventKey.new()
+	e.keycode = KEY_TAB
+	e.physical_keycode = KEY_TAB
+	e.pressed = true
+	Input.parse_input_event(e)
+	await dev.wait(0.5)
+	await dev.shot("ui_m4_scoreboard")
+	var r := e.duplicate() as InputEventKey
+	r.pressed = false
+	Input.parse_input_event(r)
+	await dev.wait(0.3)
+	# pause (Esc), then settings, controls, leave confirmation
+	await _ui_key(dev, KEY_ESCAPE)
+	await dev.wait(0.6)
+	dev.log_line("paused=%s" % get_tree().paused)
+	_ui_focus(dev)
+	await dev.shot("ui_m5_pause")
+	await _ui_key(dev, KEY_DOWN)
+	await _ui_key(dev, KEY_ENTER)
+	await dev.wait(0.8)
+	await _ui_key(dev, KEY_E)
+	await dev.wait(0.6)
+	await dev.shot("ui_m6_pause_settings")
+	await _ui_key(dev, KEY_ESCAPE)
+	await dev.wait(0.5)
+	await _ui_key(dev, KEY_DOWN)
+	await _ui_key(dev, KEY_ENTER)
+	await dev.wait(0.6)
+	await dev.shot("ui_m7_controls")
+	await _ui_key(dev, KEY_ESCAPE)
+	await dev.wait(0.4)
+	await _ui_key(dev, KEY_DOWN)
+	await _ui_key(dev, KEY_ENTER)
+	await dev.wait(0.5)
+	await dev.shot("ui_m8_leave_confirm")
+	await _ui_key(dev, KEY_ESCAPE)
+	await dev.wait(0.3)
+	await _ui_key(dev, KEY_ESCAPE)
+	await dev.wait(0.4)
+	dev.log_line("paused after resume=%s" % get_tree().paused)
+	# results
+	for q in m.participants:
+		q.stats["takeovers"] = randi() % 4
+		q.stats["wrecks"] = randi() % 3
+	m.mode.team_scores[0] = 3
+	m.end_match()
+	await dev.wait(2.5)
+	await dev.shot("ui_m9_results")
+	dev.log_line("ui_match done")
+
+
+func sc_ui_split(dev: Node) -> void:
+	_ui_reset(dev)
+	var locals: Array = [{"name": "Captain Crayon", "device": -1, "team": 0}, {"name": "Major Mayhem", "device": 0, "team": 1}]
+	if int(dev.args.get("players", "2")) >= 3:
+		locals.append({"name": "Nova", "device": 1, "team": 0})
+		locals.append({"name": "Bolt", "device": 2, "team": 1})
+	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "koth")), "bots": 4, "locals": locals})
+	await dev.wait(4.0)
+	await dev.shot("ui_p1_split_hud")
+	# P2 (pad 0) holds Back: only their scoreboard
+	var e := InputEventJoypadButton.new()
+	e.device = 0
+	e.button_index = JOY_BUTTON_BACK
+	e.pressed = true
+	Input.parse_input_event(e)
+	await dev.wait(0.5)
+	await dev.shot("ui_p2_split_scoreboard")
+	var r := InputEventJoypadButton.new()
+	r.device = 0
+	r.button_index = JOY_BUTTON_BACK
+	r.pressed = false
+	Input.parse_input_event(r)
+	# P2 pauses with Start; the keyboard must not drive their menu
+	await _ui_pad(dev, JOY_BUTTON_START, 0)
+	await dev.wait(0.6)
+	await _ui_key(dev, KEY_DOWN)
+	_ui_focus(dev)
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN, 0)
+	_ui_focus(dev)
+	await dev.shot("ui_p3_split_pause_p2")
+	await _ui_pad(dev, JOY_BUTTON_START, 0)
+	await dev.wait(0.4)
+	dev.log_line("paused after P2 resume=%s" % get_tree().paused)
+	dev.log_line("ui_split done")
+
+
+func sc_ui_persist(dev: Node) -> void:
+	var path := "user://settings_roundtrip_test.cfg"
+	Settings.reset_all()
+	var before := Settings.save_path
+	Settings.save_path = path
+	Settings.fov = 88.0
+	Settings.gamma = 1.2
+	Settings.window_mode = 3
+	Settings.resolution = Vector2i(1600, 900)
+	Settings.language = "fr"
+	Settings.crosshair_style = 3
+	Settings.apply_preset(3)
+	var b: Dictionary = Settings.bindings.duplicate(true)
+	b["jump"]["kb"] = ["k:%d" % KEY_J]
+	Settings.bindings = b
+	Settings.recent_servers = ["192.168.1.20", "10.0.0.5:24690"]
+	Settings.save_settings()
+	var saved := Settings.snapshot()
+	Settings.reset_all()
+	Settings.load_path = path
+	Settings.load_settings()
+	var bad: Array[String] = []
+	var now := Settings.snapshot()
+	for k in saved:
+		if str(saved[k]) != str(now[k]):
+			bad.append("%s: %s != %s" % [k, saved[k], now[k]])
+	dev.log_line("ROUNDTRIP %s %s" % ["PASS" if bad.is_empty() else "FAIL", ", ".join(bad)])
+	dev.log_line("preset after load: %d (3 = Ultra)  detect=%d" % [Settings.gfx_preset, Settings.detect_preset()])
+	for wm in 4:
+		Settings.window_mode = wm
+		dev.log_line("window_mode %d -> plan %s" % [wm, Settings.window_plan()])
+	dev.log_line("launch args (gpu 1, d3d12): %s" % [_launch_preview()])
+	dev.log_line("restart pending now: %s" % SettingsMenu.restart_pending())
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(path))
+	Settings.save_path = before
+	Settings.load_path = Settings.PATH
+	Settings.reset_all()
+	Settings.language = "en"
+	Settings.apply_live("")
+
+
+func _launch_preview() -> PackedStringArray:
+	var g := Settings.gpu_index
+	var d := Settings.rendering_driver
+	Settings.gpu_index = 1
+	Settings.rendering_driver = "d3d12"
+	var a := Settings.launch_args()
+	Settings.gpu_index = g
+	Settings.rendering_driver = d
+	return a
+
+
+func sc_ui_dbg(dev: Node) -> void:
+	_ui_reset(dev)
+	Settings.title_seen = false
+	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+	await dev.wait(2.0)
+	get_viewport().gui_focus_changed.connect(func(c: Control) -> void: dev.log_line("focus changed -> %s" % c.name))
+	await _ui_pad(dev, JOY_BUTTON_A)
+	for i in 6:
+		_ui_focus(dev)
+		await dev.wait(0.15)
+	_ui_focus(dev)
+	var mm := _ui_menu()
+	dev.log_line("layer size %s  menu size %s  top=%s top size %s" % [mm._layer.size, mm.size, mm.top().name, mm.top().size])
+	await _ui_pad(dev, JOY_BUTTON_DPAD_DOWN)
+	_ui_focus(dev)
+	dev.log_line("last_input_pad=%s" % Settings.last_input_pad)
+	await _ui_key(dev, KEY_DOWN)
+	_ui_focus(dev)
+	dev.log_line("last_input_pad=%s" % Settings.last_input_pad)
+	var l := LocalLobby.new()
+	dev.log_line("'menu' in lobby: %s" % ("menu" in l))
+	l.free()
+	await _ui_pad(dev, JOY_BUTTON_DPAD_UP)
+	_ui_focus(dev)
+	var f := get_viewport().gui_get_focus_owner() as Button
+	f.pressed.connect(func() -> void: dev.log_line("PRESSED fired"))
+	f.button_down.connect(func() -> void: dev.log_line("button_down fired"))
+	await _ui_pad(dev, JOY_BUTTON_A)
+	await dev.wait(0.5)
+	dev.log_line("top after A: %s" % mm.top().name)
+	await _ui_key(dev, KEY_ENTER)
+	await dev.wait(0.5)
+	dev.log_line("top after Enter: %s" % mm.top().name)

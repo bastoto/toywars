@@ -11,6 +11,7 @@ var config := {}
 
 var _music: AudioStreamPlayer
 var _music_path := ""
+var _switching := false     ## a loading screen is up and the scene change is one frame away
 
 
 func _ready() -> void:
@@ -63,9 +64,17 @@ static func default_config() -> Dictionary:
 
 
 func start_match(cfg: Dictionary) -> void:
+	if _switching:
+		return
 	config = default_config()
 	config.merge(cfg, true)
 	get_tree().paused = false
+	# UI: loading card (tips); give it one drawn frame before the blocking room build
+	if LoadingScreen.open(config) != null:
+		_switching = true
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_switching = false
 	get_tree().change_scene_to_file(MATCH_SCENE)
 
 
@@ -75,4 +84,11 @@ func go_to_menu() -> void:
 	if is_online():
 		multiplayer.multiplayer_peer.close()
 		multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+	if _switching:
+		return
+	if LoadingScreen.open({}, true) != null:
+		_switching = true
+		await get_tree().process_frame
+		await get_tree().process_frame
+		_switching = false
 	get_tree().change_scene_to_file(MENU_SCENE)

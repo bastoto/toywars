@@ -150,9 +150,11 @@ func _create_participants() -> void:
 		hc.participant = p
 		hc.name = "Human%d" % i
 		controllers_root.add_child(hc)
-		hc.pause_requested.connect(toggle_pause)
+		hc.pause_requested.connect(toggle_pause.bind(p))
 		p.controller = hc
 		p.color = Teams.color_of(p.team, slot)
+		if not mode.team_based and l.has("color"):
+			p.color = l.color   # colour picked in the local lobby (free-for-all)
 		slot += 1
 		_add_participant(p)
 	var bots := int(config.get("bots", 5))
@@ -295,7 +297,8 @@ func _capture_mouse(on: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if on and has_kbm else Input.MOUSE_MODE_VISIBLE
 
 
-func toggle_pause() -> void:
+## by = the local player who pressed pause (split-screen: they drive the menu with their device).
+func toggle_pause(by: Participant = null) -> void:
 	if over:
 		return
 	var showing := _pause_menu != null and is_instance_valid(_pause_menu)
@@ -308,6 +311,7 @@ func toggle_pause() -> void:
 		_capture_mouse(true)
 	else:
 		_pause_menu = PauseMenu.new()
+		_pause_menu.participant = by
 		_pause_menu.resume_pressed.connect(toggle_pause)
 		_pause_menu.quit_pressed.connect(Game.go_to_menu)
 		var layer := CanvasLayer.new()
@@ -440,6 +444,7 @@ func possess(p: Participant, trooper: Pawn, toy: Pawn) -> void:
 	trooper.collision_mask = 0
 	toy.set_participant(p)
 	p.pawn = toy
+	p.stats["takeovers"] = int(p.stats.get("takeovers", 0)) + 1
 	Fx.burst(toy.global_position + Vector3.UP * 1.5, p.color, 1.2)
 	Sfx.play_at("possess", toy.global_position)
 
@@ -527,6 +532,8 @@ func _on_pawn_destroyed(pawn: Pawn, killer_id: int) -> void:
 		if pawn.occupant:
 			eject(pawn, true)
 		mode.on_toy_destroyed(killer, pawn)
+		if killer and killer != owner_p:
+			killer.stats["wrecks"] = int(killer.stats.get("wrecks", 0)) + 1
 		if killer:
 			feed("%s wrecked %s" % [killer.name, ("%s's %s" % [owner_p.name, pawn.display_name]) if owner_p else "a " + pawn.display_name], killer.color)
 		for sp in toy_spawners:
@@ -547,7 +554,7 @@ func shake_at(pos: Vector3, radius: float) -> void:
 	for v in views:
 		if v.rig and v.rig.camera:
 			var d := v.rig.camera.global_position.distance_to(pos)
-			var s := clampf(1.0 - d / (radius * 7.0), 0.0, 1.0)
+			var s := clampf(1.0 - d / (radius * 7.0), 0.0, 1.0) * Settings.screen_shake
 			if s > 0.0:
 				v.rig.add_shake(s * 0.9)
 
@@ -724,7 +731,7 @@ func make_human_controller(p: Participant, device: int) -> HumanController:
 	hc.participant = p
 	hc.name = "Human%d" % p.id
 	controllers_root.add_child(hc)
-	hc.pause_requested.connect(toggle_pause)
+	hc.pause_requested.connect(toggle_pause.bind(p))
 	return hc
 
 

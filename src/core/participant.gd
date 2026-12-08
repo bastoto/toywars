@@ -20,6 +20,7 @@ var kills := 0
 var deaths := 0
 var score := 0
 var respawn_time := 0.0     ## seconds left before respawn (when dead)
+var stats := {}             ## extra per-match stats for the results screen: takeovers, wrecks (server side)
 var camera_fps := false     ## local camera preference: first-person?
 
 
