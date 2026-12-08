@@ -7,6 +7,7 @@ var args := {}
 var shots_dir := ""
 var scenario := ""
 var log_lines: Array[String] = []
+var exit_code := 0            ## scenarios may set this (e.g. the memory budget check sets 4 on FAIL)
 
 
 func _ready() -> void:
@@ -33,18 +34,24 @@ func _ready() -> void:
 	mon.start()
 
 
-## Memory/object census every 5 s, so leaks show up in the log. Also an in-process hard limit.
+## Memory/object census every 2.5 s, so leaks show up in the log. Also an in-process hard limit.
+## ws = process working set (Windows, sampled by a background `tasklist`), mem = Godot static allocator.
 func _monitor() -> void:
+	if _quitting:
+		return
+	ws_refresh()
 	var mem_mb := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 	var m := Game.match_node
 	var fx := m.fx_root.get_child_count() if m else 0
 	var pr := m.proj_root.get_child_count() if m else 0
 	var pw := m.pawns_root.get_child_count() if m else 0
-	log_line("mem=%.0fMB vid=%.0fMB tex=%.0fMB buf=%.0fMB draws=%d objs=%d nodes=%d orphans=%d res=%d | fx=%d proj=%d pawns=%d fps=%d" % [
-		mem_mb, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
-		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+	log_line("mem=%.0fMB ws=%.0fMB vid=%.0fMB tex=%.0fMB buf=%.0fMB draws=%d prims=%dk objs=%d nodes=%d orphans=%d res=%d pipes=%d | fx=%d proj=%d pawns=%d fps=%d" % [
+		mem_mb, ws_mb, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME) / 1000.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
 		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
-		fx, pr, pw, Engine.get_frames_per_second()])
+		snapshot().pipelines, fx, pr, pw, Engine.get_frames_per_second()])
+	_track_peaks(mem_mb)
 	if m and args.has("botlog"):
 		for p in m.participants:
 			if p.is_bot and p.controller is BotController:
@@ -70,10 +77,13 @@ func _run() -> void:
 		return
 	await sc.call(method, self)
 	log_line("done")
-	_finish(0)
+	_finish(exit_code)
 
 
 func _finish(code: int) -> void:
+	_quitting = true
+	if _ws_thread and _ws_thread.is_started():
+		_ws_thread.wait_to_finish()
 	var f := FileAccess.open(shots_dir.path_join("log_%s.txt" % scenario), FileAccess.WRITE)
 	if f:
 		f.store_string("\n".join(log_lines))
@@ -135,3 +145,281 @@ func camera_release(view_index: int) -> void:
 	var m := Game.match_node
 	if m and view_index < m.views.size():
 		m.views[view_index].rig.override_enabled = false
+
+
+# --- performance / memory instrumentation ---------------------------------------------------------
+# Used by the perf scenarios (sc_perf, sc_perfsweep, sc_cycle, sc_budget) and docs/PERFORMANCE.md.
+
+var ws_mb := -1.0                 ## process working set in MB (last sample), -1 = unknown
+var peaks := {"ws": 0.0, "mem": 0.0, "vid": 0.0, "tex": 0.0, "buf": 0.0, "nodes": 0.0, "objs": 0.0, "draws": 0.0}
+var _ws_thread: Thread
+var _quitting := false
+
+
+func _exit_tree() -> void:
+	_quitting = true
+	if _ws_thread and _ws_thread.is_started():
+		_ws_thread.wait_to_finish()
+
+
+## Samples the working set of this process in a background thread (tasklist, ~50 ms, Windows only).
+func ws_refresh() -> void:
+	if OS.get_name() != "Windows" or _quitting:
+		return
+	if _ws_thread:
+		if _ws_thread.is_alive():
+			return
+		_ws_thread.wait_to_finish()
+	_ws_thread = Thread.new()
+	_ws_thread.start(_ws_probe)
+
+
+func _ws_probe() -> void:
+	var out: Array = []
+	OS.execute("tasklist", ["/fi", "PID eq %d" % OS.get_process_id(), "/fo", "csv", "/nh"], out)
+	if out.is_empty():
+		return
+	var line := str(out[0]).strip_edges()
+	var cols := line.split("\",\"")
+	if cols.size() < 5:
+		return
+	var digits := ""
+	for ch in cols[cols.size() - 1]:
+		if ch >= "0" and ch <= "9":
+			digits += ch
+	if digits != "":
+		ws_mb = float(digits) / 1024.0  # tasklist reports KB (locale-independent once digits are kept)
+
+
+## Blocks until a fresh working-set sample is available (perf scenarios only).
+func ws_now() -> float:
+	if OS.get_name() != "Windows" or _quitting:
+		return -1.0
+	if _ws_thread and _ws_thread.is_started():
+		_ws_thread.wait_to_finish()
+	_ws_thread = null
+	_ws_probe()
+	return ws_mb
+
+
+func _track_peaks(mem_mb: float) -> void:
+	var cur := {"ws": ws_mb, "mem": mem_mb, "vid": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		"tex": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0, "buf": Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0,
+		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT), "objs": Performance.get_monitor(Performance.OBJECT_COUNT),
+		"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)}
+	for k in cur:
+		peaks[k] = maxf(float(peaks[k]), float(cur[k]))
+
+
+## One-line numeric snapshot (all MB unless noted).
+func snapshot() -> Dictionary:
+	return {
+		"ws": ws_mb,
+		"mem": Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0,
+		"vid": Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		"tex": Performance.get_monitor(Performance.RENDER_TEXTURE_MEM_USED) / 1048576.0,
+		"buf": Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0,
+		"objs": Performance.get_monitor(Performance.OBJECT_COUNT),
+		"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT),
+		"res": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
+		"orphans": Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT),
+		"draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		"prims": Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME),
+		"fps": Engine.get_frames_per_second(),
+		"pipe_detail": "canvas %d mesh %d surface %d draw %d spec %d" % [Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS),
+			Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE),
+			Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW), Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)],
+		"pipelines": Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH)
+			+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW)
+			+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION),
+	}
+
+
+static func fmt_snapshot(s: Dictionary) -> String:
+	return "ws=%.0f mem=%.0f vid=%.0f tex=%.0f buf=%.0f objs=%d nodes=%d res=%d orphans=%d draws=%d prims=%dk pipelines=%d fps=%d" % [
+		s.ws, s.mem, s.vid, s.tex, s.buf, s.objs, s.nodes, s.res, s.orphans, s.draws, s.prims / 1000.0, s.pipelines, s.fps]
+
+
+## Bytes per pixel of an Image.Format as stored on the GPU (RGB8 is padded to RGBA8).
+static func _bpp(fmt: int) -> float:
+	match fmt:
+		Image.FORMAT_DXT1, Image.FORMAT_RGTC_R, Image.FORMAT_ETC, Image.FORMAT_ETC2_R11, Image.FORMAT_ETC2_R11S, Image.FORMAT_ETC2_RGB8, Image.FORMAT_ETC2_RGB8A1:
+			return 0.5
+		Image.FORMAT_DXT3, Image.FORMAT_DXT5, Image.FORMAT_RGTC_RG, Image.FORMAT_BPTC_RGBA, Image.FORMAT_BPTC_RGBF, Image.FORMAT_BPTC_RGBFU, Image.FORMAT_ETC2_RG11, Image.FORMAT_ETC2_RG11S, Image.FORMAT_ETC2_RGBA8, Image.FORMAT_ETC2_RA_AS_RG, Image.FORMAT_DXT5_RA_AS_RG, Image.FORMAT_ASTC_4x4, Image.FORMAT_ASTC_4x4_HDR:
+			return 1.0
+		Image.FORMAT_ASTC_8x8, Image.FORMAT_ASTC_8x8_HDR:
+			return 0.25
+		Image.FORMAT_L8, Image.FORMAT_R8:
+			return 1.0
+		Image.FORMAT_LA8, Image.FORMAT_RG8, Image.FORMAT_RH:
+			return 2.0
+		Image.FORMAT_RGB8, Image.FORMAT_RGBA8, Image.FORMAT_RF, Image.FORMAT_RGH, Image.FORMAT_RGBA4444, Image.FORMAT_RGB565:
+			return 4.0
+		Image.FORMAT_RGBH, Image.FORMAT_RGBAH, Image.FORMAT_RGF:
+			return 8.0
+		Image.FORMAT_RGBF, Image.FORMAT_RGBAF:
+			return 16.0
+	return 4.0
+
+
+## Estimated GPU bytes of a texture resource (from size, format and mip count).
+static func texture_bytes(t: Texture) -> float:
+	if t is Texture2D:
+		var t2 := t as Texture2D
+		var px := float(t2.get_width() * t2.get_height())
+		var mips := 1.333 if t2.has_mipmaps() else 1.0
+		return px * _bpp(t2.get_format()) * mips
+	return 0.0
+
+
+## Walks every node (all viewports) and estimates memory per category. Returns a dictionary and logs it.
+func breakdown(tag := "") -> Dictionary:
+	var classes := {}
+	var meshes := {}
+	var mats := {}
+	var texs := {}
+	var shaders := {}
+	var st := {"verts": 0, "idx": 0, "particles": 0, "particle_systems": 0, "audio_players": 0, "scripted": 0,
+		"rigid": 0, "static": 0, "character": 0, "area": 0, "shapes": 0, "lights": 0, "shadow_lights": 0, "mesh_instances": 0, "multimesh_instances": 0}
+	var stack: Array[Node] = [get_tree().root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children(true):
+			stack.append(c)
+		var cls := n.get_class()
+		classes[cls] = int(classes.get(cls, 0)) + 1
+		if n.get_script() != null:
+			st.scripted += 1
+		if n is RigidBody3D:
+			st.rigid += 1
+		elif n is StaticBody3D:
+			st.static += 1
+		elif n is CharacterBody3D:
+			st.character += 1
+		elif n is Area3D:
+			st.area += 1
+		elif n is CollisionShape3D:
+			st.shapes += 1
+		elif n is Light3D:
+			st.lights += 1
+			if (n as Light3D).shadow_enabled:
+				st.shadow_lights += 1
+		elif n is AudioStreamPlayer or n is AudioStreamPlayer3D:
+			st.audio_players += 1
+		if n is GPUParticles3D:
+			var gp := n as GPUParticles3D
+			st.particle_systems += 1
+			st.particles += gp.amount
+			_add_mat(gp.process_material, mats, texs, shaders)
+			_add_mesh(gp.draw_pass_1, meshes, mats, texs, shaders)
+		elif n is MeshInstance3D:
+			var mi := n as MeshInstance3D
+			st.mesh_instances += 1
+			_add_mesh(mi.mesh, meshes, mats, texs, shaders)
+			_add_mat(mi.material_override, mats, texs, shaders)
+			for s in mi.get_surface_override_material_count():
+				_add_mat(mi.get_surface_override_material(s), mats, texs, shaders)
+		elif n is MultiMeshInstance3D:
+			st.multimesh_instances += 1
+			var mm := (n as MultiMeshInstance3D).multimesh
+			if mm:
+				_add_mesh(mm.mesh, meshes, mats, texs, shaders)
+		elif n is GeometryInstance3D:
+			_add_mat((n as GeometryInstance3D).material_override, mats, texs, shaders)
+	var mesh_bytes := 0.0
+	for k in meshes:
+		var mesh: Mesh = meshes[k]
+		for s in mesh.get_surface_count():
+			var v := 0
+			var ix := 0
+			if mesh is ArrayMesh:
+				v = (mesh as ArrayMesh).surface_get_array_len(s)
+				ix = (mesh as ArrayMesh).surface_get_array_index_len(s)
+			else:
+				var arr := mesh.surface_get_arrays(s)
+				v = (arr[Mesh.ARRAY_VERTEX] as PackedVector3Array).size()
+				ix = (arr[Mesh.ARRAY_INDEX] as PackedInt32Array).size() if arr[Mesh.ARRAY_INDEX] != null else 0
+			st.verts += v
+			st.idx += ix
+			mesh_bytes += v * 32.0 + ix * (2.0 if v < 65536 else 4.0)  # pos+normal+tangent+uv ~32 B/vertex
+	var tex_bytes := 0.0
+	var tex_list: Array = []
+	for k in texs:
+		var t: Texture = texs[k]
+		var b := texture_bytes(t)
+		tex_bytes += b
+		if t is Texture2D:
+			tex_list.append([b, "%s %dx%d fmt%d" % [t.resource_path.get_file() if t.resource_path != "" else t.get_class(), (t as Texture2D).get_width(), (t as Texture2D).get_height(), (t as Texture2D).get_format()]])
+	tex_list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var res := {
+		"meshes": meshes.size(), "mesh_mb": mesh_bytes / 1048576.0, "verts": st.verts, "idx": st.idx,
+		"materials": mats.size(), "shaders": shaders.size(), "textures": texs.size(), "tex_mb": tex_bytes / 1048576.0,
+		"mesh_instances": st.mesh_instances, "multimesh": st.multimesh_instances,
+		"rigid": st.rigid, "static": st.static, "character": st.character, "area": st.area, "shapes": st.shapes,
+		"lights": st.lights, "shadow_lights": st.shadow_lights,
+		"particle_systems": st.particle_systems, "particles": st.particles, "audio_players": st.audio_players,
+		"sfx_streams": _sfx_stream_count(), "scripted_nodes": st.scripted,
+		"phys_active": PhysicsServer3D.get_process_info(PhysicsServer3D.INFO_ACTIVE_OBJECTS),
+		"phys_pairs": PhysicsServer3D.get_process_info(PhysicsServer3D.INFO_COLLISION_PAIRS),
+		"nav_polys": Performance.get_monitor(Performance.NAVIGATION_3D_POLYGON_COUNT),
+		"nav_edges": Performance.get_monitor(Performance.NAVIGATION_3D_EDGE_COUNT),
+	}
+	log_line("breakdown %s: meshes=%d (%.1fMB est, %dk verts, %dk idx) mesh_instances=%d multimesh=%d | materials=%d shaders=%d textures=%d (%.1fMB est) | rigid=%d static=%d char=%d area=%d shapes=%d | lights=%d (shadowed %d) | particles: %d systems / %d | audio players=%d sfx streams=%d | scripted nodes=%d | physics active=%d pairs=%d | nav polys=%d edges=%d" % [
+		tag, res.meshes, res.mesh_mb, st.verts / 1000, st.idx / 1000, res.mesh_instances, res.multimesh, res.materials, res.shaders, res.textures, res.tex_mb,
+		res.rigid, res.static, res.character, res.area, res.shapes, res.lights, res.shadow_lights, res.particle_systems, res.particles,
+		res.audio_players, res.sfx_streams, res.scripted_nodes, res.phys_active, res.phys_pairs, res.nav_polys, res.nav_edges])
+	var top: Array[String] = []
+	for i in mini(tex_list.size(), 12):
+		top.append("%s=%.1fMB" % [tex_list[i][1], tex_list[i][0] / 1048576.0])
+	log_line("  textures: " + ", ".join(top))
+	var cls_list: Array = []
+	for k in classes:
+		cls_list.append([classes[k], k])
+	cls_list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var top_cls: Array[String] = []
+	for i in mini(cls_list.size(), 14):
+		top_cls.append("%s=%d" % [cls_list[i][1], cls_list[i][0]])
+	log_line("  node classes: " + ", ".join(top_cls))
+	return res
+
+
+func _sfx_stream_count() -> int:
+	var n := 0
+	for k in Sfx._streams:
+		n += (Sfx._streams[k] as Array).size()
+	return n
+
+
+func _add_mesh(mesh: Mesh, meshes: Dictionary, mats: Dictionary, texs: Dictionary, shaders: Dictionary) -> void:
+	if mesh == null or meshes.has(mesh.get_instance_id()):
+		return
+	meshes[mesh.get_instance_id()] = mesh
+	for s in mesh.get_surface_count():
+		_add_mat(mesh.surface_get_material(s), mats, texs, shaders)
+
+
+func _add_mat(m: Material, mats: Dictionary, texs: Dictionary, shaders: Dictionary) -> void:
+	if m == null or mats.has(m.get_instance_id()):
+		return
+	mats[m.get_instance_id()] = m
+	if m is BaseMaterial3D:
+		var bm := m as BaseMaterial3D
+		for slot in BaseMaterial3D.TEXTURE_MAX:
+			var t := bm.get_texture(slot)
+			if t:
+				texs[t.get_instance_id()] = t
+	elif m is ShaderMaterial:
+		var sm := m as ShaderMaterial
+		if sm.shader:
+			shaders[sm.shader.get_instance_id()] = true
+			for u in sm.shader.get_shader_uniform_list():
+				var v: Variant = sm.get_shader_parameter(u.name)
+				if v is Texture:
+					texs[(v as Texture).get_instance_id()] = v
+	elif m is ParticleProcessMaterial:
+		var pm := m as ParticleProcessMaterial
+		for t in [pm.color_ramp, pm.scale_curve, pm.color_initial_ramp, pm.alpha_curve, pm.emission_curve]:
+			if t:
+				texs[(t as Texture).get_instance_id()] = t
+	if m.next_pass:
+		_add_mat(m.next_pass, mats, texs, shaders)

@@ -21,6 +21,9 @@ func _ready() -> void:
 	if "--switch-profile" in OS.get_cmdline_user_args():
 		quality = 0
 		render_scale = 0.75
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--quality="): # testing: force a quality level (0 low, 1 medium, 2 high)
+			quality = clampi(int(a.get_slice("=", 1)), 0, 2)
 	apply_audio()
 	apply_window()
 

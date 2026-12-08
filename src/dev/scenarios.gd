@@ -510,3 +510,221 @@ func sc_move(dev: Node) -> void:
 	rc.state.alt_fire = false
 	await dev.wait(2.0)
 	await dev.shot("move_grenade")
+
+
+# --- performance / memory scenarios (perf agent) ------------------------------------------------------
+# Use with tools/shot.ps1, e.g.
+#   shot.ps1 -Scenario perf -Extra "--dur=300,--players=1"      long bots match, census every 10 s
+#   shot.ps1 -Scenario perfsweep                                  VRAM/RAM cost of each render feature
+#   shot.ps1 -Scenario cycle -Extra "--cycles=4"                  menu -> match -> menu ... growth check
+#   shot.ps1 -Scenario budget [-Low]                              PASS/FAIL against docs/PERFORMANCE.md budgets
+
+
+func _locals(n: int) -> Array:
+	var locals: Array = []
+	for i in n:
+		locals.append({"name": "Player %d" % (i + 1), "device": i - 1, "team": i % 2})
+	return locals
+
+
+## Bots match with 1-4 local players; logs a full census every 10 s and a growth summary at the end.
+func sc_perf(dev: Node) -> void:
+	var dur := float(dev.args.get("dur", "60"))
+	var players := int(dev.args.get("players", "1"))
+	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "tdm")), "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6,
+		"locals": _locals(players), "time_limit": dur + 120.0})
+	for p in m.local_participants():
+		var rc: RemoteController = dev.script_controller(p)
+		rc.state.fire = false
+		p.trooper.invulnerable_time = 99999.0
+	await dev.wait(2.0)
+	dev.breakdown("start")
+	var t := 0.0
+	var first := {}
+	var samples: Array = []
+	var shot_i := 0
+	while t < dur:
+		await dev.wait(5.0)
+		t += 5.0
+		for p in m.local_participants():
+			if p.trooper:
+				p.trooper.invulnerable_time = 99999.0
+		dev.ws_now()
+		var s: Dictionary = dev.snapshot()
+		s["t"] = t
+		samples.append(s)
+		if t >= 15.0 and first.is_empty():
+			first = s
+		dev.log_line("perf t=%.0f %s | fx=%d proj=%d pawns=%d" % [t, dev.fmt_snapshot(s), m.fx_root.get_child_count(), m.proj_root.get_child_count(), m.pawns_root.get_child_count()])
+		if int(t) % 60 == 0 or t >= dur:
+			dev.log_line("  pipelines: " + str(s.pipe_detail))
+			dev.breakdown("t=%.0f" % t)
+			await dev.shot("perf_%02d" % shot_i)
+			shot_i += 1
+	var last: Dictionary = samples[samples.size() - 1]
+	var mins := maxf((float(last.t) - float(first.get("t", 0.0))) / 60.0, 0.01)
+	var fps_sum := 0.0
+	var fps_min := 9999.0
+	for s in samples:
+		fps_sum += float(s.fps)
+		fps_min = minf(fps_min, float(s.fps))
+	dev.log_line("PERF SUMMARY players=%d quality=%d renderer=%s dur=%.0fs | peak ws=%.0f mem=%.0f vid=%.0f tex=%.0f buf=%.0f nodes=%d objs=%d draws=%d | fps avg=%.0f min=%.0f" % [
+		players, Settings.quality, RenderingServer.get_current_rendering_method(), dur, dev.peaks.ws, dev.peaks.mem, dev.peaks.vid, dev.peaks.tex, dev.peaks.buf,
+		dev.peaks.nodes, dev.peaks.objs, dev.peaks.draws, fps_sum / samples.size(), fps_min])
+	if not first.is_empty():
+		dev.log_line("GROWTH from t=%.0f to t=%.0f: ws %+.1f MB/min, mem %+.2f MB/min, objs %+.0f/min, nodes %+.0f/min, res %+.0f/min, orphans %d -> %d" % [
+			first.t, last.t, (last.ws - first.ws) / mins, (last.mem - first.mem) / mins, (last.objs - first.objs) / mins,
+			(last.nodes - first.nodes) / mins, (last.res - first.res) / mins, first.orphans, last.orphans])
+
+
+## Turns render features off one by one and logs what each one costs (VRAM and working set).
+func sc_perfsweep(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "0"))})
+	dev.camera_at(0, Vector3(66, 70, 52), Vector3(-10, 5, -10))
+	await dev.wait(4.0)
+	dev.breakdown("sweep")
+	var env: Environment = null
+	var probe: ReflectionProbe = null
+	var sun: DirectionalLight3D = null
+	for n in m.world_root.get_children():
+		if n is WorldEnvironment:
+			env = (n as WorldEnvironment).environment
+		elif n is ReflectionProbe:
+			probe = n
+		elif n is DirectionalLight3D:
+			sun = n
+	var vp: SubViewport = m.views[0].viewport
+	var steps := ["root3d_off", "taa_off", "msaa_off", "sdfgi_off", "volfog_off", "ssil_off", "ssao_off", "glow_off", "probe_freed", "sun_shadow_off", "omni_shadows_off",
+		"scale_0.75", "props_freed", "pawns_freed"]
+	dev.ws_now()
+	var prev: Dictionary = dev.snapshot()
+	dev.log_line("sweep baseline %s" % dev.fmt_snapshot(prev))
+	for st: String in steps:
+		match st:
+			"root3d_off": m.get_tree().root.disable_3d = true
+			"taa_off": vp.use_taa = false
+			"msaa_off": vp.msaa_3d = Viewport.MSAA_DISABLED
+			"sdfgi_off": env.sdfgi_enabled = false
+			"volfog_off": env.volumetric_fog_enabled = false
+			"ssil_off": env.ssil_enabled = false
+			"ssao_off": env.ssao_enabled = false
+			"glow_off": env.glow_enabled = false
+			"probe_freed":
+				if probe:
+					probe.queue_free()
+			"sun_shadow_off":
+				if sun:
+					sun.shadow_enabled = false
+			"omni_shadows_off":
+				for n in m.find_children("*", "Light3D", true, false):
+					if not (n is DirectionalLight3D):
+						(n as Light3D).shadow_enabled = false
+			"msaa_taa_off":
+				vp.msaa_3d = Viewport.MSAA_DISABLED
+				vp.use_taa = false
+			"scale_0.75": vp.scaling_3d_scale = 0.75
+			"props_freed":
+				var props := m.world_root.get_node_or_null("Props")
+				if props:
+					m.props_by_id.clear()
+					props.queue_free()
+			"pawns_freed":
+				for p in m.participants:
+					p.pawn = null
+					p.trooper = null
+				m.set_physics_process(false)
+				for c in m.pawns_root.get_children():
+					c.queue_free()
+		await dev.wait(2.5)
+		dev.ws_now()
+		var s: Dictionary = dev.snapshot()
+		dev.log_line("sweep %-16s ws=%+.0f mem=%+.1f vid=%+.0f tex=%+.0f buf=%+.0f draws=%+d fps=%d   (%s)" % [st, s.ws - prev.ws, s.mem - prev.mem, s.vid - prev.vid,
+			s.tex - prev.tex, s.buf - prev.buf, s.draws - prev.draws, s.fps, dev.fmt_snapshot(s)])
+		prev = s
+	await dev.shot("sweep_end")
+
+
+## Idle measurement: waits and logs (run with -Engine "res://src/dev/empty.tscn" for the engine floor).
+func sc_idle(dev: Node) -> void:
+	for i in int(dev.args.get("n", "4")):
+		await dev.wait(2.0)
+		dev.ws_now()
+		dev.log_line("idle %s" % dev.fmt_snapshot(dev.snapshot()))
+	dev.breakdown("idle")
+
+
+## Reverse sweep: start on Medium (run with --quality=1) and turn the High features on one by one,
+## logging the working-set / VRAM cost of each (driver pipeline memory shows up here, not when turning off).
+func sc_featureon(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	dev.camera_at(0, Vector3(66, 70, 52), Vector3(-10, 5, -10))
+	await dev.wait(3.0)
+	var env: Environment = null
+	var sun: DirectionalLight3D = null
+	for n in m.world_root.get_children():
+		if n is WorldEnvironment:
+			env = (n as WorldEnvironment).environment
+		elif n is DirectionalLight3D:
+			sun = n
+	var vp: SubViewport = m.views[0].viewport
+	var order: Array = str(dev.args.get("order", "taa+shadow4+ssil+volfog+sdfgi")).split("+")
+	dev.ws_now()
+	var prev: Dictionary = dev.snapshot()
+	dev.log_line("featureon baseline %s" % dev.fmt_snapshot(prev))
+	for st: String in order:
+		match st:
+			"taa": vp.use_taa = true
+			"msaa": vp.msaa_3d = Viewport.MSAA_2X
+			"shadow4": sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+			"ssil":
+				env.ssil_enabled = true
+				env.ssil_radius = 8.0
+				env.ssil_intensity = 0.8
+			"volfog":
+				env.volumetric_fog_enabled = true
+				env.volumetric_fog_density = 0.0025
+			"sdfgi":
+				env.sdfgi_enabled = true
+				env.sdfgi_use_occlusion = true
+				env.sdfgi_cascades = int(dev.args.get("cascades", "4"))
+				env.sdfgi_min_cell_size = 0.6
+			"sdfgi_occl_off": env.sdfgi_use_occlusion = false
+		await dev.wait(3.0)
+		dev.ws_now()
+		var s: Dictionary = dev.snapshot()
+		dev.log_line("featureon %-10s ws=%+.0f mem=%+.1f vid=%+.0f tex=%+.0f buf=%+.0f pipelines=%+d fps=%d" % [st, s.ws - prev.ws, s.mem - prev.mem, s.vid - prev.vid,
+			s.tex - prev.tex, s.buf - prev.buf, s.pipelines - prev.pipelines, s.fps])
+		prev = s
+	await dev.shot("featureon_end")
+
+
+## Menu -> match -> menu ... : memory must come back to the same level after every match.
+func sc_cycle(dev: Node) -> void:
+	var cycles := int(dev.args.get("cycles", "3"))
+	var match_time := float(dev.args.get("match_time", "20"))
+	var at_menu: Array = []
+	for c in cycles:
+		get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+		await dev.wait(4.0)
+		dev.ws_now()
+		var s: Dictionary = dev.snapshot()
+		at_menu.append(s)
+		dev.log_line("cycle %d menu  %s" % [c, dev.fmt_snapshot(s)])
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6, "locals": _locals(int(dev.args.get("players", "1")))})
+		for p in m.local_participants():
+			dev.script_controller(p)
+		await dev.wait(match_time)
+		dev.ws_now()
+		dev.log_line("cycle %d match %s | fx=%d pawns=%d" % [c, dev.fmt_snapshot(dev.snapshot()), m.fx_root.get_child_count(), m.pawns_root.get_child_count()])
+		Game.go_to_menu()
+		await dev.wait(0.5)
+	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+	await dev.wait(4.0)
+	dev.ws_now()
+	var last: Dictionary = dev.snapshot()
+	at_menu.append(last)
+	dev.log_line("cycle end menu  %s" % dev.fmt_snapshot(last))
+	var a: Dictionary = at_menu[1] if at_menu.size() > 2 else at_menu[0]
+	dev.log_line("CYCLE GROWTH (menu after match 1 -> menu after match %d): ws %+.0f MB, mem %+.1f MB, vid %+.0f MB, objs %+d, nodes %+d, res %+d, orphans %d" % [
+		cycles, last.ws - a.ws, last.mem - a.mem, last.vid - a.vid, last.objs - a.objs, last.nodes - a.nodes, last.res - a.res, last.orphans])
+	dev.breakdown("menu end")
