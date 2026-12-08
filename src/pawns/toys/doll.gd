@@ -526,4 +526,4 @@ func _death_pose(_dt: float, t: float) -> void:
 ## First person: which of our own parts the driver sees (see ToyViewmodel).
 func vm_spec() -> Dictionary:
 	return {"parts": [[_farms[0], -1.0], [_farms[1], 1.0]], "anchor": _torso, "aim_w": 0.9,
-		"offset": Vector3(0, 1.0, -1.0), "inward": 0.2}
+		"offset": Vector3(0, 0.6, -1.1), "inward": -0.3}
