@@ -25,7 +25,9 @@ var shadow_atlas_size := 0
 
 func _ready() -> void:
 	load_settings()
-	if "--switch-profile" in OS.get_cmdline_user_args():
+	# Switch-class export: add the custom feature tag "low_mem" to the export preset (project.godot has
+	# matching .low_mem overrides: Mobile renderer, smaller atlases/buffers, 4 worker threads)
+	if "--switch-profile" in OS.get_cmdline_user_args() or OS.has_feature("low_mem"):
 		quality = 0
 		render_scale = 0.75
 	for a in OS.get_cmdline_user_args():

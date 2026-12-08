@@ -38,7 +38,8 @@ window/stretch/aspect="expand"
 texture={
 "compress/mode": 2,
 "detect_3d/compress_to": 0,
-"mipmaps/generate": true
+"mipmaps/generate": true,
+"process/size_limit": 2048
 }
 
 [layer_names]
@@ -64,3 +65,12 @@ textures/vram_compression/import_etc2_astc=true
 reflections/reflection_atlas/reflection_count=4
 rendering_device/staging_buffer/max_size_mb=32
 rendering_device/pipeline_cache/enable=false
+renderer/rendering_method.low_mem="mobile"
+reflections/reflection_atlas/reflection_size.low_mem=128
+lights_and_shadows/directional_shadow/size.low_mem=2048
+lights_and_shadows/positional_shadow/atlas_size.low_mem=1024
+rendering_device/staging_buffer/max_size_mb.low_mem=16
+
+[threading]
+
+worker_pool/max_threads.low_mem=4
