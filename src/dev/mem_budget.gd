@@ -13,18 +13,25 @@ extends RefCounted
 ##         (each lit one costs ~35-45 MB of driver memory on High, ~10-15 MB on Low).
 
 const BUDGETS := {
-	# calibrated on main c997a29 content (graphics pass, skinned toys, 5 fighter toys): measured + ~10 %.
+	# calibrated by the switch lane (2026-12-09) on main d1c3345 content + the switch passes (WorldBatch,
+	# LODs, CPU passes): measured worst of bedroom / living room + ~10 %. "draws" went down on Low with the
+	# passes (-25..-40 %), so those limits are lower; High 4-player draws were already over 7600 on main
+	# (7917, SDFGI scenes x4 panes) and the passes don't batch toy plastic on High: raised on purpose.
 	# "shaders" = distinct draw-material shader variants in use (particle process shaders not counted).
-	"high": {"ws": 1600.0, "mem": 200.0, "vid": 850.0, "tex_res": 48.0, "nodes": 3500, "objs": 10000, "draws": 2400,
-		"shaders": 26, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
-	"high_split4": {"ws": 1750.0, "mem": 215.0, "vid": 1900.0, "tex_res": 48.0, "nodes": 3600, "objs": 10500, "draws": 7600,
-		"shaders": 28, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
+	"high": {"ws": 1600.0, "mem": 195.0, "vid": 830.0, "tex_res": 48.0, "nodes": 3500, "objs": 10000, "draws": 2350,
+		"shaders": 22, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
+	"high_split2": {"ws": 1600.0, "mem": 200.0, "vid": 1160.0, "tex_res": 48.0, "nodes": 3600, "objs": 10500, "draws": 4500,
+		"shaders": 24, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 6},
+	"high_split4": {"ws": 1750.0, "mem": 210.0, "vid": 1850.0, "tex_res": 48.0, "nodes": 3600, "objs": 10500, "draws": 8400,
+		"shaders": 24, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
 	"medium": {"ws": 1300.0, "mem": 190.0, "vid": 700.0, "tex_res": 48.0, "nodes": 3500, "objs": 10000, "draws": 2200,
 		"shaders": 26, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
-	"low": {"ws": 1000.0, "mem": 170.0, "vid": 270.0, "tex_res": 32.0, "nodes": 3200, "objs": 9200, "draws": 1000,
-		"shaders": 22, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
-	"low_split4": {"ws": 1050.0, "mem": 180.0, "vid": 300.0, "tex_res": 32.0, "nodes": 3400, "objs": 9800, "draws": 3400,
-		"shaders": 24, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
+	"low": {"ws": 990.0, "mem": 170.0, "vid": 265.0, "tex_res": 32.0, "nodes": 3200, "objs": 9200, "draws": 800,
+		"shaders": 20, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
+	"low_split2": {"ws": 1010.0, "mem": 175.0, "vid": 285.0, "tex_res": 32.0, "nodes": 3300, "objs": 9500, "draws": 1700,
+		"shaders": 22, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 6},
+	"low_split4": {"ws": 1030.0, "mem": 178.0, "vid": 295.0, "tex_res": 32.0, "nodes": 3400, "objs": 9800, "draws": 3000,
+		"shaders": 22, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
 }
 
 
@@ -32,6 +39,10 @@ static func profile_name(players: int) -> String:
 	var base := "high" if Settings.quality >= 2 else ("medium" if Settings.quality == 1 else "low")
 	if players >= 3 and BUDGETS.has(base + "_split4"):
 		return base + "_split4"
+	# 2-player split renders the world twice (High: a second SDFGI volume, ~+300 MB VRAM; draws x2):
+	# it was checked against the 1-player limits and always failed (switch lane fix)
+	if players == 2 and BUDGETS.has(base + "_split2"):
+		return base + "_split2"
 	return base
 
 

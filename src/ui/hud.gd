@@ -363,6 +363,9 @@ func add_feed(text: String, color := Color.WHITE) -> void:
 
 
 var _last_prompt := ""
+var _prompt_t := 0.0
+var _shown_hr := -1.0
+var _top_key := ""
 
 
 func _process(delta: float) -> void:
@@ -384,9 +387,11 @@ func _process(delta: float) -> void:
 	_feed.visible = not over
 	if alive:
 		var hr := p.health_ratio()
-		_health_bar.value = hr
-		var fill: StyleBoxFlat = _health_bar.get_theme_stylebox("fill")
-		fill.bg_color = Color(0.95, 0.3, 0.25).lerp(Color(0.35, 0.9, 0.35), clampf(hr * 1.6 - 0.2, 0, 1))
+		if hr != _shown_hr: # perf: restyling the bar every frame redrew it (and its container) per view
+			_shown_hr = hr
+			_health_bar.value = hr
+			var fill: StyleBoxFlat = _health_bar.get_theme_stylebox("fill")
+			fill.bg_color = Color(0.95, 0.3, 0.25).lerp(Color(0.35, 0.9, 0.35), clampf(hr * 1.6 - 0.2, 0, 1))
 		_health_label.text = "%d" % ceili(p.health)
 		_pawn_label.text = p.display_name
 		var in_toy := p != trooper
@@ -398,9 +403,13 @@ func _process(delta: float) -> void:
 		if _last_health >= 0.0 and p.health < _last_health - 0.5:
 			_damage_flash = clampf((_last_health - p.health) / 40.0, 0.25, 0.7)
 		_last_health = p.health
-		_update_prompt(m.possess_prompt(participant) if m and Settings.button_hints and not over else "")
+		_prompt_t -= delta
+		if _prompt_t <= 0.0: # perf: scanning every toy per frame per view; 15 Hz is plenty for a prompt
+			_prompt_t = 1.0 / 15.0
+			_update_prompt(m.possess_prompt(participant) if m and Settings.button_hints and not over else "")
 	else:
 		_health_bar.value = 0.0
+		_shown_hr = -1.0
 		_health_label.text = ""
 		_trooper_bar.visible = false
 		_ammo_label.text = ""
@@ -408,7 +417,9 @@ func _process(delta: float) -> void:
 		_update_prompt("")
 		_last_health = -1.0
 	_damage_flash = move_toward(_damage_flash, 0.0, delta * 1.5)
-	_vignette.color.a = _damage_flash * (0.2 if Settings.reduced_flashing else 0.45)
+	var va := _damage_flash * (0.2 if Settings.reduced_flashing else 0.45)
+	if va != _vignette.color.a:
+		_vignette.color.a = va
 	var dead := not alive and m != null and not over and participant.pawn == null
 	_respawn.visible = dead
 	_respawn_label.visible = dead
@@ -481,9 +492,18 @@ func _update_center(m: Match) -> void:
 func _update_top(m: Match) -> void:
 	var mode := m.mode
 	var tl := float(m.config.get("time_limit", 600.0))
-	_timer_label.text = "∞" if tl >= 99999.0 else GameText.fmt_time(m.time_left)
 	var warn := tl < 99999.0 and m.time_left < 30.0 and not m.is_over()
-	_timer_label.add_theme_color_override("font_color", UiTheme.RED.lightened(0.2) if warn and int(m.time_left * 2.0) % 2 == 0 else UiTheme.CREAM)
+	var blink := warn and int(m.time_left * 2.0) % 2 == 0
+	# perf: the bar below rebuilt 4 style boxes + theme overrides every frame in every view (a relayout
+	# each time); now it only changes when what it shows changes
+	var key := "%s|%s|%d|%d|%s|%s" % ["∞" if tl >= 99999.0 else GameText.fmt_time(m.time_left), blink, mode.score_limit, participant.team,
+		str(mode.team_scores) if mode.team_based else "", "" if mode.team_based else _ffa_key(m)]
+	if key == _top_key:
+		_update_objectives(m)
+		return
+	_top_key = key
+	_timer_label.text = "∞" if tl >= 99999.0 else GameText.fmt_time(m.time_left)
+	_timer_label.add_theme_color_override("font_color", UiTheme.RED.lightened(0.2) if blink else UiTheme.CREAM)
 	var limit := mode.score_limit
 	_limit_label.text = tr("First to %d") % limit
 	if mode.team_based:
@@ -518,6 +538,13 @@ func _update_top(m: Match) -> void:
 			(b.bar as ProgressBar).value = clampf(float(e[1]) / maxf(limit, 1), 0, 1)
 			(b.bar as ProgressBar).add_theme_stylebox_override("fill", UiTheme.box(col.lightened(0.2), int(4 * _s), 0, Color.WHITE, Vector2.ZERO))
 	_update_objectives(m)
+
+
+func _ffa_key(m: Match) -> String:
+	var parts := PackedStringArray([str(participant.score), participant.color.to_html()])
+	for o in m.participants:
+		parts.append("%s:%d" % [o.name, o.score])
+	return ",".join(parts)
 
 
 func _obj(key: String, icon: String, col: Color) -> Dictionary:

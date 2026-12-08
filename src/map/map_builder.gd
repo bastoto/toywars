@@ -54,6 +54,7 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 	var hill: Dictionary = map.get("hill", {})
 	if not hill.is_empty():
 		info.hill = {"pos": v3(hill.get("pos")), "radius": float(hill.get("radius", 10.0))}
+	WorldBatch.apply(parent) # perf (Switch): chunked static batching, sleeping-prop batching, shadow proxies, LODs
 	return info
 
 

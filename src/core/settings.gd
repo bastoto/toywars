@@ -214,6 +214,7 @@ func _ready() -> void:
 	get_tree().root.window_input.connect(_track_device)
 	# perf: keep the shader variants of every scene alive across scene changes (see ShaderKeepAlive)
 	get_tree().scene_changed.connect(_keep_shaders)
+	get_tree().scene_changed.connect(apply_framerate) # split-screen frame cap follows the number of panes
 	get_tree().process_frame.connect(_keep_shaders, CONNECT_ONE_SHOT) # first scene (no scene_changed)
 
 
@@ -269,6 +270,7 @@ func _exit_tree() -> void:
 	Scorch._marks.clear()
 	Scorch._tex = null
 	RigSkin._cache.clear()
+	RigSkin._debris_mats.clear()
 	Lighting.clear_caches()
 
 
@@ -465,6 +467,7 @@ func apply_viewport(vp: Viewport, game_view := false) -> void:
 	vp.use_debanding = shadow_quality >= 3
 	if game_view:
 		vp.positional_shadow_atlas_size = 1024 if shadow_quality == 0 else (4096 if shadow_quality >= 3 else 2048)
+		vp.use_occlusion_culling = WorldBatch.use_occluders() # perf: occluders built by WorldBatch
 
 
 func scaling_mode() -> Viewport.Scaling3DMode:
@@ -614,10 +617,25 @@ func apply_window() -> void:
 	apply_framerate()
 
 
+## Frame cap actually used: on the Low ("Switch") profile, 3-4 local players share one screen and every
+## pane renders the whole world, so the game holds a steady 30 fps instead of wobbling between 30 and
+## 60 (the setting still wins when it is lower).
+func effective_max_fps() -> int:
+	var panes := Game.match_node.views.size() if Game.match_node and is_instance_valid(Game.match_node) else 1
+	if quality == 0 and panes >= 3 and (max_fps == 0 or max_fps > SPLIT_FPS_CAP):
+		return SPLIT_FPS_CAP
+	return max_fps
+
+
+const SPLIT_FPS_CAP := 30
+
+
 func apply_framerate() -> void:
 	if test_mode:
+		if effective_max_fps() != max_fps:
+			print("[settings] frame cap (not applied in tests): %d fps" % effective_max_fps())
 		return
-	Engine.max_fps = max_fps
+	Engine.max_fps = effective_max_fps()
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_vsync_mode(vsync as DisplayServer.VSyncMode)
 

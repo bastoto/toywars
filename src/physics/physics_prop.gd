@@ -62,6 +62,8 @@ func _ready() -> void:
 		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		return
 	sleeping = true
+	# perf: a sleeping prop needs no _physics_process (100+ props, most of them asleep all match)
+	sleeping_state_changed.connect(_on_sleep_state)
 	if mass > 0.4:
 		contact_monitor = true
 		max_contacts_reported = 2
@@ -94,6 +96,15 @@ func _volume() -> float:
 						bb = bb.expand(p)
 					v += bb.size.x * bb.size.y * bb.size.z * 0.65 # hull fills ~2/3 of its box
 	return maxf(v, 1.0)
+
+
+func _on_sleep_state() -> void:
+	set_physics_process(not sleeping or not _can_idle())
+
+
+## Whether the prop can skip _physics_process while asleep (BookProp: not while its leaves settle).
+func _can_idle() -> bool:
+	return true
 
 
 func _physics_process(delta: float) -> void:
@@ -177,6 +188,8 @@ func _local_aabb() -> AABB:
 
 ## Client: latest transform from the server.
 func net_set(xf: Transform3D) -> void:
+	if has_meta(&"tt_batch") and not xf.is_equal_approx(global_transform):
+		WorldBatch.prop_moved(self) # perf: drawn from a merged chunk until it first moves
 	_net_xf = xf
 	if not _net_has:
 		_net_has = true
