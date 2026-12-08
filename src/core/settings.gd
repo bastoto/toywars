@@ -34,6 +34,17 @@ func _ready() -> void:
 	apply_audio()
 	apply_window()
 	apply_render_memory()
+	# perf: keep the shader variants of every scene alive across scene changes (see ShaderKeepAlive)
+	get_tree().scene_changed.connect(_keep_shaders)
+	get_tree().process_frame.connect(_keep_shaders, CONNECT_ONE_SHOT) # first scene (no scene_changed)
+
+
+func _keep_shaders() -> void:
+	_scan_shaders.call_deferred()
+
+
+func _scan_shaders() -> void:
+	ShaderKeepAlive.scan(get_tree().root)
 
 
 ## Renderer memory per quality level (see docs/PERFORMANCE.md). The directional shadow atlas is
@@ -49,6 +60,7 @@ func apply_render_memory() -> void:
 ## materials) while the renderer still exists; otherwise their GPU resources are reported as leaked
 ## RIDs at exit. Autoloads leave the tree after the scenes, before the servers shut down.
 func _exit_tree() -> void:
+	ShaderKeepAlive.clear()
 	Fx.clear_caches()
 	Debris.clear_caches()
 	Sfx.clear_caches()

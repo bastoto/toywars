@@ -560,7 +560,7 @@ func sc_perf(dev: Node) -> void:
 	var dur := float(dev.args.get("dur", "60"))
 	var players := int(dev.args.get("players", "1"))
 	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "tdm")), "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6,
-		"locals": _locals(players), "time_limit": dur + 120.0})
+		"locals": _locals(players), "time_limit": dur + 120.0, "score_limit": 99999})
 	for p in m.local_participants():
 		var rc: RemoteController = dev.script_controller(p)
 		rc.state.fire = false
@@ -889,7 +889,7 @@ func sc_churn(dev: Node) -> void:
 func sc_budget(dev: Node) -> void:
 	var players := int(dev.args.get("players", "1"))
 	var dur := float(dev.args.get("dur", "40"))
-	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6, "locals": _locals(players), "time_limit": dur + 120.0})
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6, "locals": _locals(players), "time_limit": dur + 120.0, "score_limit": 99999})
 	for p in m.local_participants():
 		dev.script_controller(p)
 		p.trooper.invulnerable_time = 99999.0
@@ -941,3 +941,37 @@ func sc_chipshot(dev: Node) -> void:
 	await dev.shot("chips_a")
 	await dev.wait(0.25)
 	await dev.shot("chips_b")
+
+
+## ReflectionProbe create/free loop (engine leak check): --n=probes, --frames=frames each probe lives.
+## The exit log reports "N RIDs of type Texture were leaked" if freeing a probe leaks.
+func sc_probeleak(dev: Node) -> void:
+	var root := Node3D.new()
+	get_tree().root.add_child(root)
+	var cam := Camera3D.new()
+	root.add_child(cam)
+	cam.current = true
+	MeshGen.rbox(Vector3(40, 1, 40), 0.2, Mats.matte(Color(0.8, 0.8, 0.8)), Vector3(0, -0.5, 0), root)
+	var mode := str(dev.args.get("mode", "always"))
+	for i in int(dev.args.get("n", "5")):
+		var probe := ReflectionProbe.new()
+		probe.size = Vector3(40, 20, 40)
+		probe.update_mode = ReflectionProbe.UPDATE_ONCE if mode == "once" else ReflectionProbe.UPDATE_ALWAYS
+		root.add_child(probe)
+		await dev.frames(int(dev.args.get("frames", "30")))
+		probe.queue_free()
+		await dev.frames(5)
+	dev.log_line("probeleak %s" % dev.fmt_snapshot(dev.snapshot()))
+
+
+## Main-menu diorama from a fixed orbit position (before/after look comparisons).
+func sc_menucmp(dev: Node) -> void:
+	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+	await dev.wait(0.5)
+	var menu := get_tree().current_scene
+	menu.set_process(false)
+	for o in [0.0, 2.0]:
+		menu.set("_orbit", o)
+		menu.call("_process", 0.0)
+		await dev.wait(2.5)
+		await dev.shot("menucmp_%d" % int(o))
