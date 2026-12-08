@@ -553,7 +553,7 @@ static func play_ui(name: String, vol_db := 0.0, replicate := true) -> void:
 	p.play()
 
 
-## Drops the loaded streams (called on quit).
+## Drops the loaded streams and the SFX bus effects (called on quit, Settings._exit_tree).
 static func clear_caches() -> void:
 	_streams.clear()
 	_last.clear()
@@ -561,3 +561,13 @@ static func clear_caches() -> void:
 	_last_wet.clear()
 	_voices.clear()
 	_active = 0
+	# quitting: take our effects off the SFX bus so nothing audio-side outlives the engine's leak check
+	var bi := AudioServer.get_bus_index("SFX")
+	if _bus_ready and bi >= 0:
+		for i in range(AudioServer.get_bus_effect_count(bi) - 1, -1, -1):
+			var e := AudioServer.get_bus_effect(bi, i)
+			if e is AudioEffectCompressor or e is AudioEffectHardLimiter or e is AudioEffectLowPassFilter:
+				AudioServer.remove_bus_effect(bi, i)
+	_lp_fx = null
+	_bus_ready = false
+	log_sink = Callable()

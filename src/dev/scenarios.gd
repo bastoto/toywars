@@ -3953,3 +3953,46 @@ func _sfx_tour(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 	if victim:
 		victim.take_damage(99999.0, -1)
 		await _gw(4.0)
+
+
+## Online sound check (client side of tools/nettest.ps1 -Scenario sfxnet -Port 24707): the server's
+## weapon sounds arrive with their power/owner, our own rifle comes back as our 2D "own weapon" sound.
+func sc_sfxnet(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24690"))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 20.0 and (Game.match_node == null or Game.match_node.views.is_empty()):
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	if m == null or m.views.is_empty():
+		dev.log_line("FAIL: did not join (status: %s)" % Net.last_error)
+		return
+	dev.log_line("joined after %.1fs as pid %d" % [t, Net.my_pid])
+	var counts := {}
+	var own := {}
+	Sfx.log_plays = true
+	Sfx.log_sink = func(s: String) -> void:
+		var parts := s.split(" ")
+		if parts.size() > 1:
+			var k := parts[1]
+			if s.contains("own weapon"):
+				own[k] = int(own.get(k, 0)) + 1
+			else:
+				counts[k] = int(counts.get(k, 0)) + 1
+	await dev.wait(2.0)
+	var p := m.get_participant(Net.my_pid)
+	var rc: RemoteController = dev.script_controller(p)
+	rc.state.fire = true
+	await dev.wait(1.0)
+	rc.state.fire = false
+	await dev.wait(12.0)
+	Sfx.log_plays = false
+	Sfx.log_sink = Callable()
+	dev.log_line("sounds heard from the server: %s" % counts)
+	dev.log_line("own weapon (2D): %s" % own)
+	var weapons := 0
+	for k in counts:
+		if str(k).begins_with("rifle_") or str(k).begins_with("tank_") or str(k).begins_with("explo_") or str(k).begins_with("imp_") or str(k) in ["plane_gun", "robot_laser", "pirate_flintlock", "rocket_launch", "pillow_launch"]:
+			weapons += int(counts[k])
+	dev.log_line("%s: %d replicated weapon/impact sounds, own rifle %d" % ["PASS" if weapons > 0 and int(own.get("rifle_trooper", 0)) > 0 else "FAIL", weapons, int(own.get("rifle_trooper", 0))])
