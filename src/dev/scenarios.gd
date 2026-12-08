@@ -4003,6 +4003,7 @@ func sc_sfxnet(dev: Node) -> void:
 #   shot.ps1 -Scenario music -Timeout 300                 menus, jukebox, loop wrap, one match per room, night
 #   shot.ps1 -Scenario music -Extra "--map=kitchen"        one room only
 #   shot.ps1 -Scenario music -Extra "--balance=30"         + a bots fight: Music vs SFX bus levels for 30 s
+#   shot.ps1 -Scenario music -Extra "--balance=40,--only=balance"   just the level check
 
 func _mlog(dev: Node, tag: String) -> void:
 	dev.log_line("MUSIC %s | %s" % [tag, Game.music.status()])
@@ -4016,92 +4017,93 @@ func sc_music(dev: Node) -> void:
 	var mu := Game.music
 	mu.log_events = true
 	mu.hold_scale = 0.15
-	# --- menus: main theme, lobby on the setup screen, back home resumes, credits, jukebox
-	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
-	await dev.wait(2.5)
-	_mlog(dev, "menu")
-	_mcheck(dev, "menu plays the main theme", mu.track_id == "menu_main")
-	var menu := get_tree().current_scene
-	menu.call("_open_setup", 1, "")
-	await dev.wait(2.5)
-	_mlog(dev, "setup")
-	_mcheck(dev, "setup screen plays the lobby loop", MusicDirector.meta(mu.track_id).get("role", "") == "lobby")
-	menu.call("pop")
-	await dev.wait(2.5)
-	_mlog(dev, "home again")
-	menu.call("_open_credits")
-	await dev.wait(1.5)
-	_mlog(dev, "credits")
-	menu.call("_open_jukebox")
-	await dev.wait(0.8)
-	mu.jukebox_play("bedroom_a_intense")
-	await dev.wait(1.2)
-	await dev.shot("music_jukebox")
-	_mlog(dev, "jukebox")
-	# loop wrap: jump near the loop end, the bed must come back at loop_start (Godot beat-count loop)
-	for id in ["menu_main", "bedroom_a_intense", "kitchen_a_calm"]:
-		var t := MusicDirector.meta(id)
-		if t.is_empty():
-			continue
-		mu.jukebox_play(id)
-		await dev.wait(1.0)
-		mu._cur().seek(float(t.loop_end) - 1.5)
-		await dev.wait(3.0)
-		var pos := mu._cur().get_playback_position()
-		var want := float(t.loop_start) + 1.5
-		_mcheck(dev, "loop wrap %s: pos %.2f, expected about %.2f (loop %.2f-%.2f)" % [id, pos, want, t.loop_start, t.loop_end], absf(pos - want) < 0.6)
-	mu.jukebox_play("sting_victory")
-	await dev.wait(0.5)
-	_mlog(dev, "jukebox sting")
-	menu.call("pop")
-	await dev.wait(1.0)
-	_mlog(dev, "back to credits")
-	_mcheck(dev, "jukebox closed", mu.context == "credits")
-	# --- matches: the right set per room theme, intensity up/down, stingers, pause, final minute, results
 	var maps: Array = [str(dev.args.map)] if dev.args.has("map") else MapLibrary.BUILTIN
-	var first := true
-	for mp in maps:
-		var m: Match = await dev.start_match({"mode": "ctf" if first else "tdm", "bots": 0, "map": mp, "time_limit": 300.0, "time_of_day": "afternoon"})
-		await dev.wait(4.5)
-		var theme := MapBuilder.theme_of(m.map_data.get("room", {}))
-		_mlog(dev, "match %s (theme %s)" % [mp, theme])
-		var tm := MusicDirector.meta(mu.track_id)
-		_mcheck(dev, "room %s plays its own set: %s" % [mp, mu.track_id], tm.get("theme", "") == theme and tm.get("role", "") == "match" and int(tm.get("intensity", -1)) == 0)
-		if first:
-			mu.forced_intensity = 1.0
-			await dev.wait(4.5)
-			_mlog(dev, "forced intense")
-			_mcheck(dev, "intense track after the bar-synced crossfade", int(MusicDirector.meta(mu.track_id).get("intensity", 0)) == 1)
-			mu.sting("lead")
-			await dev.wait(0.8)
-			_mlog(dev, "sting lead")
-			m.toggle_pause()
+	if str(dev.args.get("only", "")) != "balance":
+		# --- menus: main theme, lobby on the setup screen, back home resumes, credits, jukebox
+		get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+		await dev.wait(2.5)
+		_mlog(dev, "menu")
+		_mcheck(dev, "menu plays the main theme", mu.track_id == "menu_main")
+		var menu := get_tree().current_scene
+		menu.call("_open_setup", 1, "")
+		await dev.wait(2.5)
+		_mlog(dev, "setup")
+		_mcheck(dev, "setup screen plays the lobby loop", MusicDirector.meta(mu.track_id).get("role", "") == "lobby")
+		menu.call("pop")
+		await dev.wait(2.5)
+		_mlog(dev, "home again")
+		menu.call("_open_credits")
+		await dev.wait(1.5)
+		_mlog(dev, "credits")
+		menu.call("_open_jukebox")
+		await dev.wait(0.8)
+		mu.jukebox_play("bedroom_a_intense")
+		await dev.wait(1.2)
+		await dev.shot("music_jukebox")
+		_mlog(dev, "jukebox")
+		# loop wrap: jump near the loop end, the bed must come back at loop_start (Godot beat-count loop)
+		for id in ["menu_main", "bedroom_a_intense", "kitchen_a_calm"]:
+			var t := MusicDirector.meta(id)
+			if t.is_empty():
+				continue
+			mu.jukebox_play(id)
 			await dev.wait(1.0)
-			_mlog(dev, "paused")
-			await dev.shot("music_paused")
-			_mcheck(dev, "pause low-pass engaged", mu._lp != null and mu._lp.cutoff_hz < 1500.0)
-			m.toggle_pause()
-			await dev.wait(1.0)
-			_mlog(dev, "resumed")
-			mu.forced_intensity = 0.0
-			await dev.wait(9.0)
-			_mlog(dev, "forced calm")
-			_mcheck(dev, "back to calm on a phrase", int(MusicDirector.meta(mu.track_id).get("intensity", 1)) == 0)
-			mu.forced_intensity = -1.0
-			m.time_left = 58.0
+			mu._cur().seek(float(t.loop_end) - 1.5)
 			await dev.wait(3.0)
-			_mlog(dev, "final minute")
-			_mcheck(dev, "final minute plays a hurry cue", mu.hurry and MusicDirector.meta(mu.track_id).get("role", "") == "hurry")
-			m.end_match()
-			await dev.wait(9.0)
-			_mlog(dev, "results")
-			await dev.shot("music_results")
-			_mcheck(dev, "results loop after the end sting", MusicDirector.meta(mu.track_id).get("role", "") == "results")
-		first = false
-	var mn: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": maps[0], "time_of_day": "night", "time_limit": 300.0})
-	await dev.wait(4.5)
-	_mlog(dev, "night")
-	_mcheck(dev, "night plays a night set: %s" % mu.track_id, bool(MusicDirector.meta(mu.track_id).get("night", false)) or MusicDirector.ids_where("match", "", 1).is_empty())
+			var pos := mu._cur().get_playback_position()
+			var want := float(t.loop_start) + 1.5
+			_mcheck(dev, "loop wrap %s: pos %.2f, expected about %.2f (loop %.2f-%.2f)" % [id, pos, want, t.loop_start, t.loop_end], absf(pos - want) < 0.6)
+		mu.jukebox_play("sting_victory")
+		await dev.wait(0.5)
+		_mlog(dev, "jukebox sting")
+		menu.call("pop")
+		await dev.wait(1.0)
+		_mlog(dev, "back to credits")
+		_mcheck(dev, "jukebox closed", mu.context == "credits")
+		# --- matches: the right set per room theme, intensity up/down, stingers, pause, final minute, results
+		var first := true
+		for mp in maps:
+			var m: Match = await dev.start_match({"mode": "ctf" if first else "tdm", "bots": 0, "map": mp, "time_limit": 300.0, "time_of_day": "afternoon"})
+			await dev.wait(4.5)
+			var theme := MapBuilder.theme_of(m.map_data.get("room", {}))
+			_mlog(dev, "match %s (theme %s)" % [mp, theme])
+			var tm := MusicDirector.meta(mu.track_id)
+			_mcheck(dev, "room %s plays its own set: %s" % [mp, mu.track_id], tm.get("theme", "") == theme and tm.get("role", "") == "match" and int(tm.get("intensity", -1)) == 0)
+			if first:
+				mu.forced_intensity = 1.0
+				await dev.wait(4.5)
+				_mlog(dev, "forced intense")
+				_mcheck(dev, "intense track after the bar-synced crossfade", int(MusicDirector.meta(mu.track_id).get("intensity", 0)) == 1)
+				mu.sting("lead")
+				await dev.wait(0.8)
+				_mlog(dev, "sting lead")
+				m.toggle_pause()
+				await dev.wait(1.0)
+				_mlog(dev, "paused")
+				await dev.shot("music_paused")
+				_mcheck(dev, "pause low-pass engaged", mu._lp != null and mu._lp.cutoff_hz < 1500.0)
+				m.toggle_pause()
+				await dev.wait(1.0)
+				_mlog(dev, "resumed")
+				mu.forced_intensity = 0.0
+				await dev.wait(9.0)
+				_mlog(dev, "forced calm")
+				_mcheck(dev, "back to calm on a phrase", int(MusicDirector.meta(mu.track_id).get("intensity", 1)) == 0)
+				mu.forced_intensity = -1.0
+				m.time_left = 58.0
+				await dev.wait(3.0)
+				_mlog(dev, "final minute")
+				_mcheck(dev, "final minute plays a hurry cue", mu.hurry and MusicDirector.meta(mu.track_id).get("role", "") == "hurry")
+				m.end_match()
+				await dev.wait(9.0)
+				_mlog(dev, "results")
+				await dev.shot("music_results")
+				_mcheck(dev, "results loop after the end sting", MusicDirector.meta(mu.track_id).get("role", "") == "results")
+			first = false
+		var mn: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": maps[0], "time_of_day": "night", "time_limit": 300.0})
+		await dev.wait(4.5)
+		_mlog(dev, "night")
+		_mcheck(dev, "night plays a night set: %s" % mu.track_id, bool(MusicDirector.meta(mu.track_id).get("night", false)) or MusicDirector.ids_where("match", "", 1).is_empty())
 	# --- balance: Music vs SFX bus peaks in a bots fight
 	var bal := float(dev.args.get("balance", "0"))
 	if bal > 0.0:
@@ -4110,6 +4112,15 @@ func sc_music(dev: Node) -> void:
 		dev.script_controller(me)
 		me.trooper.invulnerable_time = 99999.0
 		await dev.wait(3.0)
+		# listen from inside the fight: the camera (and the 3D listener) follows a bot in third person
+		var follow: Participant = null
+		for p in mb.participants:
+			if p.is_bot and p.pawn:
+				follow = p
+				break
+		if follow:
+			mb.views[0].rig.participant = follow
+			dev.camera_release(0)
 		var mi := AudioServer.get_bus_index("Music")
 		var si := AudioServer.get_bus_index("SFX")
 		var mus: Array = []
@@ -4125,7 +4136,7 @@ func sc_music(dev: Node) -> void:
 			if v.is_empty():
 				return "silent"
 			return "p10 %.1f  p50 %.1f  p90 %.1f  max %.1f dB  (%d%% of frames audible)" % [v[int(v.size() * 0.1)], v[int(v.size() * 0.5)], v[int(v.size() * 0.9)], v[-1], 100 * v.size() / maxi(a.size(), 1)]
-		dev.log_line("BALANCE music: %s" % stats.call(mus))
+		dev.log_line("BALANCE (listener follows %s, music state %s) music: %s" % [follow.name if follow else "-", ["calm", "intense"][mu.state], stats.call(mus)])
 		dev.log_line("BALANCE sfx:   %s" % stats.call(sfx))
 		_mlog(dev, "balance end")
 	dev.log_line("music memory: %s" % dev.fmt_snapshot(dev.snapshot()))

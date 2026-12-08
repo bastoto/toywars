@@ -12,6 +12,7 @@ extends Node
 ##   Pause: low-pass + dip. Streams load on demand (Ogg, decoded while playing) and are dropped when done.
 
 const BASE_DB := -3.0                ## bed level (tracks are mastered to -17 LUFS, stingers to -15)
+const MATCH_TRIM := 1.5              ## matches: beds this much lower, so gunfire sits ~3 dB over them (scenario music --balance)
 const SILENT_DB := -80.0
 const UP_LEVEL := 0.6                ## intensity to go intense
 const DOWN_LEVEL := 0.32             ## below this for DOWN_HOLD seconds -> calm
@@ -250,7 +251,8 @@ func _kill_xfade() -> void:
 func _db(w: float) -> float:
 	if w <= 0.0005:
 		return SILENT_DB
-	return BASE_DB + linear_to_db(w) - _duck_db - 6.0 * _pause_k - 5.0 * _blast
+	var base := BASE_DB - (MATCH_TRIM if context == "match" else 0.0)
+	return base + linear_to_db(w) - _duck_db - 6.0 * _pause_k - 5.0 * _blast
 
 
 ## Current bed position on its bar grid: {bar, beat, next_beat_in}.
