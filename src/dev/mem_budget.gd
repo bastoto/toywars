@@ -19,6 +19,10 @@ const BUDGETS := {
 		"shaders": 26, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
 	"high_split4": {"ws": 1750.0, "mem": 215.0, "vid": 1900.0, "tex_res": 48.0, "nodes": 3600, "objs": 10500, "draws": 7600,
 		"shaders": 28, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
+	"high_split2": {"ws": 1650.0, "mem": 205.0, "vid": 1150.0, "tex_res": 48.0, "nodes": 3600, "objs": 10500, "draws": 4600,
+		"shaders": 28, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 6},
+	"low_split2": {"ws": 1025.0, "mem": 175.0, "vid": 290.0, "tex_res": 32.0, "nodes": 3300, "objs": 9500, "draws": 2200,
+		"shaders": 24, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 6},
 	"medium": {"ws": 1300.0, "mem": 190.0, "vid": 700.0, "tex_res": 48.0, "nodes": 3500, "objs": 10000, "draws": 2200,
 		"shaders": 26, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
 	"low": {"ws": 1000.0, "mem": 170.0, "vid": 270.0, "tex_res": 32.0, "nodes": 3200, "objs": 9200, "draws": 1000,
@@ -32,6 +36,10 @@ static func profile_name(players: int) -> String:
 	var base := "high" if Settings.quality >= 2 else ("medium" if Settings.quality == 1 else "low")
 	if players >= 3 and BUDGETS.has(base + "_split4"):
 		return base + "_split4"
+	# 2-player split renders the world twice (High: a second SDFGI volume, ~+300 MB VRAM; draws x2):
+	# it was checked against the 1-player limits and always failed (switch lane fix)
+	if players == 2 and BUDGETS.has(base + "_split2"):
+		return base + "_split2"
 	return base
 
 
