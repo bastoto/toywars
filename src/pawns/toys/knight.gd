@@ -25,7 +25,7 @@ const GUARD_RECOVER := 45.0
 const GUARD_COST := 0.65                         ## guard lost per point of absorbed damage
 const BLOCK_TAKE := 0.2                          ## fraction of a frontal hit that still hurts
 const BLOCK_ARC := 1.35                          ## radians either side of facing
-const VISOR_UP := 1.45
+const VISOR_UP := 1.0
 
 ## swing keys: [t, wrist angle (+ right), height, radius, blade yaw, blade pitch, blade roll, torso yaw, torso pitch]
 const GUARD_K := [0.0, 0.55, -0.85, 1.0, 0.12, 0.6, 0.7, 0.0, 0.0]

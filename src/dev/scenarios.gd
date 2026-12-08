@@ -1485,3 +1485,176 @@ func sc_anim_perf(dev: Node) -> void:
 					lods[clampi(pw.anim_lod, 0, 3)] += 1
 			dev.log_line("t=%2.0f anim %.3f ms/frame (%d pose calls/frame) fps=%d pawns=%d lod near/mid/far/hidden=%s" % [t, per_frame, Pawn.pose_calls / frames, Engine.get_frames_per_second(), m.pawns_root.get_child_count(), str(lods)])
 	dev.log_line("ANIM COST: mean %.3f ms/frame, worst %.3f ms/frame" % [sum / maxf(n, 1), worst])
+
+
+## Bedroom placement check: candidate spots for the new fighters, marked from above.
+func sc_roster_spots(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
+	for v in m.views:
+		v.hud.visible = false
+	await dev.wait(1.0)
+	var spots: Array = str(dev.args.get("spots", "")).split("/", false)
+	var i := 0
+	for s in spots:
+		var c: PackedStringArray = (s as String).split(":")
+		var pos := Vector3(float(c[0]), float(c[1]) if c.size() > 2 else 0.0, float(c[c.size() - 1]))
+		var mk := MeshGen.cylinder(1.6, 0.4, Mats.emissive(Color.from_hsv(float(i) / maxf(spots.size(), 1), 0.9, 1.0), 2.0), pos + Vector3.UP * 0.3, m.fx_root, -1.0, 16)
+		mk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var lb := Label3D.new()
+		lb.text = str(i)
+		lb.font_size = 160
+		lb.pixel_size = 0.03
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		lb.no_depth_test = true
+		lb.outline_size = 30
+		m.fx_root.add_child(lb)
+		lb.global_position = pos + Vector3.UP * 4.0
+		i += 1
+	# free-space check: a fat capsule at each spot against furniture, props and pawns
+	var space := m.get_world_3d().direct_space_state
+	i = 0
+	for s in spots:
+		var c: PackedStringArray = (s as String).split(":")
+		var pos := Vector3(float(c[0]), float(c[1]) if c.size() > 2 else 0.0, float(c[c.size() - 1]))
+		var down := space.intersect_ray(PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 8.0, pos + Vector3.DOWN * 4.0, Layers.SOLID))
+		var floor_y: float = (down.position as Vector3).y if not down.is_empty() else -99.0
+		var q := PhysicsShapeQueryParameters3D.new()
+		var cap := CapsuleShape3D.new()
+		cap.radius = 2.0
+		cap.height = 6.5
+		q.shape = cap
+		q.transform = Transform3D(Basis.IDENTITY, Vector3(pos.x, floor_y + 3.4, pos.z))
+		q.collision_mask = Layers.SOLID | Layers.PAWNS
+		var names: Array[String] = []
+		for r in space.intersect_shape(q, 8):
+			var o: Object = r.collider
+			names.append((o as Node).name if o is Node else str(o))
+		var near := ""
+		for t in m.get_tree().get_nodes_in_group("toys"):
+			var d := (t as Node3D).global_position.distance_to(Vector3(pos.x, floor_y, pos.z))
+			if d < 10.0:
+				near += " %s@%.0f" % [(t as Pawn).kind, d]
+		dev.log_line("spot %d %s floor=%.1f hits=%s near:%s" % [i, str(pos), floor_y, str(names), near])
+		i += 1
+	dev.camera_at(0, Vector3(0, 88, 1.0), Vector3(0, 0, 0))
+	await dev.wait(0.5)
+	await dev.shot("spots_top")
+	dev.camera_at(0, Vector3(40, 70, 70), Vector3(-5, 0, 0))
+	await dev.wait(0.4)
+	await dev.shot("spots_se")
+	dev.camera_at(0, Vector3(-50, 70, -60), Vector3(5, 0, 5))
+	await dev.wait(0.4)
+	await dev.shot("spots_nw")
+
+
+## Online client (tools/nettest.ps1 -Scenario nettoys): walks to the nearest free fighter toy and
+## possesses it over the network, fights with it (checks the replicated HUD / moves), then films
+## bot-driven fighters on the server and logs which replicated moves the client saw.
+func sc_nettoys(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24690"))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 20.0 and (Game.match_node == null or Game.match_node.views.is_empty()):
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	if m == null or m.views.is_empty():
+		dev.log_line("FAIL: did not join (status: %s)" % Net.last_error)
+		return
+	dev.log_line("joined after %.1fs as pid %d" % [t, Net.my_pid])
+	await dev.wait(1.5)
+	var p := m.get_participant(Net.my_pid)
+	var rc: RemoteController = dev.script_controller(p)
+	# watch every fighter's replicated move counters from now on
+	var starts := {}
+	var blocks := {}
+	var last_seq := {}
+	var watch := func() -> void:
+		for n in m.pawns_root.get_children():
+			var f := n as FighterToy
+			if f == null or not f.alive:
+				continue
+			var key := f.get_instance_id()
+			var seq := f.act_seq * 100 + f.mv_seq
+			if last_seq.has(key) and last_seq[key] != seq:
+				starts[f.kind] = int(starts.get(f.kind, 0)) + 1
+			last_seq[key] = seq
+			if f.fstate & 1 != 0:
+				blocks[f.kind] = int(blocks.get(f.kind, 0)) + 1
+	# walk to the nearest free fighter and jump in
+	var target: FighterToy = null
+	var mine: Pawn = null
+	var press_t := -9.0
+	t = 0.0
+	while t < 22.0:
+		watch.call()
+		var me := p.pawn
+		if me and me is FighterToy:
+			mine = me
+			break
+		if me and is_instance_valid(me):
+			if target == null or not is_instance_valid(target) or not target.alive or target.participant != null:
+				target = null
+				var best := INF
+				for n in m.pawns_root.get_children():
+					var f := n as FighterToy
+					if f and f.alive and f.participant == null and absf(f.global_position.y - me.global_position.y) < 4.0:
+						var d := f.global_position.distance_to(me.global_position)
+						if d < best:
+							best = d
+							target = f
+			if target:
+				var to := target.global_position - me.global_position
+				rc.set_aim(atan2(-to.x, -to.z), 0.0)
+				rc.state.move = Vector2(0, 1)
+				rc.state.sprint = to.length() > 8.0
+				rc.state.jump = fmod(t, 1.6) < 0.2 and me.velocity.length() < 2.0
+				if to.length() < target.possess_radius * 0.75 and t - press_t > 1.2:
+					press_t = t
+					rc.state.possess = true
+		await dev.wait(0.2)
+		t += 0.2
+	rc.state.move = Vector2.ZERO
+	rc.state.sprint = false
+	rc.state.jump = false
+	if mine == null:
+		dev.log_line("FAIL: could not reach a free fighter toy (pawn %s)" % (p.pawn.kind if p.pawn else "none"))
+	else:
+		dev.log_line("client possessed a %s after %.1fs" % [mine.kind, t])
+		await dev.wait(1.0)
+		var hud0: String = mine.call("ammo_text")
+		for v in m.views:
+			v.hud.visible = false
+		var h := mine.tps_pivot.y * 0.5
+		rc.state.fire = true
+		await _film(dev, mine, Vector3(5.0, h + 1.5, 6.0), h, 8, 0.08, "client_%s_fire" % mine.kind, 4)
+		rc.state.fire = false
+		await dev.wait(0.4)
+		rc.state.alt_fire = true
+		await dev.wait(0.1)
+		await _film(dev, mine, Vector3(5.0, h + 1.5, 6.0), h, 4, 0.08, "client_%s_alt" % mine.kind, 4)
+		rc.state.alt_fire = false
+		await dev.wait(5.0)
+		dev.log_line("client %s hud before '%s' after '%s' hp %.0f" % [mine.kind, hud0, mine.call("ammo_text"), mine.health])
+		rc.state.possess = true
+		await dev.wait(0.6)
+	# film fighters driven by the server's bots
+	var filmed := {}
+	t = 0.0
+	while t < 22.0 and filmed.size() < 3:
+		watch.call()
+		for n in m.pawns_root.get_children():
+			var f := n as FighterToy
+			if f == null or not f.alive or f.participant == null or filmed.has(f.kind) or f == mine:
+				continue
+			if f.act == 0 and f.mv == 0 and Vector2(f.velocity.x, f.velocity.z).length() < 2.0:
+				continue
+			filmed[f.kind] = true
+			var h := f.tps_pivot.y * 0.5
+			dev.log_line("filming remote %s act %d mv %d fstate %d hud '%s'" % [f.kind, f.act, f.mv, f.fstate, f.call("ammo_text")])
+			await _film(dev, f, Vector3(h * 1.6 + 3.0, h + 1.5, h * 1.6 + 3.0), h, 8, 0.08, "remote_" + f.kind, 4)
+			break
+		await dev.wait(0.25)
+		t += 0.25
+	dev.log_line("client saw move starts %s, blocking frames %s" % [str(starts), str(blocks)])
+	dev.log_line("score: %s | pawns: %d" % [m.mode.hud_text(p), m.pawns_root.get_child_count()])

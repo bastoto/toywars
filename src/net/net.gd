@@ -233,7 +233,8 @@ func _client_send_input(m: Match, delta: float) -> void:
 	var p := m.get_participant(my_pid)
 	if p == null or p.controller == null:
 		return
-	p.controller.fill_input(p.pawn, _send_input, delta)
+	var pawn: Variant = p.pawn
+	p.controller.fill_input(pawn if is_instance_valid(pawn) else null, _send_input, delta) # pawn may have just been freed
 	_rpc_input.rpc_id(1, _send_input.pack())
 	_send_input.clear_edges()
 
