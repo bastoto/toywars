@@ -70,7 +70,7 @@ static func bedroom() -> Dictionary:
 			{"type": "bed", "pos": [-53, 0, 8], "rot": 0},
 			{"type": "desk", "pos": [38, 0, -43], "rot": 0},
 			{"type": "chair", "pos": [32, 0, -22], "rot": 0},
-			{"type": "lamp", "pos": [52, 28.2, -48], "rot": 200},
+			{"type": "lamp", "pos": [52, 28.2, -48], "rot": -20},  # faces the desk (light branch: at 200 it lit the wall it stands against)
 			{"type": "cup", "pos": [25, 28.2, -49], "rot": 0},
 			{"type": "bookshelf", "pos": [65, 0, 14], "rot": -90},
 			{"type": "toy_chest", "pos": [-8, 0, 46], "rot": 180},
@@ -158,7 +158,8 @@ static func kitchen() -> Dictionary:
 		"room": {"size": [160, 92, 124], "theme": "kitchen", "floor": "checker",
 			"window": {"x": -20, "w": 44, "sill": 40, "top": 76}, "door": {"x": 48}, "garden": {"x": -56},
 			"curtains": {"w": 8.0, "off": 4.5},
-			"backsplash": [[-80, -45, 33, 52], [5, 36.5, 33, 56], [-45, 5, 33, 37.6]], "lamps": [[0, 16]]},
+			"backsplash": [[-80, -45, 33, 52], [5, 36.5, 33, 56], [-45, 5, 33, 37.6]], "lamps": [[0, 16]],
+			"ceiling_lamp": [0, 60, 16], "clock": [-79, 66, 4]},
 		"props": [
 			{"type": "counter", "pos": [-22, 0, -51], "rot": 0, "params": {"length": 116.0, "sink": 2.0, "stove": 46.0}},
 			{"type": "wall_cabinet", "pos": [-65.5, 52, -56], "rot": 0, "params": {"length": 29.0}},
@@ -342,7 +343,7 @@ static func living_room() -> Dictionary:
 		"name": "Living Room",
 		"room": {"size": [220, 92, 170], "theme": "living_room", "floor": "parquet",
 			"window": {"x": -10, "w": 62, "sill": 32, "top": 76}, "door": {"x": 70}, "garden": {"x": -40},
-			"lamps": [[0, -8]]},
+			"lamps": [[0, -8]], "ceiling_lamp": [0, 70, -8], "clock": [-101, 44, -8]},
 		"props": [
 			{"type": "big_rug", "pos": [-10, 0, -8], "rot": 0, "params": {"size": [136, 96]}},
 			{"type": "fireplace", "pos": [-102, 0, -8], "rot": 90},

@@ -162,7 +162,7 @@ static func _coffee_table(b: Node3D) -> void:
 	HouseProps.label_quad(b, "puzzle_box", 9.0, Vector3(12.0, 4.6, 2.0), Vector3(-PI * 0.5, 0, -0.2), 0.5, true)
 
 
-## Low TV cabinet (top 18) with a console, and a flat TV showing a cartoon (glows, soft blue light).
+## Low TV cabinet (top 18) with a console, and a flat TV showing a cartoon (glowing screen).
 static func _tv_stand(b: Node3D) -> void:
 	var W := 56.0
 	var D := 14.0
@@ -193,19 +193,11 @@ static func _tv_stand(b: Node3D) -> void:
 	scr.material_override = RoomMats.screen()
 	scr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	PropCatalog.solid(b, Vector3(30.0, 2.4, 2.6), Vector3(0, H + 1.2, D * 0.5 - 2.4), black, 1.0)
-	var l := OmniLight3D.new()
-	l.position = Vector3(0, H + 19.0, tz + 10.0)
-	l.omni_range = 38.0
-	l.omni_attenuation = 1.4
-	l.light_energy = 0.45
-	l.light_color = Color(0.65, 0.8, 1.0)
-	l.shadow_enabled = false
-	l.light_specular = 0.2
-	b.add_child(l)
+	# its glow light comes from Lighting.practicals (prop type contains "tv")
 
 
 ## Brick fireplace (front +Z): pillars and lintel of bricks, soot firebox with logs and glowing embers
-## (soft practical light), low hearth (step 0.7), wooden mantel (top 41.2) with a clock, candles and
+## (light: Lighting.practicals), low hearth (step 0.7), wooden mantel (top 41.2) with a clock, candles and
 ## photos, chimney breast with a painting.
 static func _fireplace(b: Node3D) -> void:
 	var W := 56.0
@@ -261,15 +253,7 @@ static func _fireplace(b: Node3D) -> void:
 	for i in 7:
 		var e := MeshGen.inst(MeshGen.blob(Vector3(2.6, 1.2, 2.2), 2.2, 0.0, 10), ember, Vector3(-6.0 + i * 2.0, 0.9, -2.0 + (i % 3)), b)
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var fire := OmniLight3D.new()
-	fire.position = Vector3(0, 6.0, 2.0)
-	fire.omni_range = 34.0
-	fire.omni_attenuation = 1.6
-	fire.light_energy = 1.1
-	fire.light_color = Color(1.0, 0.55, 0.25)
-	fire.shadow_enabled = false
-	fire.light_specular = 0.2
-	b.add_child(fire)
+	# the firelight (flickering) comes from Lighting.practicals (prop type "fireplace")
 	# hearth (low step), mantel
 	PropCatalog.solid(b, Vector3(W + 8.0, 0.7, 12.0), Vector3(0, 0.35, D * 0.5 + 5.0), Mats.toy(Color(0.55, 0.56, 0.58), 0.6, "satin"), 0.25)
 	PropCatalog.solid(b, Vector3(W + 6.0, 2.4, 11.0), Vector3(0, 40.0, 0.5), RoomMats.dark_wood(), 0.6)
@@ -408,7 +392,7 @@ static func _piano_bench(b: Node3D) -> void:
 	PropCatalog.box_col(b, Vector3(W, 1.2, D), Vector3(0, H + 0.6, 0))
 
 
-## Floor lamp with a fabric shade and a warm practical light (no shadows).
+## Floor lamp with a fabric shade (the light itself: Lighting.practicals).
 static func _floor_lamp(b: Node3D) -> void:
 	var brass := RoomMats.brass()
 	HouseProps.lathe(b, [Vector2(0, 0), Vector2(4.4, 0), Vector2(4.5, 0.4), Vector2(3.4, 1.2), Vector2(0.8, 1.6), Vector2(0, 1.6)], brass, Vector3.ZERO, "flamp_base", 24)
@@ -421,15 +405,7 @@ static func _floor_lamp(b: Node3D) -> void:
 	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	PropCatalog.cyl_collider(b, 4.4, 1.6, Vector3(0, 0.8, 0))
 	PropCatalog.box_col(b, Vector3(1.2, 52.0, 1.2), Vector3(0, 27.0, 0))
-	var l := OmniLight3D.new()
-	l.position = Vector3(0, 54.0, 0)
-	l.omni_range = 46.0
-	l.omni_attenuation = 1.2
-	l.light_energy = 0.8
-	l.light_color = Color(1.0, 0.84, 0.6)
-	l.shadow_enabled = false
-	l.light_specular = 0.2
-	b.add_child(l)
+	# its light comes from Lighting.practicals (prop type "floor_lamp"), scaled by the time of day
 
 
 ## Potted monstera: ceramic pot, stems and big split leaves.

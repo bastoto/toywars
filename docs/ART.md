@@ -31,7 +31,7 @@ but soft lighting, and no texture noise that fights the cartoon shapes.
 | Generated 2D art (`tools/art/make_art.py`): posters, crayon drawings, play-mat, clock, ruler/track print, book covers and spines, liveries | atlas quads/discs (`ArtRegions`) |
 | Other rooms of the house: generated checker lino, octagon-and-dot tiles, subway backsplash and basketweave parquet (`Mats.textured`, same variant as the laminate), wallpaper shader plain-paint / glazed-tile modes, house art atlas for labels and pictures; every surface in `RoomMats` (`docs/ROOMS.md`) | kitchen, bathroom, living room |
 | Projected decals for scuffs, a crayon scribble, stickers (medium and high quality only) | floor, walls, door |
-| AgX tonemapping, mild contrast/saturation, light volumetric shafts, SSAO; SDFGI on High | `MapBuilder._lighting` |
+| Lighting & mood: window key + cool fill + warm bounce, practical lamps, god rays (fog volume on High, shaft cards on Low/Medium), dust, AgX + generated 3D LUT grade, vignette; four times of day x four room themes. See **docs/LIGHTING.md** | `Lighting.build` (`src/map/lighting.gd`) |
 
 Rules of thumb:
 - New props use `Mats.toy()` (merges for free) unless they need a texture.

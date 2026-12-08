@@ -74,6 +74,7 @@ var rendering_driver := ""           ## "" default (Vulkan) | "vulkan" | "d3d12"
 var rendering_method := ""           ## "" project default (Forward+) | "forward_plus" | "mobile" (restart)
 # --- audio ---
 var voice_volume := 0.9
+var ambience_volume := 0.8           ## room ambience: birds, clocks, appliances (Ambience bus)
 var output_device := "Default"
 var mute_unfocused := true
 # --- controls ---
@@ -115,7 +116,7 @@ const KEYS := {
 	"ssil": "graphics", "volumetric_fog": "graphics", "glow": "graphics", "decals": "graphics", "particle_density": "graphics",
 	"msaa": "graphics", "post_aa": "graphics", "anisotropic": "graphics", "gpu_index": "graphics", "gpu_name": "graphics",
 	"rendering_driver": "graphics", "rendering_method": "graphics",
-	"master_volume": "audio", "music_volume": "audio", "sfx_volume": "audio", "voice_volume": "audio",
+	"master_volume": "audio", "music_volume": "audio", "sfx_volume": "audio", "voice_volume": "audio", "ambience_volume": "audio",
 	"output_device": "audio", "mute_unfocused": "audio",
 	"mouse_sensitivity": "controls", "pad_look_speed": "controls", "invert_y": "controls", "deadzone": "controls",
 	"vibration": "controls", "sprint_toggle": "controls", "default_fps": "controls", "pad_prompts": "controls", "bindings": "controls",
@@ -196,6 +197,7 @@ func _ready() -> void:
 			_set_preset_values(q)
 			gfx_preset = q
 	_ensure_voice_bus()
+	Ambience.ensure_buses()
 	_ensure_pad_ui_actions()
 	_load_translations()
 	apply_locale()
@@ -267,6 +269,7 @@ func _exit_tree() -> void:
 	Scorch._marks.clear()
 	Scorch._tex = null
 	RigSkin._cache.clear()
+	Lighting.clear_caches()
 
 
 # --- persistence ----------------------------------------------------------------------------------
@@ -381,7 +384,7 @@ func is_mobile_renderer() -> bool:
 ## Apply one changed option immediately (live preview). Window options wait for apply_window().
 func apply_live(key: String) -> void:
 	match key:
-		"master_volume", "music_volume", "sfx_volume", "voice_volume", "output_device", "mute_unfocused":
+		"master_volume", "music_volume", "sfx_volume", "voice_volume", "ambience_volume", "output_device", "mute_unfocused":
 			apply_audio()
 		"language":
 			apply_locale()
@@ -513,16 +516,18 @@ func _apply_env(we: WorldEnvironment) -> void:
 		env.sdfgi_normal_bias = 1.1
 		env.sdfgi_probe_bias = 1.1
 	# the builder brightens the ambient light when there is no GI; keep that pairing when GI is toggled
+	# (Lighting stores both values for its mood: tt_amb_gi / tt_amb_nogi)
 	if env.sdfgi_enabled == b.sdfgi:
 		env.ambient_light_energy = b.ambient
 	else:
-		env.ambient_light_energy = 0.75 if env.sdfgi_enabled else 1.1
-	env.volumetric_fog_enabled = volumetric_fog and not mobile
+		env.ambient_light_energy = float(env.get_meta("tt_amb_gi", 0.75)) if env.sdfgi_enabled else float(env.get_meta("tt_amb_nogi", 1.1))
+	env.volumetric_fog_enabled = volumetric_fog and not mobile and not env.has_meta("tt_no_fog")   # Lighting: clear-air moods
 	if env.volumetric_fog_enabled and not b.fog:
-		env.volumetric_fog_density = 0.0015
-		env.volumetric_fog_albedo = Color(1.0, 0.97, 0.92)
-		env.volumetric_fog_anisotropy = 0.6
-		env.volumetric_fog_length = 260.0
+		var fg: Dictionary = env.get_meta("tt_fog", {"density": 0.0015, "albedo": Color(1.0, 0.97, 0.92), "anisotropy": 0.6, "length": 260.0})
+		env.volumetric_fog_density = fg.density
+		env.volumetric_fog_albedo = fg.albedo
+		env.volumetric_fog_anisotropy = fg.anisotropy
+		env.volumetric_fog_length = fg.length
 		env.volumetric_fog_ambient_inject = 0.0
 		env.volumetric_fog_sky_affect = 0.0
 	env.glow_enabled = glow
@@ -532,7 +537,10 @@ func _apply_env(we: WorldEnvironment) -> void:
 	env.glow_intensity = float(b.glow_i if b.glow else 0.35) * (0.55 if reduced_flashing else 1.0)
 	env.adjustment_enabled = true
 	env.adjustment_brightness = float(b.bright) * brightness
-	env.adjustment_color_correction = _gamma_texture() if absf(gamma - 1.0) > 0.01 else b.ccorr
+	if env.has_meta("tt_grade"):   # the room's colour grade (Lighting) with the gamma curve baked in
+		env.adjustment_color_correction = Lighting.grade_texture(env.get_meta("tt_grade"), gamma)
+	else:
+		env.adjustment_color_correction = _gamma_texture() if absf(gamma - 1.0) > 0.01 else b.ccorr
 
 
 func _apply_sun(sun: DirectionalLight3D) -> void:
@@ -612,6 +620,7 @@ func apply_audio() -> void:
 	_set_bus("Music", music_volume)
 	_set_bus("SFX", sfx_volume)
 	_set_bus("Voice", voice_volume)
+	_set_bus(Ambience.BUS, ambience_volume)
 	if DisplayServer.get_name() != "headless" and not test_mode:
 		var want := output_device if output_device in AudioServer.get_output_device_list() else "Default"
 		if AudioServer.output_device != want:

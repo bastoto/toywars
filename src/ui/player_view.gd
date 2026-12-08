@@ -29,6 +29,9 @@ func _ready() -> void:
 	rig.local_index = local_index
 	rig.base_fov = Settings.fov
 	viewport.add_child(rig)
+	var vig := Lighting.vignette_rect()   # the room mood's subtle vignette, under the HUD
+	if vig:
+		add_child(vig)
 	hud = Hud.new()
 	hud.participant = participant
 	hud.compact = compact

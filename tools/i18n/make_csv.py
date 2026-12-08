@@ -529,6 +529,18 @@ FR = {
     "Brick Tower": "Tour de briques", "TV Remote": "Télécommande", "Flower Vase": "Vase de fleurs", "Utensil Crock": "Pot à ustensiles",
 }
 
+# --- lighting & ambience (light branch) ---
+FR.update({
+    "Time of day": "Moment de la journée",
+    "Morning": "Matin",
+    "Afternoon": "Après-midi",
+    "Golden hour": "Heure dorée",
+    "Night": "Nuit",
+    "Ambience": "Ambiance",
+    "Room sounds: birds outside, ticking clocks, humming fridges, crackling fires.":
+        "Bruits de la pièce : oiseaux dehors, tic-tac des horloges, ronron du frigo, feu qui crépite.",
+})
+
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "..", "..", "assets", "i18n", "strings.csv")
 os.makedirs(os.path.dirname(out), exist_ok=True)

@@ -38,7 +38,7 @@ static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	MeshGen.sphere(0.4, RoomMats.brass(), Vector3(-34, 59.6, hd - 0.5), shell, 8)
 	# pendant lamps: room.lamps = [[x, z], ...]
 	for lp in room.get("lamps", []):
-		pendant(shell, Vector3(float(lp[0]), h, float(lp[1])), 24.0, Color(0.9, 0.3, 0.27), true)
+		pendant(shell, Vector3(float(lp[0]), h, float(lp[1])), 24.0, Color(0.9, 0.3, 0.27), false) # light: Lighting (room.ceiling_lamp)
 	if Settings.quality >= 1:
 		_decal(shell, "decal_scuff.png", Vector3(-6, 0, 30), Vector3(0, 0.7, 0), Vector3(22, 2, 22))
 		_decal(shell, "decal_scuff.png", Vector3(52, 0, 14), Vector3(0, 2.0, 0), Vector3(18, 2, 18))
