@@ -13,6 +13,9 @@ const HIDDEN := 3          ## outside every local camera's view (its shadow may 
 static var _frame := -1
 static var _cams := PackedVector3Array()
 static var _frustums: Array = []         ## per camera: Array[Plane] (world space, outward normals)
+## Split-screen (perf, Switch): a pawn in a half-height pane looks as big as one twice as far away on a
+## full screen, so distances are scaled by this (1 view 1.0, 2 views 1.4, 3-4 views 2.0).
+static var _pane_scale := 1.0
 
 
 static func _refresh(from: Node) -> void:
@@ -20,7 +23,10 @@ static func _refresh(from: Node) -> void:
 	_cams.clear()
 	_frustums.clear()
 	var m := Game.match_node
+	_pane_scale = 1.0
 	if m and is_instance_valid(m):
+		var nv := m.views.size()
+		_pane_scale = 2.0 if nv >= 3 else (1.4 if nv == 2 else 1.0)
 		for v in m.views:
 			if v and v.rig and v.rig.camera and v.rig.camera.is_inside_tree():
 				_cams.append(v.rig.camera.global_position)
@@ -59,7 +65,7 @@ static func cam_distance(pos: Vector3, from: Node = null) -> float:
 
 ## Detail level for something at `pos` whose size is roughly `size` units.
 static func level(pos: Vector3, size := 2.0, from: Node = null) -> int:
-	var d := cam_distance(pos, from) / maxf(size * 0.5, 0.5)
+	var d := cam_distance(pos, from) / maxf(size * 0.5, 0.5) * _pane_scale
 	if d < INF and not in_view(pos + Vector3.UP * size * 0.5, size * 0.75 + 1.0):
 		return HIDDEN
 	var q: int = Settings.quality

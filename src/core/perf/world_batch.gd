@@ -46,9 +46,38 @@ static func apply(root: Node3D) -> WorldBatch:
 	wb.name = "WorldBatch"
 	root.add_child(wb)
 	wb._build(root)
+	if not ("--keep-mesh-cache" in OS.get_cmdline_user_args()):
+		last_stats["trimmed_meshes"] = trim_mesh_cache()
 	last_stats["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	print("[batch] %s" % str(last_stats))
 	return wb
+
+
+## Drops procedural meshes that only the MeshGen cache still holds: after merging, the per-part source
+## meshes of the room and props are no longer drawn but their vertex buffers stayed resident all match
+## (rebuilt on demand: a later build or a book rig regenerates what it needs).
+static func trim_mesh_cache() -> int:
+	var n := 0
+	var hist := {}
+	# calibrate: what get_reference_count() reports here for something only a dictionary holds
+	var probe := {"p": ArrayMesh.new()}
+	var only_dict := _refs(probe, "p")
+	for k in MeshGen._cache.keys():
+		var c := _refs(MeshGen._cache, k)
+		hist[c] = int(hist.get(c, 0)) + 1
+		if c > 0 and c <= only_dict:
+			MeshGen._cache.erase(k)
+			n += 1
+	if "--batch-debug" in OS.get_cmdline_user_args():
+		print("[batch] mesh cache refcounts: ", hist, " entries ", MeshGen._cache.size())
+	return n
+
+
+static func _refs(d: Dictionary, k: Variant) -> int:
+	var r: Variant = d[k]
+	if r is RefCounted:
+		return (r as RefCounted).get_reference_count()
+	return 0
 
 
 # --- material classification ----------------------------------------------------------------------
@@ -230,9 +259,10 @@ func _build(root: Node3D) -> void:
 		var is_dyn := first.body != null
 		if list.size() < 2:
 			# nothing to merge with; a static caster still moves its shadow into the cell proxy
-			if proxies_on and not is_dyn and first.cast == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and _plain_caster(first.mat):
+			if not is_dyn and first.cast == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and _plain_caster(first.mat):
 				_add_shadow_src(shadow_src, first)
-				(first.mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				if proxies_on:
+					(first.mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			continue
 		var space_xf := Transform3D.IDENTITY
 		if first.obj:
@@ -244,8 +274,8 @@ func _build(root: Node3D) -> void:
 		var mesh: ArrayMesh = res.mesh
 		var cast: int = first.cast
 		var proxied := false
-		if proxies_on and not is_dyn and cast == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and _plain_caster(first.mat):
-			proxied = true
+		if not is_dyn and cast == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and _plain_caster(first.mat):
+			proxied = proxies_on
 			for it: Dictionary in list:
 				_add_shadow_src(shadow_src, it)
 		if not is_dyn:
@@ -301,9 +331,9 @@ func _build(root: Node3D) -> void:
 		body.set_meta(&"tt_batch", self)
 	_debug = "--batch-debug" in OS.get_cmdline_user_args()
 	set_physics_process(false)
-	var proxies := _build_shadow_proxies(shadow_src)
+	var cells := _build_cells(shadow_src, proxies_on, use_occluders())
 	last_stats = {"items": items.size(), "static_chunks": made_static, "static_items": static_items, "dyn_chunks": made_dyn,
-		"dyn_bodies": dyn_bodies.size(), "shadow_proxies": proxies}
+		"dyn_bodies": dyn_bodies.size(), "shadow_proxies": cells.x, "occluders": cells.y}
 
 
 func _add_shadow_src(shadow_src: Dictionary, it: Dictionary) -> void:
@@ -313,22 +343,44 @@ func _add_shadow_src(shadow_src: Dictionary, it: Dictionary) -> void:
 	(shadow_src[k] as Array).append(it)
 
 
-func _build_shadow_proxies(shadow_src: Dictionary) -> int:
-	var n := 0
+## Occlusion culling (Godot's raycast occlusion, Embree): the opaque static casters of each cell become
+## an ArrayOccluder3D with their exact triangles (never larger than what is drawn, so nothing visible
+## can be culled). Viewports enable it in Settings.apply_viewport (game views). OFF by default: in the
+## bedroom it removed ~7 % of the draws in split-screen but cost +0.3 ms render CPU per view (measured,
+## docs/PERFORMANCE.md); turn on rendering/occlusion_culling/use_occlusion_culling for big, walled maps.
+static func use_occluders() -> bool:
+	return not ("--no-occlusion" in OS.get_cmdline_user_args()) and bool(ProjectSettings.get_setting("rendering/occlusion_culling/use_occlusion_culling", false))
+
+
+## Per cell, all opaque static casters merged (positions only): a shadows-only proxy (when on) and an
+## occluder (when on). Returns Vector2i(proxies, occluders).
+func _build_cells(shadow_src: Dictionary, proxies_on: bool, occluders_on: bool) -> Vector2i:
+	var n := Vector2i.ZERO
+	if not proxies_on and not occluders_on:
+		return n
 	var mat := Mats.matte(SHADOW_MAT_COLOR) # an existing lit variant: no new shader for the shadow pass
 	for k: String in shadow_src:
 		var list: Array = shadow_src[k]
 		var res := _merge(list, Transform3D.IDENTITY, true)
 		if res.is_empty():
 			continue
-		var mi := MeshInstance3D.new()
-		mi.name = "Shadow%d" % n
-		mi.mesh = MeshLod.with_lods(res.mesh)
-		mi.material_override = mat
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
-		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED # (SDFGI: the visible chunks carry the albedo)
-		add_child(mi)
-		n += 1
+		if proxies_on:
+			var mi := MeshInstance3D.new()
+			mi.name = "Shadow%d" % n.x
+			mi.mesh = MeshLod.with_lods(res.mesh)
+			mi.material_override = mat
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED # (SDFGI: the visible chunks carry the albedo)
+			add_child(mi)
+			n.x += 1
+		if occluders_on:
+			var occ := ArrayOccluder3D.new()
+			occ.set_arrays(res.verts, res.idx)
+			var oi := OccluderInstance3D.new()
+			oi.name = "Occluder%d" % n.y
+			oi.occluder = occ
+			add_child(oi)
+			n.y += 1
 	return n
 
 
@@ -436,7 +488,7 @@ static func _merge(list: Array, inv: Transform3D, positions_only := false, keep_
 	arrays[Mesh.ARRAY_INDEX] = idx
 	var out := ArrayMesh.new()
 	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	return {"mesh": out, "ranges": ranges, "parts": parts}
+	return {"mesh": out, "ranges": ranges, "parts": parts, "verts": verts, "idx": idx}
 
 
 # --- sleeping props ------------------------------------------------------------------------------------

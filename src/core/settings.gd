@@ -456,6 +456,7 @@ func apply_viewport(vp: Viewport, game_view := false) -> void:
 	vp.use_debanding = shadow_quality >= 3
 	if game_view:
 		vp.positional_shadow_atlas_size = 1024 if shadow_quality == 0 else (4096 if shadow_quality >= 3 else 2048)
+		vp.use_occlusion_culling = WorldBatch.use_occluders() # perf: occluders built by WorldBatch
 
 
 func scaling_mode() -> Viewport.Scaling3DMode:
