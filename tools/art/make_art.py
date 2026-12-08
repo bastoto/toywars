@@ -770,15 +770,15 @@ def book_icon(d, kind, cx, cy, s, rnd):
             poly(d, [(cx + k * s * 0.5, cy - s * 0.55), (cx + k * s * 0.85, cy - s * 1.0), (cx + k * s * 0.3, cy - s * 0.7)], w)
 
 
-def books_atlas(k=1.6, per_row=5, A=2048, H=2048):
-    """16 designs: front cover (200x250 design units) + spine (40x250) each, rendered k x larger, plus
-    page-edge strips and an open page. Close-range pass: k = 1.6 in a 2048 x 2048 atlas (books_hd.png,
+def books_atlas(bk=1.6, per_row=5, A=2048, H=2048):
+    """16 designs: front cover (200x250 design units) + spine (40x250) each, rendered bk x larger, plus
+    page-edge strips and an open page. Close-range pass: bk = 1.6 in a 2048 x 2048 atlas (books_hd.png,
     High); books.png is the same layout downscaled to 1024 x 1024 (Low), so the UV regions are shared."""
     rnd = random.Random(51)
     img = Image.new("RGBA", (A, H), (255, 255, 255, 255))
     regions = {}
     cw, sw, hh = 200, 40, 250
-    TW, TH, CW = int((cw + sw) * k), int(hh * k), int(cw * k)
+    TW, TH, CW = int((cw + sw) * bk), int(hh * bk), int(cw * bk)
     for i, (title, col, icon) in enumerate(BOOKS):
         row, colx = divmod(i, per_row)
         x0, y0 = colx * (TW + 16), row * (TH + 4)
@@ -812,14 +812,14 @@ def books_atlas(k=1.6, per_row=5, A=2048, H=2048):
     pe, d = new(1024, 64, C("#f6f0dc"))
     for k in range(0, 64, 2):
         d.line([(0, S(k)), (S(1024), S(k))], fill=(200, 190, 165, 120), width=1)
-    pw, ph = int(1024 * k), int(64 * k)
+    pw, ph = int(1024 * bk), int(64 * bk)
     img.paste(done(pe, pw, ph), (bx, by))
     regions["pages"] = (bx / A, by / H, pw / A, ph / H)
     # the same page edges turned 90 degrees (fore-edge of a standing book)
     pv, d = new(64, 400, C("#f6f0dc"))
     for k in range(0, 64, 2):
         d.line([(S(k), 0), (S(k), S(400))], fill=(200, 190, 165, 120), width=1)
-    vw, vh = int(64 * k), int(400 * k)
+    vw, vh = int(64 * bk), int(400 * bk)
     img.paste(done(pv, vw, vh), (bx, by + ph + 8))
     regions["pages_v"] = (bx / A, (by + ph + 8) / H, vw / A, vh / H)
     # an open page: a little picture and lines of "text"
@@ -830,7 +830,7 @@ def books_atlas(k=1.6, per_row=5, A=2048, H=2048):
     for k in range(8):
         y = 124 + k * 14
         box(d, 24, y, 176 - (40 if k % 3 == 2 else 0), y + 6, (120, 112, 100, 150), r=3)
-    gw, gh = int(200 * k), int(250 * k)
+    gw, gh = int(200 * bk), int(250 * bk)
     img.paste(done(pg, gw, gh), (bx + vw + 16, by + ph + 8))
     regions["page"] = ((bx + vw + 16) / A, (by + ph + 8) / H, gw / A, gh / H)
     return img, regions
