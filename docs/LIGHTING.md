@@ -1,0 +1,143 @@
+# Lighting & ambience
+
+How Toybox Takeover lights and sounds a room, and how a new room plugs in. Everything is built at
+runtime from map data (no editor baking): `Lighting.build(room, size, parent)` in `src/map/lighting.gd`
+(`MapBuilder._lighting` is a thin wrapper kept for the room editor and scenarios) and
+`Ambience.build(map, size, parent)` in `src/core/ambience.gd` (matches only).
+
+## What the research says (stylized real-time interiors)
+
+- **Toy photography and "toy commercial" lighting** use a single strong key (window or sun), a soft fill
+  from the opposite side and a rim/back light so small subjects separate from the floor; small practical
+  lights inside the set (a lamp, a glowing window) sell the scale. Astro Bot's art team talks about giving
+  the diorama "true tangibility"; the lighting reads like a real miniature set under real light.
+- **Pixar-style key / fill / rim with colour scripting**: warm key against cool shadows (complementary
+  temperature contrast), and a colour script that changes the palette per moment, here per time of day.
+- **Godot 4 runtime GI options**: SDFGI (dynamic, Forward+ only, ~320 MB VRAM per viewport, already on High),
+  VoxelGI and LightmapGI need baking (not in this code-only pipeline). The cheap classic substitute is a
+  *bounce light*: an unshadowed light on the sunlit patch that lights the ceiling and the undersides.
+- **God rays**: Godot's volumetric fog is Forward+ only. Fog *volumes* (global density 0) keep the haze
+  where you want it; shadowed lights cut shafts into it. On Mobile / Switch the usual trick is additive
+  "light cards" with soft edges, plus dust motes.
+- **Grading**: AgX (Godot 4.4+, with contrast/white controls since 4.6) keeps saturated highlights from
+  clipping; a 3D LUT in `Environment.adjustment_color_correction` grades after tonemapping on every renderer.
+
+Sources: [Godot volumetric fog & fog volumes](https://docs.godotengine.org/en/stable/tutorials/3d/volumetric_fog.html),
+[Fog volumes arrive in Godot 4](https://godotengine.org/article/fog-volumes-arrive-in-godot-4),
+[Godot 4.6 release (AgX contrast/white, SSR rewrite)](https://godotengine.org/releases/4.6/),
+[Environment class (colour correction LUT)](https://docs.godotengine.org/en/4.6/classes/class_environment.html),
+[Calinou's 3D LUT demo](https://github.com/calinou/godot-3d-lut-demo),
+[Lighting options for toy photography](https://toyphotographers.com/2025/02/05/lighting-options-for-toy-photography/),
+[Three-point lighting](https://en.wikipedia.org/wiki/Three-point_lighting),
+[Astro Bot Rescue Mission: inside the art (PlayStation Blog)](https://blog.playstation.com/2019/01/24/astro-bot-rescue-mission-inside-the-art-and-animation-of-japan-studios-ps-vr-hit/),
+[Colour scripting (Blender Studio)](https://studio.blender.org/blog/color-scripting/).
+
+## The rig (every room, every tier)
+
+| Part | Node | What it does |
+|---|---|---|
+| Key | `Sun` DirectionalLight3D, shadowed | sun or moon through the north window; angle, colour, energy from the time of day |
+| Fill | `WindowFill` SpotLight3D, no shadow | cool sky light from the window, falling off across the room (gives depth and modelling) |
+| Bounce | `SunBounce` OmniLight3D, no shadow | warm light on the sunlit patch (computed from window + sun), lights the room back up; reduced when SDFGI is on |
+| Lamps | `CeilingLamp`, `NightLight`, `Practical_*` | ceiling lamp (evening / living room), plug-in night-light (bedroom), practicals for TV / fireplace / fridge / lamp props |
+| Desk lamp | in `PropCatalog._lamp` | energy x `Lighting.lamp_gain()` (dim by day, key light at night), bulb spill light, shade tilted at the desk |
+| God rays | `SunShafts` | High: FogVolume aligned with the beam (upper 60 %, fades before the floor). Low/Medium (or fog off): additive shaft cards (`light_shaft.gdshader`) |
+| Dust | `DustMotes` GPUParticles3D | in the beam, every tier (50 / 80 / 110 motes), shares the effect billboard material |
+| Grade | WorldEnvironment | AgX exposure + contrast, glow levels 2-5 (window and lamps bloom), 32^3 LUT: split toning, saturation, S-curve, player gamma baked in |
+| Vignette | `MoodVignette` ColorRect per player view | subtle, strength per theme (canvas shader, no 3D variant) |
+| Sky | `sky_backdrop.gdshader` | sun/moon disc placed along the light direction, horizon glow, stars, lit clouds (parameters only) |
+
+## Moods = time of day x room theme
+
+`Lighting.TIME[time_of_day]` sets the key, sky, ambient, fill, bounce, lamps and grade;
+`Lighting.THEMES[theme]` adjusts it (lerp colours, scale energies) and adds the reverb and vignette.
+A room can override any mood key with `room.mood = {key: value}`.
+
+| Time (`time_of_day`) | Look |
+|---|---|
+| `morning` | crisp, near-white sun from the right, cool shadows, busy birds |
+| `afternoon` (default) | warm sun, cool shade, soft god rays, calm birds + distant traffic |
+| `golden` | low orange sun from the left reaching the far wall, purple shadows, ceiling lamp on |
+| `night` | blue moonlight shaft, desk lamp pool, night-light, glowing ceiling stars, crickets |
+
+| Theme | Adjustment |
+|---|---|
+| `bedroom` | reference |
+| `kitchen` | brighter, slightly cool, whiter sun and highlights, fridge hum + tap drips + clock, tiled reverb |
+| `bathroom` | brightest, white and neutral, low saturation, drips + pipes + fan, echoey reverb |
+| `living_room` | cosy: warmer lower sun, warm highlights, ceiling lamp, TV glow, fire flicker, big clock, stronger vignette |
+
+The match config key `time_of_day` (Custom Match / Local / Host: "Time of day" row) travels to online
+clients with the rest of the config.
+
+## How a room plugs in (rooms agent / room editor)
+
+Read from the room dictionary; everything has a default:
+
+- `room.theme`: `bedroom` | `kitchen` | `bathroom` | `living_room` (mood, practical defaults, ambience set, reverb).
+- `room.window = {x, w, sill, top}`: the beam, shafts, fill light, bounce patch, sky disc and the bird emitter follow it.
+  Optional `mullion_x` / `mullion_y` (0..1 across the opening, -1 = none) for the shaft-card bars.
+- `room.size`: ranges, probe, fog length and reverb zone scale with it.
+- Practical lights come from prop types by name (`fireplace`/`hearth`, `tv`/`television`, `fridge`/`refrigerator`,
+  `floor_lamp`/`table_lamp`, `night_light`) placed with the prop's bounds, or explicitly:
+  `room.lights = [{type: "tv"|"fire"|"fridge"|"lamp"|"night", pos: [x,y,z], rot: deg, color?, energy?, range?}]`.
+- Ambience emitters snap to props by name (`fridge`, `sink`, `tap`/`faucet`, `bath`/`tub`/`shower`, `tv`, `fireplace`,
+  `clock`, `toilet`) or `room.sounds = [{type, pos}]` (types = `Ambience.KINDS`); else sensible defaults.
+- Optional: `room.ceiling_lamp`, `room.night_light`, `room.clock` positions; `room.time_of_day` forces a time.
+
+The `light` scenario proves it with stand-ins: the bedroom map with the theme overridden, a bigger size and
+a moved window (`LIGHT_STANDINS` in `src/dev/scenarios.gd`).
+
+## Ambience
+
+- Sounds are synthesized by `tools/sfx/make_ambience.py` (numpy + ffmpeg; original, no samples) into
+  `assets/audio/ambience/`: room tone, garden birds (busy / calm), crickets, distant traffic, small and big
+  clocks, fridge hum, wordless TV murmur, fireplace, bathroom fan; one-shots: drips, pipe gurgles.
+  Loops are seamless (noise shaped over the whole loop in the frequency domain, events wrap around).
+- `Ambience` node: one non-positional bed + AudioStreamPlayer3D emitters; one-shots re-arm a Timer
+  (persistent players, nothing spawned). Bus `Ambience` (Settings `ambience_volume`, slider "Ambience" in Audio).
+- Per-room reverb: an Area3D on physics layer 20 (`Ambience.ZONE_LAYER`) sends 3D sounds inside the room
+  (ambience and SFX, `Sfx.play_at` sets `area_mask`) to the `RoomVerb` bus (AudioEffectReverb: size,
+  damping and send per theme).
+
+## Cost (measured 2026-12-08, 1280x720, RTX 3060, machine shared with other test games)
+
+`budget` = 40 s bots match. "Before" = main 9acee07, same machine and session. Working set (ws) is noisy
+(+-50-80 MB run to run); VRAM, static memory and shader counts are exact.
+
+| Profile | Metric | Before | After |
+|---|---|---|---|
+| High | peak ws / static / VRAM | 1468 / 167 / 765 MB | 1414-1454 / 168-169 / 753-764 MB (4 runs) |
+| | draws (peak) | 2205 | 1956-2235 |
+| | distinct shader variants | 18 | 18-19 (no new lit variant; FogVolume and lights add none) |
+| | `budget` | PASS | PASS (final run); `pipelines_late` swings 0-28 between runs in both, see below |
+| Low / Switch | peak ws / static / VRAM | 880 / 145 / 246 MB | 965 / 145-147 / 248-250 MB (2 runs) |
+| | shader variants | 16 | 17-18 (+1 unshaded shaft-card shader, ~10-15 MB) |
+| | pipelines compiled | 194 | 204 |
+| | `budget` | PASS | PASS |
+| High, static views (`lightfps`) | mean frame time | 8.32 / 8.25 ms (new parts off) | 8.00 / 9.38 ms (on): ~+0.4 ms, ~5 % |
+| High, `bots --dur=60` | fps (census mean, noisy) | ~70 | ~80 |
+| Disk | ambience audio | - | 1.3 MB Ogg (18 files) |
+
+- A room-wide **SpotLight3D** on the Mobile renderer compiled a second set of pipelines for every object it
+  touched (+58 pipelines, ws 1088 MB, budget FAIL); the window fill is therefore an OmniLight3D.
+- The desk-lamp spot casts shadows only at golden hour and night: aimed at the desk its shadow pass costs
+  ~150 draws on High.
+- `pipelines_late` (compilations in the last 15 s of `budget`) depends on when the first explosion / impact /
+  wreck of the match happens (~20 pipelines, `churn` round 2 is all +0 on this branch); it read 18 on main,
+  0, 12, 28 and 28 on this branch. Exit leaks: +13 ObjectDB / +2 resources at quit = the two new scripts in
+  the known script reference cycle (exit-only, no growth; bots census flat).
+- Cost knobs: `--light_off=shafts+dust+fill+bounce+lamps+grade+fog+vignette+ambience` builds a room without
+  those parts (dev only).
+
+## Tuning notes (what we learned)
+
+- Godot light attenuation at this scale (1 unit ~ 1 cm, rooms 100-220 units): with `omni/spot_attenuation` 1
+  a lamp 25 units away delivers ~4 % of its energy, and the range window `(1-(d/r)^4)^2` kills light well
+  before `range`. Practical lights use attenuation 0.3-0.5 and ranges ~2x the distance they must reach.
+- Volumetric fog: a global density darkens the whole room (unlit fog absorbs); a beam-aligned FogVolume
+  with density ~0.010 gives shafts without haze elsewhere. Looking along the beam accumulates ~2x the haze
+  of a side view, hence the volume stops at ~60 % of the beam (the floor where toys fight stays clear).
+- Shaft cards need ~0.2 intensity (additive, eight planes); face-on/edge/along/near/depth fades hide every edge.
+- The bedroom desk lamp faced the wall (rot 200) with its shade 39 deg below the horizon: it now faces the
+  desk and the shade points 70 deg down, so its pool lands on the desk.

@@ -21,7 +21,7 @@ const TIME := {
 		"sun_el": 35.0, "sun_az": 24.0, "sun_col": Color(0.98, 0.96, 0.92), "sun_e": 4.2, "sun_soft": 0.9,
 		"amb_col": Color(0.64, 0.76, 1.0), "amb_e": 0.48, "fill_col": Color(0.74, 0.85, 1.0), "fill_e": 2.0,
 		"bounce_e": 1.8, "lamp_e": 0.0, "desk": 0.6, "night_light": 0.0, "stars_glow": 0.55,
-		"exposure": 1.0, "agx_contrast": 1.2, "sat": 1.1, "curve": 0.12,
+		"exposure": 0.94, "agx_contrast": 1.28, "sat": 1.1, "curve": 0.2,
 		"shadow_tint": Color(0.9, 0.96, 1.1), "high_tint": Color(1.02, 1.0, 0.96),
 		"fog": 1.0, "shaft": 0.9, "dust": 1.0,
 		"sky_top": Color(0.36, 0.63, 1.0), "sky_bottom": Color(0.86, 0.94, 1.0), "hedge": Color(0.32, 0.64, 0.3),
@@ -33,7 +33,7 @@ const TIME := {
 		"sun_el": 31.0, "sun_az": 19.0, "sun_col": Color(1.0, 0.85, 0.64), "sun_e": 4.6, "sun_soft": 0.8,
 		"amb_col": Color(0.62, 0.71, 1.0), "amb_e": 0.44, "fill_col": Color(0.8, 0.88, 1.0), "fill_e": 1.7,
 		"bounce_e": 2.2, "lamp_e": 0.0, "desk": 0.7, "night_light": 0.0, "stars_glow": 0.55,
-		"exposure": 0.96, "agx_contrast": 1.22, "sat": 1.12, "curve": 0.14,
+		"exposure": 0.9, "agx_contrast": 1.3, "sat": 1.12, "curve": 0.22,
 		"shadow_tint": Color(0.88, 0.94, 1.12), "high_tint": Color(1.05, 1.0, 0.93),
 		"fog": 1.0, "shaft": 1.0, "dust": 1.0,
 		"sky_top": Color(0.35, 0.62, 0.98), "sky_bottom": Color(0.82, 0.92, 1.0), "hedge": Color(0.3, 0.62, 0.28),
@@ -45,7 +45,7 @@ const TIME := {
 		"sun_el": 14.0, "sun_az": -22.0, "sun_col": Color(1.0, 0.62, 0.32), "sun_e": 4.2, "sun_soft": 1.1,
 		"amb_col": Color(0.62, 0.55, 0.78), "amb_e": 0.5, "fill_col": Color(0.95, 0.72, 0.78), "fill_e": 1.4,
 		"bounce_e": 2.0, "lamp_e": 0.35, "desk": 1.0, "night_light": 0.3, "stars_glow": 0.7,
-		"exposure": 1.04, "agx_contrast": 1.25, "sat": 1.16, "curve": 0.16,
+		"exposure": 1.0, "agx_contrast": 1.3, "sat": 1.16, "curve": 0.22,
 		"shadow_tint": Color(0.95, 0.88, 1.12), "high_tint": Color(1.1, 0.98, 0.84),
 		"fog": 1.3, "shaft": 1.25, "dust": 1.2,
 		"sky_top": Color(0.42, 0.48, 0.86), "sky_bottom": Color(1.0, 0.72, 0.52), "hedge": Color(0.26, 0.42, 0.22),
@@ -57,7 +57,7 @@ const TIME := {
 		"sun_el": 38.0, "sun_az": -12.0, "sun_col": Color(0.55, 0.68, 1.0), "sun_e": 3.4, "sun_soft": 0.6,
 		"amb_col": Color(0.3, 0.38, 0.66), "amb_e": 0.32, "fill_col": Color(0.42, 0.54, 0.95), "fill_e": 0.5,
 		"bounce_e": 0.7, "lamp_e": 0.0, "desk": 2.0, "night_light": 1.0, "stars_glow": 2.6,
-		"exposure": 1.35, "agx_contrast": 1.18, "sat": 1.08, "curve": 0.1,
+		"exposure": 1.3, "agx_contrast": 1.25, "sat": 1.08, "curve": 0.16,
 		"shadow_tint": Color(0.86, 0.94, 1.16), "high_tint": Color(1.08, 1.0, 0.9),
 		"fog": 0.8, "shaft": 0.7, "dust": 0.45,
 		"sky_top": Color(0.02, 0.04, 0.12), "sky_bottom": Color(0.08, 0.12, 0.28), "hedge": Color(0.04, 0.08, 0.07),
@@ -240,7 +240,7 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	env.glow_enabled = true
 	env.glow_intensity = 0.45
 	env.glow_strength = 1.0
-	env.glow_bloom = 0.04
+	env.glow_bloom = 0.0   # glow only above the HDR threshold (window, lamps, sun glints): bloom on everything went milky
 	env.glow_hdr_threshold = 0.95
 	env.glow_hdr_scale = 2.0
 	env.set("glow_levels/1", 0.0)
@@ -264,7 +264,7 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 		env.ssao_power = 1.35
 		env.ssao_detail = 0.7
 		env.ssao_light_affect = 0.15
-	var fog := {"density": 0.0, "albedo": Color(1, 1, 1), "anisotropy": 0.3, "length": maxf(size.x, size.z) * 1.6}
+	var fog := {"density": 0.0, "albedo": Color(1, 1, 1), "anisotropy": 0.15, "length": maxf(size.x, size.z) * 1.6}
 	env.set_meta("tt_fog", fog)
 	if q >= 2:
 		env.ssil_enabled = true
@@ -362,14 +362,14 @@ static func _fog_volume(beam: Dictionary, wnd: Dictionary, m: Dictionary, parent
 	var b := Basis.looking_at(dir, up)
 	var bw: float = beam.width + 10.0
 	var bh: float = beam.height + 10.0
-	# the upper ~70 % of the beam: shafts hang in the air and fade out before the floor where toys fight
-	var len: float = float(beam.length) * 0.72
+	# the upper ~60 % of the beam: shafts hang in the air and fade out before the floor where toys fight
+	var len: float = float(beam.length) * 0.62
 	var start: Vector3 = ((beam.starts[0] as Vector3) + (beam.starts[2] as Vector3)) * 0.5
 	fv.size = Vector3(bw, bh, len + 6.0)
 	fv.transform = Transform3D(b, start + dir * (len * 0.5 - 3.0))
 	fv.shape = RenderingServer.FOG_VOLUME_SHAPE_BOX
 	var fm := FogMaterial.new()
-	fm.density = 0.013 * float(m.fog)
+	fm.density = 0.010 * float(m.fog)
 	fm.albedo = Color(1.0, 0.98, 0.95)
 	fm.edge_fade = 0.75
 	fv.material = fm
