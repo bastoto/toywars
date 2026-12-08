@@ -357,7 +357,7 @@ func breakdown(tag := "") -> Dictionary:
 	tex_list.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
 	var res := {
 		"meshes": meshes.size(), "mesh_mb": mesh_bytes / 1048576.0, "verts": st.verts, "idx": st.idx,
-		"materials": mats.size(), "shaders": shaders.size(), "textures": texs.size(), "tex_mb": tex_bytes / 1048576.0,
+		"materials": mats.size(), "shaders": shaders.size(), "draw_shaders": shaders.keys().filter(func(k: Variant) -> bool: return not str(k).begins_with("process:")).size(), "textures": texs.size(), "tex_mb": tex_bytes / 1048576.0,
 		"mesh_instances": st.mesh_instances, "multimesh": st.multimesh_instances,
 		"rigid": st.rigid, "static": st.static, "character": st.character, "area": st.area, "shapes": st.shapes,
 		"lights": st.lights, "shadow_lights": st.shadow_lights,

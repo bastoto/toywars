@@ -34,6 +34,10 @@ Each "after" bots number is the mean of 2 runs (working set varies ±80–150 MB
 | Long match, High, 5 min (no score limit) | peak ws / static, growth | — | 1541 / 168 MB; ws +12 MB/min, static +1 MB/min, orphans 0, pipelines flat | ≈ flat |
 | menu → match cycles | VRAM / static / ws per cycle | +3–5 MB VRAM, +85 pipelines, +23 MB ws (pre-anim content) | +1 MB, +1 MB, +14 MB (book-rig cache filling, bounded) | ≈ flat |
 
+After the final merge of `main` c997a29 (+5 fighter toys: knight, dino, monkey, ninja, pirate):
+bots 60 s High 1506 / 1517 MB, Low 937 MB; room 1298 MB; 4-player split High 1353 MB, Low 827 MB;
+menu 1247 MB; `nettest` client 1446 MB (server 258 MB); `budget` High, Low and 4-player High PASS.
+
 Original content (a029638, before the graphics pass) for reference: room 1058 MB, bots 60 s 1464 MB
 (High), Low 1062 MB, VRAM 1243 / 466 MB. The graphics + animation content added ~650 MB to `bots` on
 `main`; on this branch the same content costs ~200 MB over the original build.
@@ -85,7 +89,11 @@ Screenshots (same views, before → after, no visible change; diffs are TAA/GI t
   not grow any more. An intermittent `2 resources still in use at exit` (+4 ObjectDB) was seen on some
   non-verbose runs and never reproduced with `--verbose`; the menu's own-world SubViewport, the most
   likely holder, is gone.
-* Server (headless, `nettest`): 236 MB working set at the end of the test.
+* Server (headless, `nettest`): 236–258 MB working set at the end of the test.
+* Since the fighter-toy merge, quitting also reports `131 ObjectDB instances leaked` and `50 resources
+  still in use` — all of them GDScript *scripts* (anim/*, controllers, modes, …: a script reference
+  cycle kept alive at shutdown), exit-only. `main` itself reports far more at exit (1435 objects, 940
+  meshes, 246 materials, 79 resources) because it does not release its static caches on quit.
 
 ### Where the animation content's growth came from (RigSkin / AnimLod)
 

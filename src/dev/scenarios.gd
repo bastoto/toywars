@@ -2171,7 +2171,7 @@ func sc_budget(dev: Node) -> void:
 				raw_mb += dev.texture_bytes(t2) / 1048576.0
 	var measured := {
 		"ws": dev.peaks.ws, "mem": dev.peaks.mem, "vid": dev.peaks.vid, "tex_res": bd.tex_mb, "nodes": dev.peaks.nodes,
-		"objs": dev.peaks.objs, "draws": dev.peaks.draws, "shaders": bd.shaders, "max_tex_dim": max_dim,
+		"objs": dev.peaks.objs, "draws": dev.peaks.draws, "shaders": bd.draw_shaders, "max_tex_dim": max_dim,
 		"uncompressed_tex_mb": raw_mb, "pipelines_late": int(s.pipelines) - pipes_mid, "orphans": s.orphans,
 	}
 	var profile := MemBudget.profile_name(players)
