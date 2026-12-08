@@ -175,6 +175,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	var args := OS.get_cmdline_user_args()
 	test_mode = " ".join(args).contains("--scenario=")
+	title_seen = test_mode   # scenarios start on the home menu (ui_menus shows the title on purpose)
 	if test_mode:
 		save_path = TEST_PATH   # tests read the player's file but never write it
 	for a in args:

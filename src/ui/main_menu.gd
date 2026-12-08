@@ -365,6 +365,7 @@ func _build_home() -> Control:
 		var ic := HudIcon.make(it[1], Color(1, 1, 1, 0.95), 26)
 		b.add_child(ic)
 		ic.set_anchors_and_offsets_preset(PRESET_CENTER_LEFT, PRESET_MODE_KEEP_SIZE, 18)
+		ic.position.y -= 4   # centre on the face, not the plastic "thickness" below it
 		ic.modulate = Color(0.15, 0.1, 0.22, 0.85) if it[1] in ["star", "trophy"] else Color.WHITE
 		box.add_child(b)
 	root.set_meta("hints", [HintBar.accept(), HintBar.back("Quit")])
