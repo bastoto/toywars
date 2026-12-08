@@ -107,6 +107,11 @@ func _init() -> void:
 	anim_size = 2.0
 
 
+func _ready() -> void:
+	super._ready()
+	wake_pop(0.05) # (re)spawn: squash, pop up, wobble
+
+
 # --- model ---------------------------------------------------------------------------------
 
 func _build() -> void:

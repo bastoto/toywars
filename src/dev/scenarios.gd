@@ -2952,13 +2952,14 @@ func _a2_slope(dev: Node, m: Match, p: Participant, rc: RemoteController) -> voi
 	var tr := p.trooper
 	if tr == null:
 		return
-	_teleport(tr, Vector3(22, 0.1, -10))
-	rc.set_aim(-PI * 0.5, 0.0)
+	# the ruler ramp runs along +Z from (40, 0, -10) up to (40, 9, 20)
+	_teleport(tr, Vector3(40, 0.1, -13))
+	rc.set_aim(PI, 0.0)
 	await _gw(0.8)
 	Engine.time_scale = 0.4
 	rc.state.move = Vector2(0, 0.45)
-	await _gw(0.4)
-	await _film(dev, tr, Vector3(0.0, 1.2, 4.5), 0.6, 8, 0.12, "slope_walk", 4)
+	await _gw(1.2)
+	await _film(dev, tr, Vector3(4.2, 0.9, 0.0), 0.5, 8, 0.12, "slope_walk", 4)
 	rc.state.move = Vector2.ZERO
 	_teleport(tr, Vector3(-10, 0.1, 0))
 	await _gw(0.4)
