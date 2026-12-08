@@ -2844,3 +2844,122 @@ func _sb_pct(list: Array, key: String, q: float) -> float:
 		vals.append(float(f[key]))
 	vals.sort()
 	return vals[clampi(int(vals.size() * q), 0, vals.size() - 1)]
+
+
+## Draw-call census: what the visible meshes are (room shell, static props, physics props, pawns...).
+func sc_drawcensus(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "0"))})
+	var wb := m.world_root.get_node_or_null("WorldBatch") as WorldBatch
+	for i in 4:
+		dev.log_line("census t=%d batched bodies: %d" % [i, wb.batched_bodies() if wb else -1])
+		await dev.wait(1.0)
+	var cats := {}
+	var mats := {}
+	var stack: Array[Node] = [m]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		for c in n.get_children():
+			stack.append(c)
+		if not (n is GeometryInstance3D) or not (n as Node3D).is_visible_in_tree():
+			continue
+		var gi := n as GeometryInstance3D
+		var cat := "other"
+		var p := n.get_parent()
+		while p and p != m:
+			if p is Pawn:
+				cat = "pawn"
+				break
+			if p is RigidBody3D:
+				cat = "physprop"
+				break
+			if p is StaticBody3D and p.get_parent() and p.get_parent().name == "Props":
+				cat = "staticprop"
+				break
+			if p.name == "Room":
+				cat = "room"
+				break
+			if p.name == "Props":
+				cat = "props_other"
+				break
+			p = p.get_parent()
+		var tris := 0
+		var surfs := 1
+		if n is MeshInstance3D and (n as MeshInstance3D).mesh:
+			var mesh := (n as MeshInstance3D).mesh
+			surfs = mesh.get_surface_count()
+			for s in surfs:
+				if mesh is ArrayMesh:
+					var ic := (mesh as ArrayMesh).surface_get_array_index_len(s)
+					tris += (ic if ic > 0 else (mesh as ArrayMesh).surface_get_array_len(s)) / 3
+		elif n is MeshInstance3D:
+			continue
+		var key := cat + ("_shadow" if gi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF else "_noshadow")
+		var e: Dictionary = cats.get(key, {"inst": 0, "surf": 0, "tris": 0})
+		e.inst += 1
+		e.surf += surfs
+		e.tris += tris
+		cats[key] = e
+		var mat := gi.material_override
+		var mk := cat + ":" + (mat.get_class() + ("/" + (mat as ShaderMaterial).shader.resource_path.get_file() if mat is ShaderMaterial and (mat as ShaderMaterial).shader else "") if mat else n.get_class())
+		mats[mk] = int(mats.get(mk, 0)) + 1
+	for k in cats:
+		dev.log_line("census %-22s inst=%4d surfaces=%4d tris=%7d" % [k, cats[k].inst, cats[k].surf, cats[k].tris])
+	var ml: Array = []
+	for k in mats:
+		ml.append([mats[k], k])
+	ml.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	for e in ml.slice(0, 30):
+		dev.log_line("census mat %4d %s" % [e[0], e[1]])
+
+
+## CPU sweep: what each group of nodes costs per frame / per physics tick (switchbench probe).
+## Turns groups off one at a time (cumulative) and logs the drop.
+func sc_cpusweep(dev: Node) -> void:
+	var players := int(dev.args.get("players", "1"))
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "8")), "bot_skill": 0.6, "seed": 1234,
+		"locals": _locals(players), "time_limit": 999.0, "score_limit": 99999})
+	for p in m.local_participants():
+		dev.script_controller(p)
+		p.trooper.invulnerable_time = 99999.0
+	var bench := SwitchBench.new()
+	dev.add_child(bench)
+	var vps: Array = [get_viewport()]
+	for v in m.views:
+		vps.append(v.viewport)
+	bench.watch(vps)
+	for i in m.views.size():
+		dev.camera_at(i, Vector3(-6, 3.5, 44), Vector3(4, 4, -20))
+	await dev.wait(5.0)
+	var steps := ["baseline", "props_phys_off", "sleeping_toys_off", "bots_think_off", "hud_off", "pawn_pose_off", "all_pawns_phys_off"]
+	for st: String in steps:
+		match st:
+			"props_phys_off":
+				for n in m.get_tree().get_nodes_in_group("props"):
+					(n as Node).set_physics_process(false)
+			"sleeping_toys_off":
+				for n in m.get_tree().get_nodes_in_group("toys"):
+					if (n as Pawn).participant == null:
+						(n as Node).set_physics_process(false)
+			"bots_think_off":
+				for p in m.participants:
+					if p.is_bot and p.controller is BotController:
+						(p.controller as BotController).set_meta("x", 1)
+						p.controller = RemoteController.new()
+						m.controllers_root.add_child(p.controller)
+						p.controller.participant = p
+			"hud_off":
+				for v in m.views:
+					v.hud.process_mode = Node.PROCESS_MODE_DISABLED
+					v.hud.visible = false
+			"pawn_pose_off":
+				for n in m.get_tree().get_nodes_in_group("pawns"):
+					(n as Node).set_process(false)
+			"all_pawns_phys_off":
+				for n in m.get_tree().get_nodes_in_group("pawns"):
+					(n as Node).set_physics_process(false)
+		await dev.wait(0.5)
+		bench.reset()
+		bench.recording = true
+		await dev.wait(3.0)
+		bench.recording = false
+		dev.log_line("cpusweep %-20s %s" % [st, SwitchBench.row(st, bench.frames, bench.ticks_log)])

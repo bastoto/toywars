@@ -177,6 +177,8 @@ func _local_aabb() -> AABB:
 
 ## Client: latest transform from the server.
 func net_set(xf: Transform3D) -> void:
+	if has_meta(&"tt_batch") and not xf.is_equal_approx(global_transform):
+		WorldBatch.prop_moved(self) # perf: drawn from a merged chunk until it first moves
 	_net_xf = xf
 	if not _net_has:
 		_net_has = true

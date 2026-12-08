@@ -195,6 +195,7 @@ static func _build_shared(parents: Array[int], rests: Array[Transform3D], parts:
 			am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 			slots.append(slot)
 		if slots.size() > 0:
+			am = MeshLod.with_lods(am) # perf (Switch): distance LODs, shared by every instance of the rig
 			meshes.append({"mesh": am, "slots": slots,
 				"shadow": GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_pass else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF})
 	return {"skin": skin, "meshes": meshes, "parts": parts, "globals": globals, "debris": {}}
