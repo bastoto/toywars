@@ -13,16 +13,17 @@ extends RefCounted
 ##         (each lit one costs ~35-45 MB of driver memory on High, ~10-15 MB on Low).
 
 const BUDGETS := {
-	"high": {"ws": 1500.0, "mem": 200.0, "vid": 900.0, "tex_res": 64.0, "nodes": 2600, "objs": 8000, "draws": 2600,
-		"shaders": 34, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
-	"high_split4": {"ws": 1700.0, "mem": 230.0, "vid": 2400.0, "tex_res": 64.0, "nodes": 3200, "objs": 9500, "draws": 6500,
-		"shaders": 34, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
-	"medium": {"ws": 1200.0, "mem": 190.0, "vid": 700.0, "tex_res": 64.0, "nodes": 2600, "objs": 8000, "draws": 2000,
-		"shaders": 34, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
-	"low": {"ws": 950.0, "mem": 170.0, "vid": 260.0, "tex_res": 48.0, "nodes": 2400, "objs": 7500, "draws": 1300,
+	# calibrated on the merged graphics + animation content (main 8213e49): measured + ~10-20 % headroom
+	"high": {"ws": 1600.0, "mem": 200.0, "vid": 850.0, "tex_res": 48.0, "nodes": 3100, "objs": 9000, "draws": 2200,
 		"shaders": 30, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
-	"low_split4": {"ws": 1000.0, "mem": 180.0, "vid": 320.0, "tex_res": 48.0, "nodes": 3000, "objs": 9000, "draws": 3800,
-		"shaders": 30, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
+	"high_split4": {"ws": 1750.0, "mem": 210.0, "vid": 1900.0, "tex_res": 48.0, "nodes": 3200, "objs": 9500, "draws": 7200,
+		"shaders": 34, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
+	"medium": {"ws": 1300.0, "mem": 190.0, "vid": 700.0, "tex_res": 48.0, "nodes": 3100, "objs": 9000, "draws": 2000,
+		"shaders": 30, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
+	"low": {"ws": 1000.0, "mem": 170.0, "vid": 270.0, "tex_res": 32.0, "nodes": 2900, "objs": 8200, "draws": 1000,
+		"shaders": 22, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 4},
+	"low_split4": {"ws": 1050.0, "mem": 175.0, "vid": 300.0, "tex_res": 32.0, "nodes": 3000, "objs": 8600, "draws": 3200,
+		"shaders": 24, "max_tex_dim": 2048, "uncompressed_tex_mb": 4.0, "pipelines_late": 24, "orphans": 8},
 }
 
 

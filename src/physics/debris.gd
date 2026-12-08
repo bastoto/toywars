@@ -134,7 +134,10 @@ static func mesh_piece(mi: MeshInstance3D, vel: Vector3, charred := true, life :
 			dm.clearcoat = 0.0
 			dm.rim = 0.0
 			dm.metallic_specular = 0.2
-			Mats.lit_base(dm) # zero amounts instead of disabling: stays on the shared plastic shader
+			# zero the amounts but keep the source's feature flags: the charred copy stays on the source's
+			# shader variant (adding/removing features compiled a new variant at the first wreck)
+			dm.emission_energy_multiplier = 0.0
+			dm.backlight = Color.BLACK
 			_charred[key] = dm
 		mat = _charred[key]
 	var b := chunk(xf * aabb.get_center(), xf.basis.orthonormalized(), size, Color.GRAY, vel, mi.mesh, mat, life)
