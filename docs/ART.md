@@ -29,6 +29,7 @@ but soft lighting, and no texture noise that fights the cartoon shapes.
 | Wallpaper shader: stripes, pinstripes, stars with printed drop shadows, paper seams and grain, plaster normal | walls |
 | Real geometry for detail that catches light: embossed block letters (`TextMesh`), bevelled extrusions (stars, hearts, pickets, headboards), lathes (lamp, cups, trophy), gathered cloth, tubes (springs, piping, handles) | everywhere |
 | Generated 2D art (`tools/art/make_art.py`): posters, crayon drawings, play-mat, clock, ruler/track print, book covers and spines, liveries | atlas quads/discs (`ArtRegions`) |
+| Other rooms of the house: generated checker lino, octagon-and-dot tiles, subway backsplash and basketweave parquet (`Mats.textured`, same variant as the laminate), wallpaper shader plain-paint / glazed-tile modes, house art atlas for labels and pictures; every surface in `RoomMats` (`docs/ROOMS.md`) | kitchen, bathroom, living room |
 | Projected decals for scuffs, a crayon scribble, stickers (medium and high quality only) | floor, walls, door |
 | AgX tonemapping, mild contrast/saturation, light volumetric shafts, SSAO; SDFGI on High | `MapBuilder._lighting` |
 

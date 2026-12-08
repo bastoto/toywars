@@ -2771,8 +2771,8 @@ const ROOM_VIEWS := {
 		"ducks": [Vector3(-24, 20, -12), Vector3(-24, 12, -34)], "laundry": [Vector3(20, 24, 14), Vector3(46, 14, 38)],
 	},
 	"living_room": {
-		"overview_se": [Vector3(100, 80, 76), Vector3(-30, 8, -20)], "overview_sw": [Vector3(-100, 80, 76), Vector3(30, 8, -20)],
-		"top": [], "sofa": [Vector3(-8, 28, 34), Vector3(-50, 18, -8)], "fireplace": [Vector3(-56, 32, -8), Vector3(-102, 30, -8)],
+		"overview_se": [Vector3(100, 80, 76), Vector3(-30, 8, -20)], "overview_sw": [Vector3(-104, 84, 64), Vector3(30, 4, -30)],
+		"top": [], "sofa": [Vector3(-8, 28, 34), Vector3(-50, 18, -8)], "fireplace": [Vector3(-77, 18, 6), Vector3(-104, 22, -10)],
 		"tv": [Vector3(40, 26, -8), Vector3(100, 30, -8)], "piano": [Vector3(58, 36, -28), Vector3(68, 30, -74)],
 		"floor": [Vector3(86, 3, 44), Vector3(-20, 10, -10)], "hill": [Vector3(34, 32, 30), Vector3(0, 16, -8)],
 		"bookcase": [Vector3(-56, 36, 40), Vector3(-71, 32, 80)],
@@ -2831,7 +2831,11 @@ func sc_rooms(dev: Node) -> void:
 ## from `git show 9acee07:src/map/map_builder.gd` minus its class_name) and the current one, merges both
 ## like MapBuilder.build, and compares meshes per material, colliders, lights, decals and particles.
 func sc_roomdiff(dev: Node) -> void:
-	var old: Script = load(str(dev.args.get("old", "res://shots/old_map_builder.gd")))
+	var old_path := str(dev.args.get("old", "res://shots/old_map_builder.gd"))
+	if not FileAccess.file_exists(old_path):
+		dev.log_line("roomdiff: missing %s (git show 9acee07:src/map/map_builder.gd, minus its class_name line)" % old_path)
+		return
+	var old: Script = load(old_path)
 	var room: Dictionary = MapLibrary.bedroom().room
 	var size := MapBuilder.v3(room.size)
 	var a := Node3D.new()
@@ -2950,3 +2954,52 @@ func sc_navcheck(dev: Node) -> void:
 			for q in path:
 				pts.append(str(q.snapped(Vector3.ONE * 0.5)))
 			dev.log_line("  path %s -> %s: %s" % [str(a), str(z), " ".join(pts)])
+
+
+## Map build time per room (CPU, cold then warm mesh cache): builds each room twice into a temporary node.
+func sc_buildtime(dev: Node) -> void:
+	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room")).split("+", false)
+	for room in rooms:
+		var times: Array[int] = []
+		for i in 2:
+			var w := Node3D.new()
+			get_tree().root.add_child(w)
+			var t0 := Time.get_ticks_usec()
+			var info := MapBuilder.build(MapLibrary.get_map(room), w)
+			times.append(int((Time.get_ticks_usec() - t0) / 1000))
+			var nodes := w.find_children("*", "", true, false).size()
+			if i == 1:
+				dev.log_line("buildtime %s: cold %d ms, warm %d ms, %d physics props, %d nodes in the built map" % [room, times[0], times[1], (info.props as Array).size(), nodes])
+			w.queue_free()
+			await dev.wait(0.3)
+
+
+## Room selection UI: match-setup preview of every built-in room (CTF flags and KOTH hill), the loading
+## card, and the room editor starting from each built-in room. --lang=fr for the French strings.
+func sc_roomsui(dev: Node) -> void:
+	_ui_reset(dev)
+	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+	await dev.wait(2.5)
+	var menu := _ui_menu()
+	menu._open_setup(1, "")
+	await dev.wait(0.6)
+	var setup: MatchSetupScreen = menu.get("_panels")["setup"]
+	for i in MapLibrary.BUILTIN.size():
+		var room: String = MapLibrary.BUILTIN[i]
+		(setup._rows.room as Selector).set_index(i)
+		setup._mode = "ctf" if i % 2 == 0 else "koth"
+		setup._on_mode()
+		await dev.wait(0.4)
+		await dev.shot("setup_%s" % room)
+	LoadingScreen.open({"mode": "koth", "map": "living_room"})
+	await dev.wait(0.5)
+	await dev.shot("loading_living_room")
+	get_tree().change_scene_to_file("res://src/editor/room_editor.tscn")
+	await dev.wait(1.5)
+	var ed := get_tree().current_scene
+	ed.set("_mouse_mode", false)
+	for i in MapLibrary.BUILTIN.size():
+		ed.call("_toggle_menu")
+		ed.call("_load_default")
+		await dev.wait(1.0)
+		await dev.shot("editor_%s" % MapLibrary.BUILTIN[i])
