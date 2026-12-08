@@ -13,14 +13,17 @@ static func merge(root: Node3D) -> int:
 		var g: Dictionary = groups[key]
 		if (g.list as Array).size() < 2:
 			continue
-		var st := SurfaceTool.new()
-		st.begin(Mesh.PRIMITIVE_TRIANGLES)
-		for item in g.list:
-			var mesh: Mesh = item[0]
-			for s in mesh.get_surface_count():
-				st.append_from(mesh, s, item[1])
 		var mi := MeshInstance3D.new()
-		mi.mesh = st.commit()
+		if g.has("vc"):
+			mi.mesh = merge_vertex_colored(g.list)
+		else:
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for item in g.list:
+				var mesh: Mesh = item[0]
+				for s in mesh.get_surface_count():
+					st.append_from(mesh, s, item[1])
+			mi.mesh = st.commit()
 		mi.material_override = g.mat
 		mi.cast_shadow = g.shadow
 		mi.name = "Merged%d" % made
@@ -34,8 +37,8 @@ static func merge(root: Node3D) -> int:
 
 static func _collect(root: Node3D, n: Node, xf: Transform3D, groups: Dictionary, to_free: Array[Node], is_root: bool) -> void:
 	for c in n.get_children():
-		if c is Pawn or c is Light3D or c is GPUParticles3D or c is RigidBody3D:
-			continue # rigid bodies move on their own: merge them separately
+		if c is Pawn or c is Light3D or c is GPUParticles3D or c is RigidBody3D or c.has_meta("no_merge"):
+			continue # rigid bodies / animated sub-trees move on their own: merge them separately
 		if not (c is Node3D):
 			continue
 		var c3 := c as Node3D
@@ -43,10 +46,16 @@ static func _collect(root: Node3D, n: Node, xf: Transform3D, groups: Dictionary,
 		if c is MeshInstance3D:
 			var mi := c as MeshInstance3D
 			if mi.mesh and mi.visible and mi.material_override and not mi.top_level:
-				var key := "%d_%d" % [mi.material_override.get_instance_id(), mi.cast_shadow]
+				var mat := mi.material_override
+				var key := "%d_%d" % [mat.get_instance_id(), mi.cast_shadow]
+				var vc := mat.has_meta("vc_key")
+				if vc: # colour-batched material: every colour shares one merged draw
+					key = "vc_%s_%d" % [mat.get_meta("vc_key"), mi.cast_shadow]
 				if not groups.has(key):
-					groups[key] = {"mat": mi.material_override, "shadow": mi.cast_shadow, "list": [], "nodes": []}
-				groups[key].list.append([mi.mesh, cxf])
+					groups[key] = {"mat": Mats.batch_base(mat) if vc else mat, "shadow": mi.cast_shadow, "list": [], "nodes": []}
+					if vc:
+						groups[key].vc = true
+				groups[key].list.append([mi.mesh, cxf, mat.get_meta("vc_color", Color.WHITE)])
 				groups[key].nodes.append(mi)
 		_collect(root, c, cxf, groups, to_free, false)
 
@@ -90,3 +99,72 @@ static func merge_per_pivot(model: Node3D) -> int:
 				mi.queue_free()
 			made += 1
 	return made
+
+
+## Merges [mesh, xform, colour] items into one surface, baking each item's colour into the vertex
+## colours (existing vertex colour rgb is multiplied, alpha = edge mask from MeshGen is kept).
+static func merge_vertex_colored(list: Array) -> ArrayMesh:
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var uvs := PackedVector2Array()
+	var cols := PackedColorArray()
+	var idx := PackedInt32Array()
+	for item in list:
+		var mesh: Mesh = item[0]
+		var xf: Transform3D = item[1]
+		var c: Color = item[2]
+		var nxf := Transform3D(xf.basis.inverse().transposed(), Vector3.ZERO)
+		for s in mesh.get_surface_count():
+			var a := mesh.surface_get_arrays(s)
+			var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+			var n := v.size()
+			var base := verts.size()
+			verts.append_array(xf * v)
+			var nn: Variant = a[Mesh.ARRAY_NORMAL]
+			if nn is PackedVector3Array and (nn as PackedVector3Array).size() == n:
+				norms.append_array(nxf * (nn as PackedVector3Array))
+			else:
+				var fill_n := PackedVector3Array()
+				fill_n.resize(n)
+				fill_n.fill(Vector3.UP)
+				norms.append_array(fill_n)
+			var uu: Variant = a[Mesh.ARRAY_TEX_UV]
+			if uu is PackedVector2Array and (uu as PackedVector2Array).size() == n:
+				uvs.append_array(uu)
+			else:
+				var fill_u := PackedVector2Array()
+				fill_u.resize(n)
+				uvs.append_array(fill_u)
+			var cc: Variant = a[Mesh.ARRAY_COLOR]
+			if cc is PackedColorArray and (cc as PackedColorArray).size() == n:
+				var src := cc as PackedColorArray
+				var start := cols.size()
+				cols.append_array(src)
+				for i in n:
+					var o := src[i]
+					cols[start + i] = Color(o.r * c.r, o.g * c.g, o.b * c.b, o.a)
+			else:
+				var fill_c := PackedColorArray()
+				fill_c.resize(n)
+				fill_c.fill(Color(c.r, c.g, c.b, 1.0))
+				cols.append_array(fill_c)
+			var ii: Variant = a[Mesh.ARRAY_INDEX]
+			if ii is PackedInt32Array and (ii as PackedInt32Array).size() > 0:
+				var src_i := ii as PackedInt32Array
+				var start_i := idx.size()
+				idx.append_array(src_i)
+				for i in src_i.size():
+					idx[start_i + i] = src_i[i] + base
+			else:
+				for i in n:
+					idx.append(base + i)
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_COLOR] = cols
+	arrays[Mesh.ARRAY_INDEX] = idx
+	var out := ArrayMesh.new()
+	out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return out

@@ -86,6 +86,13 @@ func _volume() -> float:
 			elif s is CapsuleShape3D:
 				var cp := s as CapsuleShape3D
 				v += PI * cp.radius * cp.radius * cp.height
+			elif s is ConvexPolygonShape3D:
+				var pts := (s as ConvexPolygonShape3D).points
+				if pts.size() > 0:
+					var bb := AABB(pts[0], Vector3.ZERO)
+					for p in pts:
+						bb = bb.expand(p)
+					v += bb.size.x * bb.size.y * bb.size.z * 0.65 # hull fills ~2/3 of its box
 	return maxf(v, 1.0)
 
 
