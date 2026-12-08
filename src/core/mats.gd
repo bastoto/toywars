@@ -26,6 +26,17 @@ static func plastic(c: Color, rough := 0.36, unique := false) -> StandardMateria
 	return m
 
 
+## Turns a plastic material into soft, waxy, slightly translucent polyethylene (green army men):
+## light shines through thin parts (backlight), broader sheen, rim from behind.
+static func soft_plastic(m: StandardMaterial3D, c: Color) -> void:
+	m.roughness = 0.52
+	m.backlight_enabled = true
+	m.backlight = c.lightened(0.25) * 0.55
+	m.rim_enabled = true
+	m.rim = 0.4
+	m.rim_tint = 0.35
+
+
 ## Soft matte material (fabric, paper, painted wood without texture).
 static func matte(c: Color, rough := 0.85) -> StandardMaterial3D:
 	var key := "m_%s_%.2f" % [c.to_html(), rough]
