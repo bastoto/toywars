@@ -103,6 +103,15 @@ static func spring(b: Node3D, a: Vector3, c: Vector3, side: Vector3, coils: int,
 	MeshGen.inst(MeshGen.tube(pts, radius * 0.18, 5), mat, Vector3.ZERO, b)
 
 
+## Editor label and default params of any prop type (PropCatalog or the house rooms' HouseProps).
+static func label_of(type: String) -> String:
+	return str(CATALOG.get(type, HouseProps.CATALOG.get(type, [type]))[0])
+
+
+static func defaults_of(type: String) -> Dictionary:
+	return (CATALOG.get(type, HouseProps.CATALOG.get(type, ["", {}]))[1] as Dictionary).duplicate(true)
+
+
 ## Props that stay fixed (furniture you can climb on, level geometry). Everything else is physical.
 const STATIC_TYPES := ["bed", "desk", "bookshelf", "rug", "ramp", "track"]
 
@@ -115,6 +124,8 @@ static func build(type: String, params := {}, rng: RandomNumberGenerator = null,
 		rng = RandomNumberGenerator.new()
 		rng.seed = hash(type + str(params))
 	_editor = editor
+	if HouseProps.handles(type): # kitchen, bathroom and living-room props (src/map/rooms/)
+		return HouseProps.build(type, params, rng)
 	var body: Node3D
 	if type in STATIC_TYPES:
 		var sb := StaticBody3D.new()

@@ -508,6 +508,25 @@ FR = {
     "Hill zone": "Zone du roi",
     "Click: place / pick up / drop   Q E / LB RB: rotate   Del / X: remove\nRight-drag / right stick: orbit   Wheel / triggers: zoom   WASD / middle-drag: pan":
         "Clic : poser / prendre / lâcher   Q E / LB RB : tourner   Suppr / X : enlever\nClic droit glissé / stick droit : orbite   Molette / gâchettes : zoom   ZQSD / clic milieu glissé : déplacer",
+    # --- the other rooms of the house (rooms branch) ---
+    "Kitchen": "Cuisine", "Bathroom": "Salle de bain", "Living Room": "Salon", "House": "Maison",
+    "Start from a built-in room": "Partir d'une pièce de la maison",
+    "Loaded the %s (press again for the next built-in room)": "Pièce chargée : %s (appuie encore pour la suivante)",
+    "Board Ramp": "Rampe planche", "Draped Cloth Ramp": "Rampe en tissu", "Kitchen Counter": "Plan de travail",
+    "Wall Cabinets": "Placards muraux", "Cooker Hood": "Hotte", "Fridge": "Frigo", "Kitchen Table": "Table de cuisine",
+    "High Chair": "Chaise haute", "Dog Bed": "Panier du chien", "Kitchen Chair": "Chaise de cuisine", "Cereal Box": "Boîte de céréales",
+    "Cereal Boxes": "Boîtes de céréales", "Soup Can": "Boîte de soupe", "Can Pyramid": "Pyramide de boîtes", "Canister": "Pot à farine",
+    "Mug": "Tasse", "Fruit": "Fruit", "Fruit Bowl": "Coupe de fruits", "Cooking Pot": "Casserole", "Rolling Pin": "Rouleau à pâtisserie",
+    "Milk Carton": "Brique de lait", "Pet Bowl": "Gamelle", "Pedal Bin": "Poubelle", "Toaster": "Grille-pain", "Kettle": "Bouilloire",
+    "Bathtub": "Baignoire", "Toilet": "Toilettes", "Vanity Sink": "Meuble lavabo", "Towel Rail": "Porte-serviettes",
+    "Laundry Basket": "Panier à linge", "Bathroom Scale": "Pèse-personne", "Bath Mat": "Tapis de bain", "Wall Shelf": "Étagère murale",
+    "Toilet Roll": "Rouleau de papier toilette", "Toilet Roll Pyramid": "Pyramide de rouleaux", "Shampoo Bottle": "Flacon de shampoing",
+    "Soap Bar": "Savon", "Toothbrush Cup": "Gobelet à brosses à dents", "Rubber Duck": "Canard en caoutchouc", "Folded Towels": "Serviettes pliées",
+    "Toilet Brush": "Brosse WC", "Sofa": "Canapé", "Armchair": "Fauteuil", "Coffee Table": "Table basse", "TV + Stand": "Télé + meuble",
+    "Fireplace": "Cheminée", "Bookcase": "Bibliothèque du salon", "Upright Piano": "Piano droit", "Piano Bench": "Banc de piano",
+    "Floor Lamp": "Lampadaire", "Big Plant": "Grande plante", "Radiator": "Radiateur", "Living Room Rug": "Tapis du salon",
+    "Cushion": "Coussin", "Board Game": "Jeu de société", "Board Game Stack": "Pile de jeux de société", "Building Brick": "Brique de construction",
+    "Brick Tower": "Tour de briques", "TV Remote": "Télécommande", "Flower Vase": "Vase de fleurs", "Utensil Crock": "Pot à ustensiles",
 }
 
 # --- lighting & ambience (light branch) ---
