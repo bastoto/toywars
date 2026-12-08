@@ -165,7 +165,7 @@ static func cylinder(radius: float, height: float, mat: Material, pos := Vector3
 ## Surface of revolution around +Y. profile = [(radius, y), ...] bottom to top. A point with radius 0
 ## closes the shape. Sharp profile turns get the bevel/edge mask (vertex alpha) like rounded boxes.
 static func lathe(profile: PackedVector2Array, segs := 24, key := "") -> ArrayMesh:
-	var ck := "la_%s_%d" % [key if key != "" else str(profile), segs]
+	var ck := "la_%s_%d_%d" % [key, segs, hash(profile)] # hash: a reused key can never return the wrong shape
 	if _cache.has(ck):
 		return _cache[ck]
 	var st := SurfaceTool.new()
@@ -234,7 +234,7 @@ static func rcyl(r: float, h: float, b: float, mat: Material, pos := Vector3.ZER
 
 ## Polygon (XY plane, counter-clockwise) extruded along Z with a bevelled rim. Hearts, stars, letters.
 static func extrude(poly: PackedVector2Array, depth: float, bevel := 0.0, key := "") -> ArrayMesh:
-	var ck := "ex_%s_%.3f_%.3f" % [key if key != "" else str(poly), depth, bevel]
+	var ck := "ex_%s_%.3f_%.3f_%d" % [key, depth, bevel, hash(poly)]
 	if _cache.has(ck):
 		return _cache[ck]
 	if Geometry2D.is_polygon_clockwise(poly):
@@ -415,7 +415,7 @@ static func cloth(w: float, h: float, folds := 5.0, depth := 1.2, thick := 0.25,
 
 ## Round tube along a polyline (springs, cords, handles). Not cached unless key given.
 static func tube(points: PackedVector3Array, radius: float, sides := 8, key := "") -> ArrayMesh:
-	var ck := "tu_" + key
+	var ck := "tu_%s_%.3f_%d_%d" % [key, radius, sides, hash(points)]
 	if key != "" and _cache.has(ck):
 		return _cache[ck]
 	var st := SurfaceTool.new()

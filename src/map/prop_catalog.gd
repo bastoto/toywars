@@ -563,7 +563,7 @@ static func _pencil(b: Node3D, rng: RandomNumberGenerator) -> void:
 static func pencil_model(b: Node3D, c: Color, r: float, len: float, at: Vector3, basis: Basis) -> void:
 	var parts: Array = []
 	parts.append([MeshGen.extrude(MeshGen.hex_poly(r), len, r * 0.07, "pencil_hex_%.2f_%.1f" % [r, len]), gloss(c, 0.3), Vector3.ZERO, Basis.IDENTITY])
-	parts.append([MeshGen.extrude(MeshGen.hex_poly(r * 1.01), len * 0.06, r * 0.03, "pencil_band_%.2f" % r), gloss(c.darkened(0.35), 0.3), Vector3(0, 0, -len * 0.3), Basis.IDENTITY])
+	parts.append([MeshGen.extrude(MeshGen.hex_poly(r * 1.01), len * 0.06, r * 0.03, "pencil_band_%.2f_%.1f" % [r, len]), gloss(c.darkened(0.35), 0.3), Vector3(0, 0, -len * 0.3), Basis.IDENTITY])
 	var cone := CylinderMesh.new()
 	cone.top_radius = r * 0.28
 	cone.bottom_radius = r * 0.98
@@ -682,11 +682,11 @@ static func crayon_model(b: Node3D, c: Color, at: Vector3, basis: Basis, len := 
 	var paper := Mats.toy(c.lerp(Color.WHITE, 0.25), 0.8, "matte")
 	var dark := Mats.toy(c.darkened(0.45), 0.8, "matte")
 	var parts := [
-		[MeshGen.lathe(MeshGen.rounded_cyl_profile(r, len * 0.72, r * 0.15), 14, "crayon_body_%.2f" % r), paper, Vector3(0, 0, -len * 0.1)],
-		[MeshGen.lathe(MeshGen.rounded_cyl_profile(r * 1.02, len * 0.05, r * 0.1), 14, "crayon_ring_%.2f" % r), dark, Vector3(0, 0, len * 0.18)],
-		[MeshGen.lathe(MeshGen.rounded_cyl_profile(r * 1.02, len * 0.05, r * 0.1), 14, "crayon_ring_%.2f" % r), dark, Vector3(0, 0, -len * 0.36)],
-		[MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(r * 0.96, 0), Vector2(r * 0.96, len * 0.12), Vector2(r * 0.35, len * 0.25), Vector2(r * 0.15, len * 0.27), Vector2(0, len * 0.27)]), 14, "crayon_tip_%.2f" % r), wax, Vector3(0, 0, len * 0.26)],
-		[MeshGen.lathe(MeshGen.rounded_cyl_profile(r * 0.96, len * 0.06, r * 0.3), 14, "crayon_end_%.2f" % r), wax, Vector3(0, 0, -len * 0.49)],
+		[MeshGen.lathe(MeshGen.rounded_cyl_profile(r, len * 0.72, r * 0.15), 14, "crayon_body_%.2f_%.2f" % [r, len]), paper, Vector3(0, 0, -len * 0.1)],
+		[MeshGen.lathe(MeshGen.rounded_cyl_profile(r * 1.02, len * 0.05, r * 0.1), 14, "crayon_ring_%.2f_%.2f" % [r, len]), dark, Vector3(0, 0, len * 0.18)],
+		[MeshGen.lathe(MeshGen.rounded_cyl_profile(r * 1.02, len * 0.05, r * 0.1), 14, "crayon_ring_%.2f_%.2f" % [r, len]), dark, Vector3(0, 0, -len * 0.36)],
+		[MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(r * 0.96, 0), Vector2(r * 0.96, len * 0.12), Vector2(r * 0.35, len * 0.25), Vector2(r * 0.15, len * 0.27), Vector2(0, len * 0.27)]), 14, "crayon_tip_%.2f_%.2f" % [r, len]), wax, Vector3(0, 0, len * 0.26)],
+		[MeshGen.lathe(MeshGen.rounded_cyl_profile(r * 0.96, len * 0.06, r * 0.3), 14, "crayon_end_%.2f_%.2f" % [r, len]), wax, Vector3(0, 0, -len * 0.49)],
 	]
 	for p in parts:
 		var mi := MeshGen.inst(p[0], p[1], Vector3.ZERO, b)

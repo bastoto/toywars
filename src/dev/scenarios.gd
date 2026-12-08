@@ -539,3 +539,29 @@ func sc_gfx(dev: Node) -> void:
 		dev.camera_at(0, cams[k][0], cams[k][1])
 		await dev.wait(0.5)
 		await dev.shot(k)
+
+
+## Game-mode objects: CTF flag + base, KOTH zone + crown.
+func sc_gfxmodes(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "ctf", "bots": 0})
+	await dev.wait(1.0)
+	for v in m.views:
+		v.hud.visible = false
+	var fpos: Vector3 = m.info.flags[0].pos
+	dev.camera_at(0, fpos + Vector3(7, 4.5, 7), fpos + Vector3(0, 3.5, 0))
+	await dev.wait(0.6)
+	await dev.shot("ctf_flag")
+	dev.camera_at(0, fpos + Vector3(3, 6.5, 9), fpos + Vector3(0, 4.5, 0))
+	await dev.wait(0.35)
+	await dev.shot("ctf_flag_wave")
+	m = await dev.start_match({"mode": "koth", "bots": 0})
+	await dev.wait(1.0)
+	for v in m.views:
+		v.hud.visible = false
+	var hp: Vector3 = m.info.hill.pos
+	dev.camera_at(0, hp + Vector3(-4, 16, 24), hp + Vector3(0, 3, 0))
+	await dev.wait(0.6)
+	await dev.shot("koth_zone_far")
+	dev.camera_at(0, Vector3(-4, 3, 14), Vector3(0, 0.6, 20))
+	await dev.wait(0.6)
+	await dev.shot("crayon_close")
