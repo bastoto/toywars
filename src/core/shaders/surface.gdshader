@@ -242,10 +242,14 @@ void fragment() {
 	// ---------- pattern: tiles, bricks, planks ----------
 	if (pattern > 0) {
 		vec4 pe = pattern_eval(uv2);
+#ifndef LOW
 		float eps = max(fw * 0.5, 0.002);
 		float ex = pattern_eval(uv2 + vec2(eps, 0.0)).x;
 		float ey = pattern_eval(uv2 + vec2(0.0, eps)).x;
 		vec2 eg = vec2(ex - pe.x, ey - pe.x) / eps;
+#else
+		vec2 eg = vec2(0.0); // Low: flat tiles (grout colour only)
+#endif
 		float gw = grout_width * 0.5;
 		float aa = fw * 0.75;
 		float grout = 1.0 - smoothstep(gw - aa, gw + aa, pe.x);

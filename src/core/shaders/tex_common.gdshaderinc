@@ -2,18 +2,8 @@
 // shader variant. All detail is procedural and band-limited by the pixel footprint (`fw`, scene
 // units per pixel), so it stays sharp at 2-5 cm from a surface and fades out instead of aliasing
 // far away. Units: 1 unit ~ 2.8 cm.
-
-float th_hash31(vec3 p) {
-	p = fract(p * 0.3183099 + 0.1);
-	p *= 17.0;
-	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-}
-
-vec3 th_hash33(vec3 p) {
-	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
-	p += dot(p, p.yxz + 33.33);
-	return fract((p.xxy + p.yxx) * p.zyx);
-}
+// Shaders compiled for the Low profile (#define LOW, Mats.low_variant) only get the cheap 2D helpers:
+// unused code still costs compile time and driver memory.
 
 float th_hash21(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
@@ -25,6 +15,57 @@ vec2 th_hash22(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
 	p3 += dot(p3, p3.yzx + 33.33);
 	return fract((p3.xx + p3.yz) * p3.zy);
+}
+
+// 2D value noise in [0, 1].
+float th_vnoise2(vec2 x) {
+	vec2 i = floor(x);
+	vec2 f = fract(x);
+	f = f * f * (3.0 - 2.0 * f);
+	return mix(mix(th_hash21(i), th_hash21(i + vec2(1, 0)), f.x), mix(th_hash21(i + vec2(0, 1)), th_hash21(i + vec2(1, 1)), f.x), f.y);
+}
+
+// How much of a feature of `freq` cycles per unit survives at footprint `fw` (units per pixel):
+// 1 when it spans several pixels, 0 once it would alias.
+float th_band(float freq, float fw) {
+	return 1.0 - smoothstep(0.16, 0.42, freq * fw);
+}
+
+// Smooth cell pattern in 2D: (distance to the nearest grid line, normalized 0..0.5), cell id.
+// size = cell size in units, stagger = row offset (0.5 = running bond).
+vec4 th_grid(vec2 p, vec2 size, float stagger) {
+	vec2 q = p / size;
+	float row = floor(q.y);
+	q.x += stagger * row;
+	vec2 id = floor(q);
+	vec2 f = fract(q) - 0.5;
+	vec2 d = (0.5 - abs(f)) * size; // distance to the cell border, in units
+	return vec4(min(d.x, d.y), d.x < d.y ? 0.0 : 1.0, id);
+}
+
+// Hexagonal cells, w = distance between parallel edges in units. Returns (distance to the edge in units, 0, id).
+vec4 th_hex(vec2 p, float w) {
+	vec2 s = vec2(1.0, 1.7320508);
+	vec2 q = p / w;
+	vec4 hc = floor(vec4(q, q - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
+	vec4 h = vec4(q - hc.xy * s, q - (hc.zw + 0.5) * s);
+	vec4 g = dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hc.xy) : vec4(h.zw, hc.zw + 0.5);
+	vec2 a = abs(g.xy);
+	float e = 0.5 - max(dot(a, s * 0.5), a.x);
+	return vec4(e * w, 0.0, g.zw);
+}
+
+#ifndef LOW
+float th_hash31(vec3 p) {
+	p = fract(p * 0.3183099 + 0.1);
+	p *= 17.0;
+	return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+vec3 th_hash33(vec3 p) {
+	p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+	p += dot(p, p.yxz + 33.33);
+	return fract((p.xxy + p.yxx) * p.zyx);
 }
 
 // 3D value noise in [0, 1].
@@ -65,48 +106,10 @@ vec4 th_vnoised(vec3 x) {
 				  k3 + k6 * u.x + k5 * u.y + k7 * u.x * u.y));
 }
 
-// 2D value noise in [0, 1].
-float th_vnoise2(vec2 x) {
-	vec2 i = floor(x);
-	vec2 f = fract(x);
-	f = f * f * (3.0 - 2.0 * f);
-	return mix(mix(th_hash21(i), th_hash21(i + vec2(1, 0)), f.x), mix(th_hash21(i + vec2(0, 1)), th_hash21(i + vec2(1, 1)), f.x), f.y);
-}
-
-// How much of a feature of `freq` cycles per unit survives at footprint `fw` (units per pixel):
-// 1 when it spans several pixels, 0 once it would alias.
-float th_band(float freq, float fw) {
-	return 1.0 - smoothstep(0.16, 0.42, freq * fw);
-}
-
 // Perturbs the view-space normal N with an object-space height gradient (units: height / unit).
 vec3 th_perturb(vec3 N, vec3 grad_obj, mat3 normal_to_view) {
 	vec3 g = normal_to_view * grad_obj;
 	return normalize(N - (g - dot(g, N) * N));
-}
-
-// Smooth cell pattern in 2D: (distance to the nearest grid line, normalized 0..0.5), cell id.
-// size = cell size in units, stagger = row offset (0.5 = running bond).
-vec4 th_grid(vec2 p, vec2 size, float stagger) {
-	vec2 q = p / size;
-	float row = floor(q.y);
-	q.x += stagger * row;
-	vec2 id = floor(q);
-	vec2 f = fract(q) - 0.5;
-	vec2 d = (0.5 - abs(f)) * size; // distance to the cell border, in units
-	return vec4(min(d.x, d.y), d.x < d.y ? 0.0 : 1.0, id);
-}
-
-// Hexagonal cells, w = distance between parallel edges in units. Returns (distance to the edge in units, 0, id).
-vec4 th_hex(vec2 p, float w) {
-	vec2 s = vec2(1.0, 1.7320508);
-	vec2 q = p / w;
-	vec4 hc = floor(vec4(q, q - vec2(0.5, 1.0)) / s.xyxy) + 0.5;
-	vec4 h = vec4(q - hc.xy * s, q - (hc.zw + 0.5) * s);
-	vec4 g = dot(h.xy, h.xy) < dot(h.zw, h.zw) ? vec4(h.xy, hc.xy) : vec4(h.zw, hc.zw + 0.5);
-	vec2 a = abs(g.xy);
-	float e = 0.5 - max(dot(a, s * 0.5), a.x);
-	return vec4(e * w, 0.0, g.zw);
 }
 
 // One fine scratch per cell (cs = cell size), drawn in the surface plane (object normal n) so it reads
@@ -154,3 +157,4 @@ vec2 th_print(vec3 p, vec3 n, float fw) {
 	ridge = mix(0.5, ridge, th_band(freq, fw));
 	return vec2(mask * (0.6 + 0.4 * h.y), ridge);
 }
+#endif
