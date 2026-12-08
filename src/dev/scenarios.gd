@@ -2904,6 +2904,23 @@ func sc_drawcensus(dev: Node) -> void:
 		mats[mk] = int(mats.get(mk, 0)) + 1
 	for k in cats:
 		dev.log_line("census %-22s inst=%4d surfaces=%4d tris=%7d" % [k, cats[k].inst, cats[k].surf, cats[k].tris])
+	var seen_kinds := {}
+	for n in m.get_tree().get_nodes_in_group("pawns"):
+		var pw := n as Pawn
+		if pw.rig == null or seen_kinds.has(pw.kind):
+			continue
+		seen_kinds[pw.kind] = true
+		var vc := 0
+		var std := 0
+		var other := 0
+		for sm in pw.rig.slot_mats:
+			if sm.has_meta("vc_key"):
+				vc += 1
+			elif sm is StandardMaterial3D:
+				std += 1
+			else:
+				other += 1
+		dev.log_line("census rig %-8s slots=%d (vc toy %d, standard %d, other %d) meshes=%d" % [pw.kind, pw.rig.slot_mats.size(), vc, std, other, pw.rig.instances.size()])
 	var ml: Array = []
 	for k in mats:
 		ml.append([mats[k], k])
@@ -2930,6 +2947,22 @@ func sc_cpusweep(dev: Node) -> void:
 	for i in m.views.size():
 		dev.camera_at(i, Vector3(-6, 3.5, 44), Vector3(4, 4, -20))
 	await dev.wait(5.0)
+	var resting := 0
+	var idle := 0
+	var info: Array[String] = []
+	for n in m.get_tree().get_nodes_in_group("toys"):
+		var pw := n as Pawn
+		if pw.participant == null:
+			idle += 1
+			if pw._rest_n >= Pawn.REST_AFTER:
+				resting += 1
+			else:
+				info.append("%s floor=%s v=%s rest=%d" % [pw.kind, pw.is_on_floor(), str(pw.velocity.snapped(Vector3.ONE * 0.001)), pw._rest_n])
+	var props_proc := 0
+	for n in m.get_tree().get_nodes_in_group("props"):
+		if (n as Node).is_physics_processing():
+			props_proc += 1
+	dev.log_line("cpusweep idle toys %d, resting %d, props still processing %d | %s" % [idle, resting, props_proc, "; ".join(info.slice(0, 12))])
 	var steps := ["baseline", "props_phys_off", "sleeping_toys_off", "bots_think_off", "hud_off", "pawn_pose_off", "all_pawns_phys_off"]
 	for st: String in steps:
 		match st:

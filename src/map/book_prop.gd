@@ -117,6 +117,8 @@ func _physics_process(delta: float) -> void:
 				break
 		if still:
 			_active = false
+			if sleeping and Game.is_authority():
+				set_physics_process(false) # perf: asleep and settled (see PhysicsProp._on_sleep_state)
 			var shut := true
 			for i in _ang.size():
 				if absf(_ang[i]) > 0.04:
@@ -124,6 +126,10 @@ func _physics_process(delta: float) -> void:
 					break
 			if shut:
 				_show_rig(false)
+
+
+func _can_idle() -> bool:
+	return not _active
 
 
 func _activate() -> void:

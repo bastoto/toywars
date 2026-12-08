@@ -130,7 +130,9 @@ func _physics_process(delta: float) -> void:
 	if _zzz and _zzz.visible:
 		_zzz_t += delta
 		_zzz.position.y = eject_height + 0.8 + sin(_zzz_t * 2.0) * 0.25
-		_zzz.modulate.a = 0.6 + 0.3 * sin(_zzz_t * 3.0)
+		# perf: fade with the instance transparency (a Label3D rebuilds its text mesh whenever its
+		# modulate changes: 22 sleeping toys did that every physics tick); same alpha 0.6..0.9 as before
+		_zzz.transparency = 1.0 - (0.6 + 0.3 * sin(_zzz_t * 3.0)) / 0.9
 	for k in _ram_cd.keys():
 		_ram_cd[k] -= delta
 		if _ram_cd[k] <= 0.0:

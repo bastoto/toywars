@@ -62,6 +62,8 @@ func _ready() -> void:
 		freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 		return
 	sleeping = true
+	# perf: a sleeping prop needs no _physics_process (100+ props, most of them asleep all match)
+	sleeping_state_changed.connect(_on_sleep_state)
 	if mass > 0.4:
 		contact_monitor = true
 		max_contacts_reported = 2
@@ -94,6 +96,15 @@ func _volume() -> float:
 						bb = bb.expand(p)
 					v += bb.size.x * bb.size.y * bb.size.z * 0.65 # hull fills ~2/3 of its box
 	return maxf(v, 1.0)
+
+
+func _on_sleep_state() -> void:
+	set_physics_process(not sleeping or not _can_idle())
+
+
+## Whether the prop can skip _physics_process while asleep (BookProp: not while its leaves settle).
+func _can_idle() -> bool:
+	return true
 
 
 func _physics_process(delta: float) -> void:

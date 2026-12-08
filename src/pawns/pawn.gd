@@ -120,7 +120,10 @@ func _physics_process(delta: float) -> void:
 				# control moved to another pawn this tick (we may already be out of the physics space)
 				input.clear_edges()
 				return
-		_simulate(delta)
+		if not _resting():
+			var was := global_position
+			_simulate(delta)
+			_track_rest(was)
 		input.clear_edges()
 	else:
 		_net_smooth(delta)
@@ -129,6 +132,29 @@ func _physics_process(delta: float) -> void:
 			input.aim_yaw = participant.controller.aim_yaw
 			input.aim_pitch = participant.controller.aim_pitch
 	_animate(delta)
+
+
+# --- idle toys at rest (perf) -------------------------------------------------
+# A toy nobody rides, standing still on the floor, only needs its settle step (gravity +
+# move_and_slide) a few times per second: 22 sleeping toys were ~40 % of the physics tick. Damage
+# wakes it at once; a knock-back or a vanishing floor is picked up within REST_EVERY ticks.
+
+const REST_AFTER := 30                  ## ticks at rest before throttling (0.5 s)
+const REST_EVERY := 4                   ## then simulate one tick in 4 (15 Hz), staggered
+var _rest_n := 0
+
+
+func _resting() -> bool:
+	if _rest_n < REST_AFTER or participant != null or not is_toy:
+		return false
+	return (Engine.get_physics_frames() + net_id) % REST_EVERY != 0
+
+
+func _track_rest(was: Vector3) -> void:
+	if participant == null and is_toy and alive and is_on_floor() and global_position.distance_squared_to(was) < 1.0e-6 			and velocity.x * velocity.x + velocity.z * velocity.z < 1.0e-4:
+		_rest_n += 1
+	else:
+		_rest_n = 0
 
 
 # --- virtuals ---------------------------------------------------------------
@@ -208,6 +234,7 @@ func take_damage(amount: float, attacker_id: int, hit_point := Vector3.ZERO, imp
 	if invulnerable_time > 0.0:
 		return
 	health = maxf(health - amount, 0.0)
+	_rest_n = 0
 	if attacker_id >= 0:
 		last_attacker_id = attacker_id
 	if _flash_time <= -0.06:

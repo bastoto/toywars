@@ -265,6 +265,7 @@ func _exit_tree() -> void:
 	Scorch._marks.clear()
 	Scorch._tex = null
 	RigSkin._cache.clear()
+	RigSkin._debris_mats.clear()
 
 
 # --- persistence ----------------------------------------------------------------------------------

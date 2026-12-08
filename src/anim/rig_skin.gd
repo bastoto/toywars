@@ -16,6 +16,7 @@ extends RefCounted
 ## Meshes tagged with meta "no_skin" are left untouched as separate nodes.
 
 static var _cache := {}
+static var _debris_mats: Array[Material] = []   ## colour-batched part materials (wreck pieces keep their colour)
 
 var skeleton: Skeleton3D
 var instances: Array[MeshInstance3D] = []
@@ -100,12 +101,19 @@ func _walk(node: Node, bone: int, xf: Transform3D) -> void:
 			var mi := c as MeshInstance3D
 			var cxf := xf * mi.transform
 			if _skinnable(mi):
-				var key := "%d_%d" % [mi.material_override.get_instance_id(), mi.cast_shadow]
+				var mat := mi.material_override
+				var key := "%d_%d" % [mat.get_instance_id(), mi.cast_shadow]
+				var tint := Color.WHITE
+				# perf (Switch): colour-batched toy plastic (Mats.toy) of one finish shares ONE slot, the
+				# colour baked into the vertex colours like MeshMerge does (fighter toys: 7-9 draws -> 1-2)
+				if mat.has_meta("vc_key"):
+					key = "vc_%s_%d" % [mat.get_meta("vc_key"), mi.cast_shadow]
+					tint = mat.get_meta("vc_color", Color.WHITE)
 				if not _slot_of.has(key):
 					_slot_of[key] = slot_mats.size()
-					slot_mats.append(mi.material_override)
+					slot_mats.append(Mats.batch_base(mat) if mat.has_meta("vc_key") else mat)
 					_slot_shadow.append(mi.cast_shadow)
-				_parts.append([bone, cxf, mi.mesh, int(_slot_of[key])])
+				_parts.append([bone, cxf, mi.mesh, int(_slot_of[key]), tint, mat])
 				if mi.get_child_count() == 0:
 					_to_free.append(mi)
 				else:
@@ -171,7 +179,7 @@ static func _build_shared(parents: Array[int], rests: Array[Transform3D], parts:
 			for p in parts:
 				if p[3] != slot:
 					continue
-				var d := _part_arrays(p[2], globals[p[0]] * (p[1] as Transform3D), p[0], v.size())
+				var d := _part_arrays(p[2], globals[p[0]] * (p[1] as Transform3D), p[0], v.size(), p[4] if p.size() > 4 else Color.WHITE)
 				v.append_array(d.v)
 				n.append_array(d.n)
 				t.append_array(d.t)
@@ -202,7 +210,7 @@ static func _build_shared(parents: Array[int], rests: Array[Transform3D], parts:
 
 
 ## Vertex data of one part (all surfaces) moved into skeleton space and weighted to `bone`.
-static func _part_arrays(mesh: Mesh, mxf: Transform3D, bone: int, base: int) -> Dictionary:
+static func _part_arrays(mesh: Mesh, mxf: Transform3D, bone: int, base: int, tint := Color.WHITE) -> Dictionary:
 	var nb := mxf.basis.inverse().transposed()
 	var flip := mxf.basis.determinant() < 0.0
 	var v := PackedVector3Array()
@@ -259,11 +267,18 @@ static func _part_arrays(mesh: Mesh, mxf: Transform3D, bone: int, base: int) -> 
 		if arr[Mesh.ARRAY_COLOR] != null:
 			cols = arr[Mesh.ARRAY_COLOR]
 		if cols.size() == count:
-			cout.append_array(cols)
+			if tint == Color.WHITE:
+				cout.append_array(cols)
+			else:
+				var c0 := cout.size()
+				cout.append_array(cols)
+				for k in count:
+					var o := cols[k]
+					cout[c0 + k] = Color(o.r * tint.r, o.g * tint.g, o.b * tint.b, o.a)
 		else:
 			var w := PackedColorArray()
 			w.resize(count)
-			w.fill(Color.WHITE)
+			w.fill(Color(tint.r, tint.g, tint.b, 1.0))
 			cout.append_array(w)
 		var idx := PackedInt32Array()
 		if arr[Mesh.ARRAY_INDEX] != null:
@@ -319,7 +334,12 @@ func spawn_pieces(spawn: Callable) -> void:
 	if deb.is_empty():
 		var groups := {}
 		for p in data.parts:
-			var k := Vector2i(p[0], p[3])
+			# x = bone, y = slot, z = colour-batched material (-1: the instance's slot material)
+			var vc_mat: Material = p[5] if p.size() > 5 and (p[5] as Material).has_meta("vc_key") else null
+			var k := Vector3i(p[0], p[3], _debris_mats.find(vc_mat) if vc_mat else -1)
+			if vc_mat and k.z < 0:
+				_debris_mats.append(vc_mat)
+				k.z = _debris_mats.size() - 1
 			if not groups.has(k):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -330,13 +350,13 @@ func spawn_pieces(spawn: Callable) -> void:
 		for k in groups:
 			deb[k] = (groups[k] as SurfaceTool).commit()
 	var sxf := skeleton.global_transform
-	for k: Vector2i in deb:
+	for k: Vector3i in deb:
 		var bxf := skeleton.get_bone_global_pose(k.x)
 		if bxf.basis.get_scale().x < 0.01:
 			continue # hidden part
 		var mi := MeshInstance3D.new()
 		mi.mesh = deb[k]
-		mi.material_override = slot_mats[k.y]
+		mi.material_override = _debris_mats[k.z] if k.z >= 0 else slot_mats[k.y]
 		skeleton.add_child(mi)
 		mi.global_transform = sxf * bxf
 		spawn.call(mi)
