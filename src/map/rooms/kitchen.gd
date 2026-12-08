@@ -114,6 +114,7 @@ static func build(type: String, b: Node3D, params: Dictionary, rng: RandomNumber
 		"trash_bin": _trash_bin(b)
 		"toaster": _toaster(b)
 		"kettle": _kettle(b)
+		"utensil_crock": _utensil_crock(b)
 		_: return false
 	return true
 
@@ -591,3 +592,29 @@ static func _kettle(b: Node3D) -> void:
 		hp.append(Vector3(-cos(a) * 2.2, 6.0 + sin(a) * 2.0, 0))
 	MeshGen.inst(MeshGen.tube(hp, 0.4, 6, "kettle_handle"), black, Vector3.ZERO, b)
 	PropCatalog.cyl_collider(b, 3.2, 6.2, Vector3(0, 3.1, 0))
+
+
+## Ceramic crock of wooden spoons, a spatula and a whisk.
+static func _utensil_crock(b: Node3D) -> void:
+	HouseProps.lathe(b, [Vector2(0, 0), Vector2(2.0, 0), Vector2(2.4, 0.4), Vector2(2.5, 5.2), Vector2(2.7, 5.6), Vector2(2.3, 5.7), Vector2(2.1, 1.0), Vector2(0, 1.0)], Mats.toy(Color(0.96, 0.93, 0.85), 0.3, "gloss"), Vector3.ZERO, "utensil_crock", 20)
+	MeshGen.torus(2.42, 2.6, Mats.toy(Color(0.3, 0.6, 0.7), 0.3, "gloss"), Vector3(0, 3.0, 0), b)
+	var wd := PropCatalog.wood(Color(1.0, 0.88, 0.66), false)
+	var tools := [[Vector3(-0.8, 0, 0.2), Vector3(-0.25, 0, 0.15), "spoon"], [Vector3(0.7, 0, -0.4), Vector3(0.2, 0, -0.2), "spatula"], [Vector3(0.1, 0, 0.9), Vector3(0.05, 0, 0.3), "whisk"]]
+	for t in tools:
+		var tilt := Basis.from_euler(t[1])
+		var base: Vector3 = t[0] + Vector3(0, 1.0, 0)
+		var handle := MeshGen.rcyl(0.28, 9.0, 0.1, wd, base + tilt * Vector3(0, 4.5, 0), b, 8)
+		handle.basis = tilt
+		var tip := base + tilt * Vector3(0, 9.6, 0)
+		match str(t[2]):
+			"spoon":
+				var bowl := MeshGen.inst(MeshGen.blob(Vector3(1.6, 2.4, 0.6), 2.2, 0.0, 10), wd, tip, b)
+				bowl.basis = tilt
+			"spatula":
+				var blade := MeshGen.rbox(Vector3(2.0, 2.6, 0.3), 0.15, wd, tip, b)
+				blade.basis = tilt
+			_:
+				for k in 4:
+					var loop := MeshGen.torus(0.75, 0.85, RoomMats.chrome(), tip + tilt * Vector3(0, 0.6, 0), b)
+					loop.basis = tilt * Basis(Vector3.UP, PI * 0.25 * k) * Basis(Vector3.RIGHT, PI * 0.5) * Basis.from_scale(Vector3(1.0, 1.0, 1.6))
+	PropCatalog.cyl_collider(b, 2.5, 5.7, Vector3(0, 2.85, 0))

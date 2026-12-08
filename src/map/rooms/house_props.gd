@@ -35,6 +35,7 @@ const CATALOG := {
 	"trash_bin": ["Pedal Bin", {}],
 	"toaster": ["Toaster", {}],
 	"kettle": ["Kettle", {}],
+	"utensil_crock": ["Utensil Crock", {}],
 	# bathroom
 	"bathtub": ["Bathtub", {}],
 	"toilet": ["Toilet", {}],
@@ -97,6 +98,7 @@ const PHYS := {
 	"trash_bin": ["plastic", 200.0, Color(0.8, 0.8, 0.82)],
 	"toaster": ["plastic", 120.0, Color(0.9, 0.4, 0.35)],
 	"kettle": ["plastic", 90.0, Color(0.4, 0.7, 0.85)],
+	"utensil_crock": ["plastic", 70.0, Color(0.95, 0.9, 0.8)],
 	"tp_roll": ["plastic", 25.0, Color(0.98, 0.98, 0.96)],
 	"shampoo": ["plastic", 45.0, Color(0.95, 0.5, 0.7)],
 	"soap": ["rubber", 20.0, Color(1.0, 0.7, 0.75)],

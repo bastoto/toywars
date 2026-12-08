@@ -526,7 +526,7 @@ FR = {
     "Fireplace": "Cheminée", "Bookcase": "Bibliothèque du salon", "Upright Piano": "Piano droit", "Piano Bench": "Banc de piano",
     "Floor Lamp": "Lampadaire", "Big Plant": "Grande plante", "Radiator": "Radiateur", "Living Room Rug": "Tapis du salon",
     "Cushion": "Coussin", "Board Game": "Jeu de société", "Board Game Stack": "Pile de jeux de société", "Building Brick": "Brique de construction",
-    "Brick Tower": "Tour de briques", "TV Remote": "Télécommande", "Flower Vase": "Vase de fleurs",
+    "Brick Tower": "Tour de briques", "TV Remote": "Télécommande", "Flower Vase": "Vase de fleurs", "Utensil Crock": "Pot à ustensiles",
 }
 
 here = os.path.dirname(os.path.abspath(__file__))
