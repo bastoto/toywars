@@ -21,7 +21,8 @@ extends RefCounted
 ##   and duller;
 ## - the local player's own weapon (single view) plays 2D: a bit louder, dry and steady while turning;
 ## - rapid fire in a reverberant room: only ~5 shots a second of one weapon feed the room reverb (the
-##   others play dry), so a machine gun in the tiled bathroom stays a rattle instead of a wash;
+##   others play dry) and each new shot ducks the previous shots' tails by 10 dB, so a machine gun in the
+##   tiled bathroom stays a rattle instead of a wash;
 ## - voices: MAX_ACTIVE total, a per-name cap (rapid fire steals its own oldest voice) and priority
 ##   stealing (blasts and near shots beat distant footsteps); every voice is also freed by a timer;
 ## - SFX bus: compressor + hard limiter (many blasts never clip) and a brief low-pass "concussion"
@@ -40,6 +41,7 @@ static var _lp_fx: AudioEffectLowPassFilter = null
 static var log_plays := false  ## dev: log every play (sfxboard scenario)
 static var log_sink := Callable() ## dev: where those lines go (default: print)
 static var wet_decimation := true ## rapid fire: only one shot per WET_GAP_MS of a weapon feeds the room reverb
+static var tail_ducking := true   ## rapid fire: a new shot ducks the previous shots' tails (see _duck_tails)
 static var _last_wet := {}     ## name -> msec of the last shot sent to the room reverb
 const MAX_ACTIVE := 28
 const OWN_DB := 1.5            ## own weapon, 2D: a touch louder than others hear it
@@ -218,9 +220,11 @@ static func _make_room(name: String, prio: float, cap: int) -> bool:
 	return false
 
 
-static func _track(p: Node, name: String, prio: float, length: float) -> void:
+static func _track(p: Node, name: String, prio: float, length: float, owner_id := -1) -> void:
 	p.set_meta("sfx_name", name)
 	p.set_meta("sfx_prio", prio)
+	p.set_meta("sfx_t", Time.get_ticks_msec())
+	p.set_meta("sfx_owner", owner_id)
 	_voices.append(p)
 	_active = _voices.size()
 	p.finished.connect(p.queue_free)
@@ -228,6 +232,22 @@ static func _track(p: Node, name: String, prio: float, length: float) -> void:
 	var tree := Engine.get_main_loop() as SceneTree
 	if tree:
 		tree.create_timer(length + 0.5, false).timeout.connect(p.queue_free)
+
+
+## Rapid fire: the previous shots' tails of the same gun duck by 10 dB when a new shot comes in (the
+## last shot of a burst rings out in full). Keeps bursts articulate, most of all in the tiled bathroom.
+static func _duck_tails(name: String, pos: Vector3, owner_id: int) -> void:
+	var now := Time.get_ticks_msec()
+	for v in _voices:
+		var n := v as Node
+		if n.get_meta("sfx_name", "") != name or n.get_meta("sfx_ducked", false) or now - int(n.get_meta("sfx_t", 0)) < 50:
+			continue
+		var same := owner_id >= 0 and int(n.get_meta("sfx_owner", -1)) == owner_id
+		if not same and n is Node3D:
+			same = (n as Node3D).global_position.distance_to(pos) < 4.0
+		if same:
+			n.set_meta("sfx_ducked", true)
+			n.create_tween().tween_property(n, "volume_db", float(n.get("volume_db")) - 10.0, 0.06)
 
 
 # --- listeners -------------------------------------------------------------------------------------------
@@ -359,8 +379,11 @@ static func play_at(name: String, pos: Vector3, vol_db := 0.0, pitch_jitter := -
 	var jit: float = pitch_jitter if pitch_jitter >= 0.0 else float(pf.jit)
 	var ear := _nearest(pos)
 	var dist := ear.distance_to(pos) if ear.x < INF else 0.0
+	if pf.cat == "gun" and tail_ducking:
+		_prune()
+		_duck_tails(name, pos, owner_id)
 	if _is_own(owner_id):
-		_play_own(m, name, list, vol + OWN_DB, jit, float(pf.prio) + 20.0, int(pf.cap))
+		_play_own(m, name, list, vol + OWN_DB, jit, float(pf.prio) + 20.0, int(pf.cap), owner_id)
 		return
 	if ear.x < INF and dist > rg.y:
 		if log_plays:
@@ -396,7 +419,7 @@ static func play_at(name: String, pos: Vector3, vol_db := 0.0, pitch_jitter := -
 			_last_wet[name] = now
 	m.fx_root.add_child(p)
 	p.global_position = pos
-	_track(p, name, prio, p.stream.get_length() / maxf(p.pitch_scale, 0.5))
+	_track(p, name, prio, p.stream.get_length() / maxf(p.pitch_scale, 0.5), owner_id)
 	p.play()
 	if log_plays:
 		var d := describe(name, dist, vol_db - (5.0 if occl else 0.0), power)
@@ -476,7 +499,7 @@ static func _occluded(m: Match, ear: Vector3, pos: Vector3) -> bool:
 	return not hit.is_empty() and (hit.position as Vector3).distance_to(pos) > 1.5
 
 
-static func _play_own(m: Match, name: String, list: Array, vol: float, jit: float, prio: float, cap: int) -> void:
+static func _play_own(m: Match, name: String, list: Array, vol: float, jit: float, prio: float, cap: int, owner_id: int) -> void:
 	if not _make_room(name, prio, cap):
 		return
 	var p := AudioStreamPlayer.new()
@@ -485,7 +508,7 @@ static func _play_own(m: Match, name: String, list: Array, vol: float, jit: floa
 	p.pitch_scale = 1.0 + randf_range(-jit, jit)
 	p.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 	m.fx_root.add_child(p)
-	_track(p, name, prio, p.stream.get_length() / maxf(p.pitch_scale, 0.5))
+	_track(p, name, prio, p.stream.get_length() / maxf(p.pitch_scale, 0.5), owner_id)
 	p.play()
 	if log_plays:
 		_log("[sfx] %s own weapon (2D) vol %.1f dB" % [name, vol])
