@@ -512,7 +512,7 @@ func sc_move(dev: Node) -> void:
 	await dev.shot("move_grenade")
 
 
-## Beauty shots for the graphics pass: fixed cameras, HUD hidden. --views=a,b limits the set.
+## Beauty shots for the graphics pass: fixed cameras, HUD hidden. --views=a+b limits the set.
 func sc_gfx(dev: Node) -> void:
 	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
 	await dev.wait(1.2)
@@ -527,13 +527,14 @@ func sc_gfx(dev: Node) -> void:
 		"gfx_castle": [Vector3(12, 10, 52), Vector3(30, 6, 30)],
 		"gfx_shelf": [Vector3(36, 30, 14), Vector3(66, 30, 14)],
 		"gfx_door": [Vector3(30, 30, 10), Vector3(44, 40, 56)],
+		"gfx_ceiling": [Vector3(10, 50, 40), Vector3(-18, 80, 6)],
 	}
 	var only := ""
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--views="):
 			only = a.substr(8)
 	for k in cams:
-		if only != "" and not (k.trim_prefix("gfx_") in only.split(",")):
+		if only != "" and not (k.trim_prefix("gfx_") in only.split("+")):
 			continue
 		dev.camera_at(0, cams[k][0], cams[k][1])
 		await dev.wait(0.5)

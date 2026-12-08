@@ -55,7 +55,9 @@ func _build_diorama() -> void:
 	svc.add_child(vp)
 	_world = Node3D.new()
 	vp.add_child(_world)
-	MapBuilder.build(MapLibrary.get_map("bedroom"), _world)
+	var info := MapBuilder.build(MapLibrary.get_map("bedroom"), _world)
+	for pr in info.get("props", []):
+		(pr as PhysicsProp).freeze = true # a still life: the toy line-up must not knock the castle over
 	var line := [["trooper", Vector3(6, 0.2, 23), 10.0], ["tank", Vector3(-1, 0.2, 30), -25.0], ["doll", Vector3(13, 0.2, 29), 20.0],
 		["teddy", Vector3(4, 0.2, 36), -5.0], ["robot", Vector3(10.5, 0.2, 36), 15.0], ["racer", Vector3(18, 0.2, 33), 40.0], ["plane", Vector3(-4, 0.2, 39), -40.0]]
 	for e in line:
@@ -71,6 +73,7 @@ func _build_diorama() -> void:
 	_cam.fov = 55.0
 	_world.add_child(_cam)
 	_cam.current = true
+	_process(0.0) # place the camera before the first frame
 
 
 func _process(delta: float) -> void:

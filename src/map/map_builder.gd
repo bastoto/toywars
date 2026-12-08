@@ -16,6 +16,7 @@ static func v3(a: Variant, fallback := Vector3.ZERO) -> Vector3:
 
 ## Builds everything under `parent`. Returns {spawns: [{team, xform}], toys: [{type, xform}], flags, hill, size}.
 static func build(map: Dictionary, parent: Node3D) -> Dictionary:
+	var t0 := Time.get_ticks_usec()
 	var room: Dictionary = map.get("room", {})
 	var size := v3(room.get("size", [144, 92, 112]))
 	var rng := RandomNumberGenerator.new()
@@ -37,6 +38,7 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 		_collect_props(body, phys)
 	for i in phys.size():
 		(phys[i] as PhysicsProp).prop_id = i # same order on every machine -> stable network ids
+	print("[map] '%s' built in %d ms (%d physics props)" % [map.get("name", "?"), (Time.get_ticks_usec() - t0) / 1000, phys.size()])
 	var info := {"spawns": [], "toys": [], "flags": [], "hill": {}, "size": size, "props": phys}
 	for s in map.get("spawns", []):
 		info.spawns.append({"team": int(s.get("team", -1)), "xform": _xform(s)})
@@ -234,8 +236,77 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	# ceiling lamp
 	MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(7.5, 0), Vector2(7.6, 0.4), Vector2(6.8, 2.4), Vector2(4.5, 3.6), Vector2(0, 4.0)]), 32, "ceiling_dome"), Mats.emissive(Color(1.0, 0.97, 0.9), 1.2), Vector3(0, h - 4.0, 6), shell).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	MeshGen.rcyl(8.2, 0.8, 0.3, brass, Vector3(0, h - 0.3, 6), shell, 32)
+	_ceiling_decor(shell, h)
 	if Settings.quality >= 1:
 		_decals(shell, hw, hd)
+
+
+## Glow-in-the-dark stars on the ceiling and a slowly turning space mobile above the play-mat.
+static func _ceiling_decor(shell: Node3D, h: float) -> void:
+	var glow := Mats.emissive(Color(0.92, 1.0, 0.78), 0.55)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 4242
+	for i in 16:
+		var p := Vector3(rng.randf_range(-62, 62), h - 0.25, rng.randf_range(-48, 48))
+		if p.distance_to(Vector3(0, h, 6)) < 14.0 or p.distance_to(Vector3(6, h, 6)) < 10.0:
+			continue
+		var s := rng.randf_range(1.2, 2.6)
+		var st := MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, s, s * 0.45), 0.3, 0.08, "ceil_star_%d" % i), glow, p, shell)
+		st.rotation = Vector3(PI * 0.5, rng.randf_range(0, TAU), 0)
+		st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# mobile: hook, crossed rods, strings, planets / moon / star / rocket
+	var hook := Vector3(-20, h, 10)
+	var white := Mats.toy(Color(0.97, 0.96, 0.92), 0.4, "satin")
+	MeshGen.rcyl(1.4, 0.8, 0.3, white, hook - Vector3(0, 0.4, 0), shell, 14)
+	MeshGen.cylinder(0.08, 10.0, white, hook - Vector3(0, 5.0, 0), shell, -1.0, 4)
+	var spin := Node3D.new()
+	spin.name = "Mobile"
+	spin.set_meta("no_merge", true)
+	spin.position = hook - Vector3(0, 10.0, 0)
+	shell.add_child(spin)
+	for a in [0.0, PI * 0.5]:
+		var rod := MeshGen.rcyl(0.35, 22.0, 0.15, PropCatalog.wood(Color(1, 0.92, 0.8), false), Vector3.ZERO, spin, 10)
+		rod.rotation = Vector3(0, a, PI * 0.5)
+	var items := [
+		["planet", Vector3(11, 0, 0), 7.0, Color(0.95, 0.55, 0.3)],
+		["moon", Vector3(-11, 0, 0), 9.0, Color(1.0, 0.92, 0.55)],
+		["star", Vector3(0, 0, 11), 6.0, Color(1.0, 0.82, 0.2)],
+		["rocket", Vector3(0, 0, -11), 8.0, Color(0.95, 0.3, 0.28)],
+	]
+	for it in items:
+		var at: Vector3 = it[1]
+		var drop: float = it[2]
+		var c: Color = it[3]
+		MeshGen.cylinder(0.05, drop, white, at - Vector3(0, drop * 0.5, 0), spin, -1.0, 4)
+		var o := at - Vector3(0, drop + 2.2, 0)
+		match it[0]:
+			"planet":
+				MeshGen.sphere(2.2, Mats.toy(c, 0.3, "gloss"), o, spin, 20)
+				var ring := MeshGen.torus(2.9, 3.5, Mats.toy(Color(0.98, 0.85, 0.5), 0.3, "gloss"), o, spin)
+				ring.rotation.x = 0.4
+				ring.scale = Vector3(1, 0.25, 1)
+			"moon":
+				var pts := PackedVector2Array()
+				for k in 25:
+					var t := PI * 0.5 + PI * float(k) / 24.0
+					pts.append(Vector2(cos(t), sin(t)) * 2.6)
+				for k in 25:
+					var t := PI * 1.5 - PI * float(k) / 24.0
+					pts.append(Vector2(cos(t) * 1.5 - 0.9, sin(t) * 2.2))
+				MeshGen.inst(MeshGen.extrude(pts, 0.8, 0.25, "mobile_moon"), Mats.toy(c, 0.3, "gloss"), o, spin)
+			"star":
+				MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, 2.4, 1.05), 0.8, 0.25, "mobile_star"), Mats.toy(c, 0.3, "gloss"), o, spin)
+			"rocket":
+				MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, -2.6), Vector2(1.1, -2.4), Vector2(1.2, 0.8), Vector2(0.8, 2.2), Vector2(0, 3.2)]), 16, "mobile_rocket"), Mats.toy(Color(0.96, 0.96, 0.98), 0.3, "gloss"), o, spin)
+				MeshGen.sphere(0.55, Mats.toy(Color(0.35, 0.75, 1.0), 0.2, "gloss"), o + Vector3(0, 0.6, 1.0), spin, 10)
+				for k in 3:
+					var fin := MeshGen.inst(MeshGen.extrude(PackedVector2Array([Vector2(0, 0), Vector2(1.6, -0.6), Vector2(0, 2.0)]), 0.25, 0.08, "mobile_fin"), Mats.toy(c, 0.3, "gloss"), Vector3.ZERO, spin)
+					fin.transform = Transform3D(Basis(Vector3.UP, TAU * k / 3.0), o + Basis(Vector3.UP, TAU * k / 3.0) * Vector3(1.0, -2.4, 0))
+	# merged per material, then turned slowly forever (cosmetic; tween dies with the node)
+	MeshMerge.merge(spin)
+	if spin.is_inside_tree():
+		var tw := spin.create_tween().set_loops()
+		tw.tween_property(spin, "rotation:y", TAU, 60.0).as_relative()
 
 
 ## Framed print from the art atlas. width = picture width; frame colour = accent.
