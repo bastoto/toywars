@@ -88,6 +88,7 @@ const FINISHES := {
 	"matte": {"clearcoat_amount": 0.0, "clearcoat_rough": 0.6, "rim_amount": 0.1, "specular_amount": 0.3, "micro_strength": 1.6, "edge_highlight": 0.18},
 	"soft": {"clearcoat_amount": 0.05, "clearcoat_rough": 0.5, "rim_amount": 0.35, "specular_amount": 0.5, "micro_strength": 1.2, "edge_highlight": 0.25, "backlight_amount": 0.22},
 	"metal": {"clearcoat_amount": 0.0, "clearcoat_rough": 0.3, "rim_amount": 0.05, "specular_amount": 0.5, "micro_strength": 1.0, "edge_highlight": 0.35, "metallic_amount": 0.9},
+	"leaf": {"clearcoat_amount": 0.0, "clearcoat_rough": 0.6, "rim_amount": 0.45, "specular_amount": 0.3, "micro_strength": 1.6, "edge_highlight": 0.1, "backlight_amount": 0.65},
 	"rubber": {"clearcoat_amount": 0.0, "clearcoat_rough": 0.7, "rim_amount": 0.12, "specular_amount": 0.35, "micro_strength": 2.0, "edge_highlight": 0.1},
 }
 static var _toy_shader: Shader = null

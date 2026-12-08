@@ -137,8 +137,8 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	MeshGen.rbox(Vector3(win_w + 4.6, 2.6, 0.9), 0.35, white, Vector3(win_x, win_top + 1.0, -hd + 0.25), shell)
 	MeshGen.rbox(Vector3(1.4, win_top - sill, 1.4), 0.4, white, Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.0), shell)
 	MeshGen.rbox(Vector3(win_w, 1.4, 1.4), 0.4, white, Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.0), shell)
-	var glass := MeshGen.rbox(Vector3(win_w - 2.0, win_top - sill - 1.0, 0.12), 0.05, Mats.glass(), Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.8), shell)
-	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the glass is solid: planes and grenades stay in the room
+	_static_box(shell, Vector3(win_w - 2.0, win_top - sill - 1.0, 0.12), Vector3(win_x, (sill + win_top) * 0.5, -hd - 2.8), Mats.glass(), 0.05, false)
 	# curtains: draped cloth with folds, tie-backs, rod with ball finials
 	var curtain := Mats.fabric(Color(1.0, 0.72, 0.5), "", 1, 0.04, Vector2.ONE, "denim_fabric", 0.1, 0.5)
 	var ch := win_top - sill + 22.0
@@ -156,14 +156,15 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	# sky backdrop seen through the window
 	var sky := MeshInstance3D.new()
 	var quad := QuadMesh.new()
-	quad.size = Vector2(240, 140)
+	quad.size = Vector2(560, 300)
 	sky.mesh = quad
 	var sky_mat := ShaderMaterial.new()
 	sky_mat.shader = load("res://src/map/sky_backdrop.gdshader")
 	sky.material_override = sky_mat
 	sky.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	sky.position = Vector3(win_x, sill + 20, -hd - 60)
+	sky.position = Vector3(win_x, sill + 60, -hd - 170)
 	shell.add_child(sky)
+	_garden(shell, win_x, hd)
 	# ceiling
 	_static_box(shell, Vector3(w + t * 2, t, d + t * 2), Vector3(0, h + t * 0.5, 0), Mats.matte(Color(0.97, 0.97, 0.95)), 0.05)
 	# skirting boards with a rounded top bead, chair rail, crown moulding (one batched material)
@@ -239,6 +240,45 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	_ceiling_decor(shell, h)
 	if Settings.quality >= 1:
 		_decals(shell, hw, hd)
+
+
+## What the window looks out on: lawn, white picket fence, a big leafy tree (its shadow dapples the
+## room floor through the window), bushes and flowers. Decorative, no collision.
+static func _garden(shell: Node3D, win_x: float, hd: float) -> void:
+	var z0 := -hd - 4.0
+	var grass := Mats.toy(Color(0.42, 0.72, 0.32), 0.9, "matte")
+	MeshGen.rbox(Vector3(420, 4, 190), 1.0, grass, Vector3(win_x, -2.0, z0 - 95.0), shell)
+	var white := Mats.toy(Color(0.97, 0.96, 0.92), 0.5, "satin")
+	var picket := MeshGen.extrude(PackedVector2Array([Vector2(-1.3, 0), Vector2(1.3, 0), Vector2(1.3, 20), Vector2(0, 23), Vector2(-1.3, 20)]), 1.0, 0.25, "picket")
+	var fz := z0 - 34.0
+	var x := win_x - 120.0
+	while x < win_x + 120.0:
+		MeshGen.inst(picket, white, Vector3(x, 0, fz), shell)
+		x += 4.4
+	for ry in [7.0, 16.0]:
+		MeshGen.rbox(Vector3(240, 1.6, 0.8), 0.3, white, Vector3(win_x, ry, fz - 0.9), shell)
+	var leaf := Mats.toy(Color(0.3, 0.62, 0.26), 0.6, "leaf")
+	var leaf2 := Mats.toy(Color(0.4, 0.7, 0.3), 0.6, "leaf")
+	var bark := Mats.toy(Color(0.45, 0.31, 0.2), 0.85, "matte")
+	# the tree
+	var tp := Vector3(win_x + 20.0, 0, z0 - 68.0) # just beside the sun's path: only its edge dapples the beam
+	MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(7.5, 0), Vector2(5.0, 6), Vector2(4.2, 40), Vector2(3.4, 75), Vector2(0, 78)]), 14, "tree_trunk"), bark, tp, shell)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 77
+	for i in 9:
+		var a := TAU * float(i) / 9.0
+		var r := 14.0 + rng.randf() * 10.0
+		var c := tp + Vector3(cos(a) * r * 0.9, 78.0 + rng.randf_range(-10, 16), sin(a) * r * 0.6)
+		var sz := Vector3.ONE * rng.randf_range(22, 32)
+		MeshGen.inst(MeshGen.blob(sz, 2.2, 0.0, 16), leaf if i % 2 == 0 else leaf2, c, shell)
+	MeshGen.inst(MeshGen.blob(Vector3(36, 30, 34), 2.2, 0.0, 18), leaf2, tp + Vector3(0, 96, 0), shell)
+	# bushes with flowers along the fence
+	var flower_cols := [Color(1.0, 0.45, 0.6), Color(1.0, 0.85, 0.25), Color(0.75, 0.5, 1.0), Color(1, 1, 1)]
+	for i in 7:
+		var bp := Vector3(win_x - 70.0 + float(i) * 24.0 + rng.randf_range(-5, 5), 4.0, fz + 8.0)
+		MeshGen.inst(MeshGen.blob(Vector3(16, 12, 10) * rng.randf_range(0.8, 1.2), 2.4, 0.0, 14), leaf if i % 2 else leaf2, bp, shell)
+		for k in 4:
+			MeshGen.sphere(0.9, Mats.toy(flower_cols[(i + k) % 4], 0.4, "gloss"), bp + Vector3(rng.randf_range(-6, 6), rng.randf_range(2, 6), 4.5), shell, 8)
 
 
 ## Glow-in-the-dark stars on the ceiling and a slowly turning space mobile above the play-mat.
