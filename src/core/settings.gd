@@ -67,7 +67,7 @@ var decals := true
 var particle_density := 1.0
 var msaa := 1                        ## Viewport.MSAA: 0 off, 1 2x, 2 4x, 3 8x
 var post_aa := 3                     ## 0 off, 1 FXAA, 2 SMAA, 3 TAA
-var anisotropic := 2                 ## Viewport.AnisotropicFiltering: 0 off .. 4 16x
+var anisotropic := 4                 ## Viewport.AnisotropicFiltering: 0 off .. 4 16x (High preset)
 var gpu_index := -1                  ## -1 = automatic (restart)
 var gpu_name := ""
 var rendering_driver := ""           ## "" default (Vulkan) | "vulkan" | "d3d12" (restart)
@@ -131,11 +131,11 @@ const KEYS := {
 ## Graphics presets (index = gfx_preset). Low/Medium/High reproduce the original quality levels exactly.
 const PRESETS := [
 	{"quality": 0, "shadow_quality": 0, "sdfgi": false, "ssao": 0, "ssil": 0, "volumetric_fog": false, "glow": true, "decals": false,
-		"particle_density": 0.75, "msaa": 0, "post_aa": 1, "anisotropic": 1},
+		"particle_density": 0.75, "msaa": 0, "post_aa": 1, "anisotropic": 2},
 	{"quality": 1, "shadow_quality": 1, "sdfgi": false, "ssao": 2, "ssil": 0, "volumetric_fog": false, "glow": true, "decals": true,
-		"particle_density": 1.0, "msaa": 1, "post_aa": 0, "anisotropic": 2},
+		"particle_density": 1.0, "msaa": 1, "post_aa": 0, "anisotropic": 4},
 	{"quality": 2, "shadow_quality": 2, "sdfgi": true, "ssao": 2, "ssil": 2, "volumetric_fog": true, "glow": true, "decals": true,
-		"particle_density": 1.0, "msaa": 1, "post_aa": 3, "anisotropic": 2},
+		"particle_density": 1.0, "msaa": 1, "post_aa": 3, "anisotropic": 4},
 	{"quality": 2, "shadow_quality": 3, "sdfgi": true, "ssao": 3, "ssil": 3, "volumetric_fog": true, "glow": true, "decals": true,
 		"particle_density": 1.0, "msaa": 2, "post_aa": 3, "anisotropic": 4},
 ]
@@ -301,6 +301,8 @@ func load_settings() -> void:
 	if not cf.has_section_key("graphics", "gfx_preset"):
 		_set_preset_values(clampi(quality, 0, 2))   # old config: the features follow its quality level
 		gfx_preset = clampi(quality, 0, 2)
+	elif gfx_preset >= 0 and gfx_preset < PRESETS.size():
+		_set_preset_values(gfx_preset)   # a named preset always means its current values (tuned presets reach old configs)
 	bindings = Bindings.sanitize(bindings)
 	fullscreen = window_mode >= 2
 
@@ -456,6 +458,9 @@ func apply_viewport(vp: Viewport, game_view := false) -> void:
 	vp.fsr_sharpness = fsr_sharpness
 	vp.use_taa = post_aa == 3 and vp.scaling_3d_mode != Viewport.SCALING_3D_MODE_FSR2 and not is_mobile_renderer()
 	vp.anisotropic_filtering_level = clampi(anisotropic, 0, 4) as Viewport.AnisotropicFiltering
+	# toy-level camera: floors are seen at grazing angles from 2-5 cm. TAA already biases mips by -0.5;
+	# another -0.5 keeps textures as crisp as SMAA while TAA still resolves the shimmer (tex lane, measured).
+	vp.texture_mipmap_bias = -0.5 if vp.use_taa else 0.0
 	vp.use_debanding = shadow_quality >= 3
 	if game_view:
 		vp.positional_shadow_atlas_size = 1024 if shadow_quality == 0 else (4096 if shadow_quality >= 3 else 2048)

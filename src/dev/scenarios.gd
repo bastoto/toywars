@@ -3522,7 +3522,8 @@ func _texclose_shot(dev: Node, vp: Viewport, name: String, gpu: bool) -> void:
 
 
 ## In-process A/B of a viewport setting: per view, GPU ms of setting A and B measured alternately
-## (A B A B, 20 frames each) so other GPU load on the machine cancels out. --ab=aniso | aa | sharpen
+## (A B A B, 20 frames each) so other GPU load on the machine cancels out. --ab=aniso (4x vs 16x) | aa (TAA vs
+## SMAA) | fsr2 (TAA vs FSR2 at native resolution)
 func _texclose_ab(dev: Node, vp: Viewport, what: String, name: String) -> void:
 	var acc := [0.0, 0.0]
 	for rep in 4:
@@ -3533,6 +3534,10 @@ func _texclose_ab(dev: Node, vp: Viewport, what: String, name: String) -> void:
 			"aa":
 				vp.use_taa = b == 0
 				vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_SMAA if b == 1 else Viewport.SCREEN_SPACE_AA_DISABLED
+			"fsr2":
+				vp.use_taa = b == 0
+				vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR2 if b == 1 else Viewport.SCALING_3D_MODE_BILINEAR
+				vp.scaling_3d_scale = 1.0
 		for f in 8:
 			await RenderingServer.frame_post_draw
 		for f in 20:

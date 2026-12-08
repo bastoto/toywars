@@ -476,9 +476,9 @@ const SURFACE_RELIEFS := {
 }
 const SURFACES := {
 	# --- floors ---
-	"laminate": {"maps": "laminate_floor_02", "scale": 0.022, "planar": true, "plank_rows": 8.0, "plank_row_phase": 0.52, "normal_strength": 1.2,
-		"joints": LAMINATE_JOINTS, "seam_width": 0.07, "seam_dark": 0.5, "detail": "wood", "detail_scale": 0.17, "detail_strength": 0.35, "detail_normal_strength": 0.5,
-		"roughness_value": 0.95, "clearcoat_value": 0.3, "clearcoat_rough": 0.3, "relief": "pores", "grain_axis": 1, "relief_amount": 1.0, "scuff_amount": 0.8, "grime_amount": 0.0},
+	"laminate": {"maps": "laminate_floor_02", "scale": 0.03, "planar": true, "plank_rows": 8.0, "plank_row_phase": 0.52, "normal_strength": 1.2,
+		"joints": LAMINATE_JOINTS, "seam_width": 0.07, "seam_dark": 0.5, "detail": "wood", "detail_scale": 0.25, "detail_strength": 0.5, "detail_normal_strength": 0.6,
+		"roughness_value": 0.95, "clearcoat_value": 0.15, "clearcoat_rough": 0.4, "relief": "pores", "grain_axis": 1, "relief_amount": 1.0, "scuff_amount": 0.8, "grime_amount": 0.0},
 	"hardwood": {"maps": "oak_veneer_01", "scale": 0.045, "planar": true, "pattern": 5, "pattern_size": Vector2(4.2, 38.0), "grout_width": 0.08,
 		"tint3": Color(0.2, 0.13, 0.08), "tile_bevel": 0.12, "tile_jitter": 0.12, "tint": Color(0.82, 0.66, 0.5), "roughness_value": 0.9, "clearcoat_value": 0.35,
 		"detail": "wood", "detail_scale": 0.2, "detail_strength": 0.35,
