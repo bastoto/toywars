@@ -111,7 +111,6 @@ static func chunk(pos: Vector3, basis: Basis, s: Vector3, color: Color, vel: Vec
 
 
 static var _charred := {}
-static var _charred_keepalive: StandardMaterial3D
 
 
 ## Turns a visible mesh part into a physical piece of debris (used when toys are wrecked).
@@ -128,18 +127,14 @@ static func mesh_piece(mi: MeshInstance3D, vel: Vector3, charred := true, life :
 		var key := mat.get_instance_id()
 		if _charred.size() > 64:
 			_charred.clear() # bounded cache (toys respawn with fresh materials)
-		if _charred_keepalive == null:
-			# plain-plastic shader variant used by charred parts: keep one user alive so the shader
-			# is not freed and recompiled between wrecks
-			_charred_keepalive = StandardMaterial3D.new()
 		if not _charred.has(key):
 			var dm: StandardMaterial3D = (mat as StandardMaterial3D).duplicate()
 			dm.albedo_color = dm.albedo_color.darkened(0.72)
-			dm.emission_enabled = false
 			dm.roughness = 0.9
-			dm.clearcoat_enabled = false
-			dm.rim_enabled = false
+			dm.clearcoat = 0.0
+			dm.rim = 0.0
 			dm.metallic_specular = 0.2
+			Mats.lit_base(dm) # zero amounts instead of disabling: stays on the shared plastic shader
 			_charred[key] = dm
 		mat = _charred[key]
 	var b := chunk(xf * aabb.get_center(), xf.basis.orthonormalized(), size, Color.GRAY, vel, mi.mesh, mat, life)
@@ -155,6 +150,5 @@ static func clear_caches() -> void:
 	_live.clear()
 	_chunk_mats.clear()
 	_charred.clear()
-	_charred_keepalive = null
 	_phys_mat = null
 	_unit_chunk = null

@@ -67,8 +67,9 @@ func eye_material() -> StandardMaterial3D:
 	m.albedo_color = Color(0.15, 0.15, 0.18)
 	m.roughness = 0.2
 	m.metallic_specular = 0.9
-	m.emission_enabled = true # always on (energy 0 while asleep): no shader switch on possession (perf)
-	m.emission_energy_multiplier = 0.0
+	m.rim = 0.0
+	m.clearcoat = 0.0
+	Mats.lit_base(m) # emission always on (energy 0 while asleep) and the shared plastic shader (perf)
 	_eye_mats.append(m)
 	return m
 

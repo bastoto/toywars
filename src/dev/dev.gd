@@ -154,6 +154,7 @@ var ws_mb := -1.0                 ## process working set in MB (last sample), -1
 var peaks := {"ws": 0.0, "mem": 0.0, "vid": 0.0, "tex": 0.0, "buf": 0.0, "nodes": 0.0, "objs": 0.0, "draws": 0.0}
 var _ws_thread: Thread
 var _quitting := false
+var last_textures: Array[Texture2D] = []   ## textures seen by the last breakdown()
 
 
 func _exit_tree() -> void:
@@ -344,7 +345,10 @@ func breakdown(tag := "") -> Dictionary:
 			mesh_bytes += v * 32.0 + ix * (2.0 if v < 65536 else 4.0)  # pos+normal+tangent+uv ~32 B/vertex
 	var tex_bytes := 0.0
 	var tex_list: Array = []
+	last_textures.clear()
 	for k in texs:
+		if texs[k] is Texture2D:
+			last_textures.append(texs[k])
 		var t: Texture = texs[k]
 		var b := texture_bytes(t)
 		tex_bytes += b
@@ -454,3 +458,10 @@ static func std_key(m: BaseMaterial3D) -> String:
 		flags += "1" if m.get_flag(f) else "0"
 	return "t%d b%d c%d d%d s%d df%d sp%d bb%d tf%d px%d dfm%d %s %s %s" % [m.transparency, m.blend_mode, m.cull_mode, m.depth_draw_mode, m.shading_mode,
 		m.diffuse_mode, m.specular_mode, m.billboard_mode, m.texture_filter, int(m.proximity_fade_enabled), m.distance_fade_mode, feats, flags, tex]
+
+
+## Sizes of the session-wide static caches (they must stop growing after the first match).
+static func cache_sizes() -> String:
+	return "caches: mats=%d meshgen=%d particle_pm=%d fx_burst=%d fx_mats=%d debris_charred=%d debris_chunk=%d sfx=%d" % [
+		Mats._cache.size(), MeshGen._cache.size(), Particles._pm_cache.size(), Fx._burst_mats.size(), Fx._fx_mats.size(),
+		Debris._charred.size(), Debris._chunk_mats.size(), Sfx._streams.size()]

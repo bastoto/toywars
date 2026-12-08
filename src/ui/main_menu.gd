@@ -83,11 +83,13 @@ func _process(delta: float) -> void:
 # --- panel helpers -----------------------------------------------------------------
 
 func _panel(id: String, width := 760.0, right := false) -> VBoxContainer:
-	var center: Container = CenterContainer.new()
+	var center: Container
 	if right:
 		var mc := MarginContainer.new()
 		mc.add_theme_constant_override("margin_right", 70)
 		center = mc
+	else:
+		center = CenterContainer.new() # (created only when used: it used to leak one orphan per menu)
 	center.set_anchors_preset(PRESET_FULL_RECT)
 	center.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(center)

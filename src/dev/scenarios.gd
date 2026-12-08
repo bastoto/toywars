@@ -737,7 +737,7 @@ func sc_cycle(dev: Node) -> void:
 		dev.ws_now()
 		var s: Dictionary = dev.snapshot()
 		at_menu.append(s)
-		dev.log_line("cycle %d menu  %s" % [c, dev.fmt_snapshot(s)])
+		dev.log_line("cycle %d menu  %s | %s" % [c, dev.fmt_snapshot(s), dev.cache_sizes()])
 		var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6, "locals": _locals(int(dev.args.get("players", "1")))})
 		for p in m.local_participants():
 			dev.script_controller(p)
@@ -876,3 +876,40 @@ func sc_churn(dev: Node) -> void:
 			dev.log_line("churn r%d %-16s pipelines %+d  (%s)  objs %+d res %+d mem %+.1f" % [round, ev, after.pipelines - before.pipelines, after.pipe_detail,
 				after.objs - before.objs, after.res - before.res, after.mem - before.mem])
 		await dev.wait(8.0)
+
+
+## Memory budget check (PASS/FAIL per metric, exit code 4 on FAIL). See src/dev/mem_budget.gd.
+func sc_budget(dev: Node) -> void:
+	var players := int(dev.args.get("players", "1"))
+	var dur := float(dev.args.get("dur", "40"))
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6, "locals": _locals(players), "time_limit": dur + 120.0})
+	for p in m.local_participants():
+		dev.script_controller(p)
+		p.trooper.invulnerable_time = 99999.0
+	var t := 0.0
+	var pipes_mid := 0
+	while t < dur:
+		await dev.wait(5.0)
+		t += 5.0
+		dev.ws_now()
+		dev._track_peaks(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
+		if t <= dur - 15.0:
+			pipes_mid = int(dev.snapshot().pipelines)
+	var bd: Dictionary = dev.breakdown("budget")
+	var s: Dictionary = dev.snapshot()
+	# texture content checks: biggest dimension and uncompressed (non-VRAM-compressed) texture memory
+	var max_dim := 0
+	var raw_mb := 0.0
+	for t2: Texture2D in dev.last_textures:
+		if t2.resource_path.begins_with("res://"):
+			max_dim = maxi(max_dim, maxi(t2.get_width(), t2.get_height()))
+			if t2.get_format() in [Image.FORMAT_RGBA8, Image.FORMAT_RGB8, Image.FORMAT_RGBAH, Image.FORMAT_RGBAF, Image.FORMAT_LA8, Image.FORMAT_RG8]:
+				raw_mb += dev.texture_bytes(t2) / 1048576.0
+	var measured := {
+		"ws": dev.peaks.ws, "mem": dev.peaks.mem, "vid": dev.peaks.vid, "tex_res": bd.tex_mb, "nodes": dev.peaks.nodes,
+		"objs": dev.peaks.objs, "draws": dev.peaks.draws, "shaders": bd.shaders, "max_tex_dim": max_dim,
+		"uncompressed_tex_mb": raw_mb, "pipelines_late": int(s.pipelines) - pipes_mid, "orphans": s.orphans,
+	}
+	var profile := MemBudget.profile_name(players)
+	if not MemBudget.check(dev, profile, measured):
+		dev.exit_code = 4

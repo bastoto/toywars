@@ -21,6 +21,9 @@ $root = Split-Path -Parent $PSScriptRoot
 if (-not $OutName) { $OutName = $Scenario }
 $out = Join-Path $root ("shots\" + $OutName)
 New-Item -ItemType Directory -Force $out | Out-Null
+# keep Godot from importing screenshots as textures (slow imports, bloated .godot/imported)
+$ignore = Join-Path $root "shots\.gdignore"
+if (-not (Test-Path $ignore)) { New-Item -ItemType File $ignore | Out-Null }
 Get-ChildItem $out -Filter *.png -ErrorAction SilentlyContinue | Remove-Item -Force
 Remove-Item (Join-Path $out "ram_curve.txt") -ErrorAction SilentlyContinue
 
