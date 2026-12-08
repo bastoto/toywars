@@ -28,6 +28,7 @@ class Receiver:
 	var img: Image
 	var tex: ImageTexture
 	var decal: Decal
+	var film: MeshInstance3D       ## Mobile renderer: multiply overlay instead of a decal
 	var collider_id := 0
 
 var props: Array = []          ## PhysicsProp
@@ -40,6 +41,9 @@ var _brushes: Array = []        ## [size index][level] -> Image
 var _frame := 0
 var _ready_done := false
 var stamps_last := 0            ## stamps drawn by the last update (scenario log)
+var update_us := 0.0            ## smoothed cost of one update (scenario log)
+var _mobile := false
+static var _film_shader: Shader
 
 
 ## Adds the contact shadows of a built map (MapBuilder.build). `parent` holds Room and Props.
@@ -69,9 +73,12 @@ func _physics_process(_dt: float) -> void:
 func _setup() -> void:
 	var t0 := Time.get_ticks_usec()
 	_make_brushes()
+	_mobile = Settings.is_mobile_renderer()
 	if pawn_root == null:
 		pawn_root = Game.match_node.pawns_root if Game.match_node != null else _room   # menu diorama: toys under the world
 	var floor_r := _add_receiver(0.0, Rect2(-_size.x * 0.5, -_size.z * 0.5, _size.x, _size.z), 0)
+	if _mobile:
+		_find_mats()   # the film lies on a surface; rugs / play mats need their own (decals project through them)
 	_find_supports()
 	# static occluders: every collision shape of static bodies under the room (walls, furniture)
 	var shapes: Array = []
@@ -96,10 +103,29 @@ func _add_receiver(y: float, rect: Rect2, collider_id: int) -> Receiver:
 	var px := maxf(PX, scale)
 	r.w = maxi(8, ceili(r.rect.size.x / px))
 	r.h = maxi(8, ceili(r.rect.size.y / px))
-	r.base = Image.create(r.w, r.h, false, Image.FORMAT_RGBA8)
+	r.base = Image.create(r.w, r.h, false, Image.FORMAT_LA8)
 	r.base.fill(Color(0, 0, 0, 0))
 	r.img = r.base.duplicate()
 	r.tex = ImageTexture.create_from_image(r.img)
+	if _mobile:
+		if _film_shader == null:
+			_film_shader = load("res://src/map/contact_overlay.gdshader")
+		var pm := PlaneMesh.new()
+		pm.size = r.rect.size
+		var mat := ShaderMaterial.new()
+		mat.shader = _film_shader
+		mat.set_shader_parameter("occ", r.tex)
+		var mi := MeshInstance3D.new()
+		mi.name = "ContactFilm%d" % _receivers.size()
+		mi.mesh = pm
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.position = Vector3(r.rect.get_center().x, y + 0.025, r.rect.get_center().y)
+		mi.set_meta("no_merge", true)
+		add_child(mi)
+		r.film = mi
+		_receivers.append(r)
+		return r
 	var d := Decal.new()
 	d.name = "Contact%d" % _receivers.size()
 	d.texture_albedo = r.tex
@@ -115,6 +141,23 @@ func _add_receiver(y: float, rect: Rect2, collider_id: int) -> Receiver:
 	r.decal = d
 	_receivers.append(r)
 	return r
+
+
+## Flat static things lying on the floor (rugs, play mats): their tops become surfaces of their own.
+func _find_mats() -> void:
+	var shapes: Array = []
+	_collect_static(_room, shapes)
+	for cs: CollisionShape3D in shapes:
+		var pts := _shape_corners(cs)
+		var lo := INF
+		var hi := -INF
+		var rr := Rect2(Vector2(pts[0].x, pts[0].z), Vector2.ZERO)
+		for p: Vector3 in pts:
+			lo = minf(lo, p.y)
+			hi = maxf(hi, p.y)
+			rr = rr.expand(Vector2(p.x, p.z))
+		if lo > -0.1 and lo < 0.2 and hi > 0.1 and hi < 0.8 and rr.size.x > 6.0 and rr.size.y > 6.0:
+			_add_receiver(hi, rr.grow(-1.2), (cs.get_parent() as Object).get_instance_id())   # (grown back by 1)
 
 
 ## Furniture tops that physics props rest on (desk, shelves, bed, window sill...): one receiver each.
@@ -233,7 +276,7 @@ func _bake(r: Receiver, shapes: Array) -> void:
 			continue
 		items.append([wgt, hull])
 	items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var tight := Image.create(r.w, r.h, false, Image.FORMAT_RGBA8)
+	var tight := Image.create(r.w, r.h, false, Image.FORMAT_LA8)
 	tight.fill(Color(0, 0, 0, 0))
 	var wide := tight.duplicate()
 	for it in items:
@@ -315,7 +358,7 @@ func _make_brushes() -> void:
 		for lv in LEVELS:
 			var a_max := STRENGTH * float(lv + 1) / LEVELS
 			var d := rp * 2 + 1
-			var img := Image.create(d, d, false, Image.FORMAT_RGBA8)
+			var img := Image.create(d, d, false, Image.FORMAT_LA8)
 			for y in d:
 				for x in d:
 					var dist := Vector2(x - rp, y - rp).length() / float(rp)
@@ -386,6 +429,7 @@ func _pawn_bounds(p: Pawn) -> Dictionary:
 
 
 func _update() -> void:
+	var t0 := Time.get_ticks_usec()
 	for r: Receiver in _receivers:
 		r.img.copy_from(r.base)
 	stamps_last = 0
@@ -401,9 +445,11 @@ func _update() -> void:
 				_stamp(_pawn_bounds(c as Pawn))
 	for r: Receiver in _receivers:
 		r.tex.update(r.img)
-		# the decal atlas copies a texture when it is assigned, not when its content changes: re-assign
-		r.decal.texture_albedo = null
-		r.decal.texture_albedo = r.tex
+		if r.decal:
+			# the decal atlas copies a texture when it is assigned, not when its content changes: re-assign
+			r.decal.texture_albedo = null
+			r.decal.texture_albedo = r.tex
+	update_us = lerpf(update_us, float(Time.get_ticks_usec() - t0), 0.1) if update_us > 0.0 else float(Time.get_ticks_usec() - t0)
 
 
 func _stamp(b: Dictionary) -> void:
@@ -462,7 +508,7 @@ func _brush_index(rad_px: float) -> int:
 func dump(dir: String) -> void:
 	for i in _receivers.size():
 		var r: Receiver = _receivers[i]
-		var out := Image.create(r.w, r.h, false, Image.FORMAT_RGBA8)
+		var out := Image.create(r.w, r.h, false, Image.FORMAT_LA8)
 		out.fill(Color(1, 1, 1, 1))
 		out.blend_rect(r.img, Rect2i(0, 0, r.w, r.h), Vector2i.ZERO)
 		out.save_png(dir.path_join("contact_map_%d_y%d.png" % [i, roundi(r.y)]))

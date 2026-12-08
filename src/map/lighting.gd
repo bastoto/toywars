@@ -807,4 +807,5 @@ static func clear_caches() -> void:
 	_luts.clear()
 	_shaft_shader = null
 	_vignette_shader = null
+	ContactShadows._film_shader = null
 	current = {}
