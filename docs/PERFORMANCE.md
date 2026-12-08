@@ -4,6 +4,120 @@ Target: Nintendo Switch 1 (4 GB unified RAM shared by CPU and GPU, about 3.2 GB 
 Windows first. This page is the reference for keeping Toybox Takeover inside that budget:
 how to measure, what costs memory (measured, not guessed), what was changed, and the rules for new content.
 
+## Switch 1 (switch branch, 2026-12-08)
+
+Goal: lower what the game asks of a Nintendo Switch 1 (Tegra X1: Maxwell GPU ~157-393 GFLOPS, 25.6 GB/s
+shared bandwidth, 3 usable A57 cores at ~1 GHz, ~3.2 GB RAM) without changing how it looks. We cannot run
+on a Switch, so the proxies are measured on this PC with the Low profile (`-Low` = Mobile renderer +
+`--switch-profile`, 0.75 render scale) and, for reference, High.
+
+### Benchmark: `sc_switchbench`
+
+`powershell -File tools/switchbench.ps1 -Tag <name> [-Repeats 2] [-Configs low_1p_720,low_4p_540,...]`
+runs the scenario for every profile (Low/High) x local players (1 / 4-way split) x window (1280x720
+docked proxy / 960x540 handheld proxy) through `shot.ps1` and appends one `SWITCHBENCH SUMMARY` line per
+run to `shots/sb_<tag>_results.txt`. One run: `shot.ps1 -Scenario switchbench -Low [-Resolution 960x540]
+[-Extra "--players=4"]`.
+
+* Fixed seed 1234 (bots seed their RNG from the match seed when one is set), team battle, 8 bots,
+  everyone else asleep; 8 fixed spectator cameras held 3.5 s each (in split-screen every pane shows a
+  different one) + 7 s following a bot in third person. Per-view table + summary in the log.
+* `src/dev/switch_bench.gd` measures every frame:
+  * **CPU** (main thread, timestamps): `proc` = idle frame (node `_process` + deferred calls until the
+    renderer starts), `scene_proc` = node `_process` only (probe nodes first/last in the process order),
+    `phys_script` = node `_physics_process` per 60 Hz tick, `phys_engine` = the rest of the tick (Jolt step,
+    navigation, contact callbacks, deferred calls), `render_cpu` = RenderingServer frame setup + per-viewport
+    CPU render time. `cpu` = proc + phys_script + phys_engine + render_cpu = one 60 Hz frame.
+    (Performance TIME_PROCESS / TIME_PHYSICS_PROCESS are the worst frame of the last second: not usable.)
+  * **GPU**: per-viewport timestamps (`viewport_get_measured_render_time_gpu`), summed over the panes.
+  * draw calls / primitives / objects split into visible pass, shadow passes and canvas (per viewport
+    render info), memory at the end (static, VRAM, textures, buffers, working set), shader variants.
+* Timings are medians; counters means. Other agents' games run on the same PC: repeat (2+) and prefer the
+  counters. Bots fight for real (explosions, wrecks), so two runs differ by ~10 % in draw calls.
+* Also: `sc_drawcensus` (what the visible meshes are: pawns / physics props / static props / room, with
+  triangles; skinned rig material slots), `sc_cpusweep` (CPU of each node group, switched off one by one).
+
+### Results
+
+RESULTS_TABLE
+
+### What was changed (and how each pass works)
+
+| Pass | Files | How it works | Measured effect (Low, 1 player unless noted) |
+|---|---|---|---|
+| **Mesh LODs** | `src/core/perf/mesh_lod.gd`, 1 line in `rig_skin.gd` | Build-time LODs with the engine's own simplifier (`ImporterMesh.generate_lods` = meshoptimizer, what the glTF importer does) on the shared skinned rig meshes (once per toy kind) and on merged chunks/proxies. The renderer picks a LOD per surface from its on-screen error, `mesh_lod_threshold` = 1 px (default), so switches are sub-pixel; split-screen panes are smaller and automatically draw coarser LODs; directional shadows use the camera's LOD. The census showed pawns = ~75 % of all triangles (23 visible toys = 777k). | triangles per frame about **-50 %** (visible and shadow), GPU time -40-50 %. Toy close-ups identical (`toys` scenario with/without `--no-lod`). |
+| **WorldBatch: sleeping props** | `src/core/perf/world_batch.gd`, 1 line at the end of `MapBuilder.build()`, `PhysicsProp.net_set` hook | Movable props (books, blocks, crayons, cups...) are drawn from merged chunks (per material x 48-unit cell) while they rest; their own meshes are hidden with render layers 0 (no camera, shadow or probe sees them). When one wakes and really moves (> 0.004 units) its vertex range is collapsed (zero positions = degenerate triangles, one `mesh_surface_update_vertex_region`), its own meshes show again; when it falls asleep inside its chunk's bounds its range is rewritten at the new pose (positions + octahedral normals) and it re-joins (props settling at match start, books shut again...). Clients detach on the first replicated move. Broken props are collapsed for good. | ~76 bodies in 16 chunks, 55 stay batched after the start-up settle; physics-prop draws 175 -> ~40 |
+| **WorldBatch: static merge + shadow proxies** | same | Static meshes of one material merge per cell (object-space textures - triplanar wood, fabric prints - only within one object space, so nothing moves); every opaque static caster of a cell goes into ONE shadows-only, position-only proxy (with LODs) and the visible meshes stop casting. Not on profiles with SDFGI: SDFGI only voxelizes shadow casters (with proxies the High GI got ~2 % brighter). | static shadow draws 51 -> 19 cells |
+| **Rig colour batching** | `rig_skin.gd` (`_walk`, `_part_arrays`, debris) | `Mats.toy` colour-batched parts of one finish share one skinned surface, colour baked into the vertex colours (the same trick MeshMerge uses for static geometry). Wreck pieces keep their original material. | fighter toys 8-12 surfaces -> 3-5 (each surface = 1 draw + 1 per shadow split per view) |
+| **Resting toys** | `pawn.gd` | A toy nobody rides, standing still on the floor, runs its settle step (gravity + move_and_slide) 1 tick in 4 (staggered); damage wakes it at once, a knock-back within 4 ticks. | part of the physics-engine drop below |
+| **Label3D churn** | `toy.gd` | The sleeping "z Z" faded through `modulate`, which makes a Label3D rebuild its text mesh: 22 toys did it every physics tick (in the deferred-call flush). Now `GeometryInstance3D.transparency` with the same alpha curve. | physics engine part of the tick 1.8 -> 0.8 ms |
+| **Sleeping props idle** | `physics_prop.gd`, `book_prop.gd` | No `_physics_process` while asleep on the server (BookProp keeps it while its leaves settle). | -0.1-0.2 ms/tick |
+| **HUD churn** | `hud.gd` | The top bar rebuilt 4 StyleBoxFlat + theme overrides every frame in every view (each a relayout); now only when the time / scores change. Health bar restyled only on change, possess prompt at 15 Hz. | -0.4 ms per view per frame |
+| **AnimLod split-screen** | `anim_lod.gd` | Distance bands scale with the pane size (1 view 1.0, 2 views 1.4, 3-4 views 2.0): a pawn in a quarter pane looks like one twice as far away. | 4-player process time 3.1 -> 1.1 ms |
+| **MeshGen cache trim** | `world_batch.gd` | After merging, ~350 per-part procedural meshes only the MeshGen cache still held are dropped (rebuilt on demand). | buffers -2..-5 MB |
+| **Staging buffer 32 -> 16 MB** | `project.godot` | One frame of uploads fits (the `low_mem` preset already used 16). | budget -Low: VRAM 255.6 -> 238.2 MB, working set 961 -> 925 MB |
+| **30 fps cap, 3-4 players on Low** | `settings.gd` | `effective_max_fps()`: quality 0 + 3-4 panes = 30 fps (a lower user cap wins), applied on every scene change. | steady pacing on Switch in split-screen |
+
+### Rules for new content (all lanes)
+
+1. **Pawns: every material slot is a draw call, plus one per shadow split per view.** RigSkin merges
+   per material *instance*, and colour-batched `Mats.toy(c, rough, finish)` parts per *finish*. Give
+   multi-coloured toy parts `Mats.toy` colours (one draw for all of them), keep unique
+   StandardMaterial3D only for what really changes per instance (team tint, hit flash, eyes). The
+   vehicle/walker toys (tank, plane, racer, doll, teddy, robot) still use 10-14 StandardMaterial3D slots
+   each: the biggest draw-call lever left (`sc_drawcensus` lists slots per rig).
+2. **Movable props**: a `PhysicsProp` with its meshes as children, materials from Mats. They are drawn
+   from merged chunks while asleep. Object-space mapped materials (triplanar wood with `world = false`,
+   fabric prints) can't join a chunk (the texture would slide): prefer UV/atlas or toy plastic for small
+   movable things.
+3. **Static decoration**: plain MeshInstance3D children of the room / StaticBody3D props, no script on
+   them or their parents (scripted subtrees are never merged), `layers` = 1, no per-instance
+   `transparency` / overlay / visibility range. WorldBatch merges and LODs them; a mesh that should stay
+   separate gets meta `no_merge`.
+4. **Never animate `Label3D.modulate` / `text` every frame** (it rebuilds the text mesh): fade with
+   `GeometryInstance3D.transparency`, move it with its transform.
+5. **UI**: don't create StyleBoxes or call `add_theme_*_override` every frame; update on change.
+6. **Per-frame scripts in split-screen** run once per view (HUD, camera) and posing runs for every
+   pawn near any camera: gate work on AnimLod levels and on change.
+7. **Lighting on Low** (lighting lane lesson, kept): no room-wide spot lights (a second pipeline set on
+   Mobile, +200 MB), shadowed positional lights only where they matter. Additive light-shaft cards are
+   overdraw: fill-rate is what a handheld Switch has least of; keep them few and narrow on Low.
+8. Run `tools/switchbench.ps1 -Tag x -Configs low_1p_720,low_4p_720` before and after a content change
+   and compare draws / prims / cpu / gpu; `budget -Low` and `budget -Extra "--players=4"` must PASS.
+
+### Tried, measured, not kept
+
+| Idea | Measured / reason | Status |
+|---|---|---|
+| Split the room shell merge into 48-unit cells (culling + LOD per chunk) | room draws 26 -> 88 for a few k triangles saved: the shell is cheap in triangles (71k) | reverted |
+| Cross-prop static merging | generic and on, but in the bedroom no two static props share a material inside one cell (roughness values differ), so it merges nothing here; it will on maps with repeated furniture | kept (0 effect here) |
+| Occlusion culling (ArrayOccluder3D per cell from the exact static casters) | 4-player: -7 % draws, +0.3 ms render CPU per view; 1 player: no draw change | code kept, **off** (`rendering/occlusion_culling/use_occlusion_culling`); try it on big walled maps |
+| FSR 1 on the Switch profile | the 0.75-scale image did not change at all on the Mobile renderer in 4.7 (pixel diff = noise), no cost change either | not kept, bilinear as before |
+| One shadows-only skinned twin per toy (all casting slots in one surface) | shadow draws -0 % (1 player) / -12 % (4 players) for a second skinning pass per toy and +5 MB | dropped |
+| Texture cap on Low (drop the top mip of 2048 maps) | ~-15 MB VRAM, but the floor uses mip 0 within ~15 units of the camera even at 960x540 (45 texels/unit vs ~66 px/unit at 10 units): visible blur on the floor under the player | not done |
+| 30 Hz physics on Switch | would halve physics CPU but changes jumps, vehicles and projectiles; needs gameplay tuning | not done (measure on hardware first) |
+| Vertex compression (`ARRAY_FLAG_COMPRESS_ATTRIBUTES`) | needs tangents whenever normals are present: adding them costs what compression saves | not done |
+| Colour-batching more pawn slots | fighter toys now share slots only per (finish, roughness): their parts use 6-8 different roughness values, so the gain was 1-2 slots per toy; vehicles/walkers use StandardMaterial3D per colour (vertex-colour albedo would be a new shader variant) | partial (see rules) |
+
+### Known issues / notes
+
+* **Load time**: WorldBatch + LODs add ~0.25-0.35 s per match build on this PC (chunk merges in GDScript,
+  meshoptimizer on chunks/proxies) and ~0.5 s once per session for the toy rigs (cached). A Switch CPU is
+  ~5x slower: cache the LOD'd meshes on disk if load time matters on hardware.
+* `ImporterMesh.generate_lods` needs the meshoptimizer module in the export template (it is in Godot's
+  standard templates; check the console port). Without it the meshes simply have no LODs.
+* A prop that moved stays individually drawn until it falls asleep inside its chunk's bounds; on
+  network clients moved props never re-join (no sleep signal there).
+* On **High** the full toy shader and the surface shader map relief/wear in object space, so movable
+  toy-plastic props and books are not chunked there (they are on Low, whose shader variants strip those
+  layers): High gains less from WorldBatch than Low.
+* The benchmark plays a real fight (explosions, wrecks): two runs of one config differ by ~10 % in draw
+  calls; timings share the PC with other agents' games. Medians/means of 2 runs are reported.
+* Godot's TIME_PROCESS / TIME_PHYSICS_PROCESS monitors are the worst frame of the last second, not a
+  per-frame cost: use the bench's own probe.
+* Exit warnings (ObjectDB / resources in use / PagedAllocator pages) are the pre-existing script-cycle
+  exit leaks (see "Leaks and growth status"), unchanged by this work.
+
 ## Results (perf branch, 2026-12-08)
 
 Same content on both sides: the graphics + animation build of `main` (8213e49: skinned toys, hinged
@@ -120,6 +234,9 @@ Always through the watchdog (`tools/shot.ps1`); it kills the game above `-MaxMem
 | `shot.ps1 -Scenario featureon -Extra "--quality=1,--order=taa+sdfgi"` | cost of turning High features on |
 | `shot.ps1 -Scenario shadercost -Engine "res://src/dev/empty.tscn"` | working set added by each material/shader kind |
 | `shot.ps1 -Scenario idle -Engine "res://src/dev/empty.tscn"` | engine + driver floor (empty scene) |
+| `tools/switchbench.ps1 -Tag x [-Repeats 2] [-Configs ...]` | Switch proxies: draws / triangles / CPU split / GPU / memory per profile x players x resolution (see "Switch 1") |
+| `shot.ps1 -Scenario drawcensus [-Low]` | visible meshes by kind (pawns, physics props, static props, room) with triangles; material slots per toy rig; props drawn from batches |
+| `shot.ps1 -Scenario cpusweep [-Low]` | CPU per frame / physics tick as node groups are switched off (props, sleeping toys, bot AI, HUD, posing) |
 
 `-Low` = Mobile renderer + `--switch-profile` (quality 0, 0.75 render scale). `--quality=N` forces a level.
 `-OutName x` keeps runs side by side in `shots/x/`. The watchdog writes `ram_curve.txt` (working set and
@@ -152,7 +269,7 @@ meshes, materials, **distinct shader variants**, textures, physics, particles, a
 | MSAA 2× / TAA buffers (720p) | ~34 MB / ~30 MB VRAM per viewport | |
 | SSIL / volumetric fog | ~23 MB / ~11 MB VRAM | |
 | Directional shadow atlas 4096² | 32 MB VRAM | 2048² on Low (8 MB) |
-| RD staging buffer | up to 128 MB (default) | now 32 MB max |
+| RD staging buffer | up to 128 MB (default) | 32 MB, then 16 MB (switch branch: -17 MB VRAM on Low) |
 | Godot pipeline cache | ~27 MB static (whole cache file loaded) | now off; the GPU driver keeps its own disk cache |
 | All texture assets (18 PBR maps + printed art) | ~19 MB VRAM | VRAM-compressed (BC1/BC5/BC7) with mipmaps |
 | Meshes | ~15 MB (390k vertices, 1.5M indices) | merged per material |
@@ -230,15 +347,19 @@ Mobile renderer, a 128 px reflection atlas, 2048/1024 shadow atlases, a 16 MB st
 threads, and `Settings` starts in the Low profile (quality 0, 0.75 render scale). On PC the same profile is
 `shot.ps1 -Low` / `play.ps1 -Low` (`--rendering-method mobile -- --switch-profile`).
 Measure an exported release build too (smaller binary, stripped shaders) once export templates exist.
+With 3-4 local players the Low profile caps the game at a steady 30 fps (`Settings.effective_max_fps`).
+Every map gets WorldBatch + LODs automatically (end of `MapBuilder.build()`); `--no-batch`, `--no-lod`,
+`--no-shadow-proxy`, `--keep-mesh-cache` and `--batch-debug` switch parts off / log them for A/B runs.
 
 ## Remaining opportunities
 
-1. **Shader variants are the biggest remaining lever** (23 in a High match, 16 on Low). Content-side
-   candidates: world- vs object-space triplanar `Mats.textured` (2 variants), teddy fur (own variant),
-   window glass (a lit transparent variant for one object), sunbeam dust motes (lit transparent billboard,
-   High only), the chute's cull-disabled plastic, and two plastic systems side by side (`Mats.toy`
-   ShaderMaterial for props, `lit_base` StandardMaterial3D for pawns): moving pawns to one of them saves
-   one more. Each lit variant ≈ 40 MB on High.
+1. **Shader variants** (texture lane, 2026-12-08: 16-17 in a High match, 14-16 on Low): the fabric,
+   textured-StandardMaterial3D (world/object triplanar) and teddy-fur variants are gone (floors, wood,
+   fabrics, paper and books are one `surface.gdshader` variant; fur shares the plastic variant). Left as
+   candidates: window glass (a lit transparent variant for one object), sunbeam dust motes (lit
+   transparent billboard, High only), the chute's cull-disabled plastic, and the two plastic systems side
+   by side (`Mats.toy` ShaderMaterial for props, `lit_base` StandardMaterial3D for pawns). Each lit variant
+   ≈ 40 MB on High. See docs/ART.md for the current list.
 2. **First-use compile hitches**: the first explosion / impact / wreck of a match still compiles its
    variants (one frame drops to ~2 fps once). Rendering each effect once, hidden, during the match
    load would move that to the loading screen (same memory).
