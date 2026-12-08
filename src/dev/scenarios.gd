@@ -2818,9 +2818,9 @@ func sc_switchbench(dev: Node) -> void:
 	var s: Dictionary = dev.snapshot()
 	var bd: Dictionary = dev.breakdown("switchbench")
 	var res := get_window().size
-	dev.log_line("SWITCHBENCH renderer=%s quality=%d players=%d window=%dx%d render_scale=%.2f bots=%d load_ms=%d frames=%d" % [
+	dev.log_line("SWITCHBENCH renderer=%s quality=%d players=%d window=%dx%d render_scale=%.2f scaling_mode=%d pane=%s bots=%d load_ms=%d frames=%d" % [
 		RenderingServer.get_current_rendering_method(), Settings.quality, players, res.x, res.y, Settings.render_scale,
-		int(m.config.get("bots", 0)), load_ms, all.size()])
+		m.views[0].viewport.scaling_3d_mode, str(m.views[0].viewport.size), int(m.config.get("bots", 0)), load_ms, all.size()])
 	dev.log_line(SwitchBench.HEADER)
 	for r in rows:
 		dev.log_line(r)
