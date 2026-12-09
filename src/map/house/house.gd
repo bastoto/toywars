@@ -543,12 +543,22 @@ func _warm_for_threads() -> void:
 			load(path)
 
 
+## Live reflection probes anywhere under the House: loaded rooms, rooms still being freed piece by piece,
+## a build in flight. The atlas has `reflection_count` slots (4); one more probe than that is a fatal
+## engine error (ch.7 ending on High), so a room only gets a probe while this stays under _probe_cap().
 func _probe_count() -> int:
 	var n := 0
-	for id: String in rooms_loaded:
-		if (rooms_loaded[id] as Node).get_node_or_null("ReflectionProbe") != null:
+	for pr in find_children("*", "ReflectionProbe", true, false):
+		if not pr.is_queued_for_deletion():
 			n += 1
 	return n
+
+
+## Probes the House may keep: the atlas slots minus one (headroom for a probe outside the House), at most
+## MAX_PROBES.
+static func _probe_cap() -> int:
+	var slots := int(ProjectSettings.get_setting("rendering/reflections/reflection_atlas/reflection_count", 4))
+	return clampi(slots - 1, 0, MAX_PROBES)
 
 
 func _physics_process(dt: float) -> void:
@@ -650,8 +660,8 @@ func _build(id: String, sliced: bool) -> void:
 	# the project keeps 4 reflection probe slots (memory): the window-less hallway has none, and a room only
 	# gets one while fewer than MAX_PROBES loaded rooms have one
 	var probe := root.get_node_or_null("ReflectionProbe")
-	if probe and (not MapBuilder.has_window(room) or _probe_count() >= MAX_PROBES):
-		probe.free()
+	if probe and (not MapBuilder.has_window(room) or _probe_count() >= _probe_cap()):
+		probe.free()   # (the root is not in the tree yet: free at once)
 	steps["light"] = (Time.get_ticks_usec() - mark) / 1000.0
 	var props := root.get_node("Props") as Node3D
 	mark = Time.get_ticks_usec()
@@ -916,6 +926,8 @@ func _unload(id: String) -> void:
 	_save_props(id)
 	_despawn_toys(id)
 	rooms_loaded.erase(id)
+	# its reflection probe goes first, this frame, not with the piecewise free: an atlas slot must be free
+	# before the next room's probe arrives
 	_dispose(root)
 	events.append("%.2f unloaded %s" % [_now(), id])
 	print("[house] %s unloaded" % id)
@@ -925,6 +937,10 @@ func _unload(id: String) -> void:
 ## Frees a room a piece at a time (props one by one, then the shell's parts): freeing ~2000 nodes in one
 ## frame cost ~100 ms. The room is behind closed veils and out of reach meanwhile.
 func _dispose(root: Node3D) -> void:
+	# its reflection probe goes first, this frame, not with the piecewise free: an atlas slot must be free
+	# before the next room's probe arrives (5 live probes in a 4-slot atlas is a fatal engine error)
+	for pr in root.find_children("*", "ReflectionProbe", true, false):
+		pr.queue_free()
 	root.name = root.name + "_freeing"
 	root.process_mode = Node.PROCESS_MODE_DISABLED   # (contact shadows, batch watchers: nothing updates any more)
 	var pieces: Array[Node] = []
