@@ -101,6 +101,7 @@ func _setup() -> void:
 			# lock-step passage (cat flap, vent): its own dark tunnel and a veil at each end, closed while
 			# the room on that side is not loaded (only one of the two rooms is in memory while crossing)
 			_make_tunnel(d)
+			_make_passage_object(d)
 			var half := float(d.depth) * 0.5 - 0.3
 			_gates.append(_make_gate(d, (d.pos as Vector3) - (d.normal as Vector3) * half, [d.a], 0.6))
 			_gates.append(_make_gate(d, (d.pos as Vector3) + (d.normal as Vector3) * half, [d.b], 0.6))
@@ -415,8 +416,8 @@ func _warm_for_threads() -> void:
 		if da == null:
 			continue
 		for f in da.get_files():
-			var n := f.trim_suffix(".remap")   # (exported builds list "x.gd.remap")
-			if n.ends_with(".gd"):
+			var n := f.trim_suffix(".remap").trim_suffix("c")   # (exported builds list "x.gd.remap" / "x.gdc")
+			if n.ends_with(".gd") and ResourceLoader.exists(dir + n):
 				load(dir + n)
 	for path in ["res://src/interact/interact_item.gd", "res://src/interact/interact_fx.gd", "res://src/map/book_prop.gd"]:
 		if ResourceLoader.exists(path):
@@ -908,6 +909,28 @@ func _passage_blocked(d: Dictionary) -> bool:
 		"vent":
 			return Interact.is_locked("bathroom.vent") or not bool(Interact.get_state("bathroom.vent").get("open", false))
 	return false
+
+
+## The passage's object (kitchen.cat_flap, bathroom.vent) belongs to the House, not to a room: it exists
+## whichever side is loaded, so it can be used from inside the tunnel (the story's ch.5 pushes the vent grille
+## from inside the duct), and pushing the grille open starts the swap. Its holder carries meta room_id
+## (room a), so the ids are the same as before and its state lives in the Interact registry as ever.
+## The vent grille sits 1 unit inside the bathroom's face, in front of the end veil (reachable from both sides).
+func _make_passage_object(d: Dictionary) -> void:
+	if not Interact.build_objects():
+		return
+	var n: Vector3 = d.normal
+	var inset := 1.0 if d.kind == "vent" else 0.0
+	var holder := Node3D.new()
+	holder.name = "Passage_%s" % d.kind
+	holder.set_meta("room_id", str(d.a))
+	holder.transform = Transform3D(Basis(d.tangent, Vector3.UP, n), (d.pos as Vector3) - n * (float(d.depth) * 0.5 - inset))
+	add_child(holder)
+	match str(d.kind):
+		"cat_flap":
+			load("res://src/map/house/cat_flap.gd").make(holder, float(d.w), float(d.h))
+		"vent":
+			load("res://src/map/house/vent.gd").make(holder, float(d.w), float(d.h))
 
 
 ## Inside a lock-step passage? Returns the passage, or {}. In: past its end veils (1.5 inside); out

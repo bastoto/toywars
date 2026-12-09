@@ -685,6 +685,10 @@ func sc_house_passages(dev: Node) -> void:
 	p.trooper.invulnerable_time = 99999.0
 	var pawn: Node3D = p.trooper
 	var bad := [0]
+	var check_obj := func(what: String, ok: bool) -> void:
+		dev.log_line("%s %s" % ["PASS" if ok else "FAIL", what])
+		if not ok:
+			bad[0] += 1
 	var max_rooms := [0, ""]
 	var watch := func() -> void:
 		if h.rooms_loaded.size() > int(max_rooms[0]):
@@ -699,6 +703,7 @@ func sc_house_passages(dev: Node) -> void:
 			vent = dd
 	h.teleport(pawn, "kitchen.cat_flap")
 	await dev.wait(3.0)
+	check_obj.call("kitchen.cat_flap is the House's (exists with %s)" % str(h.rooms_loaded.keys()), Interact.find("kitchen.cat_flap") != null)
 	_house_mem(dev, h, "at the cat flap (kitchen side)")
 	for leg in [[flap, 1.0, "kitchen -> living_room"], [flap, -1.0, "living_room -> kitchen"]]:
 		var d: Dictionary = leg[0]
@@ -728,13 +733,34 @@ func sc_house_passages(dev: Node) -> void:
 		await dev.wait(2.5)
 		watch.call()
 		_house_mem(dev, h, "after %s" % leg[2])
-	# vent: pop the grille, then bathroom -> kitchen
-	h.teleport(pawn, "bathroom.vent")
-	await dev.wait(2.0)
+	# vent, the story's ch.5 way: from the kitchen into the duct, push the bathroom grille open from inside
 	Interact.dev_ignore_range = true
-	Interact.request(p, "bathroom.vent", "push")
-	await dev.wait(1.0)
+	h.teleport(pawn, "kitchen.vent")
+	await dev.wait(2.0)
 	var vn: Vector3 = vent.normal
+	check_obj.call("bathroom.vent exists with only the kitchen side loaded (%s)" % str(h.rooms_loaded.keys()), Interact.find("bathroom.vent") != null)
+	await _house_walk(dev, m, pawn, rc, vent.pos, 8.0)
+	await dev.wait(0.5)
+	Interact.request(p, "bathroom.vent", "push")
+	var t2 := Time.get_ticks_msec()
+	var w3 := 0.0
+	while w3 < 12.0:
+		watch.call()
+		var open3 := false
+		for g in h._gates:
+			if g.door == vent and (g.rooms as Array).has("bathroom") and not bool(g.closed):
+				open3 = true
+		if open3:
+			break
+		await get_tree().process_frame
+		w3 = (Time.get_ticks_msec() - t2) / 1000.0
+	dev.log_line("kitchen -> bathroom (vent, grille pushed from inside): open %s, waited %.2f s, in memory then: %s" % [bool(Interact.get_state("bathroom.vent").get("open", false)), w3, str(h.rooms_loaded.keys())])
+	if w3 >= 12.0:
+		bad[0] += 1
+	await _house_walk(dev, m, pawn, rc, (vent.pos as Vector3) - vn * (float(vent.depth) * 0.5 + 8.0), 8.0)
+	await dev.wait(2.0)
+	watch.call()
+	# and back: bathroom -> kitchen through the open duct
 	await _house_walk(dev, m, pawn, rc, vent.pos, 8.0)
 	var t1 := Time.get_ticks_msec()
 	var w2 := 0.0
@@ -760,3 +786,14 @@ func sc_house_passages(dev: Node) -> void:
 	dev.log_line("house_passages RESULT: %s" % ("PASS" if bad[0] == 0 and int(max_rooms[0]) <= 2 else "FAIL"))
 	for e in h.events:
 		dev.log_line("  stream " + e)
+
+
+## Which Performance monitors a build reports (release templates drop some): prints them one by one.
+func sc_monprobe(dev: Node) -> void:
+	for pair in [["MEMORY_STATIC", Performance.MEMORY_STATIC], ["MEMORY_STATIC_MAX", Performance.MEMORY_STATIC_MAX], ["VIDEO_MEM", Performance.RENDER_VIDEO_MEM_USED],
+			["TEX", Performance.RENDER_TEXTURE_MEM_USED], ["BUF", Performance.RENDER_BUFFER_MEM_USED], ["OBJECTS", Performance.OBJECT_COUNT],
+			["NODES", Performance.OBJECT_NODE_COUNT], ["ORPHANS", Performance.OBJECT_ORPHAN_NODE_COUNT], ["DRAWS", Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME],
+			["PIPE_MESH", Performance.PIPELINE_COMPILATIONS_MESH], ["TIME_PROCESS", Performance.TIME_PROCESS]]:
+		print("[monprobe] %s = %s" % [pair[0], str(Performance.get_monitor(pair[1]))])
+	dev.log_line("monprobe ws_now=%.0f" % dev.ws_now())
+	dev.log_line("snapshot: " + str(dev.snapshot()))
