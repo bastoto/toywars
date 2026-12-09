@@ -18,6 +18,8 @@ signal room_unloaded(room_id: String)
 
 const LOAD_NEAR := 72.0        ## hub: load a room when the player is this close to its door
 const UNLOAD_FAR := 100.0      ## hub: free it again past this distance (hysteresis)
+const HYSTERESIS := 18.0       ## a held neighbour gives way when another door is this much closer
+const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
 const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
 const MAX_PROBES := 3          ## reflection probes on at once (the project has 4 atlas slots)
 const REVEAL_NEAR := 22.0      ## a veil lifts even on screen when the player is this close to it
@@ -88,7 +90,8 @@ func _setup() -> void:
 	# once eroded by the agent radius: a wider margin stitches them
 	NavigationServer3D.map_set_edge_connection_margin(nm, 2.0)
 	# rooms come back as the player walks: their part meshes stay cached (shell rebuilds ~10x faster)
-	WorldBatch.keep_mesh_cache = not ("--house_trim" in OS.get_cmdline_user_args())
+	# (not on Low: the cached part meshes cost ~10-15 MB of the tight Low VRAM budget)
+	WorldBatch.keep_mesh_cache = Settings.quality >= 1 and not ("--house_trim" in OS.get_cmdline_user_args())
 
 
 func _exit_tree() -> void:
@@ -229,26 +232,40 @@ func view_position() -> Vector3:
 	return cam.global_position if cam != null else player_position()
 
 
-## The rooms that should be in memory around the focus.
+## The rooms that should be in memory around the focus: the room the player is in and ONE neighbour, the
+## one behind the closest door (from a room that is the hallway, always; from the hallway, once its door is
+## within LOAD_NEAR). A neighbour already held stays until another door is HYSTERESIS closer or it is past
+## UNLOAD_FAR. Memory: two rooms fit the budgets on High and Low; three or four do not (docs/HOUSE.md).
+## Pinned rooms (preload_room) come on top.
 func _desired() -> Array:
 	var want: Array = []
 	var cur := room_of(focus)
 	want.append(cur)
+	var best := ""
+	var best_d := INF
+	var held := ""
+	var held_d := INF
 	for d: Dictionary in doors:
 		var other := ""
 		if d.a == cur:
 			other = d.b
 		elif d.b == cur:
 			other = d.a
-		if other == "" or want.has(other):
-			continue
-		if cur != Apartment.HUB:
-			want.append(other)   # a room keeps the hub (its only way out) loaded
+		if other == "":
 			continue
 		var dist := Vector2(focus.x - d.pos.x, focus.z - d.pos.z).length()
-		var held := rooms_loaded.has(other) or _building == other or _queue.has(other)
-		if dist < LOAD_NEAR or (held and dist < UNLOAD_FAR):
-			want.append(other)
+		if dist < best_d:
+			best_d = dist
+			best = other
+		if (rooms_loaded.has(other) or _building == other) and dist < held_d:
+			held_d = dist
+			held = other
+	var pick := best
+	if held != "" and held_d < UNLOAD_FAR and held_d < best_d + HYSTERESIS:
+		pick = held
+		best_d = held_d
+	if pick != "" and (cur != Apartment.HUB or best_d < LOAD_NEAR or pick == held):
+		want.append(pick)
 	for id: String in _pins:
 		if not want.has(id):
 			want.append(id)
@@ -266,10 +283,12 @@ func _process(dt: float) -> void:
 			_queue.append(id)
 			events.append("%.2f queue %s" % [_now(), id])
 	_queue.sort_custom(func(a: String, b: String) -> bool: return _door_dist(a) < _door_dist(b))
-	if _building == "" and not _queue.is_empty():
-		var next: String = _queue.pop_front()
-		if want.has(next) or _pins.has(next):
-			_build(next, true)
+	# drop queued rooms no longer wanted; build the next one once there is room for it (unload first)
+	for q in _queue.duplicate():
+		if not want.has(q):
+			_queue.erase(q)
+	if _building == "" and not _queue.is_empty() and rooms_loaded.size() < maxi(MAX_ROOMS, want.size()):
+		_build(_queue.pop_front(), true)
 	for id: String in rooms_loaded.keys():
 		if not want.has(id) and _building != id:
 			_try_unload(id, dt)
