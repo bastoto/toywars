@@ -16,8 +16,8 @@ signal room_entered(participant, room_id: String)
 signal room_loaded(room_id: String)
 signal room_unloaded(room_id: String)
 
-const LOAD_NEAR := 72.0        ## hub: load a room when the player is this close to its door
-const UNLOAD_FAR := 100.0      ## hub: free it again past this distance (hysteresis)
+const LOAD_NEAR := 96.0        ## hub: load a room when the player is this close to its door (prefetch: early)
+const UNLOAD_FAR := 120.0      ## hub: free it again past this distance (hysteresis)
 const HYSTERESIS := 30.0       ## a held neighbour gives way when another door is this much closer...
 const HOLD_NEAR := 36.0        ## ...and never while its own door is this close
 const AHEAD_BONUS := 30.0      ## a door ahead of the player counts this much closer
@@ -53,6 +53,7 @@ var _edge_margin_before := -1.0
 var _vent_link: NavigationLink3D
 var _rebake_serial := 0
 var _pending_root: Node3D = null
+var _task_sem: Semaphore = null
 var _in_passage := false
 var _came_from := ""            ## the room the player was in before entering a passage
 var _task := -1                ## worker-thread build in flight (WorkerThreadPool task id)
@@ -148,6 +149,9 @@ func _on_object_changed(oid: String, s: Dictionary) -> void:
 func _exit_tree() -> void:
 	# a room still building on a worker thread must finish before the session caches go (Settings._exit_tree)
 	if _task >= 0:
+		if _task_sem:
+			for i in 1024:   # let the worker run to its end without waiting for frames
+				_task_sem.post()
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 		if _pending_root and is_instance_valid(_pending_root):
@@ -353,7 +357,9 @@ func _desired() -> Array:
 			held = other
 	var pick := best
 	var pick_d := best_d
-	if held != "" and held_d < UNLOAD_FAR and (held_s < best_s + HYSTERESIS or held_d < HOLD_NEAR):
+	# a held room is let go early once the player walks away from its door (prefetch the one ahead)
+	var leaving := held != "" and held_d > 12.0 and heading.length() > 0.5 and held_s > held_d - 1.0 and best != held and best_s < best_d - 5.0
+	if held != "" and not leaving and held_d < UNLOAD_FAR and (held_s < best_s + HYSTERESIS or held_d < HOLD_NEAR):
 		pick = held
 		pick_d = held_d
 	if pick != "" and (cur != Apartment.HUB or pick_d < LOAD_NEAR or pick == held):
@@ -478,12 +484,15 @@ func _build(id: String, sliced: bool) -> void:
 	if threaded:
 		# the heavy part (shell, decor, merges, every prop) on a worker thread: the nodes are outside the
 		# tree and the MeshGen / Mats / RoomMats caches are mutex-guarded. The main thread only polls.
-		var job := {"done": false}
+		var job := {"done": false, "sem": Semaphore.new() if "--house_throttle" in OS.get_cmdline_user_args() else null}
 		var task := WorkerThreadPool.add_task(func() -> void:
 			_build_static(id, root, rng, mood, phys, job), false, "house_build_" + id)
 		_task = task
+		_task_sem = job.sem
 		_pending_root = root
 		while not WorkerThreadPool.is_task_completed(task):
+			if job.sem:
+				(job.sem as Semaphore).post()   # --house_throttle: one piece of work per frame
 			await get_tree().process_frame
 			sl.frames = int(sl.frames) + 1
 		WorkerThreadPool.wait_for_task_completion(task)
@@ -559,7 +568,7 @@ func _build(id: String, sliced: bool) -> void:
 	print("[house] %s loaded: %.0f ms over %d frames (work %.0f ms, worst frame %.1f ms), %d physics props %s" % [id, st.ms, sl.frames, sl.work, sl.max, phys.size(), str(steps)])
 	events.append("%.2f loaded %s %.0f ms / %d frames, worst frame %.1f ms; steps %s" % [_now(), id, st.ms, sl.frames, sl.max, str(steps)])
 	_nav_for(id, root)
-	_spawn_toys(id)
+	_spawn_toys(id, sliced)
 	if light:
 		light.prepare_room(id)
 	room_loaded.emit(id)
@@ -574,6 +583,7 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	var size: Vector3 = rec.size
 	var sliced := bool(job.get("sliced", false))
 	var sl: Dictionary = job.get("sl", {})
+	var sem: Semaphore = job.get("sem")   # worker thread: wait for the main thread's go between pieces
 	var steps := {}
 	var mark := Time.get_ticks_usec()
 	MapBuilder._room(room, size, root)
@@ -581,8 +591,11 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	steps["shell"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+	if sem:
+		sem.wait()
 	mark = Time.get_ticks_usec()
-	MeshMerge.merge(shell)
+	if not ("--house_nomerge" in OS.get_cmdline_user_args()):
+		MeshMerge.merge(shell)
 	steps["merge"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
@@ -608,6 +621,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 			steps["prop_max_type"] = str(p.get("type"))
 		if sliced:
 			await _slice(sl, false)
+		if sem:
+			sem.wait()
 	steps["props"] = prop_ms
 	steps["prop_max"] = prop_max
 	job["steps"] = steps
@@ -666,10 +681,33 @@ func _unload(id: String) -> void:
 	_save_props(id)
 	_despawn_toys(id)
 	rooms_loaded.erase(id)
-	root.queue_free()
+	_dispose(root)
 	events.append("%.2f unloaded %s" % [_now(), id])
 	print("[house] %s unloaded" % id)
 	room_unloaded.emit(id)
+
+
+## Frees a room a piece at a time (props one by one, then the shell's parts): freeing ~2000 nodes in one
+## frame cost ~100 ms. The room is behind closed veils and out of reach meanwhile.
+func _dispose(root: Node3D) -> void:
+	root.name = root.name + "_freeing"
+	root.process_mode = Node.PROCESS_MODE_DISABLED   # (contact shadows, batch watchers: nothing updates any more)
+	var pieces: Array[Node] = []
+	for part in ["Props", "Room"]:
+		var n := root.get_node_or_null(part)
+		if n:
+			pieces.append_array(n.get_children())
+	var t0 := Time.get_ticks_usec()
+	for n in pieces:
+		if is_instance_valid(n):
+			n.free()
+		if (Time.get_ticks_usec() - t0) / 1000.0 > 4.0:
+			await get_tree().process_frame
+			t0 = Time.get_ticks_usec()
+			if not is_instance_valid(root):
+				return
+	if is_instance_valid(root):
+		root.queue_free()
 
 
 # --- physics props ----------------------------------------------------------------------------------------
@@ -733,7 +771,7 @@ func _restore_props(id: String, phys: Array, root: Node3D) -> void:
 
 # --- toys ---------------------------------------------------------------------------------------------------
 
-func _spawn_toys(id: String) -> void:
+func _spawn_toys(id: String, sliced := false) -> void:
 	var m := Game.match_node
 	if m == null or m.client_mode or not bool(m.config.get("house_toys", true)):
 		return
@@ -742,7 +780,13 @@ func _spawn_toys(id: String) -> void:
 		for t in (recs[id].map as Dictionary).get("toys", []):
 			list.append({"type": str(t.get("type")), "xform": (recs[id].xform as Transform3D) * MapBuilder._xform(t), "toy": null, "timer": 0.0, "room": id})
 		_spawners[id] = list
+	var t0 := Time.get_ticks_usec()
 	for sp: Dictionary in _spawners[id]:
+		if sliced and (Time.get_ticks_usec() - t0) / 1000.0 > BUILD_SLICE_MS:   # a toy rig is heavy: a few per frame
+			await get_tree().process_frame
+			t0 = Time.get_ticks_usec()
+			if not rooms_loaded.has(id) or not is_inside_tree():
+				return
 		if sp.toy == null or not is_instance_valid(sp.toy):
 			var toy := ToyRegistry.create(str(sp.type))
 			if toy == null:
@@ -894,12 +938,27 @@ func _open_ready_gates(force: bool) -> void:
 			ready = ready and rooms_loaded.has(r)
 		if not ready:
 			continue
-		var near := Vector2(focus.x - g.pos.x, focus.z - g.pos.z).length() < REVEAL_NEAR
-		if force or near or not _on_screen(g):
-			g.closed = false
-			(g.cs as CollisionShape3D).set_deferred("disabled", true)
+		g.closed = false
+		(g.cs as CollisionShape3D).set_deferred("disabled", true)
+		if force:
 			(g.veil as Node3D).visible = false
-			events.append("%.2f open door %s%s" % [_now(), d.b, " (near)" if near and not force else ""])
+		else:
+			_fade_veil(g)
+		events.append("%.2f open %s %s" % [_now(), d.kind, d.b])
+
+
+## The veil fades out (0.4 s) instead of popping: an unshaded alpha material of the kind the effects
+## already use (Mats.fx: no new shader variant), then hidden and given its opaque material back.
+func _fade_veil(g: Dictionary) -> void:
+	var veil := g.veil as MeshInstance3D
+	var opaque := veil.material_override
+	var fm := Mats.fx(Color(0.035, 0.03, 0.045, 1.0))
+	veil.material_override = fm
+	var tw := veil.create_tween()
+	tw.tween_property(fm, "albedo_color:a", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func() -> void:
+		veil.visible = bool(g.closed)
+		veil.material_override = opaque)
 
 
 func _on_screen(g: Dictionary) -> bool:

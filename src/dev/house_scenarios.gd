@@ -8,11 +8,27 @@ var sc: Node   ## the scenarios node (shared helpers such as _shell_sig)
 ## Frame-time recorder (hitches while rooms stream).
 class HouseFrameProbe extends Node:
 	var times: Array[float] = []
+	var spikes: Array[String] = []
+	var house: Node
+	var mute := 0   ## frames to leave out (a screenshot reads the GPU back: a test artefact, not the game)
 	var _last := 0
+	var _pipes := -1.0
 	func _process(_dt: float) -> void:
 		var now := Time.get_ticks_usec()
+		var pipes := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS) 			+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)
+		if mute > 0:
+			mute -= 1
+			_last = now
+			_pipes = pipes
+			return
 		if _last > 0:
-			times.append((now - _last) / 1000.0)   # real wall time (process delta is clamped)
+			var ms := (now - _last) / 1000.0
+			times.append(ms)   # real wall time (process delta is clamped)
+			if ms > 70.0:
+				var ev: String = house.events[house.events.size() - 1] if house and not house.events.is_empty() else ""
+				spikes.append("%.0f ms at %.2f s: process %.0f ms, physics %.0f ms, +%d pipelines; last stream event: %s" % [ms, now / 1e6,
+					Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, int(pipes - _pipes), ev.left(80)])
+		_pipes = pipes
 		_last = now
 	func summary(dev: Node, tag: String) -> void:
 		if times.is_empty():
@@ -22,7 +38,10 @@ class HouseFrameProbe extends Node:
 		var n := s.size()
 		var over := s.filter(func(x: float) -> bool: return x > 50.0).size()
 		dev.log_line("FRAMES %s: %d frames, median %.1f ms, p99 %.1f ms, max %.1f ms, >50 ms: %d" % [tag, n, s[n / 2], s[mini(n - 1, int(n * 0.99))], s[n - 1], over])
+		for sp in spikes:
+			dev.log_line("  SPIKE " + sp)
 		times.clear()
+		spikes.clear()
 
 
 ## Moves a pawn along the nav path to `to` at `speed` units/s (a camera tour: positions are set, no physics).
@@ -70,9 +89,16 @@ func _house_mem(dev: Node, h: House, tag: String) -> void:
 		Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
+var _probe: Node = null
+
+
 func _house_shot(dev: Node, name: String) -> void:
 	if DisplayServer.get_name() != "headless":   # (no frames are drawn headless: dev.shot would wait forever)
+		if _probe and is_instance_valid(_probe):
+			_probe.set("mute", 4)
 		await dev.shot(name)
+		if _probe and is_instance_valid(_probe):
+			_probe.set("mute", 3)
 
 
 ## Room-local point -> world.
@@ -93,7 +119,9 @@ func sc_apartment(dev: Node) -> void:
 	me.camera_fps = false
 	var pawn: Node3D = me.trooper
 	var probe := HouseFrameProbe.new()
+	probe.house = h
 	add_child(probe)
+	_probe = probe
 	dev.log_line("start: loaded [%s]" % ", ".join(h.rooms_loaded.keys()))
 	for id in h.stats:
 		dev.log_line("LOAD %s at start: %.0f ms" % [id, h.stats[id].ms])
@@ -124,8 +152,9 @@ func sc_apartment(dev: Node) -> void:
 		dev.log_line("--- %s" % room)
 		# walk to the hallway side of the door (the room streams in on the way)
 		await _house_walk(dev, m, pawn, rc, dp - n * 16.0, 18.0)
+		var tw := Time.get_ticks_msec()
 		var ok := await _house_wait_open(dev, h, room)
-		dev.log_line("door %s open: %s" % [room, ok])
+		dev.log_line("door %s open: %s (the player waited %.2f s at the door)" % [room, ok, (Time.get_ticks_msec() - tw) / 1000.0])
 		if not ok:
 			dev.log_line("  focus %s in %s, want %s, loaded %s, building '%s', queue %s, heading %s" % [str(h.focus.snapped(Vector3.ONE)), h.room_of(h.focus),
 				str(h._desired()), str(h.rooms_loaded.keys()), h._building, str(h._queue), str(h._heading.snapped(Vector3.ONE * 0.1))])
@@ -548,6 +577,21 @@ func sc_house_objects(dev: Node) -> void:
 	await _house_shot(dev, "vent_kitchen_end")
 	path = m.nav_path(h.marker("bathroom.vent").origin, h.marker("kitchen.vent").origin)
 	check.call("nav: through the vent (%.0f units)" % _path_len(path), path.size() > 1 and path[path.size() - 1].distance_to(h.marker("kitchen.vent").origin) < 3.0 and _path_len(path) < 60.0)
+	# --- hall light switch ---
+	check.call("hallway.light_switch registered", Interact.find("hallway.light_switch") != null)
+	var lamps: Array = (h.rooms_loaded["hallway"] as Node).find_children("CeilingLamp*", "OmniLight3D", true, false)
+	var on0 := bool(Interact.get_state("hallway.light_switch").get("on", false))
+	Interact.request(p, "hallway.light_switch", "toggle")
+	await dev.wait(0.4)
+	var lit := lamps.filter(func(l: Node) -> bool: return (l as Node3D).visible).size()
+	check.call("hall light: was on %s, toggled -> %d of %d lamps lit" % [on0, lit, lamps.size()], lamps.size() == 3 and on0 and lit == 0)
+	var sw: Node3D = Interact.find("hallway.light_switch")
+	if sw:
+		dev.camera_at(0, sw.global_position + Vector3(10, 30, -30), sw.global_position + Vector3(0, 20, 0))
+		await dev.wait(0.4)
+		await _house_shot(dev, "hall_light_off")
+	Interact.request(p, "hallway.light_switch", "toggle")
+	await dev.wait(0.4)
 	# --- phone ---
 	Interact.request(p, "hallway.phone", "press")
 	await dev.wait(0.5)
