@@ -22,6 +22,7 @@ var state: StoryState
 var chap: Dictionary = {}
 var active: Array = []                  ## running quests: {id, def, i (objective index), t, n, started}
 var hud: StoryHud
+var ending := false                      ## the chapter-end sequence is playing (no gameplay HUD)
 var dialogue: DialogueBox
 var cutscene: StoryCutscene
 var _placeholders := {}               ## id -> {sp, pos, yaw, node}: placeholders for unbuilt objects
@@ -296,7 +297,9 @@ func tick(delta: float) -> void:
 	if _busy <= 0:
 		for q in active.duplicate():
 			_tick_quest(q, delta)
-	_events.clear()
+		_events.clear() # kept while busy: an interaction that starts a busy action (a climb) still counts
+	elif _events.size() > 64:
+		_events = _events.slice(-64)
 	_save_t += delta
 	if _save_t > 90.0:
 		_save_t = 0.0
@@ -379,6 +382,7 @@ func _tick_quest(q: Dictionary, delta: float) -> void:
 		if _busy > 0:
 			return
 	q.t += delta
+	q.el = float(q.get("el", 0.0)) + delta # the quest's own clock (challenge medals by quest time)
 	if _objective_done(q, o, delta):
 		_advance(q, o)
 
@@ -865,7 +869,8 @@ func _award_medal(q: Dictionary) -> void:
 	var by_time := q.has("result_t") or unit in ["time", "seconds", "s"]
 	if unit in ["score", "points"]:
 		by_time = false
-	var result := float(q.get("result_t", 0.0)) if by_time else float(q.get("score", 0))
+	# time: the race / timed objectives' run time, else the quest's own time from start to done
+	var result := (float(q.result_t) if q.has("result_t") else float(q.get("el", 0.0))) if by_time else float(q.get("score", 0))
 	var md := medal_for(medals, result, by_time)
 	var all: Dictionary = state.flags.get("challenges", {})
 	var rec: Dictionary = all.get(str(q.id), {})
@@ -1286,7 +1291,36 @@ func settle_house() -> void:
 			return
 
 
+## Before the story's match goes (THE END, back to the menu / post-game): free the cast and the enemies
+## (their rig caches go with the last pawn of each kind), drop parsed story data, voices and sounds, and
+## on Low the part meshes nothing holds any more, so the next scene builds on a lighter base.
+func release_story() -> void:
+	for k in _named.keys():
+		var t := named_toy(str(k))
+		if t and t.occupant == null:
+			m.toy_spawners.erase(_named[k])
+			t.queue_free()
+	_named.clear()
+	for tag in _enemies.keys():
+		for e in _enemies[tag]:
+			if is_instance_valid(e):
+				(e as Node).queue_free()
+	_enemies.clear()
+	for pk in _pickups:
+		if is_instance_valid(pk):
+			(pk as Node).queue_free()
+	_pickups.clear()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	StoryData.clear_cache()
+	StoryVoice.clear_cache()
+	Sfx._streams.clear()
+	if Settings.quality == 0:
+		WorldBatch.trim_mesh_cache()
+
+
 func _chapter_end(a: Dictionary) -> void:
+	ending = true # StoryHud hides the gameplay HUD for the rest of the chapter
 	busy_begin()
 	set_humans(false)
 	var next := state.chapter + 1
@@ -1300,6 +1334,7 @@ func _chapter_end(a: Dictionary) -> void:
 	if last:
 		state.flags["story_done"] = true
 		save_now()
+		await release_story()
 		Game.go_to_menu()
 		return
 	state.chapter = next

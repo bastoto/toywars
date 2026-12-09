@@ -1,7 +1,7 @@
 {
 	"id": "s_stuck_drawer",
 	"chapter": 2,
-	"until": 5,
+	"until": 4,
 	"room": "bedroom",
 	"auto": "chapter",
 	"title": "The Stuck Drawer",
