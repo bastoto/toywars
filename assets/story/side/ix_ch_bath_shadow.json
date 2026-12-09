@@ -1,0 +1,109 @@
+{
+	"id": "ix_ch_bath_shadow",
+	"chapter": 5,
+	"room": "bathroom",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 26,
+		"silver": 36,
+		"bronze": 50,
+		"unit": "seconds"
+	},
+	"title": "Lights Out Run",
+	"title_fr": "Course dans le noir",
+	"desc": "Curtains shut, light off, and Hush's chalk marks somewhere in the four corners. Find them by memory.",
+	"desc_fr": "Rideaux tirés, lumière éteinte, et les marques à la craie de Chut quelque part dans les quatre coins. Trouve-les de mémoire.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_bath_shadow_intro",
+			"scene": true
+		},
+		{
+			"do": "set_state",
+			"id": "bathroom.curtains",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "bathroom.light_switch",
+			"patch": {
+				"on": false
+			}
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "ninja",
+			"text": "Ride Hush",
+			"text_fr": "Prends le contrôle de Chut"
+		},
+		{
+			"type": "race",
+			"time": 65,
+			"radius": 6,
+			"checkpoints": [
+				"bathroom.ixc_shadow_1",
+				"bathroom.ixc_shadow_2",
+				"bathroom.ixc_shadow_3",
+				"bathroom.ixc_shadow_4"
+			],
+			"text": "Touch Hush's four marks in the dark",
+			"text_fr": "Touche les quatre marques de Chut dans le noir",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_shadow_done",
+					"scene": true
+				},
+				{
+					"do": "set_state",
+					"id": "bathroom.curtains",
+					"patch": {
+						"open": true
+					}
+				}
+			],
+			"kind": "ninja"
+		}
+	],
+	"dialogue": {
+		"ix_ch_bath_shadow_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "hush",
+					"en": "...",
+					"fr": "..."
+				},
+				{
+					"who": "pip",
+					"en": "He switched the light off and drew the curtains. I think that means 'go'.",
+					"fr": "Il a éteint la lumière et tiré les rideaux. Je crois que ça veut dire « vas-y »."
+				}
+			]
+		},
+		"ix_ch_bath_shadow_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "hush",
+					"en": "...",
+					"fr": "..."
+				},
+				{
+					"who": "pip",
+					"en": "He bowed! Hush bowed at me! ...I think. It's very dark.",
+					"fr": "Il s'est incliné ! Chut s'est incliné devant moi ! ... Je crois. Il fait très noir."
+				}
+			]
+		}
+	},
+	"after": "c5_night"
+}

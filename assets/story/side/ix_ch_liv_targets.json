@@ -1,0 +1,109 @@
+{
+	"id": "ix_ch_liv_targets",
+	"chapter": 6,
+	"room": "living_room",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 25,
+		"silver": 34,
+		"bronze": 50,
+		"unit": "seconds"
+	},
+	"title": "Target Practice",
+	"title_fr": "Tir d'entraînement",
+	"desc": "Brick wants to see if he's still got it. Three practice dummies, one after another, as fast as you can.",
+	"desc_fr": "Brique veut voir s'il a encore la main. Trois mannequins d'entraînement, l'un après l'autre, le plus vite possible.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_liv_targets_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "tank",
+			"text": "Ride Brick",
+			"text_fr": "Prends le contrôle de Brique"
+		},
+		{
+			"type": "defeat",
+			"tag": "ixc_target_1",
+			"on_start": [
+				{
+					"do": "spawn_enemy",
+					"kind": "robot",
+					"marker": "living_room.ixc_target_1",
+					"tag": "ixc_target_1",
+					"name": "Practice dummy",
+					"health": 0.35
+				}
+			],
+			"text": "Target one: by the board games",
+			"text_fr": "Cible un : près des jeux de société"
+		},
+		{
+			"type": "defeat",
+			"tag": "ixc_target_2",
+			"on_start": [
+				{
+					"do": "spawn_enemy",
+					"kind": "robot",
+					"marker": "living_room.ixc_target_2",
+					"tag": "ixc_target_2",
+					"name": "Practice dummy",
+					"health": 0.35
+				}
+			],
+			"text": "Target two: by the game box",
+			"text_fr": "Cible deux : près de la boîte de jeu"
+		},
+		{
+			"type": "defeat",
+			"tag": "ixc_target_3",
+			"on_start": [
+				{
+					"do": "spawn_enemy",
+					"kind": "robot",
+					"marker": "living_room.ixc_target_3",
+					"tag": "ixc_target_3",
+					"name": "Practice dummy",
+					"health": 0.35
+				}
+			],
+			"text": "Target three: by the radiator",
+			"text_fr": "Cible trois : près du radiateur",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_targets_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_ch_liv_targets_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "Three targets. They pop up one at a time. Don't wait for them to say hello.",
+					"fr": "Trois cibles. Elles sortent une par une. N'attends pas qu'elles disent bonjour."
+				}
+			]
+		},
+		"ix_ch_liv_targets_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "Hm. Acceptable. ...Fine. Good. That was good, Private. Don't let it go to your turret.",
+					"fr": "Hm. Acceptable. ... Bon. Bien. C'était bien, soldat. Que ça ne te monte pas à la tourelle."
+				}
+			]
+		}
+	}
+}

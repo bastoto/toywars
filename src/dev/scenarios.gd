@@ -5943,6 +5943,158 @@ func sc_ixmem(dev: Node) -> void:
 				dev.log_line("IXMEM   free %-16s x%-3d -> %.2f MB, %d nodes" % [key, (groups[key] as Array).size(), (b0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0, nn - Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
+## Toy challenges, cheap check: each ix_ch_* file loads, starts, possesses its toy and sets up its course
+## objective (no autopilot run). [--only=ix_ch_bed]
+func sc_ixchk(dev: Node) -> void:
+	var sc = load("res://src/dev/story_scenarios.gd").new()
+	sc.dev = dev
+	var only := str(dev.args.get("only", "ix_ch_"))
+	var ok_n := 0
+	var all := []
+	for q in load("res://src/story/story_data.gd").side_quests():
+		if str(q.id).begins_with(only):
+			all.append(q)
+	for sq in all:
+		var st = load("res://src/story/story_state.gd").new()
+		st.slot = 2
+		st.chapter = int(sq.get("chapter", 1))
+		var c: Dictionary = load("res://src/story/story_data.gd").chapter(st.chapter)
+		st.room = str(sq.get("room", c.room))
+		st.marker = st.room + ".start"
+		st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+		for q in c.get("quests", []):
+			st.quests[str(q.id)] = {"status": "done", "obj": 99}
+		st.save()
+		load("res://src/story/story_state.gd").set_current(null)
+		load("res://src/story/story_launch.gd").start(2, false)
+		await dev.wait(0.5)
+		await sc._attach()
+		await dev.wait(0.5)
+		if not sc.d.state.quests.has(str(sq.id)):
+			sc.d._start_quest(str(sq.id))
+		var kind := ""
+		for o in sq.objectives:
+			if str(o.get("type", "")) == "possess":
+				kind = str(o.kind)
+		var t := 0.0
+		var q: Dictionary = {}
+		var o: Dictionary = {}
+		while t < 12.0:
+			await dev.wait(0.3)
+			t += 0.3
+			if sc.d.dialogue.is_blocking():
+				sc.d.dialogue.dev_advance()
+				continue
+			q = {}
+			for a in sc.d.active:
+				if a.id == str(sq.id):
+					q = a
+			if q.is_empty():
+				continue
+			o = sc.d.current_objective(q)
+			if str(o.get("type", "")) == "possess":
+				await sc._be(kind)
+				continue
+			break
+		var ty := str(o.get("type", ""))
+		var good: bool = not q.is_empty() and ty in ["race", "sequence", "defeat"] and (kind == "" or (sc.p.pawn != null and sc.p.pawn.kind == kind))
+		var extra := ""
+		if ty == "race":
+			for cp in o.get("checkpoints", []):
+				if sc.d.marker_xform(str(cp)) == Transform3D.IDENTITY:
+					good = false
+					extra += " unknown marker " + str(cp)
+		dev.log_line("IXCHK %s %s: objective %s, pawn %s%s" % ["PASS" if good else "FAIL", sq.id, ty, sc.p.pawn.kind if sc.p.pawn else "-", extra])
+		if good:
+			ok_n += 1
+	dev.log_line("IXCHK RESULT %d / %d" % [ok_n, all.size()])
+	if ok_n < all.size():
+		dev.exit_code = 6
+
+
+## Toy challenges: every ix_ch_* course drawn as hoops in the apartment, one shot from its start.
+func sc_ixcourses(dev: Node) -> void:
+	var m = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
+		"time_limit": 9999.0, "score_limit": 99999})
+	for rid in m.house.recs:
+		m.house.preload_room(rid)
+	await dev.wait(10.0)
+	var da := DirAccess.open("res://assets/story/side/")
+	var files: Array = []
+	for f in da.get_files():
+		if f.begins_with("ix_ch_") and f.ends_with(".json"):
+			files.append(f)
+	files.sort()
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(1.0, 0.8, 0.2)
+	var only := str(dev.args.get("only", ""))
+	for f in files:
+		if only != "" and not (f as String).contains(only):
+			continue
+		var q: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/story/side/" + f))
+		var cps: Array = []
+		for o in q.get("objectives", []):
+			for c in o.get("checkpoints", []):
+				cps.append(c)
+			for t in o.get("targets", []):
+				cps.append(t)
+			for a in o.get("on_start", []):
+				if a.has("marker"):
+					cps.append(a.marker)
+		var hoops: Array = []
+		var pts: Array = []
+		for c in cps:
+			var pos: Vector3
+			if Interact.find(c) != null:
+				pos = Interact.find(c).focus_global()
+			else:
+				pos = m.house.marker(c).origin
+			pts.append(pos)
+			var tor := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 5.4
+			tm.outer_radius = 6.0
+			tor.mesh = tm
+			tor.material_override = mat
+			m.world_root.add_child(tor)
+			tor.global_position = pos + Vector3.UP * 3.0
+			tor.rotation.x = PI * 0.5
+			hoops.append(tor)
+		if pts.size() >= 2:
+			var start: Vector3 = pts[0]
+			# from above the middle of the course (inside the room), looking at the start
+			var mid := Vector3.ZERO
+			for pp in pts:
+				mid += pp
+			mid /= float(pts.size())
+			var back: Vector3 = mid - start
+			back.y = 0.0
+			var cam: Vector3 = start + (back.normalized() * minf(back.length() + 10.0, 60.0) if back.length() > 1.0 else Vector3(0, 0, 20))
+			cam.y = maxf(start.y, mid.y) + 35.0
+			# the clearest of a few viewpoints around the start (walls, ceiling and furniture block the others)
+			var best := cam
+			var best_free := -1.0
+			for cand in [cam, start + Vector3(25, 18, 25), start + Vector3(-25, 18, 25), start + Vector3(25, 18, -25), start + Vector3(-25, 18, -25)]:
+				var rq := PhysicsRayQueryParameters3D.create(start + Vector3.UP * 2.0, cand)
+				rq.collision_mask = Layers.WORLD | Layers.PROPS
+				var hit: Dictionary = m.get_world_3d().direct_space_state.intersect_ray(rq)
+				var free: float = (cand - start).length() if hit.is_empty() else ((hit.position as Vector3) - start).length() - 2.0
+				if free > best_free:
+					best_free = free
+					best = cand if hit.is_empty() else start + ((hit.position as Vector3) - start).normalized() * maxf(free, 3.0)
+			if str(dev.args.get("view", "top")) == "top":
+				# from just under the ceiling, nearly straight down: the start hoop and what's around it
+				best = Vector3(start.x, minf(start.y + 45.0, 86.0), start.z + 14.0)
+			dev.camera_at(0, best, start)
+			await dev.wait(0.6)
+			await dev.shot((f as String).get_basename())
+			dev.log_line("COURSE %s %d checkpoints, start %s" % [f, pts.size(), start.snapped(Vector3.ONE * 0.1)])
+		for h in hoops:
+			h.queue_free()
+	dev.camera_release(0)
+
+
 ## Every object id in the apartment (all rooms preloaded), for writing story data.
 func sc_ixids(dev: Node) -> void:
 	var m = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
@@ -5959,6 +6111,16 @@ func sc_ixids(dev: Node) -> void:
 	dev.log_line("IXIDS
 " + "
 ".join(out))
+	var mk := []
+	for rid in m.house.recs:
+		var ms: Dictionary = (m.house.recs[rid].room as Dictionary).get("markers", {})
+		for k in ms:
+			var xf: Transform3D = m.house.marker("%s.%s" % [rid, k])
+			mk.append("%s.%s %s" % [rid, k, xf.origin.snapped(Vector3.ONE * 0.1)])
+	mk.sort()
+	dev.log_line("IXMARKERS
+" + "
+".join(mk))
 
 
 ## Darkness: curtains shut, then the light switch on (shots: base, dark, lamp). --map=kitchen etc.

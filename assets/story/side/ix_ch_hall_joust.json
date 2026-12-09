@@ -1,0 +1,80 @@
+{
+	"id": "ix_ch_hall_joust",
+	"chapter": 7,
+	"room": "hallway",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 47,
+		"silver": 64,
+		"bronze": 90,
+		"unit": "seconds"
+	},
+	"title": "The Hallway Joust",
+	"title_fr": "La joute du couloir",
+	"desc": "Sir Wobblesworth's tilting run: door to door down the hall, round the coat stand, and a final charge down the rug.",
+	"desc_fr": "La course de joute de Sire Bancal : de porte en porte dans le couloir, autour du portemanteau, et une dernière charge sur le tapis.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_hall_joust_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "knight",
+			"text": "Ride Sir Wobblesworth",
+			"text_fr": "Prends le contrôle de Sire Bancal"
+		},
+		{
+			"type": "race",
+			"time": 117,
+			"radius": 8,
+			"checkpoints": [
+				"hallway.from_bedroom",
+				"hallway.runner_rug",
+				"hallway.from_kitchen",
+				"hallway.coat_stand",
+				"hallway.from_bathroom",
+				"hallway.from_living",
+				"hallway.runner_rug"
+			],
+			"text": "Charge door to door, round the coat stand, then down the rug",
+			"text_fr": "Charge de porte en porte, autour du portemanteau, puis sur le tapis",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_hall_joust_done",
+					"scene": true
+				}
+			],
+			"kind": "knight"
+		}
+	],
+	"dialogue": {
+		"ix_ch_hall_joust_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "A knight's last practice before the great battle! Every door is an opponent. Every opponent is a door. Charge!",
+					"fr": "Dernier entraînement d'un chevalier avant la grande bataille ! Chaque porte est un adversaire. Chaque adversaire est une porte. Chargez !"
+				}
+			]
+		},
+		"ix_ch_hall_joust_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "Huzzah! Not one wobble. ...Several wobbles. Glorious ones.",
+					"fr": "Hourra ! Pas un seul vacillement. ... Plusieurs vacillements. Glorieux."
+				}
+			]
+		}
+	}
+}
