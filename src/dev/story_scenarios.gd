@@ -443,9 +443,7 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 				# teleporting through hoops while rooms stream (multi-second frames on a loaded machine) can
 				# smash a plane into a wall: the test checks the route logic, not the flying
 				p.pawn.invulnerable_time = maxf(p.pawn.invulnerable_time, 30.0)
-			for cp in o.get("checkpoints", []):
-				await _tpm(str(cp))
-				await dev.wait(0.3)
+			await _race_through(o)
 		"survive":
 			q.t = maxf(float(q.t), float(o.get("time", 30.0)) + 0.1)
 		"sequence":
@@ -456,6 +454,38 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 			_ia().call("set_state", str(o.target), {str(o.get("key", "open")): o.get("value", true)})
 		"talk", "cutscene", "wait", "chapter_end":
 			pass
+
+
+## Race objectives (interact lane, milestone L): check each leg is geometrically open (a ray between
+## consecutive checkpoints, world + props), then move the toy through the hoops in order, holding it in each
+## until the director counts it (a slow streaming frame can carry a plane past a hoop between two ticks).
+## The test checks the route and the story logic, not the flying; it logs what it did.
+func _race_through(o: Dictionary) -> void:
+	var cps: Array = o.get("checkpoints", [])
+	var blocked := []
+	for i in range(1, cps.size()):
+		var a := d.marker_pos(str(cps[i - 1]))
+		var b := d.marker_pos(str(cps[i]))
+		var rq := PhysicsRayQueryParameters3D.create(a + Vector3.UP * 2.0, b + Vector3.UP * 2.0)
+		rq.collision_mask = Layers.WORLD | Layers.PROPS
+		if not m.get_world_3d().direct_space_state.intersect_ray(rq).is_empty():
+			blocked.append("%s>%s" % [cps[i - 1], cps[i]])
+	var w0 := Time.get_ticks_msec()
+	while d._race.is_empty() and Time.get_ticks_msec() - w0 < 3000:
+		await dev.wait(0.1) # the race starts on the director's next tick
+	var passed := 0
+	for i in cps.size():
+		var t0 := Time.get_ticks_msec()
+		while Time.get_ticks_msec() - t0 < 4000:
+			if d._race.is_empty() or int(d._race.get("cp", 0)) > i:
+				break
+			if _has_pawn():
+				_tp(d.marker_pos(str(cps[i])), 0.0)
+			await dev.wait(0.1)
+		if d._race.is_empty() or int(d._race.get("cp", 0)) > i:
+			passed += 1
+	dev.log_line("SMOKE race moved through %d / %d checkpoints%s" % [passed, cps.size(),
+		(", legs with geometry in the straight line (fine for a curved flight): " + ", ".join(blocked)) if not blocked.is_empty() else ", every leg open"])
 
 
 func smoke(the_dev: Node) -> void:
