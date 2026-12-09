@@ -86,7 +86,17 @@ func save() -> bool:
 		return false
 	if d.file_exists(path(slot).get_file()):
 		d.remove(path(slot).get_file())
-	return d.rename(tmp.get_file(), path(slot).get_file()) == OK
+	if d.rename(tmp.get_file(), path(slot).get_file()) == OK:
+		return true
+	# Windows can refuse the rename for a moment (the old file still held by a scanner): write in place,
+	# never leave an older save behind
+	push_warning("story save: rename failed, writing slot %d in place" % slot)
+	var f2 := FileAccess.open(path(slot), FileAccess.WRITE)
+	if f2 == null:
+		return false
+	f2.store_string(JSON.stringify(to_dict(), "	"))
+	f2.close()
+	return true
 
 
 static func load_slot(slot_i: int) -> StoryState:

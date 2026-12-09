@@ -604,7 +604,7 @@ func side(the_dev: Node) -> void:
 		StoryState.set_current(null)
 		if d != null and is_instance_valid(d):
 			await d.settle_house() # as a chapter change does: no room building while the match is replaced
-		StoryLaunch.start(SLOT, false)
+		StoryLaunch.start(SLOT, false, 1, st)
 		await dev.wait(0.5)
 		await _attach()
 		await dev.wait(0.5)

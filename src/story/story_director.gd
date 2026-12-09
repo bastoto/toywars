@@ -1285,4 +1285,4 @@ func _chapter_end(a: Dictionary) -> void:
 	state.marker = str(nc.get("start", state.room + ".start"))
 	_checkpoint = state.marker
 	state.save()
-	StoryLaunch.start(state.slot, false)
+	StoryLaunch.start(state.slot, false, state.difficulty, state)

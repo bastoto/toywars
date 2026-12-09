@@ -3,9 +3,11 @@ extends RefCounted
 ## Starts (or continues) the story from a save slot: builds the match config for the chapter's room.
 
 
-static func start(slot: int, new_game: bool, difficulty := 1) -> void:
-	var st: StoryState = null
-	if not new_game:
+## `known`: a state already in memory (chapter change, tests), so the hand-off never depends on a disk
+## round trip; it is saved first all the same.
+static func start(slot: int, new_game: bool, difficulty := 1, known: StoryState = null) -> void:
+	var st: StoryState = known
+	if st == null and not new_game:
 		st = StoryState.load_slot(slot)
 	if st == null:
 		st = StoryState.new()
