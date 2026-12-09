@@ -33,6 +33,7 @@ var _named := {}                        ## toy id -> spawner {type, xform, toy, 
 var _cast_room := {}                    ## room id -> true once its cast is spawned
 var _enemies := {}                      ## tag -> Array[Pawn]
 var _pickups: Array = []                ## StoryPickup nodes (walk-over collectibles)
+var _pickup_ids := {}                   ## collectible id -> true while its pickup node exists
 var _last_trooper: Pawn = null
 var _checkpoint := ""                   ## marker name: respawn and save position
 var _race := {}                         ## active race/timed objective state
@@ -63,6 +64,8 @@ func setup(match_node: Match, game_mode: GameMode) -> void:
 		st.difficulty = int(m.config.get("story_difficulty", 1))
 	StoryState.set_current(st)
 	state = st
+	StoryData.keep_only_chapter(state.chapter)   # memory: only this chapter's quests and dialogue stay parsed
+	StoryVoice.clear_cache()
 	chap = StoryData.chapter(state.chapter)
 	_checkpoint = state.marker if state.marker != "" else str(chap.get("start", state.room + ".start"))
 
@@ -130,6 +133,7 @@ func start() -> void:
 	var h := house()
 	h.connect("room_entered", _on_room_entered)
 	h.connect("room_loaded", _on_room_loaded)
+	h.connect("room_unloaded", _on_room_unloaded)
 	_build_ui()
 	# the saved / chapter start position (loads its room)
 	var hp := hero()
@@ -711,6 +715,11 @@ func _place_collectibles() -> void:
 				ia().call("set_contents", str(c.container), "%s:%s" % [cat, cid])
 				continue
 			var room := str(c.get("room", ""))
+			if room != "" and not bool(house().call("is_loaded", room)):
+				continue # placed when its room loads (memory: no nodes for rooms you are not in)
+			if _pickup_ids.has(cid):
+				continue
+			_pickup_ids[cid] = true
 			var pk := StoryPickup.new()
 			pk.cat = str(cat)
 			pk.cid = cid
@@ -718,6 +727,7 @@ func _place_collectibles() -> void:
 			if c.has("marker"):
 				pos = marker_pos(str(c.marker)) + room_xform(room).basis * MapBuilder.v3(c.get("pos"), Vector3.ZERO)
 			pk.position = pos
+			pk.set_meta("room", room)
 			m.world_root.add_child(pk)
 			_pickups.append(pk)
 
@@ -789,9 +799,19 @@ func _spawn_cast_loaded() -> void:
 
 func _on_room_loaded(room_id: String) -> void:
 	_spawn_cast_loaded()
+	_place_collectibles.call_deferred()
 	_refresh_placeholders.call_deferred()
 	if room_id == "bedroom":
 		_build_camp()
+
+
+## A room leaves memory: its pickups go too (they come back when it loads again).
+func _on_room_unloaded(room_id: String) -> void:
+	for pk in _pickups.duplicate():
+		if is_instance_valid(pk) and str(pk.get_meta("room", "")) == room_id:
+			_pickups.erase(pk)
+			_pickup_ids.erase(pk.cid)
+			pk.queue_free()
 
 
 func named_toy(id: String) -> Pawn:
@@ -1006,7 +1026,7 @@ func _run_action(a: Dictionary) -> void:
 					(e as Pawn).remove_meta("story_shield")
 			toast_msg(str(a.get("text", "")), "info")
 		"lantern":
-			StoryLantern.place(self, str(a.get("marker", "")), str(a.get("glow", "cold")))
+			load("res://src/story/story_lantern.gd").call("place", self, str(a.get("marker", "")), str(a.get("glow", "cold"))) # loaded on demand (2 chapters)
 		"":
 			pass
 		_:

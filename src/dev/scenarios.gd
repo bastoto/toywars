@@ -5434,3 +5434,46 @@ func sc_house_prof(dev: Node) -> void:
 
 func sc_house_interact(dev: Node) -> void:
 	await _house().sc_house_interact(dev)
+
+
+func sc_story_budget(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().budget(dev)
+
+
+## Static memory of each story script, loaded one by one in dependency-free order (this function must
+## not name any story class: that would compile them all first).
+func sc_story_mem(dev: Node) -> void:
+	var keep: Array = []
+	# everything a story match needs anyway (house, bots, interact, toys...) first
+	var m_pre := Performance.get_monitor(Performance.MEMORY_STATIC)
+	var stack: Array = ["res://src/"]
+	while not stack.is_empty():
+		var dpath: String = stack.pop_back()
+		var dd := DirAccess.open(dpath)
+		if dd == null:
+			continue
+		for sub in dd.get_directories():
+			if not (sub in ["story", "dev", "editor"]):
+				stack.append(dpath + sub + "/")
+		for f in dd.get_files():
+			if f.ends_with(".gd"):
+				keep.append(load(dpath + f))
+	dev.log_line("STORY MEM non-story scripts not yet loaded at boot: %.2f MB" % ((Performance.get_monitor(Performance.MEMORY_STATIC) - m_pre) / 1048576.0))
+	# leaves first, so each line is (mostly) that script's own cost; the director pulls the rest
+	var paths: Array = []
+	for f in ["story_markers", "story_api", "story_state", "pickup_looks", "story_mood", "ui/voice", "ui/portrait",
+			"story_rooms", "story_data", "story_launch", "story_lantern", "story_pickup", "story_placeholder",
+			"story_enemy_controller", "story_enemies", "ui/journal", "ui/story_menu", "ui/cutscene", "ui/dialogue_box",
+			"ui/story_hud", "story_director", "mode_story"]:
+		paths.append("res://src/story/%s.gd" % f)
+	var total := 0.0
+	for pth in paths:
+		var m0 := Performance.get_monitor(Performance.MEMORY_STATIC)
+		keep.append(load(pth))
+		var dm := (Performance.get_monitor(Performance.MEMORY_STATIC) - m0) / 1048576.0
+		total += dm
+		dev.log_line("STORY MEM %-48s %6.2f MB" % [pth, dm])
+	dev.log_line("STORY MEM scripts total %.2f MB" % total)
+	var m4 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	keep.append(load("res://src/dev/story_scenarios.gd"))
+	dev.log_line("STORY MEM test harness (story_scenarios.gd) %.2f MB" % ((Performance.get_monitor(Performance.MEMORY_STATIC) - m4) / 1048576.0))
