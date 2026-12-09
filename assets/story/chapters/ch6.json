@@ -201,6 +201,135 @@
 					"dialogue": "c6_gobble"
 				},
 				{
+					"type": "interact",
+					"target": "living_room.sofa_cushion_1",
+					"verb": "pull",
+					"text": "Noa's paper crown is in pieces. Théo was here. Look under the sofa cushion",
+					"text_fr": "La couronne en papier de Noa est en morceaux. Théo est passé par là. Regarde sous le coussin du canapé",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c6_crown",
+							"scene": true
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_crown_1",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "teddy",
+					"toy": "bramble",
+					"text": "The next piece is in Théo's toy box. Ride Bramble: the lid is heavy",
+					"text_fr": "Le morceau suivant est dans le coffre de Théo. Prends le contrôle de Bramble : le couvercle est lourd"
+				},
+				{
+					"type": "interact",
+					"target": "living_room.toy_chest",
+					"verb": "open",
+					"kind": "teddy",
+					"text": "Lift the toy box lid",
+					"text_fr": "Soulève le couvercle du coffre",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_crown_2",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.tv_front",
+					"radius": 10,
+					"text": "The last piece went where Théo always crawls: behind the TV",
+					"text_fr": "Le dernier morceau est là où Théo rampe toujours : derrière la télé",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_crown_3",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "plane",
+					"toy": "skylark",
+					"text": "Skylark wants to scout from above. Take off",
+					"text_fr": "Alouette veut faire du repérage d'en haut. Décolle",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_scout",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "race",
+					"kind": "plane",
+					"time": 60,
+					"bonus": 4,
+					"radius": 9,
+					"checkpoints": [
+						"living_room.ixc_c6scout_1",
+						"living_room.ixc_c6scout_2",
+						"living_room.ixc_c6scout_3",
+						"living_room.ixc_c6scout_4",
+						"living_room.ixc_c6scout_5"
+					],
+					"text": "Scout the room: round the high points to the top of the bookcase",
+					"text_fr": "Repère la pièce : fais le tour des hauteurs jusqu'au haut de la bibliothèque",
+					"fail": "Too slow: the Dimmed would have seen you. Again!",
+					"fail_fr": "Trop lent : les assombris t'auraient vu. Encore !",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_scout_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Land and hop out",
+					"text_fr": "Atterris et descends"
+				},
+				{
+					"type": "goto",
+					"marker": "kitchen.door",
+					"radius": 12,
+					"text": "Bramble's worried about the cake. Through the hall to the kitchen",
+					"text_fr": "Bramble s'inquiète pour le gâteau. Par le couloir, jusqu'à la cuisine"
+				},
+				{
+					"type": "interact",
+					"target": "kitchen.fridge",
+					"verb": "open",
+					"text": "Check on the cake in the fridge",
+					"text_fr": "Va voir le gâteau dans le frigo",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_cake",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.door",
+					"radius": 12,
+					"text": "Back to the living room: the party's there",
+					"text_fr": "Retour au salon : la fête, c'est là-bas"
+				},
+				{
 					"type": "state",
 					"target": "living_room.radio",
 					"key": "on",
@@ -437,6 +566,49 @@
 							"time": 2.0
 						}
 					]
+				},
+				{
+					"type": "possess",
+					"kind": "tank",
+					"toy": "brick",
+					"checkpoint": "living_room.ixc_siege",
+					"text": "A wedge of Dimmed knights at the door! Ride Brick",
+					"text_fr": "Un coin de chevaliers assombris à la porte ! Prends le contrôle de Brique",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c6_wedge",
+							"scene": false
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "knight",
+							"marker": "living_room.door",
+							"tag": "c6_wedge",
+							"count": 3,
+							"name": "Dimmed knight",
+							"health": 0.8
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c6_wedge",
+					"checkpoint": "living_room.ixc_siege",
+					"text": "Break the wedge: ram and shell the knights",
+					"text_fr": "Brise le coin : fonce et pilonne les chevaliers",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_wedge_done",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop out of Brick",
+					"text_fr": "Descends de Brique"
 				},
 				{
 					"type": "defeat",

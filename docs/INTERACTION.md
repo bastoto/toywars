@@ -537,3 +537,38 @@ leftovers are cleared before the shadow fight. The highest point is the post-gam
 which is not chapter 7's content.
 
 Minutes on a first play (estimates): **ch.6 about 45 min, ch.7 about 38 min**.
+
+### Milestone H
+
+- **The winding, watched in real time** (`shot.ps1 -Scenario ixwind -Low`): the hold is driven through the Interact
+  hold state like a held button, shots at 0.8 / 1.6 / 2.4 / 3.2 s and full. The key turns visibly notch by notch
+  (notches 2, 4, 7, 9 logged), and Lumen's own moon, stars and light now follow the spring too (cold blue to gold
+  as you hold; before, only the key's extra light warmed and it didn't read against Lumen's cold glow): the
+  hall walls go from blue to warm across the five shots.
+- **Lumen cutscene reframed** from just under the ceiling, west of the box: Lumen fills the frame with the
+  moon and stars showing; the hall's ceiling lamp is a small shape in the background instead of a third of the frame.
+- **The morning lantern** faces the camera (yaw 143): the crescent moon reads on Noa's bed.
+- **New beats:** ch.6 "the cake in the fridge" (the kitchen fridge: chocolate, eight candles, and the family on
+  one sticky note: "SAM: this is NOT a snack" / "Just one candle?" / "NO."); ch.7 "the plane on the radiator"
+  (calm a Dimmed plane circling the radiator before the climb, Skylark: "like me, once").
+
+Minutes on a first play (estimates): **ch.6 about 50 min, ch.7 about 41 min**.
+
+### Milestone I
+
+New beats (each with a character or family moment):
+
+| Chapter | Beat | Gameplay | Moment |
+|---|---|---|---|
+| 6 | Théo's treasure hunt | three-step search across the room: the sofa cushion, Théo's toy box (ride Bramble, the lid is heavy), behind the TV | Noa's paper crown taken apart by the baby; Bramble was hidden in that box for a week ("because I'm soft"); the crown goes to Wobblesworth to guard |
+| 6 | Skylark's scouting flight | ride Skylark round five high points to the top of the bookcase (race, 60 s) | the army lining up under the hall door "like the guests will tonight"; the plan; "a lighthouse with wings, even better now that it's true" |
+| 6 | Brick's charge | mid-siege, ride Brick and break a wedge of three Dimmed knights at the door | "forty years waiting to ram something on purpose" |
+| 7 | Noa's room, one last time | walk into the sleeping bedroom, the empty moon socket, practise winding Noa's alarm clock, switch her desk lamp on low | forty years of nights in one spot; Grandpa's "gently, and stop when it pushes back" (the rule Pip uses on the key) |
+| 7 | Her light goes out | after the shadow, Lumen's light dies: climb to her in the dark | "I can hear the spring. Barely." |
+
+Minutes on a first play (estimates): **ch.6 about 68 min, ch.7 about 52 min**.
+
+Checks: `story_smoke --from=6` passes chapter 6 to the end (the crown hunt, the scouting race, the wedge
+included); chapter 7 passes with `--from=7` (the full run stalls in the flight, the house lane's streaming bug);
+0 SCRIPT ERROR lines. `story_budget -Low --chapters=6+7 --seed=1234 --fixed-fps 60`: ch.6 165.8-166.7, ch.7 167.9
+(168.3 before the key's script was deferred until the story unlocks it). Identical runs differ by up to 0.9 MB.

@@ -237,7 +237,9 @@ func _process(delta: float) -> void:
 	if m == null or m.world_root == null:
 		return
 	var lu: Node = m.world_root.get_node_or_null("Lumen")
-	if lu and lu.get_node_or_null("LumenKeyRoot") == null:
+	# only once the story unlocks the key (ch.7, after the shadow fight): the script and its meshes stay
+	# out of memory through the chapter's fights
+	if lu and lu.get_node_or_null("LumenKeyRoot") == null and not is_locked("hallway.lantern"):
 		load("res://src/interact/objects/lantern.gd").attach(lu)
 
 
