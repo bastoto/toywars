@@ -378,12 +378,12 @@ brings its toy into an earlier room and pays off with a collectible and a charac
 
 | Quest | Chapters | Room | Gate | Pay-off |
 |---|---|---|---|---|
-| `s_curtain_bed` Up the Curtain | 2-5 | bedroom | monkey climbs the curtain to the window sill | gear + Clash's "happy clash" |
-| `s_stuck_drawer` The Stuck Drawer | 2-5 | bedroom | a heavy toy (teddy, tank, dino) yanks desk drawer 2 | gear |
-| `s_fridge_top` On Top of the Cold | 3-5 | kitchen | robot jets up the side of the fridge | gear + Seven gets over the freezer |
-| `s_dino_roar` A Proper Roar | 3-5 | kitchen | dino roars at the dog bed | sticker (Noa drew Gobble a bow tie) |
-| `s_sky_shelf` Skylark's Lookout | 4-5 | bedroom | plane lands on top of the bookshelf | gear + the paper plane that never flew |
-| `s_tank_push` Brick's Shove | 4-5 | hallway | tank shoves the shoe rack | soldier (Sergeant Shoelace) |
+| `s_curtain_bed` Up the Curtain | 2-4 | bedroom | monkey climbs the curtain to the window sill | gear + Clash's "happy clash" |
+| `s_stuck_drawer` The Stuck Drawer | 2-4 | bedroom | a heavy toy (teddy, tank, dino) yanks desk drawer 2 | gear |
+| `s_fridge_top` On Top of the Cold | 3-4 | kitchen | robot jets up the side of the fridge | gear + Seven gets over the freezer |
+| `s_dino_roar` A Proper Roar | 3-4 | kitchen | dino roars at the dog bed | sticker (Noa drew Gobble a bow tie) |
+| `s_sky_shelf` Skylark's Lookout | 4 | bedroom | plane lands on top of the bookshelf | gear + the paper plane that never flew |
+| `s_tank_push` Brick's Shove | 4 | hallway | tank shoves the shoe rack | soldier (Sergeant Shoelace) |
 | `s_curtain_living` The Golden Window | 4+ | living room | monkey climbs to the big window | gear + Grandpa's workshop faced west |
 
 ## 8. Collectibles (curiosity, with story)
@@ -439,17 +439,17 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 
 | Chapter | Where (the connected apartment) | Designed | Built | Built now (est.) | Verified playable |
 |---|---|---|---|---|---|
-| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, night-light tease, Clash boss, two soldiers home, Dash race, crawl gap under the real door) | 30-40 min (+ Noa's Things) | `story_ch1` walkthrough in the apartment, screenshots read |
-| 2 The Long Hall | hallway (the cabinet signpost), then the kitchen (real fridge, tap, toaster) | 2 h | partial, deepened (4 quests, 22 steps: tap-jet crossing, two-phase Gobble boss, the window talk) | 30-40 min | `story_smoke` |
-| 3 High Tide | hallway, then the bathroom | 2 h | partial, deepened (16 steps: Coco's mirror, the bath taps, two-phase Corkbeard, Gobble faces the ducks) | 25-35 min | `story_smoke` |
-| 4 Channel Surfing (midpoint) | hallway, then the living room (real TV, remote, bookcase) | 2.5 h | partial, deepened (5 quests: storm photo in the real bookcase, quiet moment with Bramble, piano, letter, Pip forced out as Bramble is taken, silent search ending on his eye) | 35-45 min | `story_smoke` |
-| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial, deepened (light switch, two stealth legs, the cat, the real vent into the bathroom, a washing-machine cycle to defend, rescue, out by the cat flap) | 30-40 min | `story_smoke` |
+| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, night-light, Clash boss, two soldiers home, the sergeant's map read by the desk lamp and Clash's bed-post climb, the alarm clock and morning curtains, Dash race, crawl gap) | 40-50 min | `story_ch1` walkthrough in the apartment, screenshots read |
+| 2 The Long Hall | hallway (the cabinet signpost), then the kitchen (real fridge, tap, toaster) | 2 h | partial, deepened (5 quests: tap-jet crossing, Seven's battery from the sink drawer, the toaster ding that calls Gobble, two-phase Gobble boss, the window talk) | 40-50 min | `story_smoke` |
+| 3 High Tide | hallway, then the bathroom | 2 h | partial, deepened (3 quests: Coco's mirror, the bath taps, two-phase Corkbeard, the truce regatta on a refilled bath with a toilet-paper flag, Coco's message in the mirror steam) | 40-50 min | `story_smoke` |
+| 4 Channel Surfing (midpoint) | hallway, then the living room (real TV, remote, bookcase) | 2.5 h | partial, deepened (6 quests: storm photo, quiet moment with Bramble, the storm story by the fire and Grandpa's mantel clock, piano, letter, Pip forced out as Bramble is taken) | 45-55 min | `story_smoke` |
+| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial, deepened (light switch, two stealth legs, the vent, the washing-machine defence, rescue, the cat flap, then Hush runs up the curtain to the moon window: why Lumen looks at it) | 40-50 min | `story_smoke` |
 | 6 The Party Plan | living room | 2 h | partial, deepened (rally the friends, light the real fireplace, real TV volume draws the siege, 5 waves + lights-out beat; Before the Guests rounds) | 30-35 min | `story_smoke` |
 | 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall, waves, shadow boss with a phase, 4 s hold to wind Lumen, epilogue; Night Watch rounds) | 25-30 min | `story_smoke` |
-| **Main path** | | **13.5 h** | | **~3.5-4.5 h** | |
-| Side quests (§7) + revisit secrets | per room | 5-8 h | partial (23 files: 10 friend quests, 3 secrets using the vent, the cat flap and the old tape, 7 ability-gated secrets in earlier rooms, 3 friend rounds in ch1/6/7) | ~80-100 min | `story_side` |
+| **Main path** | | **13.5 h** | | **~4.5-5.5 h** | |
+| Side quests (§7) + revisit secrets | per room | 5-8 h | partial (53 files: 23 story quests (friends, secrets, 7 ability-gated revisits, 3 friend rounds) + 14 object quests and 16 medal challenges from the interact lane) | ~2-2.5 h | `story_side` |
 | Collectibles (§8) | all rooms | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | `story_finds` (placement), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~5.5-6.5 h** | |
+| **Total today** | | **20-25 h** | | **~7.5-8.5 h** | |
 
 The gap between designed and built is mostly in three places:
 - revisits: 7 ability-gated secrets now send later toys back to earlier rooms (flight, curtain climbing,
@@ -764,8 +764,8 @@ export (no debug compile data) gives the headroom:
   in S5** (house run 4: chapter 6 measured 163.7 MB without them; with them 164.9 MB fresh, Low, seed 1234).
 - **Chapter 6:** Coco's stage show moved to chapter 4 (she spawns there now).
 - **Chapter 7:** a three-kind cast (Skylark, Bramble, Wobble) instead of five (Brick and Clash were cut; Clash's hoops stay in the race text).
-- **Ability-gated secrets:** the side quests that bring their own toy close after chapter 5 (`"until": 5`),
-  so their toys never load in chapters 6 and 7.
+- **Ability-gated secrets:** the side quests that bring their own toy close after chapter 4 (`"until": 4`; S6: at 5 their plane, monkey and tank loaded at chapter 5's start, about 1.8 MB),
+  so their toys never load in chapters 5 to 7.
 
 Measured with `shot.ps1 -Scenario story_budget -Low [-Extra "--chapters=1+2+...,--limit=166"]`. The
 scenario starts each chapter, plays its opening and reads static memory, working set and VRAM. To see
@@ -842,6 +842,15 @@ quest id instead of a scan of every file.
 `--seed=1234 --fixed-fps 60`): ch1 163.7, ch2 166.2, ch3 159.4, ch4 159.1, **ch5 168.2**, ch6 167.8,
 ch7 167.9. Fresh process: ch6 164.9, ch7 165.0. The session drift (about 3 MB) is what puts ch5 0.2 MB
 over the 168 limit.
+
+**S6, session drift measured** (`story_budget` now logs a `STORY DRIFT` line per chapter: object and
+resource counts, and the sizes of the Mats / MeshGen / RigSkin / Fx / Particles / Corpse / Sfx caches).
+Chapter 5 started fresh: 167.7 MB. The same chapter after chapters 1-4 in the same process: 167.8 MB.
+The drift between a fresh process and a full session through chapter 5 is now **about 0.1 MB**: the
+rig refcount, the cache trims and `keep_side` already release what earlier chapters used. The earlier
+"3 MB" compared chapter 7 runs from different builds. So chapter 5 was heavy on its own: six rig kinds
+at its start (trooper, Hush, Bramble and three patrol kinds). Its patrols are now Dimmed teddies and a
+robot (teddy is already in the cast), two kinds fewer, about 1.2 MB less.
 
 The 167 target is **not met** in chapters 6 and 7 (0.6-0.9 MB over). About 3 MB of it is session drift
 (compiled scripts of every toy kind and object met so far: they stay loaded), and chapter 7 holds the

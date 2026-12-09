@@ -218,6 +218,25 @@ func ch1(the_dev: Node) -> void:
 	await dev.wait(1.5)
 	await _talk("c1_16_clash_down")
 	dev.log_line("after clash: %s unlocked %s" % [_obj(), d.state.toys_unlocked])
+	# S6: the sergeant's map and the alarm clock, solved step by step (screenshots of each step)
+	var guard := 0
+	while guard < 40:
+		guard += 1
+		var cur: Dictionary = {}
+		for aq in d.active:
+			if str(aq.id) in ["c1_sarge", "c1_clock"]:
+				cur = aq
+		if cur.is_empty():
+			break
+		while d.dialogue.is_blocking():
+			d.dialogue.dev_advance()
+			await dev.wait(0.1)
+		var co := d.current_objective(cur)
+		await _solve(cur, co)
+		await dev.wait(0.8)
+		await dev.shot("c1_16b_%s_%d" % [cur.id, int(cur.i)])
+	await _be("trooper")
+	dev.log_line("after sergeant: %s soldiers %s" % [_obj(), d.state.collectibles.get("soldier", [])])
 	# Dash and the race
 	var dash := d.named_toy("dash")
 	_tp(dash.global_position + Vector3(3, 0, 0), PI * 0.5)
@@ -394,17 +413,9 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 				# teleporting through hoops while rooms stream (multi-second frames on a loaded machine) can
 				# smash a plane into a wall: the test checks the route logic, not the flying
 				p.pawn.invulnerable_time = maxf(p.pawn.invulnerable_time, 30.0)
-			# hoop to hoop by teleport: hold streaming still meanwhile (a room loading per hoop, seconds each on
-			# a busy machine, ran the race clock out)
-			var h: Node = d.house()
-			var was: Variant = h.get("auto_stream") if h else null
-			if h:
-				h.set("auto_stream", false)
 			for cp in o.get("checkpoints", []):
 				await _tpm(str(cp))
 				await dev.wait(0.3)
-			if h and is_instance_valid(h):
-				h.set("auto_stream", was)
 		"survive":
 			q.t = maxf(float(q.t), float(o.get("time", 30.0)) + 0.1)
 		"sequence":
@@ -661,11 +672,10 @@ func side(the_dev: Node) -> void:
 			cast_info.append("%s=%s" % [k, (str(tt.kind) + "@" + str(tt.global_position.snapped(Vector3.ONE)) + (" occ" if tt.occupant else "")) if tt else "null"])
 		dev.log_line("  %s: chapter %d, hero in %s, cast %s" % [sq.id, d.state.chapter, d.house().call("room_of", p.pawn.global_position if p.pawn else Vector3.ZERO), cast_info])
 		var key := ""
-		var t0 := 0.0
+		var started := Time.get_ticks_msec()
 		var ok := false
-		while t0 < 30.0:
+		while Time.get_ticks_msec() - started < 45000: # wall clock: a slow solve step must not stretch it
 			await dev.wait(0.3)
-			t0 += 0.3
 			if d.dialogue.is_blocking():
 				d.dialogue.dev_advance()
 				continue

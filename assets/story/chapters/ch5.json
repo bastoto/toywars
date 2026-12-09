@@ -40,6 +40,13 @@
 				"id": "c5_switch",
 				"once": true
 			}
+		],
+		"living_room.curtain_run": [
+			{
+				"do": "climb",
+				"marker": "living_room.window_sill",
+				"time": 1.0
+			}
 		]
 	},
 	"first_quest": "c5_night",
@@ -76,10 +83,10 @@
 						},
 						{
 							"do": "spawn_enemy",
-							"kind": "knight",
+							"kind": "teddy",
 							"marker": "hallway.patrol_1",
 							"tag": "patrol",
-							"name": "Dimmed knight",
+							"name": "Dimmed teddy",
 							"health": 1.0
 						},
 						{
@@ -92,10 +99,10 @@
 						},
 						{
 							"do": "spawn_enemy",
-							"kind": "dino",
+							"kind": "teddy",
 							"marker": "hallway.patrol_3",
 							"tag": "patrol",
-							"name": "Dimmed dino",
+							"name": "Dimmed teddy",
 							"health": 1.0
 						}
 					],
@@ -325,6 +332,76 @@
 						}
 					],
 					"save": true
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c5_moon"
+				}
+			]
+		},
+		{
+			"id": "c5_moon",
+			"main": true,
+			"title": "The Moon Window",
+			"title_fr": "La fenêtre de la lune",
+			"desc": "Everyone is safe. Hush wants to show Pip the one thing Lumen can't stop looking at.",
+			"desc_fr": "Tout le monde est sain et sauf. Chut veut montrer à Pip la seule chose que Lumen n'arrête pas de regarder.",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "living_room.curtains",
+					"patch": {
+						"open": false
+					}
+				}
+			],
+			"objectives": [
+				{
+					"type": "state",
+					"text": "Open the living-room curtains",
+					"text_fr": "Ouvre les rideaux du salon",
+					"target": "living_room.curtains",
+					"key": "open",
+					"op": "==",
+					"value": true,
+					"marker": "living_room.window_sill"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Hush",
+					"text_fr": "Prends le contrôle de Chut",
+					"kind": "ninja",
+					"toy": "hush"
+				},
+				{
+					"type": "interact",
+					"text": "Run up the curtain to the window",
+					"text_fr": "Cours le long du rideau jusqu'à la fenêtre",
+					"target": "living_room.curtain_run",
+					"kind": "ninja",
+					"marker": "living_room.window_sill"
+				},
+				{
+					"type": "goto",
+					"text": "Sit on the sill with Hush",
+					"text_fr": "Assieds-toi sur le rebord avec Chut",
+					"marker": "living_room.window_sill",
+					"kind": "ninja",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_moon_talk",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back on foot",
+					"text_fr": "Repasse à pied"
 				},
 				{
 					"type": "chapter_end",
@@ -376,6 +453,24 @@
 		{
 			"do": "music",
 			"id": "story_night_patrol"
+		}
+	],
+	"stub_spots": [
+		{
+			"id": "living_room.curtain_run",
+			"marker": "living_room.window_sill",
+			"offset": [
+				-14,
+				-33.6,
+				8
+			],
+			"verb": "use",
+			"prompt": "Run up the curtain",
+			"prompt_fr": "Courir le long du rideau",
+			"requires": [
+				"ninja"
+			],
+			"reach": 8.0
 		}
 	]
 }

@@ -296,7 +296,9 @@ func tick(delta: float) -> void:
 	if _busy <= 0:
 		for q in active.duplicate():
 			_tick_quest(q, delta)
-	_events.clear()
+		_events.clear() # kept while busy: an interaction that starts a busy action (a climb) still counts
+	elif _events.size() > 64:
+		_events = _events.slice(-64)
 	_save_t += delta
 	if _save_t > 90.0:
 		_save_t = 0.0

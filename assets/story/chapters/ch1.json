@@ -51,6 +51,11 @@
 			"id": "hallway.door_bedroom",
 			"reason": "Shut tight. The draught from the window keeps it closed.",
 			"reason_fr": "Fermée. Le courant d'air de la fenêtre la garde close."
+		},
+		{
+			"do": "contents",
+			"id": "bedroom.book_2",
+			"item": "platoon_map"
 		}
 	],
 	"on_interact": {
@@ -83,6 +88,13 @@
 			{
 				"do": "dialogue",
 				"id": "c1_nightlight"
+			}
+		],
+		"bedroom.bed_post": [
+			{
+				"do": "climb",
+				"marker": "bedroom.bed_top",
+				"time": 1.6
 			}
 		]
 	},
@@ -427,7 +439,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c1_door"
+					"id": "c1_sarge"
 				}
 			]
 		},
@@ -523,6 +535,176 @@
 					]
 				}
 			]
+		},
+		{
+			"id": "c1_sarge",
+			"main": true,
+			"title": "The Sergeant's Map",
+			"title_fr": "La carte du sergent",
+			"desc": "Somewhere in the room, the platoon's sergeant left a map. Bramble remembers him drawing it.",
+			"desc_fr": "Quelque part dans la chambre, le sergent du peloton a laissé une carte. Bramble se souvient qu'il la dessinait.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c1_sarge_intro"
+				},
+				{
+					"type": "collect",
+					"text": "Find the sergeant's map: he hid it in a book on the low shelf",
+					"text_fr": "Trouve la carte du sergent : il l'a cachée dans un livre de l'étagère du bas",
+					"item": "platoon_map",
+					"marker": "bedroom.bookshelf"
+				},
+				{
+					"type": "interact",
+					"text": "It's too dark under the desk to read: switch on the desk lamp",
+					"text_fr": "Il fait trop sombre sous le bureau pour lire : allume la lampe",
+					"target": "bedroom.desk_lamp",
+					"marker": "bedroom.desk_top",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_sarge_read",
+							"scene": true
+						},
+						{
+							"do": "unlock_toy",
+							"kind": "monkey",
+							"name": "Clash"
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"text": "Only a climber gets up there: ride Clash",
+					"text_fr": "Seul un grimpeur peut monter là-haut : prends le contrôle de Clash",
+					"kind": "monkey"
+				},
+				{
+					"type": "interact",
+					"text": "Climb the bed post as Clash",
+					"text_fr": "Grimpe au montant du lit avec Clash",
+					"target": "bedroom.bed_post",
+					"kind": "monkey",
+					"marker": "bedroom.bed"
+				},
+				{
+					"type": "goto",
+					"text": "Search the top of the bed: the X on the map",
+					"text_fr": "Fouille le dessus du lit : la croix sur la carte",
+					"marker": "bedroom.bed_top",
+					"kind": "monkey",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_sarge_found",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "soldier:s_bed_sarge"
+						},
+						{
+							"do": "take_item",
+							"item": "platoon_map"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop off Clash",
+					"text_fr": "Descends de Clash"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c1_clock"
+				}
+			]
+		},
+		{
+			"id": "c1_clock",
+			"main": true,
+			"title": "Before She Wakes",
+			"title_fr": "Avant qu'elle se réveille",
+			"desc": "Noa will be home tonight. The room should look like nothing happened.",
+			"desc_fr": "Noa rentre ce soir. La chambre doit avoir l'air de rien.",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bedroom.curtains",
+					"patch": {
+						"open": false
+					}
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c1_clock_intro"
+				},
+				{
+					"type": "interact",
+					"text": "Wind Noa's alarm clock (it's run down)",
+					"text_fr": "Remonte le réveil de Noa (il s'est arrêté)",
+					"target": "bedroom.clock",
+					"marker": "bedroom.play_mat",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_clock_wound",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "state",
+					"text": "Open the curtains: let the morning in",
+					"text_fr": "Ouvre les rideaux : laisse entrer le matin",
+					"target": "bedroom.curtains",
+					"key": "open",
+					"op": "==",
+					"value": true,
+					"marker": "bedroom.window_sill",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_clock_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c1_door"
+				}
+			]
+		}
+	],
+	"stub_spots": [
+		{
+			"id": "bedroom.bed_post",
+			"marker": "bedroom.bed",
+			"offset": [
+				10,
+				-18.4,
+				6
+			],
+			"verb": "use",
+			"prompt": "Climb the bed post",
+			"prompt_fr": "Grimper au montant du lit",
+			"requires": [
+				"monkey"
+			],
+			"reach": 7.0
 		}
 	]
 }
