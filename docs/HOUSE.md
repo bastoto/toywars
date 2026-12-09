@@ -128,7 +128,8 @@ Test: `shot.ps1 -Scenario house_objects` (verbs, locks, what fits through each p
 staircase, jumbo lolly sticks glued in a spiral into a wrapping-paper tube between the cabinet and the
 radiator (`HallwayRoom._stairs`). 107 steps of 0.65, 16 a turn (10.5 units of head room), the first one
 facing the open hallway (`hallway.stairs_base`), the last one at the cabinet's top edge pointing west
-(`hallway.stairs_top`). Static, one body, the sticks batch by colour. A scripted trooper walks it to
+(`hallway.stairs_top`). Static, one body, one mesh (a surface per colour); its trimesh collider exists
+only while a pawn or prop is within reach of the tube (Area3D; it costs ~1 MB static on Low). A scripted trooper walks it to
 the top in about 40 s without jumping (`house_hall`). Flying, hovering and double-jumping toys have the
 shelves behind the doors and the open drawers as shortcuts.
 
