@@ -869,8 +869,9 @@ robot; with the 175 MB limit (S7) the knight / robot / dino patrols are back: th
 **S8, in play** (`story_budget -Low ... --inplay`: at each chapter start, one of every enemy kind the
 chapter can spawn, all at once, a pessimistic worst case): ch1 170.3, ch2 173.9, ch3 165.0, ch4 166.5,
 ch5 171.5 MB (limit 175, target 173). The first enemy of a session costs about 5-6 MB on its own (bot AI
-and navigation, compiled once), whatever its kind. Ch2 is 0.9 MB above the target only because its
-Dimmed racers and the Gobble boss are counted together; in play they never meet.
+and navigation, compiled once), whatever its kind. Ch2 is 0.9 MB above the target: that is the Gobble
+boss's second phase (Gobble plus two Dimmed racers), a real moment of play. Both kinds are already in the
+chapter's cast, so a kind swap would not help; it stays under the 175 limit.
 
 The 167 target is **not met** in chapters 6 and 7 (0.6-0.9 MB over). About 3 MB of it is session drift
 (compiled scripts of every toy kind and object met so far: they stay loaded), and chapter 7 holds the
