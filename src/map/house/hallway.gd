@@ -259,14 +259,82 @@ static func _stairs(shell: Node3D) -> void:
 	var length := STAIR_R - STAIR_CORE + 0.6
 	var mid := (STAIR_R + STAIR_CORE) * 0.5
 	var size := Vector3(length, 0.6, 3.4)
+	# one mesh per colour and one trimesh collider for all the sticks (107 separate nodes + box shapes
+	# cost ~2.5 MB static and 300 nodes)
+	var tools := []
+	for k in cols.size():
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		tools.append(st)
+	var faces := PackedVector3Array()
 	for i in range(1, n + 1):
 		# step n points west (-x) at the cabinet; earlier steps wind back clockwise seen from above
 		var a := PI - float(n - i) * TAU / 16.0
 		var dir := Vector3(cos(a), 0, -sin(a))
-		var y := rise * i - 0.3
-		var stick := MeshGen.rbox(size, 0.28, mats[i % mats.size()], dir * mid + Vector3(0, y, 0), b)
-		stick.rotation.y = a
-		PropCatalog.box_col(b, size, dir * mid + Vector3(0, y, 0), Vector3(0, a, 0))
+		var xf := Transform3D(Basis(Vector3.UP, a), dir * mid + Vector3(0, rise * i - 0.3, 0))
+		_stick(tools[i % cols.size()], xf, size)
+		_box_faces(faces, xf, size)
+	var mm := ArrayMesh.new()
+	for k in cols.size():
+		(tools[k] as SurfaceTool).index()   # shared vertices: ~74 a stick instead of 216
+		(tools[k] as SurfaceTool).generate_tangents()
+		(tools[k] as SurfaceTool).commit(mm)
+		mm.surface_set_material(k, mats[k])
+	MeshGen.inst(mm, null, Vector3.ZERO, b).name = "Sticks"
+	var cs := CollisionShape3D.new()
+	var sh := ConcavePolygonShape3D.new()
+	sh.set_faces(faces)
+	sh.backface_collision = true   # one-sided tops: solid from either side, whatever the winding
+	cs.shape = sh
+	b.add_child(cs)
+
+
+## A jumbo craft stick (rounded ends, flat) into `st`: length along x, width along z, placed by xf.
+static func _stick(st: SurfaceTool, xf: Transform3D, size: Vector3) -> void:
+	var hl := size.x * 0.5
+	var r := size.z * 0.5
+	var ht := size.y * 0.5
+	var ring := PackedVector2Array()   # outline in x/z
+	for e in [1.0, -1.0]:
+		for j in 7:
+			var t := -PI * 0.5 + PI * float(j) / 6.0
+			ring.append(Vector2(e * (hl - r + r * cos(t)), -e * r * sin(t)))
+	var nb := xf.basis.orthonormalized()
+	var m := ring.size()
+	var rim_n := func(q: Vector2) -> Vector3:   # smooth outward normal of the rim at q
+		var cx := clampf(q.x, -(hl - r), hl - r)
+		return nb * Vector3(q.x - cx, 0, q.y).normalized()
+	for sgn in [1.0, -1.0]:   # caps: fans from the centre
+		var nrm: Vector3 = nb * Vector3(0, sgn, 0)
+		var cv := [xf * Vector3(0, sgn * ht, 0), nrm, Vector2.ZERO]
+		for j in m:
+			var p0 := ring[j]
+			var p1 := ring[(j + 1) % m]
+			MeshGen._tri(st, cv, [xf * Vector3(p0.x, sgn * ht, p0.y), nrm, p0 * 0.25], [xf * Vector3(p1.x, sgn * ht, p1.y), nrm, p1 * 0.25], nrm)
+	for j in m:   # the rim
+		var p0 := ring[j]
+		var p1 := ring[(j + 1) % m]
+		var n0: Vector3 = rim_n.call(p0)
+		var n1: Vector3 = rim_n.call(p1)
+		var u0 := float(j) / float(m) * 4.0
+		var u1 := float(j + 1) / float(m) * 4.0
+		var a0 := [xf * Vector3(p0.x, ht, p0.y), n0, Vector2(u0, 0)]
+		var b0 := [xf * Vector3(p0.x, -ht, p0.y), n0, Vector2(u0, 0.6)]
+		var a1 := [xf * Vector3(p1.x, ht, p1.y), n1, Vector2(u1, 0)]
+		var b1 := [xf * Vector3(p1.x, -ht, p1.y), n1, Vector2(u1, 0.6)]
+		MeshGen._tri(st, a0, b0, b1, n0 + n1)
+		MeshGen._tri(st, a0, b1, a1, n0 + n1)
+
+
+## The walkable top of a stick (2 triangles) + its outer end (2) for the trimesh collider: the toys only
+## ever stand on the sticks (a full box each cost ~1 MB of static memory for the 107 of them).
+static func _box_faces(out: PackedVector3Array, xf: Transform3D, size: Vector3) -> void:
+	var h := size * 0.5
+	var c := [Vector3(-h.x, h.y, -h.z), Vector3(h.x, h.y, -h.z), Vector3(h.x, h.y, h.z), Vector3(-h.x, h.y, h.z),
+		Vector3(h.x, -h.y, -h.z), Vector3(h.x, -h.y, h.z)]
+	for f in [[0, 1, 2, 3], [1, 4, 5, 2]]:
+		for k in [0, 1, 2, 0, 2, 3]:
+			out.append(xf * (c[f[k]] as Vector3))
 
 
 ## Wooden coat stand: weighted base, pole, crown of pegs, a coat and a scarf hanging from it.
