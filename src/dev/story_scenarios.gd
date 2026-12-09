@@ -134,6 +134,20 @@ func ch1(the_dev: Node) -> void:
 	_use("bedroom.toy_chest")
 	await _talk("c1_12_camp")
 	dev.log_line("after chest: %s" % _obj())
+	# bring some lost soldiers home (still riding Bramble): base camp fills up
+	for c in StoryData.collectibles().get("soldier", []):
+		if str(c.get("room", "")) == "bedroom" and c.has("pos") and float(c.pos[1]) < 30.0:
+			_tp(MapBuilder.v3(c.pos), 0.0)
+			await dev.wait(0.4)
+	dev.log_line("soldiers %s" % [d.state.collectibles.get("soldier", [])])
+	var camp := d.marker_pos("bedroom.camp")
+	dev.camera_at(0, camp + Vector3(12, 4, -8), camp + Vector3(-3, 1, -2))
+	await dev.wait(0.6)
+	await dev.shot("c1_12b_camp_soldiers")
+	dev.camera_release(0)
+	while d.dialogue.is_playing():
+		d.dialogue.dev_advance()
+		await dev.wait(0.1)
 	await _possess()
 	await dev.wait(1.0)
 	await _talk("c1_13_cold", 40.0)

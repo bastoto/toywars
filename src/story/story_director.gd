@@ -89,6 +89,7 @@ func start() -> void:
 	_index_named_toys()
 	_place_collectibles()
 	_setup_stub_spots()
+	_build_camp()
 	# resume the chapter: running quests from the save, or the chapter's first quest
 	var any := false
 	for qid in state.quests:
@@ -621,6 +622,11 @@ func _collect(cat: String, cid: String) -> void:
 	var total := (StoryData.collectibles().get(cat, []) as Array).size()
 	var label: String = str({"soldier": "Lost soldier", "gear": "Watch part", "sticker": "Noa's sticker"}.get(cat, cat))
 	toast_msg("%s  %d / %d" % [tr(label), list.size(), total], "collect")
+	if list.size() == 1:
+		# the first find of a kind explains what it is (once)
+		_enqueue([{"do": "dialogue", "id": "first_" + cat}])
+	if cat == "soldier":
+		_build_camp.call_deferred()
 	Sfx.play_ui("sparkle", -6.0, false)
 	# watch parts carry a line of Grandpa's notebook
 	for c in StoryData.collectibles().get(cat, []):
@@ -652,6 +658,32 @@ func _place_collectibles() -> void:
 			pk.position = pos
 			m.world_root.add_child(pk)
 			_pickups.append(pk)
+
+
+## Base camp (bedroom toy chest): every lost soldier brought home stands there in rows, saluting.
+func _build_camp() -> void:
+	var h := house()
+	if not bool(h.call("is_loaded", "bedroom")) or not state.flags.has("camp"):
+		return
+	var old := m.world_root.get_node_or_null("StoryCamp")
+	if old:
+		old.queue_free()
+	var n := (state.collectibles.get("soldier", []) as Array).size()
+	if n == 0:
+		return
+	var camp := Node3D.new()
+	camp.name = "StoryCamp"
+	m.world_root.add_child(camp)
+	var xf: Transform3D = h.call("marker", "bedroom.camp")
+	camp.global_transform = xf
+	for i in n:
+		var s := Node3D.new()
+		s.position = Vector3(-4.0 + (i % 8) * 2.4, 0, -1.0 - (i / 8) * 2.6)
+		s.rotation.y = PI
+		s.scale = Vector3.ONE * 1.6
+		camp.add_child(s)
+		PickupLooks.build("soldier", s)
+		s.position.y = 0.75
 
 
 func _collect_pickups() -> void:
