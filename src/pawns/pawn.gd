@@ -87,6 +87,11 @@ func _ready() -> void:
 	_apply_tint()
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_PREDELETE and rig != null:
+		RigSkin.release(rig.key) # last one of its kind: drop the kind's shared rig geometry
+
+
 ## Cache key for the baked rig geometry (override when one kind has several shapes).
 func _rig_key() -> String:
 	return kind

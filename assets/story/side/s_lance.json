@@ -1,0 +1,50 @@
+{
+	"id": "s_lance",
+	"chapter": 6,
+	"room": "living_room",
+	"auto": "chapter",
+	"title": "The Lance",
+	"title_fr": "La lance",
+	"desc": "A knight needs a lance. Sir Wobblesworth's has been missing since a picnic.",
+	"desc_fr": "Un chevalier a besoin d'une lance. Celle de Sire Bancal a disparu depuis un pique-nique.",
+	"objectives": [
+		{
+			"type": "collect",
+			"item": "cocktail_lance",
+			"marker": "living_room.bookcase",
+			"text": "Search the bookcase books for the lance",
+			"text_fr": "Fouille les livres de la bibliothèque pour trouver la lance"
+		},
+		{
+			"type": "deliver",
+			"item": "cocktail_lance",
+			"toy": "wobble",
+			"radius": 8,
+			"text": "Give Sir Wobblesworth his lance",
+			"text_fr": "Rends sa lance à Sire Bancal",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_lance_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_liv_lance"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_lance_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "My lance! It still smells of olives. A knight is nothing without his lance. Well, a bit less wobbly.",
+					"fr": "Ma lance ! Elle sent encore l'olive. Un chevalier n'est rien sans sa lance. Enfin, un peu moins bancal."
+				}
+			]
+		}
+	}
+}

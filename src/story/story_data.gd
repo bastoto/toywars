@@ -35,20 +35,18 @@ static func chapter_count() -> int:
 	return n
 
 
-## A quest by id. Ids start with their chapter ("c4_tune" -> ch4.json); side quests ("s_...") are in
-## side_quests.json. Only the files asked for are parsed (memory: docs/STORY.md §15).
+## A quest by id. Ids start with their chapter ("c4_tune" -> ch4.json); any other id is a side quest:
+## assets/story/side/<id>.json (one file per side quest, see docs/STORY.md §14). Only the files asked
+## for are parsed.
 static func quest(id: String) -> Dictionary:
 	var n := _chapter_of(id)
 	if n > 0:
 		for q in chapter(n).get("quests", []):
 			if str(q.get("id", "")) == id:
 				return q
-	var side: Variant = _json(DIR + "side_quests.json")
-	if side is Dictionary:
-		for q in (side as Dictionary).get("quests", []):
-			if str(q.get("id", "")) == id:
-				return q
-	return {}
+		return {}
+	var d: Variant = _json(DIR + "side/%s.json" % id) if FileAccess.file_exists(DIR + "side/%s.json" % id) else null
+	return d if d is Dictionary else {}
 
 
 static func _chapter_of(id: String) -> int:
@@ -57,18 +55,36 @@ static func _chapter_of(id: String) -> int:
 	return 0
 
 
+## Every side quest (one file each in assets/story/side/).
 static func side_quests() -> Array:
-	var side: Variant = _json(DIR + "side_quests.json")
-	return (side as Dictionary).get("quests", []) if side is Dictionary else []
+	var out: Array = []
+	var da := DirAccess.open(DIR + "side")
+	if da == null:
+		return out
+	var files := da.get_files()
+	files.sort()
+	for f in files:
+		if f.ends_with(".json"):
+			var q: Variant = _json(DIR + "side/" + f)
+			if q is Dictionary and (q as Dictionary).has("id"):
+				out.append(q)
+	return out
 
 
-## A dialogue by id: "c3_..." in dialogue/ch3.json, everything else in dialogue/side.json.
+## A dialogue by id: "c3_..." in dialogue/ch3.json; others in dialogue/side.json or inside a side quest
+## file's "dialogue" section.
 static func dialogue(id: String) -> Dictionary:
 	var n := _chapter_of(id)
-	var f := "ch%d.json" % n if n > 0 else "side.json"
-	var all: Variant = _json(DIR + "dialogue/" + f)
-	if all is Dictionary and (all as Dictionary).has(id):
-		return all[id]
+	if n > 0:
+		var all: Variant = _json(DIR + "dialogue/ch%d.json" % n)
+		return (all as Dictionary).get(id, {}) if all is Dictionary else {}
+	var shared: Variant = _json(DIR + "dialogue/side.json")
+	if shared is Dictionary and (shared as Dictionary).has(id):
+		return shared[id]
+	for q in side_quests():
+		var dd: Dictionary = (q as Dictionary).get("dialogue", {})
+		if dd.has(id):
+			return dd[id]
 	return {}
 
 
@@ -93,8 +109,8 @@ static func clear_cache() -> void:
 
 ## Chapter start: drop every parsed file except the ones this chapter uses (they parse again on demand).
 static func keep_only_chapter(n: int) -> void:
-	var keep := [DIR + "chapters/ch%d.json" % n, DIR + "dialogue/ch%d.json" % n, DIR + "side_quests.json",
+	var keep := [DIR + "chapters/ch%d.json" % n, DIR + "dialogue/ch%d.json" % n,
 		DIR + "dialogue/side.json", DIR + "cast.json", DIR + "items.json", DIR + "collectibles.json"]
 	for k in _cache.keys():
-		if not (k in keep):
+		if not (k in keep) and not str(k).begins_with(DIR + "side/"):
 			_cache.erase(k)

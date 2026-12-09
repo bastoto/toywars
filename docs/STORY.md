@@ -426,17 +426,17 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 
 | Chapter | Where (the connected apartment) | Designed | Built | Built now (est.) | Verified playable |
 |---|---|---|---|---|---|
-| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, Clash boss, Dash race, base camp) | 20-30 min | `story_ch1` walkthrough in the apartment, screenshots read |
+| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, night-light tease, Clash boss, two soldiers home, Dash race, crawl gap under the real door) | 25-35 min | `story_ch1` walkthrough in the apartment, screenshots read |
 | 2 The Long Hall | hallway (the cabinet signpost), then the kitchen (real fridge, tap, toaster) | 2 h | partial, deepened (4 quests, 22 steps: tap-jet crossing, two-phase Gobble boss, the window talk) | 30-40 min | `story_smoke` |
 | 3 High Tide | hallway, then the bathroom | 2 h | partial, deepened (16 steps: Coco's mirror, the bath taps, two-phase Corkbeard, Gobble faces the ducks) | 25-35 min | `story_smoke` |
 | 4 Channel Surfing (midpoint) | hallway, then the living room (real TV, remote, bookcase) | 2.5 h | partial, deepened (5 quests: storm photo in the real bookcase, quiet moment with Bramble, piano, letter, Pip forced out as Bramble is taken, silent search ending on his eye) | 35-45 min | `story_smoke` |
-| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial, deepened (hall light off = shorter sight, two stealth legs, the cat, a washing-machine cycle to defend, rescue) | 25-35 min | `story_smoke` |
-| 6 The Party Plan | living room | 2 h | partial, deepened (real TV volume draws the siege, 5 waves + lights-out beat, big dino, tank) | 20-25 min | `story_smoke` |
-| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall through hoops, waves incl. a Dimmed plane, shadow boss, climax, epilogue) | 15-25 min | `story_smoke` |
-| **Main path** | | **13.5 h** | | **~3-4 h** | |
-| Side quests (§7) | per room | 5-8 h | partial (10 written, one per friend, 2-4 objectives each) | ~40-60 min | `story_side` 10/10 |
+| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial, deepened (light switch, two stealth legs, the cat, the real vent into the bathroom, a washing-machine cycle to defend, rescue, out by the cat flap) | 30-40 min | `story_smoke` |
+| 6 The Party Plan | living room | 2 h | partial, deepened (rally the friends, light the real fireplace, real TV volume draws the siege, 5 waves + lights-out beat) | 25-30 min | `story_smoke` |
+| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall, waves, shadow boss with a phase, 4 s hold to wind Lumen, epilogue) | 20-25 min | `story_smoke` |
+| **Main path** | | **13.5 h** | | **~3.3-4.3 h** | |
+| Side quests (§7) + revisit secrets | per room | 5-8 h | partial (13 files: 10 friend quests + 3 secrets using the vent, the cat flap and the old tape) | ~50-70 min | `story_side` |
 | Collectibles (§8) | all rooms | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | `story_finds` (placement), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~4.5-5.5 h** | |
+| **Total today** | | **20-25 h** | | **~5-6 h** | |
 
 The gap between designed and built is mostly in three places:
 - revisits: the apartment is connected now, but chapters still mostly stay in one or two rooms; old rooms
@@ -515,6 +515,10 @@ States the story reads are written as `{key: value}`. "Story locks" means the st
 | `living_room.radio` (or record player) | toggle | music on: stage show |
 | `living_room.clock` (mantel) | use | flavour |
 | `living_room.sofa_cushion_<n>` | pull / push | lift a cushion: hidden collectibles, Brick's remote (side quest) |
+
+**Status (S4):** interact milestone B and house run 2 built every object above; the story data uses
+their ids. Still placeholders: `hallway.light_switch` (ch5: please build a real one by the living-room
+door) and `hallway.lantern` (Lumen's winding key: story-owned, a 4 s hold).
 
 **Ids already aligned with milestone A** (story data now targets them):
 - `kitchen.drawer_3` holds `seven_key` (side quest);
@@ -622,7 +626,8 @@ Each room also needs a `<room>.start` marker, the default spawn when a save or c
 
 **Data** (`assets/story/`):
 - `cast.json`: speakers (name, colour, voice pitch/timbre, portrait look).
-- `items.json`, `collectibles.json`, `side_quests.json`.
+- `items.json`, `collectibles.json`.
+- `side/<id>.json`: one file per side quest (format below).
 - `chapters/chN.json`.
 - `dialogue/*.json`.
 
@@ -648,7 +653,8 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 
 | type | fields | done when |
 |---|---|---|
-| `goto` | marker, radius | the hero is near the marker |
+| `goto` | marker (or toy), radius, kind? | the hero (riding that kind) is near the marker / named toy |
+| `collected` | cat, count | that many collectibles of a category are found |
 | `interact` | target (id, `*` suffix = prefix), verb?, kind? | `Interact.interacted` fires for it (by that toy kind) |
 | `state` | target, key, op, value | `Interact.get_state(target)[key] op value` |
 | `collect` / `have` | item, count | the item is in the bag (a revealed `<container>.item` collected gives it) |
@@ -670,6 +676,26 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - position and saving: `teleport`, `checkpoint`, `save`;
 - presentation: `mood {cold|normal}`, `lantern {marker, glow cold|warm|off|remove}`, `toast`, `sting`, `sfx`, `wait`;
 - `launch`: only while the real toaster is missing (placeholder for its launch).
+
+**A side quest** (`assets/story/side/<id>.json`, one file per quest; other lanes add new files only):
+```
+{ "id": "s_nap",                   // = the file name; must not look like a chapter id ("c3_...")
+  "chapter": 1,                    // offered from this chapter on
+  "room": "bedroom",               // where it is tracked on the HUD ("" = anywhere)
+  "auto": "chapter",               // offered automatically (the only mode today)
+  "after": "c1_camp",              // optional: only once this main quest is done
+  "title": "Nap Spot", "title_fr": "Le coin sieste",
+  "desc": "...", "desc_fr": "...",
+  "objectives": [ ...same objective types as main quests... ],
+  "on_start": [actions], "on_done": [actions],
+  "dialogue": { "s_nap_done": {"mode": "scene", "lines": [{"who", "en", "fr"}]} } }  // its own lines
+```
+- Rewards: `{"do": "give_item", "item": "gear:<id>"}` / `"sticker:<id>"` / `"soldier:<id>"` gives a
+  collectible. List it in `collectibles.json` with `"reward": true` so the counters know it.
+- Ids starting with `s_` are taken by the story lane. Other lanes should prefix their own, e.g.
+  `ix_secret_fridge_magnet`.
+- French: put a `<key>_fr` beside each text, or `"fr"` in dialogue lines. `tools/i18n/fr_story.py` picks
+  them up from every JSON under `assets/story/`, so no separate French file is needed.
 
 **A dialogue** (`dialogue/*.json`):
 - `{id: {mode: "scene" | "radio", lines: [{who, en, fr, radio?}]}}`.
@@ -730,3 +756,21 @@ What would close the gap:
   (860-920 MB) and VRAM (224-243 MB) are below the versus figures.
 
 Story waves now reuse the kinds already in the chapter's cast, so fights add no new rig caches.
+
+**S4 (limit 168, a full session):**
+- `RigSkin` now reference-counts the shared rig geometry, skin and LODs per toy kind and frees them
+  when the last pawn of that kind is freed.
+- At chapter start the director drops the SFX stream cache and, on Low, MeshGen part meshes nothing
+  else holds.
+- The chapter 6 cast is lighter: Coco plays in chapter 4, and Skylark and Gobble speak over the radio.
+- `story_budget` now runs from `scenarios.gd`, so the story test harness (0.3 MB) is no longer counted.
+
+| Chapter | Full session, Low static MB |
+|---|---|
+| 1 | 162.5 |
+| 2 | 164.0 |
+| 3 | 158.4 |
+| 4 | ~155 |
+| 5 | 164.0-164.6 |
+| 6 | 166.6 (was 169.2-169.4) |
+| 7 | 167.5-168.2 |

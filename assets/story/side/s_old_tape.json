@@ -1,0 +1,51 @@
+{
+	"id": "s_old_tape",
+	"chapter": 6,
+	"room": "hallway",
+	"auto": "chapter",
+	"title": "The Old Tape",
+	"title_fr": "La vieille cassette",
+	"desc": "The answering machine's tape is older than Noa. Something is still on its other side.",
+	"desc_fr": "La cassette du répondeur est plus vieille que Noa. Il y a encore quelque chose sur l'autre face.",
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "hallway.phone",
+			"text": "Play the answering machine's old tape",
+			"text_fr": "Écoute la vieille cassette du répondeur",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_old_tape_play",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_old_tape"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_old_tape_play": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "radio",
+					"en": "Click. Hiss. ...'Hello, you've reached Jules. I'm in the workshop, probably elbow-deep in a clock.'",
+					"fr": "Clic. Souffle. ... « Bonjour, vous êtes bien chez Jules. Je suis à l'atelier, sans doute plongé dans une horloge jusqu'aux coudes. »"
+				},
+				{
+					"who": "radio",
+					"en": "'Leave a message after the beep. And if this is Inès: wind the lantern for the little one. Gently.'",
+					"fr": "« Laissez un message après le bip. Et si c'est Inès : remonte la lanterne pour la petite. Doucement. »"
+				},
+				{
+					"who": "pip",
+					"en": "Grandpa's voice. Wind it gently. He said it to everyone, didn't he.",
+					"fr": "La voix de Papi. Remonte-la doucement. Il le disait à tout le monde, hein."
+				}
+			]
+		}
+	}
+}

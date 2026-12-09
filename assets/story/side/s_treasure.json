@@ -1,0 +1,56 @@
+{
+	"id": "s_treasure",
+	"chapter": 3,
+	"room": "bathroom",
+	"auto": "chapter",
+	"after": "c3_tide",
+	"title": "Corkbeard's Treasure",
+	"title_fr": "Le trésor de Barbe-Bouchon",
+	"desc": "The Captain lost a pearl overboard years ago. A bath pearl, but still.",
+	"desc_fr": "Le Capitaine a perdu une perle par-dessus bord il y a des années. Une perle de bain, mais quand même.",
+	"objectives": [
+		{
+			"type": "collect",
+			"item": "pearl",
+			"marker": "bathroom.vanity_top",
+			"text": "Look in the mirror cabinet",
+			"text_fr": "Regarde dans l'armoire à pharmacie"
+		},
+		{
+			"type": "deliver",
+			"item": "pearl",
+			"marker": "bathroom.tub_rim",
+			"radius": 10,
+			"text": "Bring the pearl back to the bath",
+			"text_fr": "Rapporte la perle à la baignoire",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_treasure_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_bath_pearl"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_treasure_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "corkbeard",
+					"en": "My pearl! Lost these four years in the treacherous waters of... the shelf. Lad, you're a true sailor.",
+					"fr": "Ma perle ! Perdue depuis quatre ans dans les eaux traîtresses de... l'étagère. Mon gars, tu es un vrai marin."
+				},
+				{
+					"who": "corkbeard",
+					"en": "Take this brass trinket. I found it in the plughole. Don't ask how far down I went.",
+					"fr": "Prends cette breloque en laiton. Je l'ai trouvée dans la bonde. Ne me demande pas jusqu'où je suis descendu."
+				}
+			]
+		}
+	}
+}

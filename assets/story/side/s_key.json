@@ -1,0 +1,56 @@
+{
+	"id": "s_key",
+	"chapter": 2,
+	"room": "kitchen",
+	"auto": "chapter",
+	"after": "c2_seven",
+	"title": "The Missing Key",
+	"title_fr": "La clé perdue",
+	"desc": "Seven's own wind-up key fell out when Théo dropped him. He thinks it's in a drawer.",
+	"desc_fr": "La clé de remontage de Sept est tombée quand Théo l'a fait tomber. Il pense qu'elle est dans un tiroir.",
+	"objectives": [
+		{
+			"type": "collect",
+			"item": "seven_key",
+			"marker": "kitchen.counter_west",
+			"text": "Search the kitchen drawers for Seven's key",
+			"text_fr": "Fouille les tiroirs de la cuisine pour trouver la clé de Sept"
+		},
+		{
+			"type": "deliver",
+			"item": "seven_key",
+			"toy": "seven",
+			"radius": 8,
+			"text": "Give Seven his key back",
+			"text_fr": "Rends sa clé à Sept",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_key_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_kit_key"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_key_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "My key. Insert. Turn. Turn. Turn. Tick-tick-tick-tick. Ah.",
+					"fr": "Ma clé. Insérer. Tourner. Tourner. Tourner. Tic-tic-tic-tic. Ah."
+				},
+				{
+					"who": "seven",
+					"en": "I computed the chance of finding it again: four percent. You have exceeded my calculations. Here: I found this gear in the drawer too.",
+					"fr": "J'avais calculé la probabilité de la retrouver : quatre pour cent. Tu as dépassé mes calculs. Tiens : j'ai aussi trouvé cet engrenage dans le tiroir."
+				}
+			]
+		}
+	}
+}

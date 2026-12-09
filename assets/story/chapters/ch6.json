@@ -43,35 +43,6 @@
 				0,
 				-6
 			]
-		},
-		{
-			"id": "skylark",
-			"type": "plane",
-			"name": "Skylark",
-			"name_fr": "Alouette",
-			"marker": "living_room.arena_n"
-		},
-		{
-			"id": "gobble",
-			"type": "dino",
-			"name": "Gobble",
-			"marker": "living_room.arena_w",
-			"offset": [
-				6,
-				0,
-				0
-			]
-		},
-		{
-			"id": "coco",
-			"type": "doll",
-			"name": "Coco",
-			"marker": "living_room.arena_e",
-			"offset": [
-				-6,
-				0,
-				6
-			]
 		}
 	],
 	"first_quest": "c6_party",
@@ -118,6 +89,40 @@
 						{
 							"do": "dialogue",
 							"id": "c6_shield"
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"toy": "brick",
+					"radius": 9,
+					"text": "Rally the friends: Brick, by the armchair",
+					"text_fr": "Rassemble les amis : Brique, près du fauteuil",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_brick",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "talk",
+					"dialogue": "c6_skylark"
+				},
+				{
+					"type": "talk",
+					"dialogue": "c6_gobble"
+				},
+				{
+					"type": "interact",
+					"target": "living_room.fireplace",
+					"text": "Light the fireplace: a warm glow against the cold",
+					"text_fr": "Allume la cheminée : une lueur chaude contre le froid",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_fire"
 						}
 					]
 				},
@@ -180,11 +185,11 @@
 					"waves": [
 						{
 							"at": 1,
-							"kind": "doll",
+							"kind": "teddy",
 							"marker": "living_room.tv_side",
 							"tag": "siege",
 							"count": 2,
-							"name": "Dimmed doll"
+							"name": "Dimmed teddy"
 						},
 						{
 							"at": 12,
@@ -217,11 +222,11 @@
 						},
 						{
 							"at": 40,
-							"kind": "dino",
+							"kind": "knight",
 							"marker": "living_room.tv_side",
 							"tag": "siege",
 							"count": 1,
-							"name": "Big Dimmed dino",
+							"name": "Big Dimmed knight",
 							"health": 2.0
 						},
 						{
@@ -280,76 +285,6 @@
 			"do": "contents",
 			"id": "living_room.book_2",
 			"item": "cocktail_lance"
-		}
-	],
-	"stub_spots": [
-		{
-			"id": "living_room.lamp",
-			"pos": [
-				-44,
-				2,
-				-56
-			],
-			"verb": "toggle",
-			"prompt": "Switch on the floor lamp",
-			"prompt_fr": "Allumer le lampadaire",
-			"reach": 6.0
-		},
-		{
-			"id": "living_room.radio",
-			"pos": [
-				-101,
-				42,
-				-20
-			],
-			"verb": "toggle",
-			"prompt": "Turn on the radio",
-			"prompt_fr": "Allumer la radio",
-			"reach": 6.0
-		},
-		{
-			"id": "living_room.book_1",
-			"pos": [
-				-80,
-				3,
-				72
-			],
-			"verb": "pull",
-			"prompt": "Pull out the book",
-			"prompt_fr": "Sortir le livre",
-			"reach": 4.0
-		},
-		{
-			"id": "living_room.book_2",
-			"pos": [
-				-71,
-				3,
-				72
-			],
-			"verb": "pull",
-			"prompt": "Pull out the book",
-			"prompt_fr": "Sortir le livre",
-			"reach": 4.0
-		},
-		{
-			"id": "living_room.book_3",
-			"pos": [
-				-62,
-				3,
-				72
-			],
-			"verb": "pull",
-			"prompt": "Pull out the book",
-			"prompt_fr": "Sortir le livre",
-			"reach": 4.0
-		},
-		{
-			"id": "living_room.remote_vol",
-			"marker": "living_room.remote",
-			"verb": "press",
-			"prompt": "Press the volume button",
-			"prompt_fr": "Appuyer sur le bouton du volume",
-			"reach": 6.0
 		}
 	]
 }

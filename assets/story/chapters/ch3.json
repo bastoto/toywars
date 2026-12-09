@@ -89,66 +89,6 @@
 			}
 		}
 	],
-	"stub_spots": [
-		{
-			"id": "bathroom.plug",
-			"marker": "bathroom.plug",
-			"verb": "pull",
-			"prompt": "Pull the plug chain",
-			"prompt_fr": "Tirer la chaîne de la bonde",
-			"reach": 6.0
-		},
-		{
-			"id": "bathroom.tap_bath",
-			"marker": "bathroom.taps",
-			"offset": [
-				0,
-				0,
-				4
-			],
-			"verb": "toggle",
-			"prompt": "Turn the bath tap",
-			"prompt_fr": "Tourner le robinet de la baignoire",
-			"reach": 4.0
-		},
-		{
-			"id": "bathroom.toilet",
-			"marker": "bathroom.toilet",
-			"offset": [
-				2,
-				2,
-				0
-			],
-			"verb": "press",
-			"prompt": "Flush the toilet",
-			"prompt_fr": "Tirer la chasse",
-			"reach": 8.0
-		},
-		{
-			"id": "bathroom.tap_sink",
-			"pos": [
-				-47,
-				31,
-				14
-			],
-			"verb": "toggle",
-			"prompt": "Turn the tap",
-			"prompt_fr": "Tourner le robinet",
-			"reach": 4.0
-		},
-		{
-			"id": "bathroom.mirror_cabinet",
-			"pos": [
-				-52,
-				34,
-				4
-			],
-			"verb": "open",
-			"prompt": "Open the mirror cabinet",
-			"prompt_fr": "Ouvrir l'armoire à pharmacie",
-			"reach": 5.0
-		}
-	],
 	"on_interact": {
 		"bathroom.tap_bath": [
 			{

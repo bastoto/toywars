@@ -367,5 +367,51 @@
 				"fr": "Une prise vide. Il y avait une petite lune, ici. Une veilleuse. Où est-elle passée ?"
 			}
 		]
+	},
+	"c1_platoon": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Base camp feels empty, Pip. Didn't you say your platoon was all over the room?",
+				"fr": "Le camp de base a l'air vide, Pip. Tu n'avais pas dit que ton régiment était éparpillé dans la chambre ?"
+			},
+			{
+				"who": "pip",
+				"en": "Under the bed, on the desk, behind the blocks... Walk over them and they're home.",
+				"fr": "Sous le lit, sur le bureau, derrière les cubes... Il suffit de passer dessus et ils rentrent."
+			}
+		]
+	},
+	"c1_platoon_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Two home, thirty-eight to go. They'll wait. Soldiers are good at waiting.",
+				"fr": "Deux de rentrés, encore trente-huit. Ils attendront. Les soldats savent attendre."
+			}
+		]
+	},
+	"c1_nightlight_story": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The night-light. Noa's little moon. It's dark... and cold to the touch.",
+				"fr": "La veilleuse. La petite lune de Noa. Elle est éteinte... et froide au toucher."
+			},
+			{
+				"who": "bramble",
+				"en": "It used to be the other one. The brass lantern. Mum swapped it last week. Said it was 'too old for a girl of eight'.",
+				"fr": "Avant, c'était l'autre. La lanterne en laiton. Maman l'a changée la semaine dernière. Elle a dit qu'elle était « trop vieille pour une fille de huit ans ».",
+				"radio": true
+			},
+			{
+				"who": "pip",
+				"en": "A brass lantern... The warm light, the night of the storm.",
+				"fr": "Une lanterne en laiton... La lumière chaude, la nuit de l'orage."
+			}
+		]
 	}
 }

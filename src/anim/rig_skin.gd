@@ -16,6 +16,7 @@ extends RefCounted
 ## Meshes tagged with meta "no_skin" are left untouched as separate nodes.
 
 static var _cache := {}
+static var _refs := {}           ## rig key -> live rigs using the cached geometry (freed at 0: story lane, Low memory)
 static var _debris_mats: Array[Material] = []   ## colour-batched part materials (wreck pieces keep their colour)
 
 var skeleton: Skeleton3D
@@ -25,8 +26,23 @@ var pre: Array[Transform3D] = []        ## bone pose = pre[i] * pivots[i].transf
 var _has_pre := PackedByteArray()
 var slot_mats: Array[Material] = []
 var data: Dictionary = {}               ## shared baked data for this rig key
+var key := ""
 
 const HIDDEN_SCALE := 0.0005
+
+
+## A rig using the shared geometry of its key is gone (its pawn freed). When the last one of a key goes,
+## the key's baked meshes, skin and LODs are dropped (they are rebuilt, ~once, if the kind comes back):
+## a long session no longer keeps every toy kind it ever met (story lane, Low memory budget).
+static func release(key: String) -> void:
+	if not _refs.has(key):
+		return
+	var n := int(_refs[key]) - 1
+	if n > 0:
+		_refs[key] = n
+		return
+	_refs.erase(key)
+	_cache.erase(key)
 
 
 ## Bakes everything under `model`. Returns null when there is nothing to skin.
@@ -53,6 +69,8 @@ static func bake(model: Node3D, key: String) -> RigSkin:
 		cached["sig"] = sig
 		_cache[key] = cached
 	r.data = cached
+	r.key = key
+	_refs[key] = int(_refs.get(key, 0)) + 1
 	# nodes
 	r.skeleton = Skeleton3D.new()
 	r.skeleton.name = "Skin"
