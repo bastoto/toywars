@@ -50,6 +50,12 @@
 			"type": "monkey",
 			"name": "Clash",
 			"marker": "hallway.shoe_rack"
+		},
+		{
+			"id": "brick",
+			"type": "tank",
+			"name": "Brick",
+			"marker": "hallway.from_living"
 		}
 	],
 	"stub_spots": [],
@@ -141,6 +147,47 @@
 							"scene": true
 						}
 					]
+				},
+				{
+					"type": "possess",
+					"kind": "tank",
+					"toy": "brick",
+					"text": "The Dimmed have piled up at the foot of the cabinet. Ride Brick",
+					"text_fr": "Les assombris se sont entassés au pied du buffet. Prends le contrôle de Brique",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c7_ram",
+							"scene": false
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "teddy",
+							"marker": "hallway.cabinet_base",
+							"tag": "c7_pile",
+							"count": 3,
+							"name": "Dimmed teddy",
+							"health": 0.7
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c7_pile",
+					"text": "Ram through the pile",
+					"text_fr": "Fonce dans le tas",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_ram_done",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop out of Brick",
+					"text_fr": "Descends de Brique"
 				},
 				{
 					"type": "goto",
@@ -417,6 +464,20 @@
 						{
 							"do": "teleport",
 							"marker": "hallway.cabinet_top"
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "hallway.hall_cabinet_top",
+					"radius": 6,
+					"text": "The top of the cabinet. Boxes everywhere. Look around, quietly",
+					"text_fr": "Le haut du buffet. Des boîtes partout. Regarde autour de toi, sans bruit",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_boxes",
+							"scene": true
 						},
 						{
 							"do": "music",
@@ -496,6 +557,11 @@
 						{
 							"do": "clear_enemies",
 							"tag": "beams"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_mem1",
+							"scene": true
 						}
 					]
 				},
@@ -530,6 +596,13 @@
 							"tag": "final",
 							"count": 2,
 							"name": "Dimmed knight"
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_mem2",
+							"scene": true
 						}
 					],
 					"on_start": [
@@ -703,6 +776,18 @@
 					"cutscene": "c7_morning",
 					"on_start": [
 						{
+							"do": "set_state",
+							"id": "interact.fade",
+							"patch": {
+								"to": 1.0,
+								"time": 0.8
+							}
+						},
+						{
+							"do": "wait",
+							"time": 0.9
+						},
+						{
 							"do": "remove_toy",
 							"toy": "skylark"
 						},
@@ -719,6 +804,10 @@
 							"toy": "clash"
 						},
 						{
+							"do": "remove_toy",
+							"toy": "brick"
+						},
+						{
 							"do": "teleport",
 							"marker": "bedroom.ixc_pip_desk"
 						},
@@ -726,6 +815,14 @@
 							"do": "lantern",
 							"marker": "bedroom.ixc_lantern_home",
 							"glow": "warm"
+						},
+						{
+							"do": "set_state",
+							"id": "interact.fade",
+							"patch": {
+								"to": 0.0,
+								"time": 1.6
+							}
 						}
 					],
 					"on_done": []

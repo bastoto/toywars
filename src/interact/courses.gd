@@ -86,6 +86,12 @@ const MARKERS := {
 		"ixc_c6scout_3": [-40, 48, -60],
 		"ixc_c6scout_4": [-80, 44, 30],
 		"ixc_c6scout_5": [-60, 70, 70],
+		"ixc_c6balloons_1": [30, 76, 20],
+		"ixc_c6balloons_2": [-10, 80, -30],
+		"ixc_c6balloons_3": [-60, 76, 0],
+		"ixc_c6balloons_4": [-30, 80, 50],
+		"ixc_c6balloons_5": [40, 78, 60],
+		"ixc_c6balloons_6": [0, 74, 10],
 		"ixc_siege": [26, 0, 12, -90],
 	},
 }
