@@ -60,15 +60,37 @@ func _talk(tag: String, max_t := 30.0) -> void:
 			return
 
 
+## The player's pawn is null between a knock-over and the respawn (and during a possession hand-over):
+## wait for it. A release export has no null check on `p.pawn.x`: touching it there was the story_ch1
+## access violation (debug templates only print a SCRIPT ERROR).
+func _wait_pawn(limit := 12.0) -> bool:
+	var t := 0.0
+	while not _has_pawn() and t < limit:
+		await dev.wait(0.1)
+		t += 0.1
+	if not _has_pawn():
+		dev.log_line("NO PAWN after %.0f s" % limit)
+	return _has_pawn()
+
+
+func _has_pawn() -> bool:
+	return p != null and is_instance_valid(p.pawn) and p.pawn.is_inside_tree()
+
+
 ## Marker (+ room-local offset): loads the marker's room first.
 func _tpm(marker: String, off := Vector3.ZERO, yaw := 0.0) -> void:
+	if not await _wait_pawn():
+		return
 	d.teleport_to(p.pawn, marker)
-	if off != Vector3.ZERO:
+	if off != Vector3.ZERO and _has_pawn():
 		_tp(p.pawn.global_position + d.room_xform(marker.get_slice(".", 0)).basis * off, yaw)
 	await dev.wait(0.2)
 
 
 func _tp(pos: Vector3, yaw := 0.0) -> void:
+	if not _has_pawn():
+		dev.log_line("tp skipped: no pawn")
+		return
 	var pw := p.pawn
 	pw.global_position = pos + Vector3.UP * 0.3
 	pw.velocity = Vector3.ZERO
@@ -85,11 +107,11 @@ func _use(id: String) -> void:
 		dev.log_line("PLACEHOLDER USED %s (no real object with this id)" % id)
 	elif n == null:
 		dev.log_line("MISSING OBJECT %s" % id)
-	if n:
+	if n and await _wait_pawn():
 		ok = _ia().call("server_try", p.pawn, id, str(n.call("primary_verb")), true)
 		# a revealed item is taken right away
 		await dev.wait(0.6)
-		if _ia().call("find", id + ".item") != null:
+		if _ia().call("find", id + ".item") != null and _has_pawn():
 			_ia().call("server_try", p.pawn, id + ".item", "collect", true)
 	dev.log_line("use %s -> %s  (obj %s)" % [id, ok, _obj()])
 
@@ -97,7 +119,8 @@ func _use(id: String) -> void:
 func _possess() -> void:
 	rc.state.possess = true
 	await dev.wait(0.6)
-	dev.log_line("pawn now %s" % p.pawn.kind)
+	await _wait_pawn()
+	dev.log_line("pawn now %s" % (p.pawn.kind if _has_pawn() else "none"))
 
 
 func ch1(the_dev: Node) -> void:
@@ -274,9 +297,10 @@ func _toy_of_kind(kind: String, named := "") -> Pawn:
 
 
 func _be(kind: String, named := "") -> void:
-	if p.pawn and p.pawn.kind == kind and (named == "" or p.pawn == d.named_toy(named)):
+	await _wait_pawn()
+	if _has_pawn() and p.pawn.kind == kind and (named == "" or p.pawn == d.named_toy(named)):
 		return
-	if p.pawn and p.pawn.is_toy:
+	if _has_pawn() and p.pawn.is_toy:
 		rc.state.possess = true
 		await dev.wait(0.5)
 	if kind == "trooper" or kind == "":
@@ -316,7 +340,7 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 				k += 1
 			d.state.collectibles[str(o.get("cat", "soldier"))] = have
 		"interact":
-			await _be(str(o.get("kind", "trooper")) if o.has("kind") else ("" if p.pawn.is_toy and not str(o.target).contains("door") else "trooper"))
+			await _be(str(o.get("kind", "trooper")) if o.has("kind") else ("" if _has_pawn() and p.pawn.is_toy and not str(o.target).contains("door") else "trooper"))
 			await _use(str(o.target))
 		"collect", "have":
 			var c := _container_of(str(o.item))
@@ -328,7 +352,7 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 						break
 					await _use(c)
 					await dev.wait(1.2)
-				if _ia().call("find", c + ".item") != null:
+				if _ia().call("find", c + ".item") != null and await _wait_pawn():
 					_ia().call("server_try", p.pawn, c + ".item", "collect", true)
 			else:
 				d.state.inventory[str(o.item)] = 1
@@ -529,6 +553,8 @@ func race(the_dev: Node) -> void:
 	await dev.wait(0.5)
 	var dash := d.named_toy("dash")
 	await _be("racer", "dash")
+	if not await _wait_pawn():
+		return
 	dev.log_line("in %s" % p.pawn.kind)
 	var cps: Array = o.checkpoints
 	var t0 := Time.get_ticks_msec()
@@ -538,6 +564,9 @@ func race(the_dev: Node) -> void:
 	var k := 0
 	while i < cps.size() and Time.get_ticks_msec() - t0 < 60000:
 		var tgt := d.marker_pos(str(cps[i]))
+		if not _has_pawn():
+			await _wait_pawn()
+			continue
 		var pw := p.pawn
 		var to := tgt - pw.global_position
 		var fwd := -pw.global_basis.z
@@ -595,7 +624,7 @@ func side(the_dev: Node) -> void:
 		for k in d._named:
 			var tt := d.named_toy(k)
 			cast_info.append("%s=%s" % [k, (str(tt.kind) + "@" + str(tt.global_position.snapped(Vector3.ONE)) + (" occ" if tt.occupant else "")) if tt else "null"])
-		dev.log_line("  %s: chapter %d, hero in %s, cast %s" % [sq.id, d.state.chapter, d.house().call("room_of", p.pawn.global_position), cast_info])
+		dev.log_line("  %s: chapter %d, hero in %s, cast %s" % [sq.id, d.state.chapter, (d.house().call("room_of", p.pawn.global_position) if _has_pawn() else "-"), cast_info])
 		var key := ""
 		var t0 := 0.0
 		var ok := false
