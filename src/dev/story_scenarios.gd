@@ -342,10 +342,17 @@ func _be(kind: String, named := "") -> void:
 			seen.append("%s%s%s%s" % [tp.kind, "" if tp.alive else " dead", " occ" if tp.occupant else "", " enemy" if tp.has_meta("story_enemy") else ""])
 		dev.log_line("SMOKE: no toy of kind %s (%s); hero %s; toys %s" % [kind, named, p.pawn.kind if p.pawn else "none", seen])
 		return
-	_tp(t.global_position + t.global_basis.x * (t.possess_radius * 0.6), 0.0)
-	await dev.wait(0.3)
-	rc.state.possess = true
-	await dev.wait(0.6)
+	# beside it, then (a toy up on furniture: the side may be thin air) right next to it from other sides
+	for off: Vector3 in [t.global_basis.x * (t.possess_radius * 0.6), -t.global_basis.x * (t.possess_radius * 0.6),
+			t.global_basis.z * (t.possess_radius * 0.6), Vector3.UP * 1.5]:
+		if not is_instance_valid(t):
+			return
+		_tp(t.global_position + off, 0.0)
+		await dev.wait(0.3)
+		rc.state.possess = true
+		await dev.wait(0.6)
+		if p.pawn and p.pawn.kind == kind:
+			return
 
 
 func _container_of(item: String) -> String:

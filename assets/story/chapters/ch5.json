@@ -372,8 +372,7 @@
 					"type": "possess",
 					"text": "Ride Hush",
 					"text_fr": "Prends le contrôle de Chut",
-					"kind": "ninja",
-					"toy": "hush"
+					"kind": "ninja"
 				},
 				{
 					"type": "interact",

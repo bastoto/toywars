@@ -451,8 +451,7 @@
 					"type": "possess",
 					"text": "Ride Coco",
 					"text_fr": "Prends le contrôle de Coco",
-					"kind": "doll",
-					"toy": "coco"
+					"kind": "doll"
 				},
 				{
 					"type": "goto",
