@@ -5589,7 +5589,7 @@ func _ixb_bathroom(dev: Node, m, p) -> void:
 
 
 func _ixb_living(dev: Node, m, p) -> void:
-	for id in ["living_room.piano_key_1", "living_room.piano_key_8", "living_room.piano_bench", "living_room.lamp", "living_room.fireplace", "living_room.clock", "living_room.radio", "living_room.light_switch", "living_room.book_40"]:
+	for id in ["living_room.piano_key_1", "living_room.piano_key_8", "living_room.piano_bench", "living_room.lamp", "living_room.fireplace", "living_room.clock", "living_room.radio", "living_room.light_switch"] + (["living_room.book_40"] if Settings.quality >= 1 else []):
 		_ix_check(dev, "%s registered" % id, Interact.find(id) != null)
 	var notes := []
 	Interact.interacted.connect(func(id: String, verb: String, _a: Node) -> void:
@@ -5611,7 +5611,8 @@ func _ixb_living(dev: Node, m, p) -> void:
 	await _ixb_try(dev, p, "living_room.fireplace")
 	await _ixb_try(dev, p, "living_room.radio")
 	await _ixb_try(dev, p, "living_room.clock")
-	await _ixb_try(dev, p, "living_room.book_40", "pull")
+	var upper := "living_room.book_40" if Settings.quality >= 1 else "living_room.book_12" # Low: only the bottom shelf is real
+	await _ixb_try(dev, p, upper, "pull")
 	await dev.wait(1.3)
-	await _ixb_cam(dev, Interact.find("living_room.book_40"), "liv_upper_book", 20.0, 8.0)
+	await _ixb_cam(dev, Interact.find(upper), "liv_upper_book", 20.0, 8.0)
 	dev.camera_release(0)
