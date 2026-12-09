@@ -8,7 +8,7 @@ assets/audio/sfx/. Sources and licences: docs/CREDITS.md (house lane) and SOURCE
 import os, subprocess, shutil, urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SRC = os.path.join(HERE, "_src")
+SRC = os.environ.get("TOYBOX_SFX_SRC") or os.path.join(HERE, "_src")   # downloads: set it to a scratch folder
 OUT = os.path.join(HERE, "..", "..", "assets", "audio", "sfx")
 FFMPEG = shutil.which("ffmpeg") or "ffmpeg"
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) toybox-sfx-builder"}
@@ -21,6 +21,9 @@ SOURCES = {
     "metal": (262516, 0, "Stereo Surgeon", "Metal Sheet Hit"),
     "latch": (448393, 0, "LordForklift", "Satisfying Plastic Handle Unlock"),
     "beep": (671234, 0, "Beetlemuse", "Answering Machine BEEP 1"),
+    "valve": (347390, 0, "wilhelmsqueek", "radiator_ST.wav"),
+    "jacket": (118259, 0, "pwausc1", "Jacket Rustling.wav"),
+    "shoes": (429129, 0, "leonelmail", "Tennis Shoes Drop Footwear"),
 }
 
 # output name -> source, start s, duration s, gain dB, extra filter
@@ -32,6 +35,9 @@ SOUNDS = {
     "latch_click": ("latch", 0.0, 1.0, -2.0, "highpass=f=200"),
     "phone_beep": ("beep", 0.0, 0.84, -4.0, "highpass=f=200"),
     "cabinet_creak": ("creak", 0.0, 0.9, -4.0, "highpass=f=200,asetrate=44100*1.35,aresample=44100"),
+    "radiator_valve": ("valve", 2.0, 1.6, -3.0, "highpass=f=90"),
+    "coat_rustle": ("jacket", 1.3, 1.1, -3.0, "highpass=f=150"),
+    "shoe_shuffle": ("shoes", 0.0, 1.2, -3.0, "highpass=f=80"),
 }
 
 

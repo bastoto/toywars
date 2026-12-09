@@ -572,3 +572,25 @@ Checks: `story_smoke --from=6` passes chapter 6 to the end (the crown hunt, the 
 included); chapter 7 passes with `--from=7` (the full run stalls in the flight, the house lane's streaming bug);
 0 SCRIPT ERROR lines. `story_budget -Low --chapters=6+7 --seed=1234 --fixed-fps 60`: ch.6 165.8-166.7, ch.7 167.9
 (168.3 before the key's script was deferred until the story unlocks it). Identical runs differ by up to 0.9 MB.
+
+### Milestone J
+
+- **`bedroom.clock` conflict fixed:** `ix_my_moon` now starts with drawing Noa's curtains (a state, nothing
+  consumed); the ch.7 beat keeps the alarm clock.
+- **New beats** (story-mode Low static limit is now 175, working target 173):
+
+| Chapter | Beat | Gameplay | Moment |
+|---|---|---|---|
+| 6 | Seven's decoy party | four kitchen objects in a row: kettle, toaster, radio, microwave run | Seven's "Sam's Saturday, compressed"; Gobble asks if the decoy party has snacks |
+| 6 | The kitchen raid | survive 30 s by the fridge (teddies, then a plane through the cat flap), calm the last scout | Gobble guarding the fridge "for guarding reasons" |
+| 6 | The candle thief | after the siege, chase a Dimmed plane through the cat flap (race), corner it by the pet bowls | the number-eight candle; "everything in this house is trying to get her some light" |
+| 7 | Why we came | gather everyone at the foot of the cabinet | each friend says why they came; Pip: BRAVE was BRAV for a year |
+| 7 | Noa's door | after Noa's room, an ambush: Wobblesworth's shield holds her door for 30 s | "the princess sleeps on" |
+| 7 | Clash's climb | Clash joins (one more toy kind) and climbs the radiator pipe (a `climb` spot) | Lumen's first victim taped his cymbals to help quietly |
+
+Minutes on a first play (estimates): **ch.6 about 82 min, ch.7 about 61 min**.
+
+Checks: `story_smoke --from=6` passes through THE END (the flight passed this time too); `--from=7` passes;
+0 SCRIPT ERROR lines; the save dir is `.../dev/toybox-interact_e4e164/story`. `story_budget -Low --chapters=6+7
+--seed=1234 --fixed-fps 60 --limit=173`: ch.6 166.5, ch.7 167.9 PASS. Beat peaks (ixbeats): kitchen raid 165.4,
+candle chase 165.0, Noa's door ambush 167.6, Clash's climb 166.4.

@@ -32,6 +32,10 @@ func _ready() -> void:
 	mon.timeout.connect(_monitor)
 	add_child(mon)
 	mon.start()
+	# heartbeat from a thread of its own: a stuck main loop still leaves a trail (budget, story, --heartbeat)
+	if scenario.begins_with("budget") or scenario.begins_with("story") or scenario.begins_with("house_story") or args.has("heartbeat"):
+		_hb_thread = Thread.new()
+		_hb_thread.start(_heartbeat)
 
 
 ## Memory/object census every 2.5 s, so leaks show up in the log. Also an in-process hard limit.
@@ -52,6 +56,7 @@ func _monitor() -> void:
 		Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 		snapshot().pipelines, fx, pr, pw, Engine.get_frames_per_second()])
 	_track_peaks(mem_mb)
+	_hb_note()
 	if m and args.has("botlog"):
 		for p in m.participants:
 			if p.is_bot and p.controller is BotController:
@@ -84,6 +89,8 @@ func _finish(code: int) -> void:
 	_quitting = true
 	if _ws_thread and _ws_thread.is_started():
 		_ws_thread.wait_to_finish()
+	if _hb_thread and _hb_thread.is_started():
+		_hb_thread.wait_to_finish()
 	var f := FileAccess.open(shots_dir.path_join("log_%s.txt" % scenario), FileAccess.WRITE)
 	if f:
 		f.store_string("\n".join(log_lines))
@@ -160,6 +167,9 @@ func camera_release(view_index: int) -> void:
 var ws_mb := -1.0                 ## process working set in MB (last sample), -1 = unknown
 var peaks := {"ws": 0.0, "mem": 0.0, "vid": 0.0, "tex": 0.0, "buf": 0.0, "nodes": 0.0, "objs": 0.0, "draws": 0.0}
 var _ws_thread: Thread
+var _hb_thread: Thread
+var _hb_mx := Mutex.new()
+var _hb_state := ""
 var _quitting := false
 var last_textures: Array[Texture2D] = []   ## textures seen by the last breakdown()
 
@@ -168,6 +178,40 @@ func _exit_tree() -> void:
 	_quitting = true
 	if _ws_thread and _ws_thread.is_started():
 		_ws_thread.wait_to_finish()
+	if _hb_thread and _hb_thread.is_started():
+		_hb_thread.wait_to_finish()
+
+
+## Main thread (every census, 2.5 s): what the heartbeat thread prints next to the frame counter.
+func _hb_note() -> void:
+	var m := Game.match_node
+	var st := "menu"
+	if m:
+		st = "match t=%.1f" % m.get("elapsed") if m.get("elapsed") != null else "match"
+		var h: Variant = m.get("house")
+		if h != null and is_instance_valid(h) and (h as Object).has_method("debug_state"):
+			st += " | " + str((h as Object).call("debug_state"))
+	_hb_mx.lock()
+	_hb_state = "%s | main frame %d at %.1f s" % [st, Engine.get_process_frames(), Time.get_ticks_msec() / 1000.0]
+	_hb_mx.unlock()
+
+
+## Heartbeat thread: every 5 s, the process frame count (and STALL when it did not move) + the last note.
+func _heartbeat() -> void:
+	var last := -1
+	var next := Time.get_ticks_msec() + 5000
+	while not _quitting:
+		OS.delay_msec(100)
+		if Time.get_ticks_msec() < next:
+			continue
+		next += 5000
+		var t := Time.get_ticks_msec()
+		var f := int(Engine.get_process_frames())
+		_hb_mx.lock()
+		var note := _hb_state
+		_hb_mx.unlock()
+		print("[hb] %.0fs frame=%d%s | %s" % [t / 1000.0, f, "  STALL (no frame in 5 s)" if f == last else " (+%d)" % (f - last if last >= 0 else 0), note])
+		last = f
 
 
 ## Samples the working set of this process in a background thread (tasklist, ~50 ms, Windows only).

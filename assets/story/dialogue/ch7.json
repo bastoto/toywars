@@ -441,5 +441,65 @@
 				"fr": "Doucement, et arrête quand ça résiste. Compris."
 			}
 		]
+	},
+	"c7_gather": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "wobble",
+				"en": "Before we climb: a knight's custom. Everyone says why they came. I came because a princess knighted me with a spoon and I never thanked her.",
+				"fr": "Avant l'escalade : une coutume de chevalier. Chacun dit pourquoi il est venu. Moi, parce qu'une princesse m'a adoubé avec une cuillère et que je ne l'ai jamais remerciée."
+			},
+			{
+				"who": "skylark",
+				"en": "I came because you let me fly when everyone else said a toy plane was for shelves.",
+				"fr": "Je suis venu parce que tu m'as laissé voler quand tout le monde disait qu'un avion jouet, c'était pour les étagères."
+			},
+			{
+				"who": "bramble",
+				"en": "I came because you lent me a spark on the first morning and never asked for it back. ...And because somebody has to say 'over'.",
+				"fr": "Je suis venu parce que tu m'as prêté une lueur le premier matin et que tu ne me l'as jamais redemandée. ... Et parce qu'il faut quelqu'un pour dire « terminé »."
+			},
+			{
+				"who": "pip",
+				"en": "I came because Noa wrote BRAVE on me before she could spell it right. It said BRAV for a year.",
+				"fr": "Je suis venu parce que Noa a écrit BRAVE sur moi avant de savoir l'écrire. Il y a eu BRAV pendant un an."
+			}
+		]
+	},
+	"c7_ambush": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Pip, behind you! They followed the light from Noa's lamp! Don't let them in there!",
+				"fr": "Pip, derrière toi ! Ils ont suivi la lumière de la lampe de Noa ! Ne les laisse pas entrer !"
+			}
+		]
+	},
+	"c7_door_held": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "wobble",
+				"en": "The princess sleeps on! Not one of them crossed the threshold. I shall tell this story at every party until the end of time.",
+				"fr": "La princesse dort toujours ! Pas un n'a franchi le seuil. Je raconterai cette histoire à chaque fête jusqu'à la fin des temps."
+			}
+		]
+	},
+	"c7_clash": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "clash",
+				"en": "Pip! Pip. I was the first one she dimmed. I scared everybody. I clanged at the baby.",
+				"fr": "Pip ! Pip. J'ai été le premier qu'elle a éteint. J'ai fait peur à tout le monde. J'ai fait clang sur le bébé."
+			},
+			{
+				"who": "clash",
+				"en": "Let me do one useful thing tonight. Soldiers can't climb pipes. Monkeys can. ...Quietly. I taped my cymbals.",
+				"fr": "Laisse-moi faire une chose utile ce soir. Les soldats ne grimpent pas aux tuyaux. Les singes, si. ... Sans bruit. J'ai scotché mes cymbales."
+			}
+		]
 	}
 }
