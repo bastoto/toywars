@@ -774,6 +774,7 @@ static func _kettle(b: Node3D) -> void:
 		k.snd_off = "kettle_click"
 		k.steam_at = Vector3(5.2, 5.6, 0)
 		k.auto_off = 9.0
+		k.done_snd = "kettle_whistle"
 		k.knob = Node3D.new()
 		k.knob.position = Vector3(-2.6, 1.0, 1.6)
 		k.add_child(k.knob)

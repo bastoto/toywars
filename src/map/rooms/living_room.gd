@@ -259,8 +259,8 @@ static func _fireplace(b: Node3D) -> void:
 		fire.focus = Vector3(0, 4.0, 4.0)
 		fire.target_radius = 5.0
 		fire.reach = 10.0
-		fire.snd_on = "switch_click"
-		fire.snd_off = "switch_click"
+		fire.snd_on = "fire_ignite"
+		fire.snd_off = "fire_out"
 		fire_parent = Node3D.new()
 		fire.add_child(fire_parent)
 		fire.on_nodes = [fire_parent]
@@ -435,22 +435,30 @@ static func _piano_bench(b: Node3D) -> void:
 	var H := 17.0
 	var black := RoomMats.piano_black()
 	if Interact.build_objects():
-		# living_room.piano_bench: the seat lifts on its back hinge onto a storage box (container: the letter)
+		# living_room.piano_bench: the -X end of the seat lifts on its back hinge onto a storage box
+		# (container: the letter); the rest of the seat is fixed, so the songbook ramp lying on it stays put
+		var LW := 10.0
+		var lx := -W * 0.5 + LW * 0.5
+		var fw := W - LW
+		var fx := W * 0.5 - fw * 0.5
 		PropCatalog.solid(b, Vector3(W - 2.0, 4.0, D - 1.0), Vector3(0, H - 5.0, 0), black, 0.4)
-		MeshGen.rbox(Vector3(W - 4.0, 0.3, D - 3.0), 0.1, Mats.toy(Color(0.5, 0.12, 0.14), 0.6, "matte"), Vector3(0, H - 2.9, 0), b)
-		var piv := Vector3(0, H - 3.0, -D * 0.5)
+		MeshGen.rbox(Vector3(LW - 3.0, 0.3, D - 3.0), 0.1, Mats.toy(Color(0.5, 0.12, 0.14), 0.6, "matte"), Vector3(lx + 0.5, H - 2.9, 0), b)
+		PropCatalog.solid(b, Vector3(fw - 0.2, 3.0, D), Vector3(fx + 0.1, H - 1.5, 0), black, 0.6)
+		MeshGen.inst(MeshGen.blob(Vector3(fw - 1.2, 1.6, D - 1.0), 4.0, 0.3, 18), Mats.toy(Color(0.5, 0.12, 0.14), 0.5, "satin"), Vector3(fx + 0.1, H + 0.4, 0), b)
+		PropCatalog.box_col(b, Vector3(fw, 1.2, D), Vector3(fx, H + 0.6, 0))
+		var piv := Vector3(lx, H - 3.0, -D * 0.5)
 		var h: Node3D = load(IX + "hinge.gd").make(b, "piano_bench", "Piano bench", piv, Vector3.RIGHT, -1.9, {"open": "Lift the seat", "close": "Close the seat"})
 		h.snd_open = "chest_open"
 		h.snd_close = "chest_close"
 		h.container = true
-		PropCatalog.mesh(h.leaf, MeshGen.rounded_box(Vector3(W, 3.0, D), 0.6), black, Vector3(0, 1.5, D * 0.5))
-		MeshGen.inst(MeshGen.blob(Vector3(W - 1.0, 1.6, D - 1.0), 4.0, 0.3, 18), Mats.toy(Color(0.5, 0.12, 0.14), 0.5, "satin"), Vector3(0, 3.4, D * 0.5), h.leaf)
+		PropCatalog.mesh(h.leaf, MeshGen.rounded_box(Vector3(LW - 0.2, 3.0, D), 0.6), black, Vector3(0, 1.5, D * 0.5))
+		MeshGen.inst(MeshGen.blob(Vector3(LW - 1.2, 1.6, D - 1.0), 3.0, 0.3, 18), Mats.toy(Color(0.5, 0.12, 0.14), 0.5, "satin"), Vector3(0, 3.4, D * 0.5), h.leaf)
 		h.grab = Vector3(0, 1.5, D)
 		h.target_radius = 3.0
 		h.item_anchor = Node3D.new()
-		h.item_anchor.position = Vector3(0, H - 2.7, 0)
+		h.item_anchor.position = Vector3(lx + 0.5, H - 2.7, 0)
 		b.add_child(h.item_anchor)
-		h.finish([[Vector3(W, 3.0, D), Vector3(0, 1.5, D * 0.5)], [Vector3(W, 1.2, D), Vector3(0, 3.6, D * 0.5)]])
+		h.finish([[Vector3(LW, 3.0, D), Vector3(0, 1.5, D * 0.5)], [Vector3(LW, 1.2, D), Vector3(0, 3.6, D * 0.5)]])
 	else:
 		PropCatalog.solid(b, Vector3(W, 3.0, D), Vector3(0, H - 1.5, 0), black, 0.6)
 		MeshGen.inst(MeshGen.blob(Vector3(W - 1.0, 1.6, D - 1.0), 4.0, 0.3, 18), Mats.toy(Color(0.5, 0.12, 0.14), 0.5, "satin"), Vector3(0, H + 0.4, 0), b)

@@ -22,6 +22,10 @@ var _level := 0.0
 var _level_tween: Tween
 var _wobble: Tween
 var _push: Timer
+var _puddle: Node3D
+var _wet_timer: SceneTreeTimer
+const OVERFLOW_TIME := 7.0          ## versus: running this long, the basin overflows (a puddle on the floor)
+const DRY_TIME := 25.0
 
 
 ## `base` = the tap's base on the worktop (local to b); spout / basin given relative to the same space.
@@ -74,6 +78,9 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 			k.rotation.y = target
 		else:
 			create_tween().tween_property(k, "rotation:y", target, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_apply_puddle(bool(s.get("puddle", false)), instant)
+	if Game.is_authority() and Interact.is_versus() and (on != was or instant):
+		_schedule_wet(on)
 	if instant:
 		_set_running(on, true)
 		_set_level(1.0 if on else 0.0)
@@ -82,6 +89,31 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 		return
 	InteractFx.sound("tap_squeak", global_transform * knob_pos[0], -4.0)
 	_set_running(on, false)
+
+
+## Server (versus): left running, it overflows after a while; turned off, the puddle dries up later.
+func _schedule_wet(on: bool) -> void:
+	if not is_inside_tree():
+		return
+	var t := get_tree().create_timer(OVERFLOW_TIME if on else DRY_TIME)
+	_wet_timer = t
+	t.timeout.connect(func() -> void:
+		if is_instance_valid(self) and _wet_timer == t and bool(state.get("on", false)) == on:
+			if on != bool(state.get("puddle", false)):
+				Interact.set_state(id, {"puddle": on}))
+
+
+func _apply_puddle(wet: bool, instant: bool) -> void:
+	if not wet and _puddle == null:
+		return
+	if _puddle == null:
+		if not is_inside_tree():
+			return
+		var floor_y: float = (get_parent() as Node3D).global_position.y if get_parent() is Node3D else 0.0
+		var at := global_transform * Vector3(basin_center.x, 0, basin_center.z) + global_basis.z.normalized() * 16.0
+		at.y = floor_y
+		_puddle = load("res://src/interact/objects/puddle.gd").make(self, at)
+	_puddle.set_wet(wet, instant)
 
 
 func on_enabled(on: bool) -> void:

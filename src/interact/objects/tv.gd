@@ -91,6 +91,11 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 	var ovol := int(old.get("volume", vol))
 	if on:
 		_ensure_picture()
+	# full volume drowns the footsteps around the TV (every peer: footsteps are local sounds)
+	if on and vol >= 3 and Interact.is_versus():
+		Interact.set_mask(id, global_position, 55.0)
+	else:
+		Interact.clear_mask(id)
 	_show_channel(ch)
 	_set_light(on)
 	if _tween:
