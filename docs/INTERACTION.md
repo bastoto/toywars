@@ -594,3 +594,30 @@ Checks: `story_smoke --from=6` passes through THE END (the flight passed this ti
 0 SCRIPT ERROR lines; the save dir is `.../dev/toybox-interact_e4e164/story`. `story_budget -Low --chapters=6+7
 --seed=1234 --fixed-fps 60 --limit=173`: ch.6 166.5, ch.7 167.9 PASS. Beat peaks (ixbeats): kitchen raid 165.4,
 candle chase 165.0, Noa's door ambush 167.6, Clash's climb 166.4.
+
+### Milestone K
+
+| Chapter | Beat | Gameplay | Moment |
+|---|---|---|---|
+| 6 | The birthday video | evening: the TV with the remote, channel two | Noa in her crooked crown, Théo eating wrapping paper, Sam singing badly on purpose; "the cake table, not a crumb out of place: we did that" |
+| 6 | Noa's thank-you drawing | under a paper plate on the coffee table | every toy drawn at the bottom; a moon coloured blue, then yellow over it, very hard |
+| 6 | Happy birthday on the piano | the six notes of the tune on the keys (5, 5, 6, 5, 8, 7) | Gobble roars a tune, Brick "hums, it's the engine", Wobblesworth sings to the back of the hall |
+| 6 | The balloon slalom | ride Skylark through six balloons under the ceiling (race) | "if that's not outside, it's close enough" |
+| 6 | Gobble in the wrapping paper | follow the rustling | Gobble wrapped himself to know what being a present feels like |
+| 6 | Sir Pip of the Cake Table | fetch a wooden spoon from the kitchen cupboard, kneel at the hearth | Wobblesworth knights Pip; "a knight who still salutes is the best kind" |
+| 7 | Brick's ram | ride Brick through a pile of Dimmed at the foot of the cabinet | "bring her back warm: an order from a lower rank" |
+| 7 | The STORAGE boxes | look around the cabinet top before Lumen notices | "INES - SKATES", "JULES - TOOLS - DO NOT THROW AWAY": nobody throws anything away in this family |
+| 7 | Lumen between the phases | two scenes after the beams and the line | Inès at six in a thunderstorm, counting to three; what STORAGE means ("later") and her fear of going dark |
+
+With the climb (Clash), ram (Brick), flight (Skylark) and shield (Wobblesworth), the ascent now uses every
+friend's ability once.
+
+**Fixes:** the light switch's own lamp is placed room-local and added deferred (no more add_child /
+`!is_inside_tree` errors when a room is restored mid-build); a room loaded with its switch on comes up lit
+(`shot.ps1 -Scenario ixswitch`). The ch.7 morning teleport now happens behind a fade to black: the story data
+drives it through `{"do": "set_state", "id": "interact.fade", "patch": {"to": 1.0, "time": 0.8}}` (Interact
+draws the overlay; no engine change). Streaming the bedroom in early instead (preload when the key is wound)
+was tried and dropped: with the bedroom pinned, the hallway's neighbour also streamed in and the ending peaked
+at 180 MB.
+
+Minutes on a first play (estimates): **ch.6 about 100 min, ch.7 about 72 min**.

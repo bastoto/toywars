@@ -501,5 +501,95 @@
 				"fr": "Laisse-moi faire une chose utile ce soir. Les soldats ne grimpent pas aux tuyaux. Les singes, si. ... Sans bruit. J'ai scotché mes cymbales."
 			}
 		]
+	},
+	"c7_ram": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "A pile of Dimmed at the foot of the cabinet. Somebody stacked them like sandbags. In, Private. I came out of retirement for this.",
+				"fr": "Un tas d'assombris au pied du buffet. Quelqu'un les a empilés comme des sacs de sable. Monte, soldat. Je suis sorti de ma retraite pour ça."
+			}
+		]
+	},
+	"c7_ram_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Path's clear. From here it's up, and tanks don't do up. ...Bring her back warm, Private. That's an order from a lower rank.",
+				"fr": "Le passage est libre. À partir d'ici, ça monte, et les chars ne montent pas. ... Ramène-la au chaud, soldat. C'est un ordre d'un grade inférieur."
+			}
+		]
+	},
+	"c7_mem1": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "Do you know the first night? A storm. Inès was six. Every flash, she counted, like her father taught her. She got to three and hid under the blanket.",
+				"fr": "Tu connais la première nuit ? Un orage. Inès avait six ans. À chaque éclair, elle comptait, comme son père lui avait appris. Elle arrivait à trois et se cachait sous la couverture."
+			},
+			{
+				"who": "lumen_named",
+				"en": "Jules wound me and set me by her bed, and she came out from under the blanket. Just her eyes. Then her nose. Then all of her.",
+				"fr": "Jules m'a remontée et posée près de son lit, et elle est sortie de sous la couverture. Juste les yeux. Puis le nez. Puis tout entière."
+			},
+			{
+				"who": "pip",
+				"en": "You kept her brave.",
+				"fr": "Tu l'as rendue courageuse."
+			},
+			{
+				"who": "lumen_named",
+				"en": "I kept her company. It is not the same thing. It took me forty years to learn that.",
+				"fr": "Je lui ai tenu compagnie. Ce n'est pas la même chose. Il m'a fallu quarante ans pour l'apprendre."
+			}
+		]
+	},
+	"c7_mem2": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "Do you know what STORAGE means, little soldier? It means 'later'. And 'later' is a place where nobody ever goes.",
+				"fr": "Tu sais ce que veut dire RANGEMENT, petit soldat ? Ça veut dire « plus tard ». Et « plus tard », c'est un endroit où personne ne va jamais."
+			},
+			{
+				"who": "lumen_named",
+				"en": "I have heard the boxes up here. The roller skates. The cot. The tape player. Nobody winds them. Nobody even remembers they ran.",
+				"fr": "J'ai entendu les boîtes, là-haut. Les patins à roulettes. Le berceau. Le lecteur de cassettes. Personne ne les remonte. Personne ne se souvient même qu'ils marchaient."
+			},
+			{
+				"who": "pip",
+				"en": "Noa drew you. Last week. 'MY MOON.' In crayon. She coloured you yellow so hard she broke the crayon.",
+				"fr": "Noa t'a dessinée. La semaine dernière. « MA LUNE ». Au crayon. Elle t'a coloriée en jaune si fort qu'elle a cassé le crayon."
+			},
+			{
+				"who": "lumen_named",
+				"en": "...Then why does it still feel like going dark?",
+				"fr": "... Alors pourquoi ai-je encore l'impression de m'éteindre ?"
+			}
+		]
+	},
+	"c7_boxes": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Boxes. 'INES - SKATES.' 'BABY - COT.' 'JULES - TOOLS - DO NOT THROW AWAY', underlined three times.",
+				"fr": "Des boîtes. « INÈS - PATINS. » « BÉBÉ - BERCEAU. » « JULES - OUTILS - NE PAS JETER », souligné trois fois."
+			},
+			{
+				"who": "pip",
+				"en": "Nobody throws anything away in this family. They just put it up high, where it's safe and a bit sad.",
+				"fr": "Personne ne jette rien dans cette famille. Ils mettent juste les choses en hauteur, là où c'est à l'abri et un peu triste."
+			},
+			{
+				"who": "bramble",
+				"en": "Bramble to Pip. Then she was never going in the bin. Tell her that. Over.",
+				"fr": "Bramble à Pip. Alors elle n'allait jamais finir à la poubelle. Dis-lui ça. Terminé."
+			}
+		]
 	}
 }
