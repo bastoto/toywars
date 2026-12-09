@@ -17,7 +17,7 @@ const RES_DIR := "res://assets/baked/"
 const USER_DIR := "user://bake/"
 
 static var _ctx := {}            ## thread id -> context
-static var _pre := {}            ## path -> bake loaded ahead on the main thread (prefetch)
+const PART_BYTES := 4 * 1048576  ## mesh data per part file (see end())
 static var _mx := Mutex.new()
 static var _hash := ""
 static var _manifest_hash := ""
@@ -94,13 +94,16 @@ static func user_path(room: String) -> String:
 ## Starts recording / replaying the merges of one room build on this thread.
 ## kind: "merge" (MeshMerge, in the room's static build) or "batch" (WorldBatch chunks / shadow proxies,
 ## on the main thread): separate counters and files, so the two never mix their calls.
-static func begin(room: String, kind := "merge") -> void:
+## job (a worker build, House): its "frame" counter is advanced by the main thread every frame, so the
+## baked mesh parts load at most one per frame ("throttle"); "cancel" stops the wait.
+static func begin(room: String, kind := "merge", job: Dictionary = {}) -> void:
 	if not enabled() or _hash == "":
 		return
 	var t0 := Time.get_ticks_usec()
 	if kind != "merge":
 		room += "_" + kind
-	var ctx := {"room": room, "n": 0, "hits": 0, "misses": 0, "baked": null, "index": {},
+	var ctx := {"room": room, "n": 0, "hits": 0, "misses": 0, "baked": null, "index": {}, "parts": {},
+		"job": job, "path": "", "last_frame": -1,
 		"out_tags": [], "out_sigs": [], "out_meshes": []}   # (Arrays: packed arrays are copied on access)
 	var path := ""
 	if not write_res and _manifest_hash == _hash and ResourceLoader.exists(res_path(room)):
@@ -108,14 +111,14 @@ static func begin(room: String, kind := "merge") -> void:
 	elif not write_res and FileAccess.file_exists(user_path(room)):
 		path = user_path(room)
 	if path != "":
-		_mx.lock()
-		var pre: Resource = _pre.get(path, null)
-		_pre.erase(path)
-		_mx.unlock()
-		var b: Resource = pre if pre else ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		var b: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+		if b == null:   # (a worker-thread load came back null now and then: once more)
+			OS.delay_msec(5)
+			b = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
 		ctx["why"] = "null" if b == null else "hash %s" % str(b.get_meta("hash_key", "-"))
 		if b and str(b.get_meta("hash_key", "")) == _hash:
 			ctx.baked = b
+			ctx.path = path
 			var tags: PackedStringArray = b.get_meta("tags", PackedStringArray())
 			for i in tags.size():
 				ctx.index[tags[i]] = i
@@ -145,14 +148,37 @@ static func end(kind := "merge") -> Dictionary:
 	var wrote := ""
 	if int(ctx.misses) > 0 or (write_res and ctx.n > 0):
 		# a plain Resource with metadata (a script resource's exported arrays did not come back on load)
+		# the meshes go into parts of ~PART_BYTES each (<room>.p<k>.res), loaded one at a time as the
+		# build reaches them: a room's meshes all created at once queued ~100 MB of uploads for one frame
+		# (a 700-900 ms frame); a part at a time, a streamed build uploads at most one part per frame.
+		# The index (<room>.res) holds the tags, signatures and each tag's part.
+		var path := res_path(str(ctx.room)) if write_res else user_path(str(ctx.room))
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+		var part_of := PackedInt32Array()
+		var cur: Array = []
+		var cur_bytes := 0
+		var parts := 0
+		var err := OK
+		var meshes: Array = ctx.out_meshes
+		for i in meshes.size():
+			cur.append(meshes[i])
+			part_of.append(parts)
+			cur_bytes += _bytes_of(meshes[i])
+			if cur_bytes >= PART_BYTES or i == meshes.size() - 1:
+				var pb := Resource.new()
+				pb.set_meta("hash_key", _hash)
+				pb.set_meta("meshes", cur)
+				err = maxi(err, ResourceSaver.save(pb, path.get_basename() + ".p%d.res" % parts, ResourceSaver.FLAG_COMPRESS))
+				parts += 1
+				cur = []
+				cur_bytes = 0
 		var b := Resource.new()
 		b.set_meta("hash_key", _hash)
 		b.set_meta("tags", PackedStringArray(ctx.out_tags))
 		b.set_meta("sigs", PackedStringArray(ctx.out_sigs))
-		b.set_meta("meshes", (ctx.out_meshes as Array).duplicate())
-		var path := res_path(str(ctx.room)) if write_res else user_path(str(ctx.room))
-		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
-		var err := ResourceSaver.save(b, path, ResourceSaver.FLAG_COMPRESS)
+		b.set_meta("part_of", part_of)
+		b.set_meta("parts", parts)
+		err = maxi(err, ResourceSaver.save(b, path, ResourceSaver.FLAG_COMPRESS))
 		wrote = path if err == OK else "error %d" % err
 		_mx.lock()
 		stats.writes = int(stats.writes) + 1
@@ -187,7 +213,24 @@ static func lookup(ctx: Dictionary, g: int, sig: String) -> ArrayMesh:
 			ctx["told"] = true
 			print("[bake] %s: %s signature differs (%s, baked %s): merged live" % [ctx.room, tag, sig, (b.get_meta("sigs") as PackedStringArray)[i]])
 		return null
-	return (b.get_meta("meshes") as Array)[i] as ArrayMesh
+	var part := int((b.get_meta("part_of") as PackedInt32Array)[i])
+	if not (ctx.parts as Dictionary).has(part):
+		# a streamed build waits for the next frame before each part: its mesh uploads are spread
+		var job: Dictionary = ctx.job
+		if bool(job.get("throttle", false)):
+			while int(job.get("frame", 0)) <= int(ctx.last_frame):
+				if bool(job.get("cancel", false)):
+					return null
+				OS.delay_msec(1)
+			ctx.last_frame = int(job.get("frame", 0))
+		var pp: Resource = ResourceLoader.load(str(ctx.path).get_basename() + ".p%d.res" % part, "", ResourceLoader.CACHE_MODE_IGNORE)
+		ctx.parts[part] = pp
+	var pr: Resource = ctx.parts[part]
+	if pr == null:
+		return null
+	# the index of this mesh inside its part: the count of earlier tags in the same part
+	var first := (b.get_meta("part_of") as PackedInt32Array).find(part)
+	return (pr.get_meta("meshes") as Array)[i - first] as ArrayMesh
 
 
 ## Records group g's merged mesh (baked or live) for the room's file.
@@ -250,22 +293,13 @@ static func sig_items(list: Array, inv: Transform3D, tag := "") -> String:
 	return "%08x" % (";".join(parts).hash() & 0xFFFFFFFF)
 
 
-## Main thread, before a room build starts on a worker: loads its bake file here (ResourceLoader.load
-## on the worker came back null now and then while the main thread was loading too). ~10-25 ms.
-static func prefetch(room: String, kind := "merge") -> void:
-	if not enabled() or _hash == "" or write_res:
-		return
-	if kind != "merge":
-		room += "_" + kind
-	var path := ""
-	if _manifest_hash == _hash and ResourceLoader.exists(res_path(room)):
-		path = res_path(room)
-	elif FileAccess.file_exists(user_path(room)):
-		path = user_path(room)
-	if path == "":
-		return
-	var b: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
-	if b:
-		_mx.lock()
-		_pre[path] = b
-		_mx.unlock()
+
+## Rough GPU size of a mesh from its counts (no read-back): ~36 bytes a vertex + 4 an index.
+static func _bytes_of(m: Variant) -> int:
+	if not (m is ArrayMesh):
+		return 0
+	var am := m as ArrayMesh
+	var n := 0
+	for k in am.get_surface_count():
+		n += am.surface_get_array_len(k) * 36 + am.surface_get_array_index_len(k) * 4
+	return n

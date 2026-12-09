@@ -628,8 +628,8 @@ func _build(id: String, sliced: bool) -> void:
 	if threaded:
 		# the heavy part (shell, decor, merges, every prop) on a worker thread: the nodes are outside the
 		# tree and the MeshGen / Mats / RoomMats caches are mutex-guarded. The main thread only polls.
-		MeshBake.prefetch(id + ("_ix" if Interact.build_objects() else ""))   # (main thread: see MeshBake.prefetch)
-		var job := {"done": false, "sem": Semaphore.new() if "--house_throttle" in OS.get_cmdline_user_args() else null}
+		var job := {"done": false, "sem": Semaphore.new() if "--house_throttle" in OS.get_cmdline_user_args() else null,
+			"frame": 0, "throttle": true}   # (frame counter: baked mesh parts load one per frame, MeshBake)
 		var task := WorkerThreadPool.add_task(func() -> void:
 			_build_static(id, root, rng, mood, phys, job), false, "house_build_" + id)
 		_task = task
@@ -645,6 +645,7 @@ func _build(id: String, sliced: bool) -> void:
 				break
 			if job.sem:
 				(job.sem as Semaphore).post()   # --house_throttle: one piece of work per frame
+			job["frame"] = int(job.frame) + 1
 			await get_tree().process_frame
 			sl.frames = int(sl.frames) + 1
 		WorkerThreadPool.wait_for_task_completion(task)
@@ -770,7 +771,7 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	var sl: Dictionary = job.get("sl", {})
 	var sem: Semaphore = job.get("sem")   # worker thread: wait for the main thread's go between pieces
 	var steps := {}
-	MeshBake.begin(id + ("_ix" if Interact.build_objects() else ""))
+	MeshBake.begin(id + ("_ix" if Interact.build_objects() else ""), "merge", job)
 	var mark := Time.get_ticks_usec()
 	MapBuilder._room(room, size, root)
 	var shell := root.get_child(root.get_child_count() - 1) as Node3D
