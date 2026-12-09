@@ -308,5 +308,50 @@
 				"fr": "Je sais. C'est pour ça que ça compte."
 			}
 		]
+	},
+	"c5_cat_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "Cat.",
+				"fr": "Chat."
+			},
+			{
+				"who": "pip",
+				"en": "That's all? 'Cat'?",
+				"fr": "C'est tout ? « Chat » ?"
+			},
+			{
+				"who": "hush",
+				"en": "It's enough.",
+				"fr": "Ça suffit."
+			}
+		]
+	},
+	"c5_cat_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "It sat down. It's... washing its paw. We're beneath its notice.",
+				"fr": "Il s'est assis. Il... se lave la patte. On ne mérite même pas son attention."
+			},
+			{
+				"who": "hush",
+				"en": "Best place to be, with cats.",
+				"fr": "La meilleure place, avec les chats."
+			}
+		]
+	},
+	"c5_x_jar": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "A jam jar with a torch taped inside. The first moon.",
+				"fr": "Un pot de confiture avec une lampe scotchée dedans. La première lune."
+			}
+		]
 	}
 }

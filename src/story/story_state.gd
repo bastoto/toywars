@@ -17,6 +17,8 @@ static func dir() -> String:
 		_dir = DIR
 		if Settings.test_mode:
 			var root := ProjectSettings.globalize_path("res://").trim_suffix("/")
+			if root == "" or OS.has_feature("template"):
+				root = OS.get_executable_path().get_base_dir() # an exported exe: res:// has no folder of its own
 			var tag := root.get_file().to_lower().replace(" ", "_").validate_filename()
 			_dir = "user://dev/%s_%s/story" % [tag, root.md5_text().left(6)]
 		print("[story] save dir: %s" % ProjectSettings.globalize_path(_dir))

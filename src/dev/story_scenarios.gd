@@ -395,6 +395,17 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 				_tp(d.named_toy(str(o.toy)).global_position + Vector3(3, 0, 0), 0.0)
 			else:
 				await _tpm(str(o.marker))
+		"evade":
+			if o.has("kind"):
+				await _be(str(o.kind))
+			# wait for the hazard to be elsewhere, then step onto the goal
+			var hz: Variant = d._hazards.get(str(o.get("hazard", "")))
+			var goal := d.marker_pos(str(o.get("marker", "")))
+			for k in 40:
+				if hz == null or not is_instance_valid(hz) or not (hz as Node).call("catches", goal):
+					break
+				await dev.wait(0.25)
+			await _tpm(str(o.marker))
 		"collected":
 			var have: Array = d.state.collectibles.get(str(o.get("cat", "soldier")), [])
 			var k := 0
