@@ -838,6 +838,11 @@ quest id instead of a scan of every file.
 | 6 | 167.6 | ~166.5 |
 | 7 | 167.9 | 165.0 |
 
+**End of S5** (after merging interact E/F and house run 4, ch.6 cast restored; full session, Low,
+`--seed=1234 --fixed-fps 60`): ch1 163.7, ch2 166.2, ch3 159.4, ch4 159.1, **ch5 168.2**, ch6 167.8,
+ch7 167.9. Fresh process: ch6 164.9, ch7 165.0. The session drift (about 3 MB) is what puts ch5 0.2 MB
+over the 168 limit.
+
 The 167 target is **not met** in chapters 6 and 7 (0.6-0.9 MB over). About 3 MB of it is session drift
 (compiled scripts of every toy kind and object met so far: they stay loaded), and chapter 7 holds the
 bedroom only because the hall cabinet is next to its door (no part of chapter 7 happens there). Locking
