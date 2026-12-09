@@ -157,6 +157,23 @@ shelves behind the doors and the open drawers as shortcuts.
   ...: blocking build`: hide it behind a fade); its neighbour streams in afterwards. `teleport_async`
   (await it) never blocks: the pawn waits, frozen, while the room streams in, then moves. A teleport into
   the room that is being streamed cancels that build first.
+- **Baked merges (run 6, `src/core/perf/mesh_bake.gd`):** a room build is deterministic and most of
+  its cost was `MeshMerge` (each merge reads its source meshes back from the GPU) plus, on Low,
+  WorldBatch's static chunks / shadow proxies and their LODs. Each room's merged meshes are saved once
+  (per room, quality and with/without Interact objects) and later builds load them on the worker
+  thread. Every merged group carries a signature of its sources (vertex / index counts, transforms,
+  colours) checked without any read-back; a group that differs is merged live (the fallback) and the
+  file is written again. Files: `res://assets/baked/q<quality>/<room>[_ix][_batch].res` made at export
+  time by the `house_bake` scenario (`tools/export.ps1` runs it on High and Low; `-NoBake` skips it;
+  the folder is git-ignored), keyed by `manifest.json`'s hash of the builder sources (src/map,
+  src/interact, mesh_gen, mats, mesh_merge, mesh_bake) + engine version; otherwise
+  `user://bake/<hash>/q<q>/` on the first build of a room. `--no-bake` turns it off. Size: ~20 MB
+  (High) + ~40 MB (Low). Room load (house_cycle, blocking builds, later laps): High hallway 255 -> 108,
+  bedroom 552 -> 177, bathroom 340 -> 123, kitchen 420 -> 137, living room 921 -> 454 ms; Low 1238 ->
+  337, 3541 -> 930, 1740 -> 481, 2582 -> 660, 3780 -> 1010 ms. Peak private bytes and the per-load creep
+  did not change (High 2.3 GB with +250 MB peaks during a build, Low +40 MB per lap): they come from
+  uploading the source and merged meshes, not from the read-backs. Next step: skip building the
+  sources when the whole room is baked.
 - **Lock-step passages (cat flap, vent):** they never count as a way out. Each has a House-owned dark
   tunnel (floor, walls, ceiling: the player stands on something whichever side is loaded) and a veil
   at each end, closed while that end's room is not loaded. Once the player is inside, the room it came
