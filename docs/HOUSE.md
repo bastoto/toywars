@@ -190,9 +190,15 @@ shelves behind the doors and the open drawers as shortcuts.
 - **Per-room render layers** (`Layers.vis_room`, bits 2–8): a room's geometry is on its own layer and
   its lights (fill, bounce, lamps, practicals — none shadowed) only light that layer plus pawns, so no
   light leaks through the walls. Movable props stay on layer 1 (they may travel). Cameras see all.
-- **Reflection probes:** the project has 4 atlas slots; the window-less hallway has no probe and a room
-  only gets one while fewer than 3 loaded rooms have one (probes are never hidden while rendering:
-  that crashed the renderer).
+- **Reflection probes:** the project has 4 atlas slots (`reflection_count`); the window-less hallway has
+  no probe and a room only gets one while fewer than `reflection_count - 1` (3) live probes exist under
+  the House, counting rooms still being freed. A room's probe is freed the frame it starts unloading,
+  before the piecewise free (a 5th live probe is a FATAL engine error: the ch.7 ending on High once).
+- **One root per room:** `_build` refuses a room that is loaded, a blocking build cancels the streamed
+  build of the same room, and a second root that ever finishes is dropped. (On main a teleport into a
+  room that was streaming built it twice; the first root stayed in the tree for good: +1300 nodes and
+  +0.6-1 GB working set in ch.7, and the extra probe behind the ending crash.) `house_cycle` walks
+  hallway <-> every room n laps and logs ws / static / VRAM per lap.
 - **Unloaded rooms** remember their physics props (room-local transform, or gone if broken) and their
   toys (unoccupied toys are freed and come back where they were left; toys driven elsewhere stay).
   Pawns standing in an unloaded room are frozen and hidden. Interactable state lives in `Interact`.
