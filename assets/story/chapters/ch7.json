@@ -123,6 +123,69 @@
 					]
 				},
 				{
+					"type": "goto",
+					"marker": "bedroom.door",
+					"radius": 10,
+					"text": "Before the climb: look in on Noa",
+					"text_fr": "Avant l'escalade : va voir Noa",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_noa",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "bedroom.night_light",
+					"text": "The empty moon socket by her bed",
+					"text_fr": "La prise de la lune, vide, près de son lit",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_socket",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "bedroom.clock",
+					"text": "Practise on Noa's alarm clock: wind it for the morning",
+					"text_fr": "Entraîne-toi sur le réveil de Noa : remonte-le pour le matin",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_clock",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "state",
+					"target": "bedroom.desk_lamp",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"text": "Switch Noa's desk lamp on low, so she doesn't wake in the dark",
+					"text_fr": "Allume la lampe du bureau de Noa, pour qu'elle ne se réveille pas dans le noir",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_lamp",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "hallway.from_bedroom",
+					"radius": 10,
+					"text": "Back to the hall",
+					"text_fr": "Retour au couloir"
+				},
+				{
 					"type": "stealth",
 					"tag": "c7_watch",
 					"detect": 14,
@@ -437,8 +500,40 @@
 					]
 				},
 				{
+					"type": "goto",
+					"marker": "hallway.ixc_lumen_wind",
+					"radius": 15,
+					"checkpoint": "hallway.cabinet_top",
+					"text": "Her light's gone out. Find her in the dark, on top of the box",
+					"text_fr": "Sa lumière s'est éteinte. Trouve-la dans le noir, en haut de la boîte",
+					"on_start": [
+						{
+							"do": "lantern",
+							"marker": "hallway.ixc_lumen_wind",
+							"glow": "off"
+						},
+						{
+							"do": "mood",
+							"mood": "cold",
+							"time": 2.0
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_out",
+							"scene": false
+						}
+					]
+				},
+				{
 					"type": "talk",
-					"dialogue": "c7_choice"
+					"dialogue": "c7_choice",
+					"on_done": [
+						{
+							"do": "lantern",
+							"marker": "",
+							"glow": "cold"
+						}
+					]
 				},
 				{
 					"type": "interact",

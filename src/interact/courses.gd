@@ -81,6 +81,11 @@ const MARKERS := {
 		"ixc_lowpass_6": [68, 42, -60],
 		"ixc_lowpass_7": [95, 50, 70],
 		"ixc_lowpass_8": [0, 20, 30],
+		"ixc_c6scout_1": [20, 34, 40],
+		"ixc_c6scout_2": [60, 44, -50],
+		"ixc_c6scout_3": [-40, 48, -60],
+		"ixc_c6scout_4": [-80, 44, 30],
+		"ixc_c6scout_5": [-60, 70, 70],
 		"ixc_siege": [26, 0, 12, -90],
 	},
 }

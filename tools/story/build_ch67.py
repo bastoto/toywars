@@ -72,6 +72,26 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         on_done=[say("c6_brick")]),
     {"type": "talk", "dialogue": "c6_skylark"},
     {"type": "talk", "dialogue": "c6_gobble"},
+    # Théo's treasure hunt: Noa's paper crown, taken apart by the baby and hidden in three places
+    dict(type="interact", target="living_room.sofa_cushion_1", verb="pull", **T(
+        "Noa's paper crown is in pieces. Théo was here. Look under the sofa cushion",
+        "La couronne en papier de Noa est en morceaux. Théo est passé par là. Regarde sous le coussin du canapé"),
+        on_start=[say("c6_crown")], on_done=[say("c6_crown_1", False)]),
+    dict(type="possess", kind="teddy", toy="bramble", **T("The next piece is in Théo's toy box. Ride Bramble: the lid is heavy",
+        "Le morceau suivant est dans le coffre de Théo. Prends le contrôle de Bramble : le couvercle est lourd")),
+    dict(type="interact", target="living_room.toy_chest", verb="open", kind="teddy", **T(
+        "Lift the toy box lid", "Soulève le couvercle du coffre"), on_done=[say("c6_crown_2")]),
+    dict(type="goto", marker="living_room.tv_front", radius=10, **T(
+        "The last piece went where Théo always crawls: behind the TV", "Le dernier morceau est là où Théo rampe toujours : derrière la télé"),
+        on_done=[say("c6_crown_3")]),
+    # Skylark scouts from the high ground
+    dict(type="possess", kind="plane", toy="skylark", **T("Skylark wants to scout from above. Take off", "Alouette veut faire du repérage d'en haut. Décolle"),
+        on_done=[say("c6_scout", False)]),
+    dict(type="race", kind="plane", time=60, bonus=4, radius=9, checkpoints=["living_room.ixc_c6scout_%d" % i for i in range(1, 6)], **T(
+        "Scout the room: round the high points to the top of the bookcase", "Repère la pièce : fais le tour des hauteurs jusqu'au haut de la bibliothèque"),
+        fail="Too slow: the Dimmed would have seen you. Again!", fail_fr="Trop lent : les assombris t'auraient vu. Encore !",
+        on_done=[say("c6_scout_done")]),
+    dict(type="unpossess", **T("Land and hop out", "Atterris et descends")),
     dict(type="goto", marker="kitchen.door", radius=12, **T(
         "Bramble's worried about the cake. Through the hall to the kitchen", "Bramble s'inquiète pour le gâteau. Par le couloir, jusqu'à la cuisine")),
     dict(type="interact", target="kitchen.fridge", verb="open", **T(
@@ -120,6 +140,14 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
     dict(type="state", target="living_room.curtains", key="open", op="==", value=True, **T(
         "And the curtains: let the sun back in!", "Et les rideaux : refais entrer le soleil !"),
         on_done=[{"do": "mood", "mood": "normal", "time": 2.0}]),
+    # act 2b: a wedge of Dimmed knights at the hall door; only Brick can ram through it
+    dict(type="possess", kind="tank", toy="brick", checkpoint="living_room.ixc_siege", **T(
+        "A wedge of Dimmed knights at the door! Ride Brick", "Un coin de chevaliers assombris à la porte ! Prends le contrôle de Brique"),
+        on_start=[say("c6_wedge", False), {"do": "spawn_enemy", "kind": "knight", "marker": "living_room.door", "tag": "c6_wedge", "count": 3, "name": "Dimmed knight", "health": 0.8}]),
+    dict(type="defeat", tag="c6_wedge", checkpoint="living_room.ixc_siege", **T(
+        "Break the wedge: ram and shell the knights", "Brise le coin : fonce et pilonne les chevaliers"),
+        on_done=[say("c6_wedge_done", False)]),
+    dict(type="unpossess", **T("Hop out of Brick", "Descends de Brique")),
     # act 3: the big Dimmed dino
     dict(type="defeat", tag="c6_dino", checkpoint="living_room.ixc_siege", save=True, **T(
         "Here comes something big! Calm the Big Dimmed Dino", "Voilà quelque chose de gros ! Calme le grand dino assombri"),
@@ -138,6 +166,30 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
 c6["quests"] = [morning]
 
 d6.update({
+    "c6_crown": {"mode": "scene", "lines": [
+        L("bramble", "Pip. Noa's crown. The paper one she made for today, with the glitter. It was on the coffee table and now it isn't.", "Pip. La couronne de Noa. Celle en papier qu'elle a faite pour aujourd'hui, avec les paillettes. Elle était sur la table basse et elle n'y est plus."),
+        L("pip", "There's a trail of glitter. And a very small, very sticky handprint.", "Il y a une traînée de paillettes. Et une toute petite empreinte de main, très collante."),
+        L("bramble", "Théo. He takes things apart to see if they're still there when he puts them back. They usually aren't.", "Théo. Il démonte les choses pour voir si elles sont encore là quand il les remet. En général, non.")]},
+    "c6_crown_1": {"mode": "radio", "lines": [
+        L("pip", "One piece! The front, with the big gold star. And a teething ring. Very damp.", "Un morceau ! Le devant, avec la grande étoile dorée. Et un anneau de dentition. Très mouillé.")]},
+    "c6_crown_2": {"mode": "scene", "lines": [
+        L("bramble", "Mmm. Here's the side piece, under his rattle. He hides the important things in here. He hid me in here once, for a whole week.", "Mmm. Voilà le morceau du côté, sous son hochet. Il cache les choses importantes ici. Il m'y a caché une fois, une semaine entière."),
+        L("pip", "Because you're important.", "Parce que tu es important."),
+        L("bramble", "...Because I'm soft. But thank you.", "... Parce que je suis doux. Mais merci.")]},
+    "c6_crown_3": {"mode": "scene", "lines": [
+        L("pip", "Last piece, behind the TV, with three crayons, a cracker and Dad's car keys.", "Le dernier morceau, derrière la télé, avec trois crayons, un biscuit et les clés de voiture de Papa."),
+        L("wobble", "A crown! Give it here, Private: I shall guard it until the princess returns. A knight knows crowns.", "Une couronne ! Donne-la-moi, soldat : je la garderai jusqu'au retour de la princesse. Un chevalier s'y connaît en couronnes."),
+        L("brick", "Leave the car keys where they are. Sam needs a reason to panic every morning.", "Laisse les clés de voiture où elles sont. Sam a besoin d'une raison de paniquer chaque matin.")]},
+    "c6_scout": {"mode": "radio", "lines": [
+        L("skylark", "Up we go! The high points: the lamp, the piano, the curtain rail, then the top of the bookcase. You can see the whole hall door from there.", "On monte ! Les hauteurs : la lampe, le piano, la tringle, puis le haut de la bibliothèque. De là, on voit toute la porte du couloir.")]},
+    "c6_scout_done": {"mode": "scene", "lines": [
+        L("skylark", "There. Under the hall door. Blue light. Lots of it. They're lining up like the guests will tonight.", "Là. Sous la porte du couloir. De la lumière bleue. Beaucoup. Ils font la queue comme le feront les invités ce soir."),
+        L("pip", "Then we know where they'll come from. Brick, Gobble: the door side. Wobble, the cake. Skylark, you call it from up here.", "Alors on sait par où ils arriveront. Brique, Gobble : côté porte. Bancal, le gâteau. Alouette, tu annonces d'ici."),
+        L("skylark", "A lighthouse with wings. I said that this morning. It's even better now that it's true.", "Un phare avec des ailes. Je l'ai dit ce matin. C'est encore mieux maintenant que c'est vrai.")]},
+    "c6_wedge": {"mode": "radio", "lines": [
+        L("brick", "Wedge formation at the door. Textbook. Somebody taught them. Private, get in. I've been waiting forty years to ram something on purpose.", "Formation en coin à la porte. Comme dans le manuel. Quelqu'un leur a appris. Soldat, monte. J'attends depuis quarante ans de foncer sur quelque chose exprès.")]},
+    "c6_wedge_done": {"mode": "radio", "lines": [
+        L("brick", "Wedge broken. ...That was the best day of my career. Don't tell the others I said 'best'.", "Coin brisé. ... C'était le plus beau jour de ma carrière. Ne dis pas aux autres que j'ai dit « plus beau ».")]},
     "c6_cake": {"mode": "scene", "lines": [
         L("pip", "There it is. Chocolate, three layers, eight candles waiting in a row. And a sticky note on the foil.", "Le voilà. Chocolat, trois étages, huit bougies qui attendent en rang. Et un post-it sur le papier alu."),
         L("pip", "'SAM: this is NOT a snack. Love, Inès.' And under it, in different handwriting: 'Just one candle? - S.' And under that: 'NO.'", "« SAM : ce n'est PAS un goûter. Bisous, Inès. » Et en dessous, d'une autre écriture : « Juste une bougie ? - S. » Et encore en dessous : « NON. »"),
@@ -206,6 +258,18 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
     dict(type="state", target="hallway.light_switch", key="on", op="==", value=False, marker="hallway.light_switch", **T(
         "Hall light off: what they can't see, they can't dim", "Éteins la lumière du couloir : ce qu'ils ne voient pas, ils ne peuvent pas l'éteindre"),
         on_done=[{"do": "flag", "flag": "lights_off", "value": True}, say("c7_dark", False)]),
+    # Noa's room, one last time before the climb
+    dict(type="goto", marker="bedroom.door", radius=10, **T("Before the climb: look in on Noa", "Avant l'escalade : va voir Noa"),
+        on_done=[say("c7_noa")]),
+    dict(type="interact", target="bedroom.night_light", **T("The empty moon socket by her bed", "La prise de la lune, vide, près de son lit"),
+        on_done=[say("c7_socket")]),
+    dict(type="interact", target="bedroom.clock", **T(
+        "Practise on Noa's alarm clock: wind it for the morning", "Entraîne-toi sur le réveil de Noa : remonte-le pour le matin"),
+        on_done=[say("c7_clock")]),
+    dict(type="state", target="bedroom.desk_lamp", key="on", op="==", value=True, **T(
+        "Switch Noa's desk lamp on low, so she doesn't wake in the dark", "Allume la lampe du bureau de Noa, pour qu'elle ne se réveille pas dans le noir"),
+        on_done=[say("c7_lamp")]),
+    dict(type="goto", marker="hallway.from_bedroom", radius=10, **T("Back to the hall", "Retour au couloir")),
     dict(type="stealth", tag="c7_watch", detect=14, marker="hallway.shoe_rack", radius=8, checkpoint="hallway.from_living", **T(
         "Cross the hall to the shoe rack without being seen", "Traverse le couloir jusqu'au range-chaussures sans être vu"),
         fail="Spotted! Back to the living-room door.", fail_fr="Repéré ! Retour à la porte du salon.",
@@ -238,8 +302,12 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
     dict(final_wave, on_start=[{"do": "eject"}, say("c7_line", False)]),
     # phase 3: Lumen's Shadow (the line's leftovers go back to sleep first: fewer pawns, less memory)
     dict(shadow, on_start=[{"do": "clear_enemies", "tag": "final"}] + [a for a in shadow.get("on_start", []) if a.get("do") != "clear_enemies"]),
+    # her light goes out: Pip climbs up to her in the dark
+    dict(type="goto", marker="hallway.ixc_lumen_wind", radius=15, checkpoint="hallway.cabinet_top", **T(
+        "Her light's gone out. Find her in the dark, on top of the box", "Sa lumière s'est éteinte. Trouve-la dans le noir, en haut de la boîte"),
+        on_start=[{"do": "lantern", "marker": "hallway.ixc_lumen_wind", "glow": "off"}, {"do": "mood", "mood": "cold", "time": 2.0}, say("c7_out", False)]),
     # the choice: this part is Pip's alone
-    dict(type="talk", dialogue="c7_choice"),
+    dict(type="talk", dialogue="c7_choice", on_done=[{"do": "lantern", "marker": "", "glow": "cold"}]),
     dict({k: v for k, v in wind.items() if k != "marker"}, marker="hallway.ixc_lumen_wind", checkpoint="hallway.cabinet_top",
          on_start=[{"do": "lantern", "marker": "hallway.ixc_lumen_wind", "glow": "cold"},
                    {"do": "spawn_enemy", "kind": "teddy", "marker": "hallway.patrol_3", "tag": "last", "count": 2, "name": "Dimmed teddy", "health": 0.8},
@@ -274,6 +342,22 @@ c7["cutscenes"] = {
 }
 
 d7.update({
+    "c7_noa": {"mode": "scene", "lines": [
+        L("pip", "She's asleep. Projector stars all over the ceiling, going round and round.", "Elle dort. Les étoiles du projecteur partout au plafond, qui tournent, tournent."),
+        L("bramble", "Bramble to Pip. She tried to stay awake for the stars. She lasted until the third time round. Over.", "Bramble à Pip. Elle a essayé de rester éveillée pour les étoiles. Elle a tenu jusqu'au troisième tour. Terminé.")]},
+    "c7_socket": {"mode": "scene", "lines": [
+        L("pip", "The moon socket. Still empty. There's a little worn patch on the wall where the lantern's warmth used to be.", "La prise de la lune. Toujours vide. Il y a une petite tache usée sur le mur, là où était la chaleur de la lanterne."),
+        L("pip", "Eight years she had it. Her mum had it before that. Forty years of nights in this one spot.", "Huit ans qu'elle l'avait. Sa maman l'avait avant. Quarante ans de nuits à cet endroit précis.")]},
+    "c7_clock": {"mode": "scene", "lines": [
+        L("pip", "Turn, turn, turn... It fights back a bit at the end. That's how you know it's full.", "Tourne, tourne, tourne... Il résiste un peu à la fin. C'est comme ça qu'on sait qu'il est plein."),
+        L("bramble", "Grandpa Jules taught Noa that. 'Gently, and stop when it pushes back.' She was five. She wound everything for a month. Even the oven timer.", "Papi Jules lui a appris ça. « Doucement, et arrête quand ça résiste. » Elle avait cinq ans. Elle a tout remonté pendant un mois. Même le minuteur du four."),
+        L("pip", "Gently, and stop when it pushes back. Got it.", "Doucement, et arrête quand ça résiste. Compris.")]},
+    "c7_lamp": {"mode": "radio", "lines": [
+        L("bramble", "Good. If tonight goes wrong, at least she won't wake up in the dark. Now go. Over.", "Bien. Si ce soir tourne mal, au moins elle ne se réveillera pas dans le noir. Maintenant, vas-y. Terminé.")]},
+    "c7_out": {"mode": "radio", "lines": [
+        L("lumen_named", "...", "..."),
+        L("bramble", "Pip, the blue's gone out up there. All of it. Is she... is she still...", "Pip, le bleu s'est éteint là-haut. Tout. Est-ce qu'elle... est-ce qu'elle est encore..."),
+        L("pip", "I can hear the spring. Barely. Tick... tick. I'm going up.", "J'entends le ressort. À peine. Tic... tic. Je monte.")]},
     "c7_guard": {"mode": "radio", "lines": [
         L("skylark", "That's... that's a plane like me. Dimmed. Circling the radiator like it's guarding a nest.", "C'est... c'est un avion comme moi. Assombri. Il tourne autour du radiateur comme s'il gardait un nid."),
         L("pip", "Then I'll be gentle. Wake it, don't break it.", "Alors je serai doux. Le réveiller, pas le casser.")]},
