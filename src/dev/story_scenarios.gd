@@ -585,6 +585,8 @@ func side(the_dev: Node) -> void:
 			st.quests[str(q.id)] = {"status": "done", "obj": 99}
 		st.save()
 		StoryState.set_current(null)
+		if d != null and is_instance_valid(d):
+			await d.settle_house() # as a chapter change does: no room building while the match is replaced
 		StoryLaunch.start(SLOT, false)
 		await dev.wait(0.5)
 		await _attach()

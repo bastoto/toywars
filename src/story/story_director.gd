@@ -1140,6 +1140,22 @@ func save_now() -> void:
 	state.save()
 
 
+## Before the match is replaced (next chapter, menu): stop streaming and let a room that is building on a
+## worker thread finish. Freeing the house mid-build froze the game for good (House._exit_tree waits on the
+## task; seen in story_side after a teleport queued a room right before the next launch).
+func settle_house() -> void:
+	var h := house()
+	if h == null or not is_instance_valid(h):
+		return
+	h.set("auto_stream", false)
+	var t := 0.0
+	while t < 15.0 and (int(h.get("_task")) >= 0 or str(h.get("_building")) != ""):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if not is_instance_valid(h):
+			return
+
+
 func _chapter_end(a: Dictionary) -> void:
 	busy_begin()
 	set_humans(false)
@@ -1148,6 +1164,7 @@ func _chapter_end(a: Dictionary) -> void:
 	chapter_title.emit(str(a.get("title", "To be continued..." if last else "Chapter complete")), str(a.get("subtitle", chap.get("title", ""))))
 	Game.music.sting("lead", false)
 	await get_tree().create_timer(4.0).timeout
+	await settle_house()
 	if last:
 		state.flags["story_done"] = true
 		save_now()
