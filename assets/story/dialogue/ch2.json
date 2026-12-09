@@ -500,5 +500,75 @@
 				"fr": "Samedi. On a jusqu'à samedi."
 			}
 		]
+	},
+	"c2_rush_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Warning. Large feet. Pattern: counter, stove, counter, fridge. Speed: hungry.",
+				"fr": "Alerte. Grands pieds. Trajet : plan de travail, cuisinière, plan de travail, frigo. Vitesse : affamé."
+			},
+			{
+				"who": "pip",
+				"en": "Then we time it. Move when he turns to the pans.",
+				"fr": "Alors on compte. On bouge quand il se tourne vers les casseroles."
+			}
+		]
+	},
+	"c2_rush_ping": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Ping. He goes to the microwave. Every time. Humans are very predictable around food.",
+				"fr": "Ding. Il va au micro-ondes. À chaque fois. Les humains sont très prévisibles quand il y a de la nourriture."
+			}
+		]
+	},
+	"c2_rush_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Made it. He never saw a thing.",
+				"fr": "Réussi. Il n'a rien vu."
+			},
+			{
+				"who": "seven",
+				"en": "He saw a sock. I told him I was a sock. Telepathically.",
+				"fr": "Il a vu une chaussette. Je lui ai dit que j'étais une chaussette. Par télépathie."
+			}
+		]
+	},
+	"c2_x_recipe": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "A recipe card, stained. Grandma's handwriting, with Grandpa's notes in the margin.",
+				"fr": "Une fiche de recette, tachée. L'écriture de Mamie, avec les notes de Papi dans la marge."
+			}
+		]
+	},
+	"c2_x_magnet": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Noa's first drawing of the family. Everyone is a potato. Grandpa is the tallest potato.",
+				"fr": "Le premier dessin de la famille par Noa. Tout le monde est une pomme de terre. Papi est la plus grande."
+			}
+		]
+	},
+	"c2_x_jar": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A soldier in the pasta jar! How long have you been in here?",
+				"fr": "Un soldat dans le bocal de pâtes ! Depuis combien de temps tu es là-dedans ?"
+			}
+		]
 	}
 }

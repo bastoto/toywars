@@ -106,6 +106,28 @@
 				"do": "dialogue",
 				"id": "c3_sink",
 				"once": true
+			},
+			{
+				"do": "dialogue",
+				"id": "c3_x_tap",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bathroom.toilet_roll": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_roll",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bathroom.toilet_lid": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_lid",
+				"scene": false,
+				"once": true
 			}
 		]
 	},
@@ -350,7 +372,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c3_regatta"
+					"id": "c3_storm"
 				}
 			]
 		},
@@ -564,6 +586,134 @@
 				{
 					"do": "start_quest",
 					"id": "c3_steam"
+				}
+			]
+		},
+		{
+			"id": "c3_storm",
+			"main": true,
+			"title": "Squall",
+			"title_fr": "Le grain",
+			"desc": "Gobble kicked the tap on full: the bath is a storm. Corkbeard's crew is still out on the water.",
+			"desc_fr": "Gobble a ouvert le robinet à fond : le bain est une tempête. L'équipage de Barbe-Bouchon est encore sur l'eau.",
+			"markers": {
+				"bathroom.wave_1": [
+					-25,
+					11.5,
+					-44
+				],
+				"bathroom.wave_2": [
+					-25,
+					11.5,
+					-20
+				],
+				"bathroom.storm_far": [
+					-40,
+					11.5,
+					-32
+				],
+				"bathroom.duck_1": [
+					-12,
+					11.5,
+					-40
+				],
+				"bathroom.duck_2": [
+					-34,
+					11.5,
+					-26
+				]
+			},
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bathroom.tap_bath",
+					"patch": {
+						"on": true
+					}
+				},
+				{
+					"do": "hazard",
+					"id": "wave",
+					"look": "wave",
+					"path": [
+						"bathroom.wave_1",
+						"bathroom.wave_2"
+					],
+					"speed": 9,
+					"radius": 8,
+					"pause": 0.5
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_storm_intro"
+				},
+				{
+					"type": "possess",
+					"text": "Take the helm: ride Corkbeard",
+					"text_fr": "Prends la barre : prends le contrôle de Barbe-Bouchon",
+					"kind": "pirate"
+				},
+				{
+					"type": "evade",
+					"text": "Cross the bath behind the wave, shelter by the rubber ducks",
+					"text_fr": "Traverse le bain derrière la vague, abrite-toi près des canards",
+					"hazard": "wave",
+					"marker": "bathroom.storm_far",
+					"kind": "pirate",
+					"radius": 9,
+					"hides": [
+						"bathroom.duck_1",
+						"bathroom.duck_2"
+					],
+					"hide_radius": 6,
+					"checkpoint": "bathroom.tub_rim",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_storm_crew",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off the ship",
+					"text_fr": "Quitte le navire"
+				},
+				{
+					"type": "interact",
+					"text": "End the storm: pull the bath plug",
+					"text_fr": "Fais cesser la tempête : tire la bonde",
+					"target": "bathroom.plug",
+					"marker": "bathroom.tub_rim",
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "wave"
+						},
+						{
+							"do": "set_state",
+							"id": "bathroom.tap_bath",
+							"patch": {
+								"on": false
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c3_storm_calm",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_regatta"
 				}
 			]
 		}

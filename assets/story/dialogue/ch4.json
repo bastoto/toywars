@@ -448,5 +448,130 @@
 				"fr": "Alors, quelque part dans Lumen, il y a un renard qui veut aider."
 			}
 		]
+	},
+	"c4_fort_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Incoming from the toy basket. A dozen, maybe more. Dimmed, all of them.",
+				"fr": "Ça arrive du panier à jouets. Une douzaine, peut-être plus. Tous assombris."
+			},
+			{
+				"who": "brick",
+				"en": "Sofa. Cushions. High ground. I've waited three years to say 'hold the line'. HOLD THE LINE.",
+				"fr": "Canapé. Coussins. Terrain en hauteur. J'attends depuis trois ans de dire « tenez la ligne ». TENEZ LA LIGNE."
+			}
+		]
+	},
+	"c4_fort_breach": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "They're over the armrest! The lamp's flickering. He's watching through them.",
+				"fr": "Ils passent l'accoudoir ! La lampe clignote. Il regarde à travers eux."
+			}
+		]
+	},
+	"c4_fort_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Held. The fort held.",
+				"fr": "Tenu. Le fort a tenu."
+			},
+			{
+				"who": "bramble",
+				"en": "They weren't angry, Pip. Did you see their faces? They were lonely. Like something told them to be.",
+				"fr": "Ils n'étaient pas en colère, Pip. Tu as vu leurs visages ? Ils étaient seuls. Comme si quelque chose leur avait dit de l'être."
+			}
+		]
+	},
+	"c4_hunt_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "He sat in that armchair every evening. Glasses on his nose, pencil behind his ear, a ticket stub for a bookmark.",
+				"fr": "Il s'asseyait dans ce fauteuil chaque soir. Les lunettes sur le nez, un crayon derrière l'oreille, un billet de cinéma en guise de marque-page."
+			},
+			{
+				"who": "bramble",
+				"en": "Nobody moved his things after. They just... sank into the room.",
+				"fr": "Personne n'a rangé ses affaires après. Elles se sont juste... enfoncées dans la pièce."
+			}
+		]
+	},
+	"c4_hunt_glasses": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Round glasses, one arm taped. He fixed everything, except these.",
+				"fr": "Des lunettes rondes, une branche scotchée. Il réparait tout, sauf ça."
+			}
+		]
+	},
+	"c4_hunt_ticket": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "The fox film. Two tickets, it said. He took Noa on her fourth birthday.",
+				"fr": "Le film du renard. Deux places, c'était écrit. Il a emmené Noa pour ses quatre ans."
+			}
+		]
+	},
+	"c4_hunt_pencil": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A carpenter's pencil, flat so it never rolls away. Chewed at the end.",
+				"fr": "Un crayon de menuisier, plat pour ne jamais rouler. Mâchonné au bout."
+			}
+		]
+	},
+	"c4_hunt_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Glasses, ticket, pencil. That's him. That's nearly all of him.",
+				"fr": "Lunettes, billet, crayon. C'est lui. C'est presque tout lui."
+			},
+			{
+				"who": "pip",
+				"en": "There's a gear taped inside the glasses case. With a note.",
+				"fr": "Il y a un engrenage scotché dans l'étui à lunettes. Avec un mot."
+			},
+			{
+				"who": "bramble",
+				"en": "Then there's one more thing he left. The piano. He always said the piano kept his secrets.",
+				"fr": "Alors il a laissé une dernière chose. Le piano. Il disait toujours que le piano gardait ses secrets."
+			}
+		]
+	},
+	"c4_x_fox": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "The fox film's sticker sheet. One sticker missing: Noa put it on Grandpa's toolbox.",
+				"fr": "La planche d'autocollants du film du renard. Il en manque un : Noa l'a collé sur la caisse à outils de Papi."
+			}
+		]
+	},
+	"c4_x_soldier": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Another one of us, flat between the pages of a gardening book. Sergeant'll want to know.",
+				"fr": "Encore un des nôtres, aplati entre les pages d'un livre de jardinage. Le sergent voudra savoir."
+			}
+		]
 	}
 }

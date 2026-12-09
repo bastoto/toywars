@@ -50,5 +50,17 @@
 	"odd_sock": {
 		"name": "A stripy sock",
 		"name_fr": "Une chaussette à rayures"
+	},
+	"jules_glasses": {
+		"name": "Grandpa's reading glasses",
+		"name_fr": "Les lunettes de lecture de Papi"
+	},
+	"jules_ticket": {
+		"name": "A cinema ticket stub",
+		"name_fr": "Un billet de cinéma"
+	},
+	"jules_pencil": {
+		"name": "Grandpa's carpenter's pencil",
+		"name_fr": "Le crayon de menuisier de Papi"
 	}
 }

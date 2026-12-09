@@ -49,6 +49,7 @@ CODE = {
     "Quest complete": "Quête terminée",
     "Possession unlocked": "Nouveau jouet à contrôler",
     "New friend: %s": "Nouvel ami : %s",
+    "Caught in the open! Back to cover.": "Pris à découvert ! Retour à l'abri.",
     "Gold medal!": "Médaille d'or !",
     "Silver medal!": "Médaille d'argent !",
     "Bronze medal!": "Médaille de bronze !",
