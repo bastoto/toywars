@@ -121,6 +121,17 @@ func ch1(the_dev: Node) -> void:
 	await _tpm("bedroom.floor_desk")
 	await dev.wait(0.8)
 	dev.log_line("after floor: %s" % _obj())
+	# the empty night-light socket by the bed (S4 beat)
+	var nl: Variant = _ia().call("find", "bedroom.night_light")
+	if nl != null:
+		var np := (nl as Node3D).global_position
+		var inward := d.local_to_world("bedroom", Vector3.ZERO) - np
+		inward.y = 0.0
+		_tp(Vector3(np.x, d.local_to_world("bedroom", Vector3.ZERO).y, np.z) + inward.normalized() * 4.0, 0.0)
+		await dev.wait(0.4)
+	await _use("bedroom.night_light")
+	await _talk("c1_05b_nightlight")
+	dev.log_line("after night-light: %s" % _obj())
 	await _tpm("bedroom.bed", Vector3(6, 0, 0))
 	await dev.wait(0.5)
 	await _talk("c1_06_bramble")
@@ -131,8 +142,11 @@ func ch1(the_dev: Node) -> void:
 	await dev.shot("c1_07_books")
 	await _use("bedroom.book_2")
 	await dev.wait(0.5)
-	await _use("bedroom.book_3")
-	await dev.wait(1.0)
+	for k in 3: # pull the book out, open it... until the button eye is in the bag
+		if d.has_item("button_eye"):
+			break
+		await _use("bedroom.book_3")
+		await dev.wait(1.0)
 	await dev.shot("c1_08_eye_found")
 	dev.log_line("inventory %s obj %s" % [d.state.inventory, _obj()])
 	# deliver

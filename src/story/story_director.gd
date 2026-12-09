@@ -1133,6 +1133,10 @@ func toast_msg(text: String, kind := "info") -> void:
 func save_now() -> void:
 	if m.is_online() and not Game.is_authority():
 		return
+	if StoryState.current() != state or not is_inside_tree():
+		# a director on its way out (its match is being replaced) never writes the slot again
+		print("[story] save from a stale director skipped (chapter %d, %s)" % [state.chapter, state.room])
+		return
 	state.marker = _checkpoint
 	var ix := ia()
 	if ix.has_method("export_state"):
@@ -1165,6 +1169,8 @@ func _chapter_end(a: Dictionary) -> void:
 	Game.music.sting("lead", false)
 	await get_tree().create_timer(4.0).timeout
 	await settle_house()
+	if StoryState.current() != state:
+		return
 	if last:
 		state.flags["story_done"] = true
 		save_now()
