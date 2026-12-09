@@ -87,9 +87,14 @@ func _setup() -> void:
 	# rooms bake their own nav meshes; their edges meet in the middle of each 8-deep doorway, 1.5 apart
 	# once eroded by the agent radius: a wider margin stitches them
 	NavigationServer3D.map_set_edge_connection_margin(nm, 2.0)
+	# rooms come back as the player walks: their part meshes stay cached (shell rebuilds ~10x faster)
+	WorldBatch.keep_mesh_cache = not ("--house_trim" in OS.get_cmdline_user_args())
 
 
 func _exit_tree() -> void:
+	if WorldBatch.keep_mesh_cache:
+		WorldBatch.keep_mesh_cache = false
+		WorldBatch.trim_mesh_cache()
 	if _edge_margin_before >= 0.0 and is_inside_tree():
 		NavigationServer3D.map_set_edge_connection_margin(get_world_3d().navigation_map, _edge_margin_before)
 
@@ -330,8 +335,13 @@ func _build(id: String, sliced: bool) -> void:
 	var steps := {}
 	var mark := Time.get_ticks_usec()
 	MapBuilder._room(room, size, root)
-	MeshMerge.merge(root.get_child(root.get_child_count() - 1) as Node3D)
+	var shell := root.get_child(root.get_child_count() - 1) as Node3D
 	steps["shell"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	mark = Time.get_ticks_usec()
+	MeshMerge.merge(shell)
+	steps["merge"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
 	mark = Time.get_ticks_usec()
@@ -392,7 +402,16 @@ func _build(id: String, sliced: bool) -> void:
 		await _slice(sl, true)
 	mark = Time.get_ticks_usec()
 	WorldBatch.batch_layer = bit
-	WorldBatch.apply(root)
+	if sliced:
+		await _slice(sl, true)   # (closes the frame's measured stretch before the batch pass)
+		mark = Time.get_ticks_usec()
+		var wb: WorldBatch = await WorldBatch.apply_sliced(root, BUILD_SLICE_MS)
+		if wb:
+			sl.max = maxf(float(sl.max), wb.worst_slice_ms)
+			steps["batch_worst"] = wb.worst_slice_ms
+		sl.t = Time.get_ticks_usec()
+	else:
+		WorldBatch.apply(root)
 	WorldBatch.batch_layer = 1
 	steps["batch"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:

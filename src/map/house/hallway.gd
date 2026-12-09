@@ -18,7 +18,7 @@ static func map() -> Dictionary:
 	return {
 		"name": "Hallway",
 		"room": {"size": [SIZE.x, SIZE.y, SIZE.z], "theme": "hallway", "floor": "parquet", "window": {"none": true},
-			"ceiling_lamps": [[-40, 84, 0], [40, 84, 0]]},
+			"ceiling_lamps": [[-56, 84, 0], [0, 84, 0], [56, 84, 0]]},
 		"props": [
 			{"type": "rug", "pos": [0, 0, 0], "rot": 0, "params": {"size": [104, 22], "print": "plain", "color": "#a8433a"}},
 			{"type": "radiator", "pos": [-8, 0, -29.5], "rot": 0, "params": {"width": 30.0}},
@@ -76,7 +76,7 @@ static func decor(_room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	_coat_stand(shell, Vector3(58, 0, 21))
 	_shoe_rack(shell, Vector3(0, 0, hd - 6.0))
 	var brass := RoomMats.brass()
-	for lx in [-40.0, 40.0]:
+	for lx in [-56.0, 0.0, 56.0]:
 		var dome := MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(6.5, 0), Vector2(6.6, 0.4), Vector2(5.8, 2.2), Vector2(3.8, 3.2), Vector2(0, 3.6)]), 28, "hall_dome"),
 			Mats.emissive(Color(1.0, 0.95, 0.85), 1.2), Vector3(lx, h - 3.6, 0), shell)
 		dome.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -4844,8 +4844,12 @@ func sc_video(dev: Node) -> void:
 ## Frame-time recorder (hitches while rooms stream).
 class HouseFrameProbe extends Node:
 	var times: Array[float] = []
-	func _process(dt: float) -> void:
-		times.append(dt * 1000.0)
+	var _last := 0
+	func _process(_dt: float) -> void:
+		var now := Time.get_ticks_usec()
+		if _last > 0:
+			times.append((now - _last) / 1000.0)   # real wall time (process delta is clamped)
+		_last = now
 	func summary(dev: Node, tag: String) -> void:
 		if times.is_empty():
 			return
@@ -4934,10 +4938,10 @@ func sc_apartment(dev: Node) -> void:
 	var hall := Apartment.HUB
 	var hs: Vector3 = h.recs[hall].size
 	# hallway overviews
-	dev.camera_at(0, _house_pt(h, hall, Vector3(-74, 40, 26)), _house_pt(h, hall, Vector3(30, 8, -6)))
+	dev.camera_at(0, _house_pt(h, hall, Vector3(-40, 52, 24)), _house_pt(h, hall, Vector3(40, 4, -8)))
 	await dev.wait(0.6)
 	await _house_shot(dev, "hall_overview_w")
-	dev.camera_at(0, _house_pt(h, hall, Vector3(74, 40, -26)), _house_pt(h, hall, Vector3(-30, 8, 6)))
+	dev.camera_at(0, _house_pt(h, hall, Vector3(40, 52, -24)), _house_pt(h, hall, Vector3(-40, 4, 8)))
 	await dev.wait(0.6)
 	await _house_shot(dev, "hall_overview_e")
 	dev.camera_at(0, _house_pt(h, hall, Vector3(-30, 6, 8)), _house_pt(h, hall, Vector3(-56, 70, -24)))
@@ -4958,7 +4962,7 @@ func sc_apartment(dev: Node) -> void:
 		await _house_walk(dev, m, pawn, rc, dp - n * 16.0, 18.0)
 		var ok := await _house_wait_open(dev, h, room)
 		dev.log_line("door %s open: %s" % [room, ok])
-		dev.camera_at(0, dp - n * 34.0 + Vector3.UP * 12.0 + (d.tangent as Vector3) * 8.0, dp + n * 30.0 + Vector3.UP * 8.0)
+		dev.camera_at(0, dp - n * 46.0 + Vector3.UP * 16.0, dp + n * 30.0 + Vector3.UP * 8.0)
 		await dev.wait(0.5)
 		await _house_shot(dev, "door_%s_from_hall" % room)
 		dev.camera_release(0)

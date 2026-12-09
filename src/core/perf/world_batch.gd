@@ -28,6 +28,8 @@ static var enabled := true         ## tests can turn the pass off (--no-batch)
 ## Render layer of the static meshes to batch and of the chunks made (the apartment's rooms each sit on
 ## their own layer, src/map/house; 1 everywhere else). Movable props stay on layer 1.
 static var batch_layer := 1
+## Keep the MeshGen cache after a pass (the apartment rebuilds rooms as they stream: reloads reuse it).
+static var keep_mesh_cache := false
 static var last_stats := {}
 
 var _dyn_chunks: Array[Dictionary] = []    ## {mesh: ArrayMesh, mi: MeshInstance3D, aabb: AABB (chunk space), inv: Transform3D}
@@ -36,6 +38,9 @@ var _dyn_chunks: Array[Dictionary] = []    ## {mesh: ArrayMesh, mi: MeshInstance
 var _bodies := {}
 var _watch := {}                            ## awake bodies (server): checked every tick
 var _debug := false
+var slice_ms := 0.0                         ## apply_sliced: yield to the next frame after this much work
+var _slice_t := 0
+var worst_slice_ms := 0.0                   ## apply_sliced: longest stretch of work between two yields
 var stats := {"detach": 0, "rebatch": 0, "removed": 0}
 
 
@@ -52,12 +57,48 @@ static func apply(root: Node3D) -> WorldBatch:
 	root.add_child(wb)
 	var lod0 := MeshLod.total_ms
 	wb._build(root)
-	if not ("--keep-mesh-cache" in OS.get_cmdline_user_args()):
+	if not keep_mesh_cache and not ("--keep-mesh-cache" in OS.get_cmdline_user_args()):
 		last_stats["trimmed_meshes"] = trim_mesh_cache()
 	last_stats["lod_ms"] = snappedf(MeshLod.total_ms - lod0, 0.1)
 	last_stats["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
 	print("[batch] %s" % str(last_stats))
 	return wb
+
+
+## Same pass spread over frames (the apartment streams rooms in while the game runs, src/map/house):
+## yields after `ms` of work. Await it. Same result as apply().
+static func apply_sliced(root: Node3D, ms: float) -> WorldBatch:
+	if not enabled or "--no-batch" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
+		return null
+	if Game.match_node == null:
+		return null
+	var t0 := Time.get_ticks_usec()
+	_class_cache.clear()
+	var wb := WorldBatch.new()
+	wb.name = "WorldBatch"
+	wb.slice_ms = ms
+	wb._slice_t = Time.get_ticks_usec()
+	root.add_child(wb)
+	var lod0 := MeshLod.total_ms
+	wb._slice_t = Time.get_ticks_usec()
+	await wb._build(root)
+	wb.worst_slice_ms = maxf(wb.worst_slice_ms, (Time.get_ticks_usec() - wb._slice_t) / 1000.0)
+	if not keep_mesh_cache and not ("--keep-mesh-cache" in OS.get_cmdline_user_args()):
+		last_stats["trimmed_meshes"] = trim_mesh_cache()
+	last_stats["lod_ms"] = snappedf(MeshLod.total_ms - lod0, 0.1)
+	last_stats["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
+	print("[batch] sliced %s" % str(last_stats))
+	return wb
+
+
+func _maybe_yield() -> void:
+	if slice_ms <= 0.0 or not is_inside_tree():
+		return
+	var ms := (Time.get_ticks_usec() - _slice_t) / 1000.0
+	if ms >= slice_ms:
+		worst_slice_ms = maxf(worst_slice_ms, ms)
+		await get_tree().process_frame
+		_slice_t = Time.get_ticks_usec()
 
 
 ## Drops procedural meshes that only the MeshGen cache still holds: after merging, the per-part source
@@ -279,6 +320,7 @@ func _build(root: Node3D) -> void:
 	var shadow_src := {}     ## cell -> [[mesh, surf, xf]] for shadow proxies
 	var emptied := {}
 	for key: String in groups:
+		await _maybe_yield()
 		var list: Array = groups[key]
 		var first: Dictionary = list[0]
 		var is_dyn := first.body != null
@@ -357,7 +399,7 @@ func _build(root: Node3D) -> void:
 		body.set_meta(&"tt_batch", self)
 	_debug = "--batch-debug" in OS.get_cmdline_user_args()
 	set_physics_process(false)
-	var cells := _build_cells(shadow_src, proxies_on, use_occluders())
+	var cells: Vector2i = await _build_cells(shadow_src, proxies_on, use_occluders())
 	last_stats = {"items": items.size(), "static_chunks": made_static, "static_items": static_items, "dyn_chunks": made_dyn,
 		"dyn_bodies": dyn_bodies.size(), "shadow_proxies": cells.x, "occluders": cells.y}
 
@@ -386,6 +428,7 @@ func _build_cells(shadow_src: Dictionary, proxies_on: bool, occluders_on: bool) 
 		return n
 	var mat := Mats.matte(SHADOW_MAT_COLOR) # an existing lit variant: no new shader for the shadow pass
 	for k: String in shadow_src:
+		await _maybe_yield()
 		var list: Array = shadow_src[k]
 		var res := _merge(list, Transform3D.IDENTITY, true)
 		if res.is_empty():
