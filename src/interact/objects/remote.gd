@@ -126,7 +126,7 @@ func _build(size: Vector3, col: Color, round_cap: bool) -> void:
 	if round_cap:
 		mi = MeshGen.rcyl(size.x * 0.5, size.y, size.y * 0.35, m, Vector3(0, size.y * 0.5, 0), cap, 16)
 	else:
-		mi = MeshGen.rbox(size, minf(size.y * 0.45, 0.2), m, Vector3(0, size.y * 0.5, 0), cap)
+		mi = InteractFx.box(size, minf(size.y * 0.45, 0.2), m, Vector3(0, size.y * 0.5, 0), cap)
 	highlight_meshes.append(mi)
 	# a printed symbol on the cap
 	var sym := Mats.toy(Color(0.97, 0.96, 0.92), 0.3, "gloss")
@@ -139,4 +139,4 @@ func _build(size: Vector3, col: Color, round_cap: bool) -> void:
 			MeshGen.inst(MeshGen.extrude(PackedVector2Array([Vector2(-0.3, 0.18), Vector2(0, -0.24), Vector2(0.3, 0.18)]), 0.05, 0.0, "rm_dn"), sym, Vector3(0, size.y + 0.02, 0), cap).rotation.x = -PI * 0.5
 		"vol":
 			for k in 3:
-				MeshGen.rbox(Vector3(0.1, 0.05, 0.12 + k * 0.1), 0.02, sym, Vector3(-0.2 + k * 0.2, size.y + 0.02, 0), cap)
+				InteractFx.box(Vector3(0.1, 0.05, 0.12 + k * 0.1), 0.02, sym, Vector3(-0.2 + k * 0.2, size.y + 0.02, 0), cap)

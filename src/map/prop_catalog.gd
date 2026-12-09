@@ -314,7 +314,7 @@ static func _bed(b: Node3D) -> void:
 static func _ix(fn: String, args: Array) -> bool:
 	if not Interact.build_objects():
 		return false
-	var r: Variant = load("res://src/interact/objects/bedroom.gd").callv(fn, args)
+	var r: Variant = load("res://src/interact/objects/%s.gd" % ("toy_chest" if fn == "toy_chest" else "bedroom")).callv(fn if fn != "toy_chest" else "make", args)
 	return r == true
 
 

@@ -141,7 +141,30 @@ Object-centric side quests in the story lane's per-file format (STORY.md 14). Fr
 | `ix_breakfast` | 3, kitchen | kettle then toaster (sequence), microwave run, the ding | Seven knows Sam's routine to the second; the kitchen waking up kept him counting. | `gear:g_ix_breakfast` |
 | `ix_whirlpool` | 3, bathroom (after `c3_tide`) | toilet lid, flush, toilet roll | Corkbeard's "Great Whirlpool": he admits he invented the legend when he lost his hat. | `gear:g_ix_whirlpool` |
 
-Contract request: the four reward ids need entries in `assets/story/collectibles.json` (`"reward": true`).
+Milestone D adds ten more (chapters 4-7):
+
+| Id | Chapter, room | Objects | Character moment | Reward |
+|---|---|---|---|---|
+| `ix_channel_surf` | 4, living room (after `c4_brick`) | TV on, channel 3 | Brick's "documentary" is a cartoon; he was the Saturday pillow between Noa and Théo. | `gear:g_ix_channel` |
+| `ix_baby_box` | 4, living room (after `c4_skylark`) | ride Bramble, lift the toy-box lid | Bramble was lent to baby Théo and taken back the same night: "he can borrow you, but you're mine". | `sticker:k_ix_theo` (in the box) |
+| `ix_tooth_post` | 5, bathroom | mirror cabinet | Noa's note to the tooth mouse ("come before it gets dark"); Hush has been guarding it. | `sticker:k_ix_tooth` |
+| `ix_low_tide` | 5, bathroom | bath tap off, plug, the water drains, the plughole | Corkbeard's hat, lost to "a sea monster"; Bramble: tell him you fought it. Sets flag `ix_corkbeard_hat`. | `gear:g_ix_tide` |
+| `ix_shadow_lesson` | 5, bathroom | curtains shut, ride Hush, the dark corner | Hush was beside Pip all along: the dark is the room with its eyes shut (Lumen's fear, answered). | `gear:g_ix_shadow` |
+| `ix_knights_ball` | 6, living room | radio on, curtains shut, lamp off, the coffee table | Wobblesworth dances once before the battle; knighted with a wooden spoon. | `sticker:k_ix_ball` |
+| `ix_clock_chime` | 6, living room | wind the mantel clock, piano keys 1-3-5-8 | Grandpa Jules' four-note chime; Noa sang it badly on purpose. | `gear:g_ix_chime` |
+| `ix_wash_day` | 6, bathroom | washing machine: open, close, run, final spin | The cape on "cottons, forty degrees"; Sam sings the spin cycle on Sundays. | `sticker:k_ix_wash` |
+| `ix_my_moon` | 7, bedroom | wind the alarm clock, Noa's lower drawer | Noa's crayon drawing "MY MOON": the lantern is put away, not forgotten. | `sticker:k_ix_moon` (in the drawer) |
+| `ix_night_kitchen` | 7, kitchen | kitchen light, kettle on, the whistle | A vigil by the kettle; everyone is scared, which means they understood the plan. | `gear:g_ix_vigil` |
+
+Every chapter now has at least two optional things to find (story and interact quests together). No quest
+uses an object that has a chapter `on_interact` reaction in the same chapter, and none overwrites a
+container the main story or the collectibles fill (`ix_tooth_post` gives its sticker directly instead of
+filling the mirror cabinet, which holds Corkbeard's pearl in chapter 3).
+
+Contract request: the reward ids need entries in `assets/story/collectibles.json` (`"reward": true`):
+`sticker:k_ix_bedtime`, `sticker:k_ix_freezer`, `gear:g_ix_breakfast`, `gear:g_ix_whirlpool`, `gear:g_ix_channel`,
+`sticker:k_ix_theo`, `sticker:k_ix_tooth`, `gear:g_ix_tide`, `gear:g_ix_shadow`, `sticker:k_ix_ball`,
+`gear:g_ix_chime`, `sticker:k_ix_wash`, `sticker:k_ix_moon`, `gear:g_ix_vigil`.
 
 ## API (contract, plus a few extras)
 

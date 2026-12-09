@@ -98,6 +98,14 @@ static func dust(pos: Vector3, color := Color(0.82, 0.76, 0.66), amount := 10, s
 
 
 ## A little steam / smoke puff (toast pop, kettle).
+## MeshGen.rbox with a bevel resolution that fits the part: small parts (buttons, slats, pulls) get a
+## one-step bevel (a few hundred bytes) instead of the three-step one (about 19 KB each, cached).
+static func box(size: Vector3, r: float, mat: Material, pos := Vector3.ZERO, parent: Node = null) -> MeshInstance3D:
+	var m := maxf(size.x, maxf(size.y, size.z))
+	var k := 1 if m < 2.5 else (2 if m < 7.0 else 3)
+	return MeshGen.inst(MeshGen.rounded_box(size, r, k), mat, pos, parent)
+
+
 ## A loud household alarm (versus distraction: the microwave ding, the kettle whistle): heard across the
 ## room, with an expanding ring so everyone sees where the noise came from.
 static func loud(name: String, pos: Vector3, vol_db := 4.0) -> void:

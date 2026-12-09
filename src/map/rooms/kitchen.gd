@@ -17,7 +17,7 @@ static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	var hw := size.x * 0.5
 	var hd := size.z * 0.5
 	if Interact.build_objects(): # kitchen.light_switch: a pull cord by the door
-		load(IX + "bedroom.gd").switch_cord(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, hd), PI)
+		load(IX + "light_switch.gd").make(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, hd), PI)
 	var h := size.y
 	# subway-tile backsplash panels on the north wall: room.backsplash = [[x0, x1, y0, y1], ...]
 	for r in room.get("backsplash", []):
@@ -743,7 +743,7 @@ static func _microwave(b: Node3D) -> void:
 ## A retro radio (kitchen.radio / living_room.radio when objects are on: it plays `track`).
 static func radio(b: Node3D, track: String) -> void:
 	if Interact.build_objects():
-		load(IX + "appliances.gd").make_radio(b, "radio", Vector3.ZERO, 0.0, track)
+		load(IX + "radio.gd").make(b, "radio", Vector3.ZERO, 0.0, track)
 		return
 	MeshGen.rbox(Vector3(11.0, 6.6, 4.6), 1.2, Mats.toy(Color(0.62, 0.38, 0.22), 0.4, "paint"), Vector3(0, 3.3, 0), b)
 	PropCatalog.box_col(b, Vector3(11.0, 6.6, 4.6), Vector3(0, 3.3, 0))

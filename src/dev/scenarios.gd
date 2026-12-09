@@ -5804,6 +5804,37 @@ func sc_ixversus(dev: Node) -> void:
 	dev.log_line("ixversus done")
 
 
+## Fresh-process static memory of one room: --on=0/1 (objects), after build and with everything open.
+func sc_ixmem1(dev: Node) -> void:
+	var room := str(dev.args.get("map", "living_room"))
+	var on: bool = str(dev.args.get("on", "1")) == "1"
+	var m = await dev.start_match({"mode": "tdm", "bots": 0, "map": room, "interactables": on})
+	await dev.wait(3.0)
+	var a0 := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	if on and str(dev.args.get("steps", "0")) == "1":
+		for id in Interact.live_ids():
+			var st: Dictionary = Interact.get_state(id)
+			if (id as String).get_slice(".", 1) in str(dev.args.get("skip", "")).split("+"):
+				continue
+			await dev.wait(1.5)
+			var b0 := Performance.get_monitor(Performance.MEMORY_STATIC)
+			if st.has("open") and not Interact.find(id).has_method("_pull_out"):
+				Interact.set_state(id, {"open": true})
+			elif st.has("on"):
+				Interact.set_state(id, {"on": true})
+			else:
+				continue
+			await dev.wait(0.6)
+			var dm := (Performance.get_monitor(Performance.MEMORY_STATIC) - b0) / 1048576.0
+			if absf(dm) > 0.02:
+				dev.log_line("IXMEM1 step %s %+.2f MB" % [id, dm])
+	if on:
+		Interact.dev_open_all()
+	await dev.wait(3.0)
+	var a1 := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	dev.log_line("IXMEM1 %s on=%s built %.2f open %.2f nodes %d" % [room, on, a0, a1, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+
+
 ## Static memory: each interact script loaded alone (boot), then the living room with objects on, by stage.
 func sc_ixmem(dev: Node) -> void:
 	var keep := []
@@ -5817,7 +5848,8 @@ func sc_ixmem(dev: Node) -> void:
 		tot += dm
 		dev.log_line("IXMEM script %-22s %.2f MB" % [f, dm])
 	dev.log_line("IXMEM scripts total %.2f MB" % tot)
-	keep.clear()
+	if dev.args.get("free_scripts", "0") == "1":
+		keep.clear()
 	var room := str(dev.args.get("map", "living_room"))
 	for on in [false, true]:
 		var m = await dev.start_match({"mode": "tdm", "bots": 0, "map": room, "interactables": on})
@@ -5858,6 +5890,47 @@ func sc_ixmem(dev: Node) -> void:
 				t += int(d[k])
 			return t / 1048576.0
 		dev.log_line("IXMEM   meshes %d (%.2f MB est), under objects %d (%.2f MB), materials %d, resources %d" % [meshes.size(), sum.call(meshes), ix_meshes.size(), sum.call(ix_meshes), mats.size(), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)])
+		var cbytes := 0
+		var ckeys := []
+		for k in MeshGen._cache:
+			var v = MeshGen._cache[k]
+			if v is ArrayMesh:
+				var by := 0
+				for si in (v as ArrayMesh).get_surface_count():
+					by += (v as ArrayMesh).surface_get_array_len(si) * 32 + (v as ArrayMesh).surface_get_array_index_len(si) * 4
+				cbytes += by
+				ckeys.append([by, str(k)])
+		ckeys.sort_custom(func(x, y): return x[0] > y[0])
+		dev.log_line("IXMEM   MeshGen cache %d entries (%.2f MB est), Mats cache %d; biggest: %s" % [MeshGen._cache.size(), cbytes / 1048576.0, Mats._cache.size(), str(ckeys.slice(0, 8))])
+		dev.set_meta("ix_keys_%s" % on, ckeys.map(func(x): return x[1]))
+		if on:
+			var before: Array = dev.get_meta("ix_keys_false", [])
+			var newk := []
+			var nb := 0
+			for e in ckeys:
+				if not (e[1] in before):
+					newk.append(e)
+					nb += int(e[0])
+			dev.log_line("IXMEM   new cache meshes with objects on: %d (%.2f MB est): %s" % [newk.size(), nb / 1048576.0, str(newk.slice(0, 20))])
+		if on and dev.args.get("free_groups", "1") == "1":
+			# what each kind of object costs: free all of one script's objects, read the drop
+			var groups := {}
+			for id in Interact.live_ids():
+				var n = Interact.find(id)
+				if n == null:
+					continue
+				var key: String = (n.get_script() as Script).resource_path.get_file()
+				if not groups.has(key):
+					groups[key] = []
+				groups[key].append(n)
+			for key in groups:
+				var b0 := Performance.get_monitor(Performance.MEMORY_STATIC)
+				var nn := Performance.get_monitor(Performance.OBJECT_NODE_COUNT)
+				for n in groups[key]:
+					if is_instance_valid(n):
+						n.free()
+				await dev.frames(3)
+				dev.log_line("IXMEM   free %-16s x%-3d -> %.2f MB, %d nodes" % [key, (groups[key] as Array).size(), (b0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0, nn - Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
 ## Every object id in the apartment (all rooms preloaded), for writing story data.
