@@ -80,4 +80,7 @@ FR = {
     "Radio": "Radio",
     "Washing Machine": "Lave-linge",
     "Washing machine": "Lave-linge",
+    "Lift the cushion": "Soulever le coussin",
+    "Put the cushion back": "Remettre le coussin",
+    "Cushion": "Coussin",
 }

@@ -200,13 +200,13 @@ static func make_radio(b: Node3D, lid: String, at: Vector3, rot_y: float, track:
 ## The washing machine (front +Z, origin on the floor): a porthole door on its left hinge, a drum you can
 ## climb into, a program button. bathroom.washing_machine + bathroom.washing_machine_dial.
 static func make_washer(b: Node3D, lid: String) -> Node3D:
-	var W := 22.0
-	var H := 28.0
-	var D := 22.0
+	var W := 18.0
+	var H := 26.0
+	var D := 18.0
 	var white := Mats.toy(Color(0.88, 0.9, 0.92), 0.35, "satin")
 	var grey := Mats.toy(Color(0.55, 0.58, 0.62), 0.3, "metal")
-	var cy := 12.0
-	var hole := 12.0
+	var cy := 11.0
+	var hole := 10.5
 	PropCatalog.solid(b, Vector3(W, H, 1.0), Vector3(0, H * 0.5, -D * 0.5 + 0.5), white, 0.4)
 	for s in [-1.0, 1.0]:
 		PropCatalog.solid(b, Vector3(1.0, H, D), Vector3(s * (W * 0.5 - 0.5), H * 0.5, 0), white, 0.4)

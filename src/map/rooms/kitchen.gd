@@ -121,7 +121,7 @@ static func build(type: String, b: Node3D, params: Dictionary, rng: RandomNumber
 		"kettle": _kettle(b)
 		"utensil_crock": _utensil_crock(b)
 		"microwave": _microwave(b)
-		"radio": radio(b, str(params.get("track", "res://assets/audio/music/toybox_kitchen_a_calm.ogg")))
+		"radio": radio(b, str(params.get("track", "current")))
 		_: return false
 	return true
 

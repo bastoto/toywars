@@ -154,18 +154,11 @@ static func _bathtub(b: Node3D, params: Dictionary) -> void:
 	MeshGen.rcyl(1.3, 0.3, 0.1, chrome, Vector3(L * 0.5 - t - 0.1, H - 4.0, 0), b, 16).rotation.z = PI * 0.5
 
 
-## Washing machine (front +Z): bathroom.washing_machine (+ _dial) when objects are on, else a still one.
+## Washing machine (front +Z): bathroom.washing_machine (+ _dial), only when objects are on.
 static func _washer(b: Node3D) -> void:
+	# only with objects on (story, versus opt-in): the versus bathroom stays as it was (spawns, flags, nav)
 	if Interact.build_objects():
 		load(IX + "appliances.gd").make_washer(b, "washing_machine")
-		return
-	var white := Mats.toy(Color(0.88, 0.9, 0.92), 0.35, "satin")
-	PropCatalog.solid(b, Vector3(22.0, 28.0, 22.0), Vector3(0, 14.0, 0), white, 0.6)
-	var ring := MeshGen.torus(5.8, 7.4, Mats.toy(Color(0.75, 0.78, 0.82), 0.2, "metal"), Vector3(0, 12.0, 11.2), b)
-	ring.rotation.x = PI * 0.5
-	var glass := MeshGen.cylinder(6.0, 0.4, Mats.toy(Color(0.25, 0.45, 0.6), 0.04, "gloss"), Vector3(0, 12.0, 11.1), b, -1.0, 28)
-	glass.rotation.x = PI * 0.5
-	MeshGen.rbox(Vector3(20.0, 3.6, 0.4), 0.3, Mats.toy(Color(0.75, 0.78, 0.82), 0.3, "satin"), Vector3(0, 24.8, 11.1), b)
 
 
 ## Toilet (front +Z, tank at -Z) with a closed lid (step at 16) and a toilet-roll stand at +X.

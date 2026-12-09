@@ -126,7 +126,7 @@ const FOOT := {
 	"piano_bench": Vector2(30, 12), "floor_lamp": Vector2(9, 9), "big_plant": Vector2(16, 16), "radiator": Vector2(40, 5),
 	"trash_bin": Vector2(9, 9), "tp_stack": Vector2(12, 12), "game_stack": Vector2(20, 14), "brick_tower": Vector2(12, 12),
 	"cereal_stack": Vector2(9, 4), "can_stack": Vector2(12, 5), "fruit_bowl": Vector2(10, 10),
-	"microwave": Vector2(18, 12), "radio": Vector2(11, 5), "washing_machine": Vector2(22, 22),
+	"microwave": Vector2(18, 12), "radio": Vector2(11, 5), "washing_machine": Vector2(18, 18),
 }
 
 

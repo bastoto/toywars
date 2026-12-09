@@ -14,7 +14,9 @@ var snd_open := "cupboard_open"
 var snd_close := "cupboard_close"
 var grab := Vector3.ZERO            ## the handle / grab point, in leaf space (focus follows the leaf)
 var leaf: Node3D                    ## rotates
-var hold_open_for := 0.0            ## > 0: closes by itself after this many seconds (e.g. the bin pedal)
+var hold_open_for := 0.0
+var verb_open := "open"             ## a sofa cushion: pull / push
+var verb_close := "close"            ## > 0: closes by itself after this many seconds (e.g. the bin pedal)
 var _tween: Tween
 
 
@@ -55,7 +57,7 @@ func default_state() -> Dictionary:
 
 
 func primary_verb() -> String:
-	return "close" if bool(state.get("open", false)) else "open"
+	return verb_close if bool(state.get("open", false)) else verb_open
 
 
 func focus_global() -> Vector3:
@@ -63,14 +65,13 @@ func focus_global() -> Vector3:
 
 
 func perform(verb: String, _actor: Pawn) -> bool:
-	match verb:
-		"open":
-			Interact.set_state(id, {"open": true})
-			Interact.schedule_auto_close(id)
-		"close":
-			Interact.set_state(id, {"open": false})
-		_:
-			return false
+	if verb == verb_open:
+		Interact.set_state(id, {"open": true})
+		Interact.schedule_auto_close(id)
+	elif verb == verb_close:
+		Interact.set_state(id, {"open": false})
+	else:
+		return false
 	return true
 
 

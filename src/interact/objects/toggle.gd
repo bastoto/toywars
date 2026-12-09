@@ -23,7 +23,8 @@ var default_on := false
 var on_phrase := "Turn on"
 var off_phrase := "Turn off"
 var practical_kind := ""            ## the room's practical light of this kind follows it (Lighting "Practical_<kind>")
-var music_path := ""                ## a radio: this track plays from it (loaded on first use)
+var music_path := ""                ## a radio: "current" = the soundtrack bed playing now, in sync (no extra
+									## memory); else a res:// track (loaded on first use)
 var auto_off := 0.0                 ## > 0: switches itself off after this many seconds (the kettle clicks off)
 var _music: AudioStreamPlayer3D
 var _loop: AudioStreamPlayer3D
@@ -127,9 +128,22 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 		_loop = null
 	if music_path != "":
 		if on and _music == null and is_inside_tree() and DisplayServer.get_name() != "headless":
-			var st: AudioStream = load(music_path)
+			var st: AudioStream = null
+			var from := randf() * 20.0
+			if music_path == "current":
+				var bed: AudioStreamPlayer = Game.music._cur() if Game.music else null
+				if bed and bed.stream and bed.playing:
+					st = bed.stream
+					from = bed.get_playback_position()
+				else:
+					var alt := Sfx.streams_for("tv_ch2")
+					st = alt[0] if not alt.is_empty() else null
+			else:
+				st = load(music_path)
 			if st is AudioStreamOggVorbis:
 				(st as AudioStreamOggVorbis).loop = true
+			if st == null:
+				return
 			_music = AudioStreamPlayer3D.new()
 			_music.stream = st
 			_music.volume_db = -8.0
@@ -139,7 +153,7 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 			_music.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
 			add_child(_music)
 			_music.position = focus
-			_music.play(randf() * 20.0)
+			_music.play(from)
 		elif not on and _music:
 			_music.queue_free()
 			_music = null

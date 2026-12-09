@@ -208,7 +208,7 @@ func _refresh_item() -> void:
 		if _item == null or not is_instance_valid(_item) or str(_item.get_meta("item_id", "")) != item:
 			if _item and is_instance_valid(_item):
 				_item.queue_free()
-			_item = InteractItem.make(id, item)
+			_item = load("res://src/interact/interact_item.gd").make(id, item) # by path: no class cycle (it would keep ~5 MB of parse data)
 			item_anchor.add_child(_item)
 	elif _item and is_instance_valid(_item):
 		_item.queue_free()

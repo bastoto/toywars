@@ -15,7 +15,8 @@ for this project and is generated from the source in `src/` and `tools/`.
 | House art (`assets/textures/art/house_atlas.png`, `house_plaid.png`, `house_rug.png`): cereal boxes, labels, drawings, paintings, photos, TV cartoon, board games, rug, plaid | Drawn procedurally for this project by `tools/art/make_house_art.py` (original designs, invented brands) | Project-owned |
 | Printed art (`assets/textures/art/`): play-mat, posters, crayon drawings, clock, ruler, duvet, stickers, packaging & labels (cereal, cartons, shampoo, toothpaste, toy box, crayon box) | Drawn procedurally for this project by `tools/art/make_art.py` (original designs and made-up product names, no real brands) | Project-owned |
 | Room ambience (`assets/audio/ambience/`): birds, crickets, traffic, clocks, fridge, TV murmur, fire, drips, pipes, fan | Synthesized for this project by `tools/sfx/make_ambience.py` (original, no recordings) | Project-owned |
-| Household object sounds (`assets/audio/sfx/fridge_*`, `tap_*`, `drain_gurgle`, `toaster_*`, `drawer_*`, `tv_*`, `remote_click`, `book_*`, `page_flip`, `item_collect`), including the four TV channel jingles | Synthesized for this project by `tools/sfx/make_interact_sfx.py` (original, no recordings or samples) | Project-owned |
+| Household object sounds (`assets/audio/sfx/fridge_*`, `microwave_*`, `toaster_*`, `tap_*`, `bath_run`, `drain_gurgle`, `drawer_*`, `kettle_*`, `radio_tune`, `oven_*`, `tv_on/off/static`, `remote_click_*`, `book_*`, `page_flip`, `chest_*`, `curtain_pull`, `switch_click_*`, `clock_wind`, `piano_1..8`, `toilet_*`, `plug_pull`, `washer_spin`) | Real recordings from [Freesound](https://freesound.org) (authors listed below), cut, looped and loudness-matched by `tools/sfx/build_household.py` | CC0 |
+| TV channel jingles (`tv_ch1..4`) and the item chime (`item_collect`) | Synthesized for this project by `tools/sfx/make_interact_sfx.py` (original music) | Project-owned |
 | TV cartoons (Sunny Hills, Deep Blue, Star Hop, Night Lantern) | Drawn in code from flat shapes by `src/interact/objects/tv.gd` (original characters, no existing show) | Project-owned |
 | Weapon, explosion, bullet-impact sounds (`assets/audio/sfx/rifle_trooper_*`, `tank_*`, `plane_gun_*`, `explo_*`, `imp_*` …) | Real recordings from [Freesound](https://freesound.org) (authors listed below) + Kenney Impact Sounds, designed by `tools/sfx/build_weapons.py` | CC0 |
 
@@ -65,3 +66,48 @@ CC0; we give it anyway. Per-file sources: `tools/sfx/sources.json`; designs: `do
 - **sidohzen**: [Explosion with debris - authentic. 4kg TNT](https://freesound.org/people/sidohzen/sounds/165808/)
 - **SuperPhat**: [Ar15-Real Recording.wav](https://freesound.org/people/SuperPhat/sounds/432366/)
 - **unfa**: [Big Far Explosion](https://freesound.org/people/unfa/sounds/156500/)
+
+### Household object sounds (real recordings)
+
+`assets/audio/sfx/` household sounds are cut, looped and mixed by `tools/sfx/build_household.py` from these Freesound
+recordings, **all CC0 1.0** (`build_household.py --verify` re-reads each page). Per-file sources: `tools/sfx/sources.json`
+(section `household`).
+
+- **0XMUSEX0**: [BathFill.wav](https://freesound.org/people/0XMUSEX0/sounds/168651/)
+- **afectos.de.sonido**: [MECHClik_Plastic Button on off remote_SonicAgency.wav](https://freesound.org/people/afectos.de.sonido/sounds/615059/)
+- **buzbe20**: [book hits floor.wav](https://freesound.org/people/buzbe20/sounds/389757/)
+- **Cloud-10**: [Turning the TV off](https://freesound.org/people/Cloud-10/sounds/648174/)
+- **DapperDaniel**: [Curtains](https://freesound.org/people/DapperDaniel/sounds/180687/)
+- **davidbain**: [Page Turn](https://freesound.org/people/davidbain/sounds/136778/), [FM Radio Tuning Sweep](https://freesound.org/people/davidbain/sounds/259706/)
+- **edhutschek**: [Oven door](https://freesound.org/people/edhutschek/sounds/214355/)
+- **f-r-a-g-i-l-e**: [Sixties TV Static](https://freesound.org/people/f-r-a-g-i-l-e/sounds/478760/)
+- **FillSoko**: [Light Switch ON / OFF](https://freesound.org/people/FillSoko/sounds/257958/)
+- **Fission9**: [CRT TV Switches On](https://freesound.org/people/Fission9/sounds/693860/)
+- **Funky_Audio**: [TOONTwang_door stopper twangs_Funky Audio_FASS.wav](https://freesound.org/people/Funky_Audio/sounds/702997/)
+- **JarredGibb**: [Microwave Bleeps 01.wav](https://freesound.org/people/JarredGibb/sounds/219506/)
+- **jimbo555**: [Toilet Lid Close.wav](https://freesound.org/people/jimbo555/sounds/630491/)
+- **ken788**: [Open_Fridge.wav](https://freesound.org/people/ken788/sounds/386772/), [Close_Fridge.wav](https://freesound.org/people/ken788/sounds/386740/)
+- **kforetek**: [Wood Chest Slid.3.wav](https://freesound.org/people/kforetek/sounds/146805/)
+- **kijjaz**: [running water bubbles-02.aif](https://freesound.org/people/kijjaz/sounds/16740/)
+- **kyles**: [tv channel change static blips](https://freesound.org/people/kyles/sounds/454259/)
+- **LamaMakesMusic**: [Fridge_Filled_Open_Close_Bottles.wav](https://freesound.org/people/LamaMakesMusic/sounds/403527/)
+- **Leafs67**: [Spin Cycle.wav](https://freesound.org/people/Leafs67/sounds/379347/)
+- **LilMati**: [Page Turn 01](https://freesound.org/people/LilMati/sounds/397548/)
+- **lorenzgillner**: [Toilet Flushing](https://freesound.org/people/lorenzgillner/sounds/274448/)
+- **Manim8**: [Kettle_Switch_On](https://freesound.org/people/Manim8/sounds/469124/)
+- **maphill**: [Kitchen Timer](https://freesound.org/people/maphill/sounds/204103/)
+- **Meg**: [Manthey-F4.WAV](https://freesound.org/people/Meg/sounds/83134/)
+- **NHumphrey**: [Refridgerator hum.wav](https://freesound.org/people/NHumphrey/sounds/200979/)
+- **OwlStorm**: [Tap Water 1](https://freesound.org/people/OwlStorm/sounds/212177/)
+- **pbharri**: [Toaster](https://freesound.org/people/pbharri/sounds/426370/)
+- **qubodup**: [Electric Water Kettle Finale](https://freesound.org/people/qubodup/sounds/160691/)
+- **Reitanna**: [microwave ding.wav](https://freesound.org/people/Reitanna/sounds/264152/)
+- **ShadowSilhouette**: [toaster_up 01.wav](https://freesound.org/people/ShadowSilhouette/sounds/489739/)
+- **spanrucker**: [toaster lever](https://freesound.org/people/spanrucker/sounds/272232/)
+- **squareal**: [Cutlery Drawer Closing 01](https://freesound.org/people/squareal/sounds/237379/)
+- **supersnd**: [Microwave running stopping](https://freesound.org/people/supersnd/sounds/400682/), [Microwave door open](https://freesound.org/people/supersnd/sounds/400687/)
+- **swiftoid**: [Emptying the Bath Gurgle](https://freesound.org/people/swiftoid/sounds/184304/)
+- **tenkism**: [windingOldAlarmClock.wav](https://freesound.org/people/tenkism/sounds/414260/)
+- **The_Frisbee_of_Peace**: [Wooden Chest Open.wav](https://freesound.org/people/The_Frisbee_of_Peace/sounds/573654/)
+- **Vrymaa**: [Furniture - Drawers open & close](https://freesound.org/people/Vrymaa/sounds/802695/)
+- **Zabuhailo**: [pulling out plugs from bath.wav](https://freesound.org/people/Zabuhailo/sounds/143619/)

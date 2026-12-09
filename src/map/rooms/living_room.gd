@@ -90,7 +90,7 @@ static func _sofa(b: Node3D, params: Dictionary) -> void:
 		for z in [-D * 0.5 + 3.0, D * 0.5 - 3.0]:
 			HouseProps.lathe(b, [Vector2(0, 0), Vector2(0.9, 0), Vector2(1.3, 3.2), Vector2(0, 3.2)], leg, Vector3(x, 0, z), "sofa_leg", 12)
 	MeshGen.rbox(Vector3(L, 8.4, D), 2.0, fab, Vector3(0, 7.2, 0), b)
-	_upholstered(b, L, D, 16.0, 30.0, 23.0, 7.0, 3, fab)
+	_upholstered(b, L, D, 16.0, 30.0, 23.0, 7.0, 3, fab, Interact.build_objects())
 	PropCatalog.box_col(b, Vector3(L - 14.0, 16.0, D - 7.0), Vector3(0, 8.0, 3.5))
 	PropCatalog.box_col(b, Vector3(L, 30.0, 7.0), Vector3(0, 15.0, -D * 0.5 + 3.5))
 	for s in [-1.0, 1.0]:
@@ -111,11 +111,29 @@ static func _sofa(b: Node3D, params: Dictionary) -> void:
 
 
 ## Seat cushions, leaning back cushions, back frame and rolled arms (shared by sofa and armchair).
-static func _upholstered(b: Node3D, L: float, D: float, seat: float, back: float, arm: float, aw: float, n: int, fab: Material) -> void:
+static func _upholstered(b: Node3D, L: float, D: float, seat: float, back: float, arm: float, aw: float, n: int, fab: Material, lift_first := false) -> void:
 	var inner := L - aw * 2.0
 	var cw := inner / n
 	for i in n:
 		var cx := -inner * 0.5 + cw * (i + 0.5)
+		if lift_first and i == 0:
+			# living_room.sofa_cushion_1: pull it up off the seat (something may be hiding under it)
+			var piv := Vector3(cx, seat - 5.0, 3.6 - (D - 8.0) * 0.5)
+			var h: Node3D = load(IX + "hinge.gd").make(b, "sofa_cushion_1", "Cushion", piv, Vector3.RIGHT, -1.15, {"pull": "Lift the cushion", "push": "Put the cushion back"})
+			h.verb_open = "pull"
+			h.verb_close = "push"
+			h.snd_open = "curtain_pull"
+			h.snd_close = "chest_close"
+			h.container = true
+			MeshGen.inst(MeshGen.blob(Vector3(cw - 0.6, 5.6, D - 8.0), 3.4, 0.25, 22), fab, Vector3(cx, seat - 2.6, 3.6) - piv, h.leaf)
+			h.grab = Vector3(cx, seat - 2.6, 3.6 + (D - 8.0) * 0.5) - piv
+			h.target_radius = 4.0
+			h.reach = 9.0
+			h.item_anchor = Node3D.new()
+			h.item_anchor.position = Vector3(cx, seat - 5.2, 4.0)
+			b.add_child(h.item_anchor)
+			h.finish([[Vector3(cw - 1.0, 3.0, D - 8.0), Vector3(cx, seat - 1.5, 3.6) - piv]])
+			continue
 		MeshGen.inst(MeshGen.blob(Vector3(cw - 0.6, 5.6, D - 8.0), 3.4, 0.25, 22), fab, Vector3(cx, seat - 2.6, 3.6), b)
 		var bc := MeshGen.inst(MeshGen.blob(Vector3(cw - 0.8, 13.0, 6.5), 3.2, 0.3, 22), fab, Vector3(cx, seat + 6.5, -D * 0.5 + 9.6), b)
 		bc.rotation.x = -0.2

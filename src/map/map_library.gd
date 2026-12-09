@@ -275,7 +275,7 @@ static func bathroom() -> Dictionary:
 			{"type": "vanity", "pos": [-47.5, 0, 14], "rot": 90},
 			{"type": "drape", "pos": [-6.5, 0, 22], "rot": -90, "params": {"length": 33.0, "height": 30.4, "width": 12.0, "color": "#2b8f93"}},
 			{"type": "laundry_basket", "pos": [46, 0, 36], "rot": 20},
-			{"type": "washing_machine", "pos": [44, 0, 8], "rot": -90}, # bathroom.washing_machine
+			{"type": "washing_machine", "pos": [47, 0, -6], "rot": -90}, # bathroom.washing_machine (clear of the orange flag and spawns)
 			{"type": "towel_rail", "pos": [-30, 36, 46], "rot": 180, "params": {"width": 24.0, "color": "#e0a83a"}},
 			{"type": "towel_rail", "pos": [56, 34, 12], "rot": -90, "params": {"width": 20.0, "color": "#2b8f93"}},
 			{"type": "wall_shelf", "pos": [56, 46, -28], "rot": -90, "params": {"width": 22.0}},
@@ -368,7 +368,7 @@ static func living_room() -> Dictionary:
 			{"type": "bookcase", "pos": [-71, 0, 78.5], "rot": 180},
 			{"type": "armchair", "pos": [22, 0, 54], "rot": 180},
 			{"type": "floor_lamp", "pos": [-44, 0, -60], "rot": 0},
-			{"type": "radio", "pos": [-84, 0, -44], "rot": 70, "params": {"track": "res://assets/audio/music/toybox_living_a_calm.ogg"}}, # living_room.radio
+			{"type": "radio", "pos": [-84, 0, -44], "rot": 70}, # living_room.radio
 			{"type": "big_plant", "pos": [-100, 0, -75], "rot": 0},
 			{"type": "big_plant", "pos": [100, 0, 75], "rot": 40},
 			{"type": "radiator", "pos": [-10, 0, -82], "rot": 0, "params": {"width": 44.0}},
