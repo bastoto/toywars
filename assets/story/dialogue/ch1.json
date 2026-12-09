@@ -1,0 +1,90 @@
+{
+	"c1_wake": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "...Huh? Light. Wood. A giant pencil.", "fr": "... Hein ? De la lumière. Du bois. Un crayon géant."},
+		{"who": "pip", "en": "Private Pip, reporting for... for what, exactly?", "fr": "Soldat Pip, au rapport pour... pour quoi, au juste ?"},
+		{"who": "pip", "en": "There's something written on my base. B... R... A... V... E.", "fr": "Il y a quelque chose d'écrit sous mon socle. B... R... A... V... E."},
+		{"who": "pip", "en": "BRAVE. Noa wrote it yesterday, for her first day at the big school. I spent the whole day in her pocket.", "fr": "BRAVE. Noa l'a écrit hier, pour son premier jour à la grande école. J'ai passé toute la journée dans sa poche."},
+		{"who": "pip", "en": "And last night, in the storm... a warm light. Then I could move.", "fr": "Et cette nuit, pendant l'orage... une lumière chaude. Et après, j'ai pu bouger."},
+		{"who": "pip", "en": "Wait. What's that crackling?", "fr": "Attends. C'est quoi, ce grésillement ?"}
+	]},
+	"c1_radio": {"mode": "scene", "lines": [
+		{"who": "bramble", "radio": true, "en": "Kssh... Hello? Is this thing on? Bramble to... to whoever has the other walkie-talkie. Over.", "fr": "Kssh... Allô ? Ça marche, ce truc ? Ici Bramble, pour... pour celui qui a l'autre talkie-walkie. À vous."},
+		{"who": "pip", "en": "Private Pip here! Who's Bramble? Where are you? Over!", "fr": "Ici le soldat Pip ! C'est qui, Bramble ? Tu es où ? À vous !"},
+		{"who": "bramble", "radio": true, "en": "On the bed. I'm the bear. The big soft one. That warm light passed over me last night and I... woke up. A little.", "fr": "Sur le lit. Je suis l'ours. Le gros tout doux. Cette lumière chaude est passée sur moi cette nuit et je me suis... réveillé. Un peu."},
+		{"who": "bramble", "radio": true, "en": "But I can't move. Not one paw. And I've lost my eye. My button eye.", "fr": "Mais je ne peux pas bouger. Pas une patte. Et j'ai perdu mon œil. Mon œil-bouton."},
+		{"who": "pip", "en": "A soldier never leaves a bear behind. Hold on, Bramble. I'm coming. Over and out!", "fr": "Un soldat n'abandonne jamais un ours. Tiens bon, Bramble. J'arrive. Terminé !"},
+		{"who": "bramble", "radio": true, "en": "You don't have to say 'over and out' every time, you know. ...Over.", "fr": "Tu n'es pas obligé de dire « terminé » à chaque fois, tu sais. ... À toi."}
+	]},
+	"c1_hint_ramp": {"mode": "radio", "lines": [
+		{"who": "bramble", "en": "The yellow ruler, Pip. Noa uses it as a slide for her cars. It goes all the way down.", "fr": "La règle jaune, Pip. Noa s'en sert de toboggan pour ses voitures. Elle descend jusqu'en bas."},
+		{"who": "bramble", "en": "Or jump! Soldiers always have a parachute. Press jump again in the air.", "fr": "Ou saute ! Les soldats ont toujours un parachute. Appuie encore sur saut en l'air."}
+	]},
+	"c1_hint_bed": {"mode": "radio", "lines": [
+		{"who": "bramble", "en": "The race track by the bed goes up like a hill. That's how the cars visit me.", "fr": "Le circuit à côté du lit monte comme une colline. C'est comme ça que les voitures viennent me voir."}
+	]},
+	"c1_bramble_eye": {"mode": "scene", "lines": [
+		{"who": "bramble", "en": "Oh! You're tiny. I mean... hello. You're very well-proportioned.", "fr": "Oh ! Tu es minuscule. Enfin... bonjour. Tu es très bien proportionné."},
+		{"who": "pip", "en": "Where did you lose the eye?", "fr": "Où est-ce que tu as perdu ton œil ?"},
+		{"who": "bramble", "en": "Noa read me a story last night. The one with the lighthouse. I think it popped off and fell between the pages.", "fr": "Noa m'a lu une histoire hier soir. Celle avec le phare. Je crois qu'il a sauté et qu'il est tombé entre les pages."},
+		{"who": "bramble", "en": "The book went back on the shelf. The bottom shelf. I'm almost sure. Mostly sure.", "fr": "Le livre est retourné sur l'étagère. L'étagère du bas. J'en suis presque sûr. Plutôt sûr."},
+		{"who": "pip", "en": "Then I'll pull out every book on that shelf if I have to.", "fr": "Alors je sortirai tous les livres de cette étagère s'il le faut."}
+	]},
+	"c1_found_eye": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "Found it! One button eye, slightly dusty.", "fr": "Trouvé ! Un œil-bouton, un peu poussiéreux."},
+		{"who": "bramble", "en": "My eye! Oh, bring it here, Pip. Please.", "fr": "Mon œil ! Oh, apporte-le-moi, Pip. S'il te plaît."}
+	]},
+	"c1_spark": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "Hold still. ...There. Push... and click.", "fr": "Bouge pas. ... Voilà. On pousse... et clic."},
+		{"who": "bramble", "en": "I can see all of you now! Hello, Private Pip.", "fr": "Je te vois en entier, maintenant ! Bonjour, soldat Pip."},
+		{"who": "bramble", "en": "But I still can't move. I can feel the warm bit inside me... it's just too small.", "fr": "Mais je ne peux toujours pas bouger. Je sens le petit bout chaud en moi... il est juste trop petit."},
+		{"who": "pip", "en": "Then maybe I could lend you mine. I'll jump in. Just for a while.", "fr": "Alors je pourrais peut-être te prêter le mien. Je saute dedans. Juste un moment."},
+		{"who": "bramble", "en": "An eight-year-old has hugged me every night for three years. I'm used to company.", "fr": "Une petite fille me serre dans ses bras toutes les nuits depuis trois ans. J'ai l'habitude d'avoir de la compagnie."}
+	]},
+	"c1_possessed": {"mode": "radio", "lines": [
+		{"who": "bramble", "en": "Whoa. Whoa! We're walking! I'm walking! Is it always like this?", "fr": "Ouah. Ouah ! On marche ! Je marche ! C'est toujours comme ça ?"},
+		{"who": "pip", "en": "Heavy bear, big punch. The toy chest lid is always too heavy for me. Not for you.", "fr": "Ours lourd, gros coup de poing. Le couvercle du coffre à jouets est toujours trop lourd pour moi. Pas pour toi."}
+	]},
+	"c1_camp": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "The toy chest! There's room for an army in here.", "fr": "Le coffre à jouets ! Il y a de la place pour une armée là-dedans."},
+		{"who": "bramble", "en": "It's a bit dark. And there's a sock.", "fr": "C'est un peu sombre. Et il y a une chaussette."},
+		{"who": "pip", "en": "This is base camp now. One day the rest of my platoon will be here too.", "fr": "Ce sera notre camp de base. Un jour, le reste de mon régiment sera là aussi."},
+		{"who": "pip", "en": "Noa's bucket of soldiers spilled ages ago. They're all over the apartment. Asleep.", "fr": "Le seau de soldats de Noa s'est renversé il y a longtemps. Ils sont partout dans l'appartement. Endormis."},
+		{"who": "bramble", "en": "Then we'll bring them home. One by one.", "fr": "Alors on les ramènera. Un par un."},
+		{"who": "pip", "en": "Now hop out for me. My turn to stretch.", "fr": "Allez, je sors. À mon tour de me dégourdir."}
+	]},
+	"c1_cold": {"mode": "scene", "lines": [
+		{"who": "bramble", "radio": true, "en": "Pip... do you hear that? A music box.", "fr": "Pip... tu entends ? Une boîte à musique."},
+		{"who": "pip", "en": "It's coming from under the door. And the light's gone all... blue.", "fr": "Ça vient de sous la porte. Et la lumière est devenue toute... bleue."},
+		{"who": "lumen", "en": "Little ones... little sleepy ones... lend me your glow. Just a little. Just enough.", "fr": "Mes petits... mes petits endormis... prêtez-moi votre lueur. Juste un peu. Juste assez."},
+		{"who": "clash", "en": "CLASH! CLASH! Clash-clash-CLASH!", "fr": "CLASH ! CLASH ! Clash-clash-CLASH !"},
+		{"who": "bramble", "radio": true, "en": "That's Clash, the cymbal monkey! His eyes have gone cold. He's not himself!", "fr": "C'est Clash, le singe à cymbales ! Ses yeux sont devenus tout froids. Ce n'est plus lui !"},
+		{"who": "pip", "en": "Then we calm him down. Gently, if we can. Bramble's punch is good. My rifle works too.", "fr": "Alors on le calme. Gentiment, si possible. Le poing de Bramble, c'est bien. Mon fusil aussi."}
+	]},
+	"c1_clash_down": {"mode": "scene", "lines": [
+		{"who": "clash", "en": "...clash? Where... where am I? It was so cold. Like winter, inside.", "fr": "... clash ? Où... où suis-je ? Il faisait si froid. Comme un hiver, à l'intérieur."},
+		{"who": "pip", "en": "Something took your glow, Clash. Something with a music box.", "fr": "Quelque chose t'a pris ta lueur, Clash. Quelque chose avec une boîte à musique."},
+		{"who": "clash", "en": "Out there. In the hall. It called me, and I couldn't stop clashing... So sleepy now... clash.", "fr": "Là-bas. Dans le couloir. Ça m'a appelé, et je ne pouvais plus m'arrêter... Tellement sommeil, maintenant... clash."},
+		{"who": "bramble", "radio": true, "en": "Pip, the door! The draught from the window is pushing it shut!", "fr": "Pip, la porte ! Le courant d'air de la fenêtre est en train de la fermer !"},
+		{"who": "pip", "en": "If it closes, we'll never know what's out there. I need speed. Real speed.", "fr": "Si elle se ferme, on ne saura jamais ce qu'il y a dehors. Il me faut de la vitesse. De la vraie."},
+		{"who": "bramble", "radio": true, "en": "Dash! Noa's monster racer, by the toy chest. Fastest thing in this room. Ask him nicely.", "fr": "Dash ! Le bolide de Noa, près du coffre à jouets. Le plus rapide de la chambre. Demande-lui gentiment."}
+	]},
+	"c1_dash": {"mode": "radio", "lines": [
+		{"who": "dash", "en": "VROOM! Who's driving? Doesn't matter! Count with me: three, two, one, GO!", "fr": "VROUM ! Qui conduit ? On s'en fiche ! Compte avec moi : trois, deux, un, PARTEZ !"},
+		{"who": "pip", "en": "Through the gaps in the mess, Dash, straight to the door!", "fr": "Par les passages dans le bazar, Dash, droit vers la porte !"}
+	]},
+	"c1_door": {"mode": "scene", "lines": [
+		{"who": "dash", "en": "Forty seconds flat! Well, forty-something. I counted!", "fr": "Quarante secondes pile ! Enfin, quarante et quelques. J'ai compté !"},
+		{"who": "pip", "en": "It shut... but there's a gap underneath. Too small for you, Dash. Just right for me.", "fr": "Elle s'est fermée... mais il y a un espace en dessous. Trop petit pour toi, Dash. Pile pour moi."},
+		{"who": "bramble", "radio": true, "en": "Be careful out there, Pip. Keep the walkie-talkie close. I'll be at base camp. Over.", "fr": "Sois prudent, là-dehors, Pip. Garde le talkie-walkie près de toi. Je serai au camp de base. À toi."},
+		{"who": "pip", "en": "Private Pip, heading out. Over and out. ...Sorry. Habit.", "fr": "Soldat Pip, en route. Terminé. ... Pardon. L'habitude."}
+	]},
+	"c1_book_none": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "Just pages. No eye in this one.", "fr": "Juste des pages. Pas d'œil dans celui-là."}
+	]},
+	"c1_clock": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "Twenty to eight. Noa's at school by now. The whole room is ours.", "fr": "Huit heures moins vingt. Noa est à l'école, maintenant. Toute la chambre est à nous."}
+	]},
+	"c1_nightlight": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "An empty socket. There used to be a little moon here. A night-light. Where did it go?", "fr": "Une prise vide. Il y avait une petite lune, ici. Une veilleuse. Où est-elle passée ?"}
+	]}
+}

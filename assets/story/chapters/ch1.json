@@ -1,0 +1,100 @@
+{
+	"chapter": 1,
+	"title": "BRAVE", "title_fr": "BRAVE",
+	"subtitle": "Chapter 1 · Monday morning", "subtitle_fr": "Chapitre 1 · Lundi matin",
+	"room": "bedroom", "time_of_day": "morning", "start": "bedroom.desk_top",
+	"hours": 1.5,
+	"toys": [
+		{"id": "bramble", "type": "teddy", "name": "Bramble", "name_fr": "Bramble", "marker": "bedroom.bed", "rot": 90},
+		{"id": "dash", "type": "racer", "name": "Dash", "name_fr": "Dash", "marker": "bedroom.dash"}
+	],
+	"setup": [
+		{"do": "contents", "id": "bedroom.book_3", "item": "button_eye"},
+		{"do": "lock", "id": "bedroom.door", "reason": "The door is wide open... for now.", "reason_fr": "La porte est grande ouverte... pour l'instant."}
+	],
+	"stub_spots": [
+		{"id": "bedroom.walkie_talkie", "marker": "bedroom.desk_walkie", "verb": "pick_up", "prompt": "Pick up the walkie-talkie", "prompt_fr": "Ramasser le talkie-walkie", "reach": 4.0},
+		{"id": "bedroom.book_1", "pos": [58, 3, -2], "verb": "pull", "prompt": "Pull out the book", "prompt_fr": "Sortir le livre", "reach": 4.0},
+		{"id": "bedroom.book_2", "pos": [58, 3, 6], "verb": "pull", "prompt": "Pull out the book", "prompt_fr": "Sortir le livre", "reach": 4.0},
+		{"id": "bedroom.book_3", "pos": [58, 3, 14], "verb": "pull", "prompt": "Pull out the book", "prompt_fr": "Sortir le livre", "reach": 4.0},
+		{"id": "bedroom.book_4", "pos": [58, 3, 22], "verb": "pull", "prompt": "Pull out the book", "prompt_fr": "Sortir le livre", "reach": 4.0},
+		{"id": "bedroom.toy_chest", "pos": [-8, 4, 34], "verb": "open", "prompt": "Lift the toy chest lid", "prompt_fr": "Soulever le couvercle du coffre", "requires": ["teddy", "tank", "robot", "dino"], "reach": 8.0},
+		{"id": "bedroom.drawer_1", "pos": [53, 21, -30], "verb": "open", "prompt": "Open the drawer", "prompt_fr": "Ouvrir le tiroir", "reach": 5.0},
+		{"id": "bedroom.clock", "pos": [34, 1, 52], "verb": "read", "prompt": "Read the clock", "prompt_fr": "Lire l'heure", "reach": 6.0},
+		{"id": "bedroom.night_light", "marker": "bedroom.nightlight", "verb": "use", "prompt": "Look at the socket", "prompt_fr": "Regarder la prise", "reach": 6.0},
+		{"id": "bedroom.door", "marker": "bedroom.door", "offset": [0, 1, 4], "verb": "use", "prompt": "Crawl under the door", "prompt_fr": "Passer sous la porte", "requires": ["trooper"], "reach": 6.0}
+	],
+	"on_interact": {
+		"bedroom.book_1": [{"do": "dialogue", "id": "c1_book_none", "once": true}],
+		"bedroom.book_2": [{"do": "dialogue", "id": "c1_book_none"}],
+		"bedroom.book_4": [{"do": "dialogue", "id": "c1_book_none"}],
+		"bedroom.clock": [{"do": "dialogue", "id": "c1_clock"}],
+		"bedroom.night_light": [{"do": "dialogue", "id": "c1_nightlight"}]
+	},
+	"cutscenes": {
+		"c1_open": [
+			{"from": [0, 70, 40], "to": [20, 50, 0], "look": [40, 28, -40], "dur": 3.5},
+			{"from": [36, 33, -30], "to": [40, 30.5, -33], "look": "hero", "dur": 2.5}
+		],
+		"c1_clash": [
+			{"from": [-10, 30, 40], "to": [20, 14, 30], "look": "bedroom.arena", "dur": 3.0}
+		]
+	},
+	"first_quest": "c1_brave",
+	"quests": [
+		{"id": "c1_brave", "main": true, "title": "BRAVE", "title_fr": "BRAVE",
+			"desc": "Pip woke up on Noa's desk. Someone is calling on a walkie-talkie.", "desc_fr": "Pip s'est réveillé sur le bureau de Noa. Quelqu'un appelle au talkie-walkie.",
+			"objectives": [
+				{"type": "cutscene", "cutscene": "c1_open"},
+				{"type": "talk", "dialogue": "c1_wake"},
+				{"type": "interact", "target": "bedroom.walkie_talkie", "marker": "bedroom.desk_walkie", "text": "Find the crackling noise on the desk", "text_fr": "Trouve d'où vient le grésillement sur le bureau",
+					"on_done": [{"do": "give_item", "item": "walkie"}, {"do": "dialogue", "id": "c1_radio", "scene": true}], "save": true},
+				{"type": "goto", "marker": "bedroom.floor_desk", "radius": 8, "text": "Get down from the desk", "text_fr": "Descends du bureau",
+					"on_start": [{"do": "dialogue", "id": "c1_hint_ramp"}], "checkpoint": "bedroom.desk_top"},
+				{"type": "goto", "marker": "bedroom.bed", "radius": 10, "text": "Find Bramble, the bear on the bed", "text_fr": "Trouve Bramble, l'ours sur le lit",
+					"on_start": [{"do": "dialogue", "id": "c1_hint_bed"}], "checkpoint": "bedroom.floor_desk",
+					"on_done": [{"do": "dialogue", "id": "c1_bramble_eye", "scene": true}]}
+			],
+			"on_done": [{"do": "start_quest", "id": "c1_eye"}]},
+		{"id": "c1_eye", "main": true, "title": "A Button Eye", "title_fr": "Un œil-bouton",
+			"desc": "Bramble lost his button eye between the pages of a book.", "desc_fr": "Bramble a perdu son œil-bouton entre les pages d'un livre.",
+			"objectives": [
+				{"type": "collect", "item": "button_eye", "marker": "bedroom.bookshelf", "text": "Search the books on the bottom shelf", "text_fr": "Fouille les livres de l'étagère du bas",
+					"checkpoint": "bedroom.bed_floor", "on_done": [{"do": "dialogue", "id": "c1_found_eye"}], "save": true},
+				{"type": "deliver", "item": "button_eye", "toy": "bramble", "radius": 9, "text": "Bring the button eye back to Bramble", "text_fr": "Rapporte l'œil-bouton à Bramble",
+					"on_done": [{"do": "dialogue", "id": "c1_spark", "scene": true}, {"do": "unlock_toy", "kind": "teddy", "name": "Bramble"},
+						{"do": "toast", "text": "Walk up to Bramble and press E / Y to lend him your spark", "text_fr": "Approche-toi de Bramble et appuie sur E / Y pour lui prêter ta lueur", "kind": "info"}]},
+				{"type": "possess", "kind": "teddy", "toy": "bramble", "text": "Lend Bramble your spark: take over the teddy bear", "text_fr": "Prête ta lueur à Bramble : prends le contrôle de l'ours",
+					"on_done": [{"do": "dialogue", "id": "c1_possessed"}], "save": true}
+			],
+			"on_done": [{"do": "start_quest", "id": "c1_camp"}]},
+		{"id": "c1_camp", "main": true, "title": "Base Camp", "title_fr": "Le camp de base",
+			"desc": "The toy chest would make a fine base camp, if only someone could lift the lid.", "desc_fr": "Le coffre à jouets ferait un super camp de base, si seulement quelqu'un pouvait soulever le couvercle.",
+			"objectives": [
+				{"type": "interact", "target": "bedroom.toy_chest", "kind": "teddy", "marker": "bedroom.camp", "text": "As Bramble, lift the heavy lid of the toy chest", "text_fr": "Avec Bramble, soulève le lourd couvercle du coffre à jouets",
+					"on_done": [{"do": "dialogue", "id": "c1_camp", "scene": true}, {"do": "flag", "flag": "camp"}, {"do": "checkpoint", "marker": "bedroom.camp"}]},
+				{"type": "unpossess", "text": "Hop out of Bramble (E / Y)", "text_fr": "Sors de Bramble (E / Y)"},
+				{"type": "wait", "time": 1.5,
+					"on_done": [{"do": "mood", "mood": "cold"}, {"do": "sfx", "name": "clockwork", "db": -6}, {"do": "dialogue", "id": "c1_cold", "scene": true},
+						{"do": "spawn_enemy", "kind": "monkey", "marker": "bedroom.arena", "tag": "clash", "boss": "Clash, Dimmed", "boss_fr": "Clash, assombri", "name": "Clash", "health": 2.5},
+						{"do": "cutscene", "id": "c1_clash"}]},
+				{"type": "defeat", "tag": "clash", "text": "Calm Clash down (Bramble packs a punch)", "text_fr": "Calme Clash (Bramble a du punch)",
+					"on_done": [{"do": "mood", "mood": "normal"}, {"do": "dialogue", "id": "c1_clash_down", "scene": true},
+						{"do": "unlock_toy", "kind": "racer", "name": "Dash"}], "save": true}
+			],
+			"on_done": [{"do": "start_quest", "id": "c1_door"}]},
+		{"id": "c1_door", "main": true, "title": "Under the Door", "title_fr": "Sous la porte",
+			"desc": "The draught is pushing the bedroom door shut. Only the fastest toy can make it.", "desc_fr": "Le courant d'air pousse la porte de la chambre. Seul le jouet le plus rapide peut y arriver.",
+			"objectives": [
+				{"type": "possess", "kind": "racer", "toy": "dash", "text": "Take over Dash, the monster racer", "text_fr": "Prends le contrôle de Dash, le bolide",
+					"on_done": [{"do": "dialogue", "id": "c1_dash"}]},
+				{"type": "race", "kind": "racer", "time": 45, "bonus": 4, "radius": 8, "checkpoints": ["bedroom.race_1", "bedroom.race_2", "bedroom.race_3", "bedroom.race_4", "bedroom.door"],
+					"text": "Race through the gaps to the door before it shuts!", "text_fr": "Fonce par les passages jusqu'à la porte avant qu'elle se ferme !",
+					"fail": "The door is nearly shut! Try again.", "fail_fr": "La porte est presque fermée ! Recommence.",
+					"on_done": [{"do": "dialogue", "id": "c1_door", "scene": true}, {"do": "unlock", "id": "bedroom.door"}], "save": true},
+				{"type": "unpossess", "text": "Hop out of Dash", "text_fr": "Sors de Dash"},
+				{"type": "interact", "target": "bedroom.door", "marker": "bedroom.door", "text": "Crawl under the door", "text_fr": "Passe sous la porte"},
+				{"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "To be continued", "title_fr": "À suivre", "subtitle": "Next: the hallway", "subtitle_fr": "Prochainement : le couloir"}]}
+			]}
+	]
+}

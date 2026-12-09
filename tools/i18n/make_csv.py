@@ -598,6 +598,11 @@ FR.update({
     "One Minute Left! (sting)": "Plus qu'une minute ! (jingle)",
 })
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fr_story  # story lane: assets/story data + src/story UI strings
+FR.update(fr_story.FR)
+
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "..", "..", "assets", "i18n", "strings.csv")
 os.makedirs(os.path.dirname(out), exist_ok=True)

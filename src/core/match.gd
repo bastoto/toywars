@@ -33,6 +33,7 @@ var _by_id := {}
 var _next_net_id := 1
 var _next_pid := 0
 var map_data := {}
+var story: Node = null              ## story mode: StoryDirector (src/story/, docs/STORY.md)
 var client_mode := false            ## online client: no simulation, state comes from the server
 var _pawn_by_net := {}               ## client: net id -> Pawn
 var props_by_id := {}                ## physics props (same ids on server and clients)
@@ -61,7 +62,8 @@ func _ready() -> void:
 		props_by_id[(pp as PhysicsProp).prop_id] = pp
 	_create_views_root()
 	Game.music.match_started(self)
-	get_tree().create_timer(0.6).timeout.connect(func() -> void: Sfx.play_ui("vo_fight", -2.0, false))
+	if str(config.get("mode", "")) != "story":
+		get_tree().create_timer(0.6).timeout.connect(func() -> void: Sfx.play_ui("vo_fight", -2.0, false))
 	if client_mode:
 		_create_mode()
 		Net.client_match_ready()
@@ -120,6 +122,8 @@ func _create_mode() -> void:
 			mode = ModeKOTH.new()
 		"takeover":
 			mode = ModeTakeover.new()
+		"story":
+			mode = ModeStory.new()
 		_:
 			mode = ModeTDM.new()
 	mode.name = "Mode"

@@ -1,0 +1,201 @@
+extends RefCounted
+## Story-mode test scenarios (story lane). Run: tools/shot.ps1 -Scenario story_ch1 (see docs/STORY.md).
+
+var dev: Node
+var m: Match
+var d: StoryDirector
+var p: Participant
+var rc: RemoteController
+
+const SLOT := 2     ## test slot (slots 0-1 stay the player's)
+
+
+func _boot(slot := SLOT) -> void:
+	StoryState.delete_slot(slot)
+	StoryState.set_current(null)
+	StoryLaunch.start(slot, true, 1)
+	while Game.match_node == null or not Game.match_node.is_node_ready():
+		await dev.get_tree().process_frame
+	await dev.frames(8)
+	m = Game.match_node
+	m.config["stay_after_end"] = true
+	d = StoryDirector.of_match()
+	p = m.local_participants()[0]
+	rc = dev.script_controller(p)
+
+
+func _ia() -> Node:
+	return StoryApi.interact()
+
+
+func _obj() -> String:
+	var t := d.tracked()
+	if t.is_empty():
+		return "(none)"
+	return "%s #%d %s" % [t.quest.id, t.quest.i, str((t.obj as Dictionary).get("type", ""))]
+
+
+## Plays out blocking dialogue (and cutscenes), screenshotting the first line of each.
+func _talk(tag: String, max_t := 30.0) -> void:
+	var t := 0.0
+	var shot_done := false
+	while t < max_t:
+		await dev.wait(0.25)
+		t += 0.25
+		if d.cutscene and d.cutscene._i >= 0:
+			if not shot_done:
+				await dev.wait(1.2)
+				await dev.shot(tag + "_cut")
+				shot_done = true
+			continue
+		if d.dialogue.is_blocking():
+			if not shot_done:
+				await dev.wait(1.0)
+				await dev.shot(tag)
+				shot_done = true
+			d.dialogue.dev_advance()
+			continue
+		var ty := _obj().get_slice(" ", 2)
+		if d._busy <= 0 and t > 0.6 and not (ty in ["talk", "cutscene", "wait"]) and d._queue.is_empty():
+			return
+
+
+func _tp(pos: Vector3, yaw := 0.0) -> void:
+	var pw := p.pawn
+	pw.global_position = pos + Vector3.UP * 0.3
+	pw.velocity = Vector3.ZERO
+	pw.reset_physics_interpolation()
+	rc.set_aim(yaw, -0.1)
+
+
+func _use(id: String) -> void:
+	var ok: bool = _ia().call("stub_use", id, "", p.pawn)
+	dev.log_line("use %s -> %s  (obj %s)" % [id, ok, _obj()])
+
+
+func _possess() -> void:
+	rc.state.possess = true
+	await dev.wait(0.6)
+	dev.log_line("pawn now %s" % p.pawn.kind)
+
+
+func ch1(the_dev: Node) -> void:
+	dev = the_dev
+	await _boot()
+	dev.log_line("story chapter %d, obj %s" % [d.state.chapter, _obj()])
+	await _talk("c1_01_wake", 40.0)
+	await dev.wait(0.5)
+	dev.log_line("after wake: %s" % _obj())
+	await dev.shot("c1_02_desk")
+	# the walkie-talkie
+	var w := d.marker_pos("bedroom.desk_walkie")
+	_tp(w + Vector3(3, 0, 0), PI * 0.5)
+	await dev.wait(0.5)
+	await dev.shot("c1_03_walkie_prompt")
+	_use("bedroom.walkie_talkie")
+	await _talk("c1_04_radio")
+	dev.log_line("after radio: %s" % _obj())
+	await dev.wait(1.0)
+	await dev.shot("c1_05_objective_down")
+	_tp(d.marker_pos("bedroom.floor_desk"), PI * 0.5)
+	await dev.wait(0.8)
+	dev.log_line("after floor: %s" % _obj())
+	_tp(d.marker_pos("bedroom.bed") + Vector3(6, 0, 0), PI * 0.5)
+	await dev.wait(0.5)
+	await _talk("c1_06_bramble")
+	dev.log_line("after bramble: %s" % _obj())
+	# books
+	_tp(Vector3(54, 0, 14), -PI * 0.5)
+	await dev.wait(0.6)
+	await dev.shot("c1_07_books")
+	_use("bedroom.book_2")
+	await dev.wait(0.5)
+	_use("bedroom.book_3")
+	await dev.wait(1.0)
+	await dev.shot("c1_08_eye_found")
+	dev.log_line("inventory %s obj %s" % [d.state.inventory, _obj()])
+	# deliver
+	var br := d.named_toy("bramble")
+	dev.log_line("bramble %s" % (br.global_position if br else "MISSING"))
+	_tp(br.global_position + Vector3(4, 0, 0), PI * 0.5)
+	await dev.wait(0.6)
+	await _talk("c1_09_spark")
+	dev.log_line("unlocked %s obj %s" % [d.state.toys_unlocked, _obj()])
+	_tp(br.global_position + Vector3(2.5, 0, 0), PI * 0.5)
+	await dev.wait(0.3)
+	await _possess()
+	await dev.wait(1.0)
+	await dev.shot("c1_10_bramble_possessed")
+	dev.log_line("after possess: %s" % _obj())
+	# toy chest as Bramble
+	_tp(d.marker_pos("bedroom.camp") + Vector3(0, 0, -4), PI)
+	await dev.wait(0.8)
+	await dev.shot("c1_11_chest")
+	_use("bedroom.toy_chest")
+	await _talk("c1_12_camp")
+	dev.log_line("after chest: %s" % _obj())
+	await _possess()
+	await dev.wait(1.0)
+	await _talk("c1_13_cold", 40.0)
+	dev.log_line("after cold: %s  clash left %d" % [_obj(), d.enemies_left("clash")])
+	await dev.wait(1.0)
+	await dev.shot("c1_14_clash_fight")
+	var clash: Pawn = d._enemies.get("clash", [null])[0]
+	if clash:
+		dev.log_line("clash hp %.0f / %.0f" % [clash.health, clash.max_health])
+		dev.camera_at(0, clash.global_position + Vector3(7, 5, 7), clash.global_position + Vector3.UP * 2.0)
+		await dev.wait(0.8)
+		await dev.shot("c1_15_clash_close")
+		dev.camera_release(0)
+		clash.take_damage(clash.health + 10.0, p.id)
+		await dev.wait(0.8)
+		dev.log_line("clash after: alive %s calmed %s" % [clash.alive, clash.has_meta("story_calmed")])
+	await dev.wait(1.5)
+	await _talk("c1_16_clash_down")
+	dev.log_line("after clash: %s unlocked %s" % [_obj(), d.state.toys_unlocked])
+	# Dash and the race
+	var dash := d.named_toy("dash")
+	_tp(dash.global_position + Vector3(3, 0, 0), PI * 0.5)
+	await dev.wait(0.4)
+	await _possess()
+	await dev.wait(1.0)
+	await dev.shot("c1_17_dash")
+	dev.log_line("after dash: %s race %s" % [_obj(), d.race_info()])
+	for cp in ["bedroom.race_1", "bedroom.race_2", "bedroom.race_3", "bedroom.race_4"]:
+		_tp(d.marker_pos(cp), 0.0)
+		await dev.wait(0.5)
+		if cp == "bedroom.race_2":
+			await dev.shot("c1_18_race")
+	_tp(d.marker_pos("bedroom.door") + Vector3(0, 0, -2), 0.0)
+	await dev.wait(0.5)
+	await _talk("c1_19_door")
+	dev.log_line("after race: %s" % _obj())
+	await _possess()
+	await dev.wait(0.6)
+	_tp(d.marker_pos("bedroom.door") + Vector3(0, 0, -3), 0.0)
+	await dev.wait(0.5)
+	_use("bedroom.door")
+	await dev.wait(1.5)
+	await dev.shot("c1_20_end")
+	dev.log_line("save: %s" % JSON.stringify(StoryState.load_slot(SLOT).to_dict()).left(600))
+
+
+## Menus: Story menu slots, the pause journal (quests / map / finds), French.
+func ui(the_dev: Node) -> void:
+	dev = the_dev
+	await _boot()
+	await _talk("ui_01", 40.0)
+	m.toggle_pause(p)
+	await dev.wait(0.5)
+	await dev.shot("ui_02_pause")
+	var pm: Node = m.get("_pause_menu")
+	pm.call("_open_sub", StoryJournal.new())
+	await dev.wait(0.5)
+	await dev.shot("ui_03_journal_quests")
+	var j: StoryJournal = pm.get("_sub")
+	j._set_tab(1)
+	await dev.wait(0.3)
+	await dev.shot("ui_04_journal_map")
+	j._set_tab(2)
+	await dev.wait(0.3)
+	await dev.shot("ui_05_journal_finds")

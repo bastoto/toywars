@@ -1,0 +1,20 @@
+{
+	"soldier": [
+		{"id": "s_bed_under", "room": "bedroom", "pos": [-50, 0.1, 2]},
+		{"id": "s_bed_chest", "room": "bedroom", "pos": [-14, 20.8, 46]},
+		{"id": "s_bed_castle", "room": "bedroom", "pos": [30, 0.1, 40]},
+		{"id": "s_bed_desk", "room": "bedroom", "pos": [56, 28.4, -36]},
+		{"id": "s_bed_shelf", "room": "bedroom", "pos": [65, 65.8, 4], "note": "needs flight"}
+	],
+	"gear": [
+		{"id": "g_bed_drawer", "room": "bedroom", "container": "bedroom.drawer_1",
+			"note": "A good spring is patient. It gives its strength a little at a time. - J.", "note_fr": "Un bon ressort est patient. Il donne sa force un peu à la fois. - J."},
+		{"id": "g_bed_book", "room": "bedroom", "container": "bedroom.book_1",
+			"note": "Built a lantern for Inès tonight. She says the dark is less dark now. - J.", "note_fr": "J'ai fabriqué une lanterne pour Inès ce soir. Elle dit que le noir est moins noir maintenant. - J."}
+	],
+	"sticker": [
+		{"id": "k_bed_chair", "room": "bedroom", "pos": [32, 0.1, -14]},
+		{"id": "k_bed_mat", "room": "bedroom", "pos": [-10, 0.1, 14]},
+		{"id": "k_bed_window", "room": "bedroom", "pos": [4, 33.4, -52]}
+	]
+}

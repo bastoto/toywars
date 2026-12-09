@@ -4829,3 +4829,13 @@ func sc_video(dev: Node) -> void:
 		me.camera_fps = bool(s[0])
 		await dev.frames(int(float(s[1]) * fps))
 	dev.log_line("VIDEO_END frame=%d  %s | %s" % [Engine.get_frames_drawn(), m.mode.hud_text(me), m.mode.status_text(me)])
+
+# --- story ---
+# Story-mode scenarios live in src/dev/story_scenarios.gd (story lane).
+
+func sc_story_ch1(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().ch1(dev)
+
+
+func sc_story_ui(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().ui(dev)
