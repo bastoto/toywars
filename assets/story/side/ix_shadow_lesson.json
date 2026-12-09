@@ -1,0 +1,88 @@
+{
+	"id": "ix_shadow_lesson",
+	"chapter": 5,
+	"room": "bathroom",
+	"auto": "chapter",
+	"title": "Shadow Lesson",
+	"title_fr": "Leçon d'ombre",
+	"desc": "Hush wants to teach Pip something. Hush does not use words.",
+	"desc_fr": "Chut veut apprendre quelque chose à Pip. Chut n'utilise pas de mots.",
+	"objectives": [
+		{
+			"type": "state",
+			"target": "bathroom.curtains",
+			"key": "open",
+			"op": "==",
+			"value": false,
+			"text": "Hush points at the window: draw the curtains",
+			"text_fr": "Chut montre la fenêtre : tire les rideaux"
+		},
+		{
+			"type": "possess",
+			"kind": "ninja",
+			"text": "Ride Hush",
+			"text_fr": "Prends le contrôle de Chut"
+		},
+		{
+			"type": "goto",
+			"marker": "bathroom.corner_ne",
+			"kind": "ninja",
+			"radius": 9,
+			"text": "Stand in the darkest corner and wait",
+			"text_fr": "Tiens-toi dans le coin le plus sombre et attends",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_shadow_lesson_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_ix_shadow"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_shadow_lesson_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "It's so dark I can't see my own hands. ...Hush? Are you still there?",
+					"fr": "Il fait si noir que je ne vois plus mes mains. ... Chut ? Tu es toujours là ?"
+				},
+				{
+					"who": "hush",
+					"en": "...",
+					"fr": "..."
+				},
+				{
+					"who": "pip",
+					"en": "Oh. You were right next to me the whole time. I just couldn't see you.",
+					"fr": "Oh. Tu étais juste à côté de moi depuis le début. Je ne te voyais pas, c'est tout."
+				},
+				{
+					"who": "bramble",
+					"en": "Bramble to Pip. I think that's the lesson. The dark isn't something that comes in. It's only the room with its eyes shut. Everyone's still there. Over.",
+					"fr": "Bramble à Pip. Je crois que c'est ça, la leçon. Le noir, ce n'est pas quelque chose qui entre. C'est juste la pièce qui ferme les yeux. Tout le monde est encore là. Terminé."
+				},
+				{
+					"who": "pip",
+					"en": "Lumen thinks the dark makes you disappear. It doesn't, does it.",
+					"fr": "Lumen pense que le noir fait disparaître. C'est faux, hein."
+				},
+				{
+					"who": "hush",
+					"en": "...",
+					"fr": "..."
+				},
+				{
+					"who": "pip",
+					"en": "He left something in my hand. A gear. I didn't even feel him do it.",
+					"fr": "Il m'a glissé quelque chose dans la main. Un engrenage. Je ne l'ai même pas senti."
+				}
+			]
+		}
+	}
+}

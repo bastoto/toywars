@@ -120,8 +120,8 @@ func _build() -> void:
 	lever = Node3D.new()
 	lever.position = Vector3(4.4, 4.6, 0)
 	add_child(lever)
-	MeshGen.rbox(Vector3(0.6, 1.4, 0.7), 0.25, chrome, Vector3.ZERO, lever)
-	MeshGen.rbox(Vector3(1.4, 0.7, 1.4), 0.3, Mats.toy(Color(0.15, 0.15, 0.17), 0.4, "gloss"), Vector3(0.7, 0, 0), lever)
+	InteractFx.box(Vector3(0.6, 1.4, 0.7), 0.25, chrome, Vector3.ZERO, lever)
+	InteractFx.box(Vector3(1.4, 0.7, 1.4), 0.3, Mats.toy(Color(0.15, 0.15, 0.17), 0.4, "gloss"), Vector3(0.7, 0, 0), lever)
 	for mi in Interactable.merge_part(lever):
 		highlight_meshes.append(mi)
 	toast = Node3D.new()
@@ -129,14 +129,14 @@ func _build() -> void:
 	var bread := Mats.toy(Color(0.86, 0.62, 0.32), 0.8, "matte")
 	var crust := Mats.toy(Color(0.62, 0.38, 0.18), 0.7, "matte")
 	for x in [-1.8, 1.8]:
-		MeshGen.rbox(Vector3(2.6, 3.0, 0.5), 0.6, bread, Vector3(x, 7.2, 0), toast)
-		MeshGen.rbox(Vector3(2.8, 0.5, 0.6), 0.25, crust, Vector3(x, 8.55, 0), toast)
+		InteractFx.box(Vector3(2.6, 3.0, 0.5), 0.6, bread, Vector3(x, 7.2, 0), toast)
+		InteractFx.box(Vector3(2.8, 0.5, 0.6), 0.25, crust, Vector3(x, 8.55, 0), toast)
 	Interactable.merge_part(toast)
 	glow = Node3D.new()
 	add_child(glow)
 	var hot := Mats.emissive(Color(1.0, 0.42, 0.1), 1.6)
 	for x in [-1.8, 1.8]:
-		var g := MeshGen.rbox(Vector3(2.8, 0.12, 0.8), 0.05, hot, Vector3(x, 6.42, 0), glow)
+		var g := InteractFx.box(Vector3(2.8, 0.12, 0.8), 0.05, hot, Vector3(x, 6.42, 0), glow)
 		g.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	Interactable.merge_part(glow)
 	glow.visible = false

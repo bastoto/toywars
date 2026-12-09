@@ -127,7 +127,7 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 			create_tween().tween_property(knob, "transform", to, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if room_light:
 		_set_room_light(on)
-		load("res://src/interact/objects/room_light.gd").refresh(self)
+		Interact.room_light_refresh(self)
 	if practical_kind != "":
 		_set_practical(on)
 	if on and loop_name != "" and _loop == null and is_inside_tree():

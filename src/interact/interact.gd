@@ -212,6 +212,7 @@ func begin_match(config: Dictionary) -> void:
 	_holds.clear()
 	_hl_on.clear()
 	_masks.clear()
+	_dark_rooms.clear()
 	_enabled = bool(config.get("interactables", str(config.get("mode", "")) == "story"))
 	if not _enabled:
 		_release()
@@ -221,6 +222,18 @@ func begin_match(config: Dictionary) -> void:
 ## Versus with objects on (the opt-in): the fun extras (launch pads, puddles, loud distractions).
 func is_versus() -> bool:
 	return _enabled and auto_close
+
+
+# --- darkness: room_light.gd is loaded only once a room's curtains have been shut ---
+var _dark_rooms := {}
+
+
+func room_light_refresh(n: Node) -> void:
+	var room := str(n.get("id")).get_slice(".", 0)
+	if not bool(get_state(room + ".curtains").get("open", true)):
+		_dark_rooms[room] = true
+	if _dark_rooms.has(room):
+		load("res://src/interact/objects/room_light.gd").refresh(n)
 
 
 # --- sound masks: a TV at full volume drowns the footsteps around it (Sfx.play_at asks masks_step) ---

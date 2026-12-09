@@ -1,0 +1,88 @@
+{
+	"id": "ix_clock_chime",
+	"chapter": 6,
+	"room": "living_room",
+	"auto": "chapter",
+	"title": "Grandpa's Chime",
+	"title_fr": "Le carillon de Papi",
+	"desc": "The mantel clock stopped the week Grandpa Jules left. Four notes are painted under its face.",
+	"desc_fr": "La pendule de la cheminée s'est arrêtée la semaine où Papi Jules est parti. Quatre notes sont peintes sous le cadran.",
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "living_room.clock",
+			"text": "Wind the mantel clock",
+			"text_fr": "Remonte la pendule de la cheminée",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_clock_chime_wound"
+				}
+			]
+		},
+		{
+			"type": "sequence",
+			"targets": [
+				"living_room.piano_key_1",
+				"living_room.piano_key_3",
+				"living_room.piano_key_5",
+				"living_room.piano_key_8"
+			],
+			"text": "Play the painted notes on the piano: first, third, fifth, last",
+			"text_fr": "Joue les notes peintes au piano : la première, la troisième, la cinquième, la dernière",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_clock_chime_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_ix_chime"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_clock_chime_wound": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Bramble to Pip. It's ticking. I haven't heard that tick in a year. The chime is broken though. It used to play four notes on the hour. Over.",
+					"fr": "Bramble à Pip. Elle fait tic-tac. Je n'avais pas entendu ce tic-tac depuis un an. Mais le carillon est cassé. Il jouait quatre notes à chaque heure. Terminé."
+				}
+			]
+		},
+		"ix_clock_chime_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Do, mi, sol, do. That's it, isn't it? That's the chime.",
+					"fr": "Do, mi, sol, do. C'est ça, hein ? C'est le carillon."
+				},
+				{
+					"who": "wobble",
+					"en": "By my shield. The very same. Grandpa Jules played it on this piano every night to set the clock right.",
+					"fr": "Par mon bouclier. Exactement le même. Papi Jules le jouait chaque soir sur ce piano pour régler la pendule."
+				},
+				{
+					"who": "bramble",
+					"en": "And Noa sang over it. Badly. On purpose. He'd pretend to be cross, and then sing worse.",
+					"fr": "Et Noa chantait par-dessus. Faux. Exprès. Il faisait semblant d'être fâché, et puis il chantait encore plus faux."
+				},
+				{
+					"who": "pip",
+					"en": "He made a lot of things that keep going after he stopped. The clock. The lantern.",
+					"fr": "Il a fabriqué plein de choses qui continuent après lui. La pendule. La lanterne."
+				},
+				{
+					"who": "wobble",
+					"en": "And a family that sings badly on purpose. The best of his works, I'd say. Look: the chime's missing piece was wedged in the clock's foot all along.",
+					"fr": "Et une famille qui chante faux exprès. Sa plus belle œuvre, à mon avis. Regarde : la pièce manquante du carillon était coincée dans le pied de la pendule."
+				}
+			]
+		}
+	}
+}

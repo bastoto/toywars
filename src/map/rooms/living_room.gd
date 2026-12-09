@@ -15,7 +15,7 @@ static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	var hw := size.x * 0.5
 	var hd := size.z * 0.5
 	if Interact.build_objects(): # living_room.light_switch: a pull cord by the door
-		load(IX + "bedroom.gd").switch_cord(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, hd), PI)
+		load(IX + "light_switch.gd").make(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, hd), PI)
 	var h := size.y
 	# fabric drum lamp over the coffee table
 	for lp in room.get("lamps", []):
@@ -406,8 +406,8 @@ static func _piano(b: Node3D) -> void:
 			k.priority = 0.2
 			k.cap = Node3D.new()
 			k.add_child(k.cap)
-			MeshGen.rbox(Vector3(3.6, 0.35, 6.4), 0.12, keys_white, Vector3(0, 0.15, 0), k.cap)
-			MeshGen.rbox(Vector3(3.4, 0.08, 0.5), 0.03, Mats.toy(Color(0.9, 0.3, 0.3) if i == 0 else Color(0.6, 0.6, 0.62), 0.4, "gloss"), Vector3(0, 0.36, 2.9), k.cap)
+			InteractFx.box(Vector3(3.6, 0.35, 6.4), 0.12, keys_white, Vector3(0, 0.15, 0), k.cap)
+			InteractFx.box(Vector3(3.4, 0.08, 0.5), 0.03, Mats.toy(Color(0.9, 0.3, 0.3) if i == 0 else Color(0.6, 0.6, 0.62), 0.4, "gloss"), Vector3(0, 0.36, 2.9), k.cap)
 			k.dip = Vector3(0, -0.3, 0)
 			k.turn = Vector3(0.05, 0, 0)
 			k.finish()

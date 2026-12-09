@@ -236,6 +236,16 @@ func _show_channel(ch: int) -> void:
 
 
 func _static_burst() -> void:
+	if _static == null:
+		# built on the first channel change only
+		_static = Node3D.new()
+		_static.position.z = 0.5
+		_pic.add_child(_static)
+		_rect(_static, Vector2(screen_size.x, screen_size.y), Vector3.ZERO, Color(0.42, 0.42, 0.46))
+		for k in 9:
+			_rect(_static, Vector2(screen_size.x * 0.5, 1.2), Vector3(0, -screen_size.y * 0.42 + k * screen_size.y * 0.1, 0.02), Color(0.75, 0.75, 0.8) if k % 2 == 0 else Color(0.2, 0.2, 0.24))
+		for n in _static.get_children():
+			(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_static.visible = true
 	for c in _static.get_children():
 		(c as Node3D).scale.x = randf_range(0.2, 1.0)
@@ -261,7 +271,7 @@ func _tick() -> void:
 	var ch := clampi(int(state.get("channel", 1)), 1, CHANNELS) - 1
 	for a in _anims[ch]:
 		_animate(a[0], str(a[1]), a[2])
-	if _static.visible:
+	if _static and _static.visible:
 		for c in _static.get_children():
 			(c as Node3D).position.x = randf_range(-screen_size.x * 0.3, screen_size.x * 0.3)
 
@@ -335,14 +345,6 @@ func _ensure_picture() -> void:
 	for i in CHANNELS:
 		_chans.append(null)
 		_anims.append([])
-	# static (channel change)
-	_static = Node3D.new()
-	_static.position.z = 0.5
-	_pic.add_child(_static)
-	_rect(_static, Vector2(screen_size.x, screen_size.y), Vector3.ZERO, Color(0.42, 0.42, 0.46))
-	for k in 9:
-		_rect(_static, Vector2(screen_size.x * 0.5, 1.2), Vector3(0, -screen_size.y * 0.42 + k * screen_size.y * 0.1, 0.02), Color(0.75, 0.75, 0.8) if k % 2 == 0 else Color(0.2, 0.2, 0.24))
-	_static.visible = false
 	# on-screen display (top right)
 	_osd = Node3D.new()
 	_osd.position = Vector3(screen_size.x * 0.5 - 8.0, screen_size.y * 0.5 - 3.2, 0.6)
@@ -366,6 +368,16 @@ func _ensure_channel(i: int) -> void:
 		1: _ch_ocean(root, _anims[1])
 		2: _ch_space(root, _anims[2])
 		_: _ch_lantern(root, _anims[3])
+	# fewer nodes: merge the still shapes into one mesh per colour, and each moving group on its own
+	var movers: Array = []
+	for e in _anims[i]:
+		var mv: Node3D = e[0]
+		mv.set_meta("no_merge", true)
+		movers.append(mv)
+	merge_part(root)
+	for mv in movers:
+		mv.remove_meta("no_merge")
+		merge_part(mv)
 	for n in root.find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 

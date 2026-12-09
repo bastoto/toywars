@@ -1,0 +1,76 @@
+{
+	"id": "ix_my_moon",
+	"chapter": 7,
+	"room": "bedroom",
+	"auto": "chapter",
+	"title": "My Moon",
+	"title_fr": "Ma lune",
+	"desc": "The night before the end. Back at camp, Bramble says there's something in Noa's desk Pip should see first.",
+	"desc_fr": "La nuit d'avant la fin. Au camp, Bramble dit qu'il y a quelque chose dans le bureau de Noa que Pip devrait voir avant.",
+	"on_start": [
+		{
+			"do": "contents",
+			"id": "bedroom.drawer_2",
+			"item": "sticker:k_ix_moon"
+		}
+	],
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "bedroom.clock",
+			"text": "Wind the alarm clock: dawn must not catch you asleep",
+			"text_fr": "Remonte le réveil : l'aube ne doit pas te trouver endormi"
+		},
+		{
+			"type": "interact",
+			"target": "bedroom.drawer_2",
+			"verb": "open",
+			"text": "Open Noa's lower desk drawer",
+			"text_fr": "Ouvre le tiroir du bas du bureau de Noa",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_my_moon_open",
+					"scene": true
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_my_moon_open": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "A drawing. A crescent moon with a face, and a star hanging from it. In big letters: MY MOON.",
+					"fr": "Un dessin. Un croissant de lune avec un visage, et une étoile accrochée dessous. En grosses lettres : MA LUNE."
+				},
+				{
+					"who": "bramble",
+					"en": "She drew it last week. After the new projector came. She drew the old one so she wouldn't forget it.",
+					"fr": "Elle l'a dessiné la semaine dernière. Après l'arrivée du nouveau projecteur. Elle a dessiné l'ancienne pour ne pas l'oublier."
+				},
+				{
+					"who": "skylark",
+					"en": "So it's not forgotten. It's in a drawer, but it's not forgotten. Those aren't the same thing.",
+					"fr": "Donc elle n'est pas oubliée. Elle est dans un tiroir, mais pas oubliée. Ce n'est pas pareil."
+				},
+				{
+					"who": "wobble",
+					"en": "Lumen believes the box marked STORAGE is a grave. This drawing says otherwise, in crayon.",
+					"fr": "Lumen croit que la boîte marquée RANGEMENT est une tombe. Ce dessin dit le contraire, au crayon."
+				},
+				{
+					"who": "pip",
+					"en": "Then that's what I'll tell it. Not with a sword. With this.",
+					"fr": "Alors c'est ce que je lui dirai. Pas avec une épée. Avec ça."
+				},
+				{
+					"who": "bramble",
+					"en": "Mmm. The sticker in the corner is hers too. A tiny moon. Take it with you tomorrow, Pip.",
+					"fr": "Mmm. L'autocollant dans le coin, c'est le sien aussi. Une toute petite lune. Emporte-la demain, Pip."
+				}
+			]
+		}
+	}
+}
