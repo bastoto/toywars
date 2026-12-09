@@ -51,6 +51,7 @@ func perform(verb: String, _actor: Pawn) -> bool:
 	match verb:
 		"open":
 			Interact.set_state(id, {"open": true})
+			Interact.schedule_auto_close(id)
 		"close":
 			# the funny bit: whoever stands in the drawer gets flung out by its spring
 			for pw in pawns_in_box(box, Vector3(0, -size.y * 0.5 + 1.6, -size.z * 0.5 - 0.4), Vector3(size.x * 0.5, 1.8, size.z * 0.5)):

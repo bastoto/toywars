@@ -55,6 +55,7 @@ func perform(verb: String, _actor: Pawn) -> bool:
 	match verb:
 		"open":
 			Interact.set_state(id, {"open": true})
+			Interact.schedule_auto_close(id)
 		"close":
 			Interact.set_state(id, {"open": false})
 		_:

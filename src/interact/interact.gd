@@ -33,6 +33,11 @@ var _hl_tween: Tween
 var _hl_on := {}         ## Interactable -> number of local players targeting it
 ## Dev: lets scripted tests skip the server's range check (never set in normal play).
 var dev_ignore_range := false
+## Versus with objects on: opened doors and drawers shut themselves after AUTO_CLOSE seconds, so bots
+## (which ignore objects and path on the closed-door nav mesh) never stay blocked. Off in story mode
+## (begin_match: mode "story"); the story lane may also set it.
+var auto_close := true
+const AUTO_CLOSE := 12.0
 
 
 func _ready() -> void:
@@ -162,6 +167,23 @@ func requires_of(id: String) -> Array:
 	return n.requires if n else []
 
 
+## Server: shut `id` again after AUTO_CLOSE seconds if it is still open (versus only, see auto_close).
+func schedule_auto_close(id: String) -> void:
+	if not auto_close or not Game.is_authority():
+		return
+	get_tree().create_timer(AUTO_CLOSE).timeout.connect(func() -> void:
+		if auto_close and _live.has(id) and bool(get_state(id).get("open", false)):
+			set_state(id, {"open": false}))
+
+
+## Dev / tests: opens every door, drawer and book in reach of nothing (bots tests with objects open).
+func dev_open_all() -> void:
+	for id in _live:
+		var s := get_state(id)
+		if s.has("open") and not (_live[id] is BookInteract):
+			set_state(id, {"open": true})
+
+
 ## Every registered id (live objects) - for tools and docs.
 func live_ids() -> Array:
 	var a := _live.keys()
@@ -180,6 +202,7 @@ func begin_match(config: Dictionary) -> void:
 	_holds.clear()
 	_hl_on.clear()
 	_enabled = bool(config.get("interactables", str(config.get("mode", "")) == "story"))
+	auto_close = str(config.get("mode", "")) != "story"
 
 
 func register(n: Interactable) -> void:

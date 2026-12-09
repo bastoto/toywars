@@ -5231,3 +5231,129 @@ func _ix_book(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void
 	Interact.import_state(saved)
 	await dev.wait(0.3)
 	_ix_check(dev, "export/import restores the open book", bool(Interact.get_state("living_room.book_3").get("open", false)))
+
+
+# Online: host (window) + client (window), both see the fridge the client opens and the tap the host
+# turns on. Run with tools/nettest_interact.ps1 (port 24708).
+func sc_ixhost(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24708"))
+	var cfg := {"mode": "tdm", "bots": 2, "map": "kitchen", "interactables": true, "stay_after_end": true, "time_limit": 900.0,
+		"locals": [{"name": "Host", "device": -1}]}
+	if not Net.host(cfg, port):
+		_ix_check(dev, "host on port %d (%s)" % [port, Net.last_error], false)
+		return
+	var t := 0.0
+	while (Game.match_node == null or not Game.match_node.is_node_ready()) and t < 20.0:
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	await dev.wait(1.0)
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 9999.0
+	var opened_by := []
+	Interact.interacted.connect(func(id: String, verb: String, actor: Node) -> void:
+		opened_by.append([id, verb, actor])
+		dev.log_line("interacted %s %s by %s" % [id, verb, (actor as Pawn).participant.name if actor and (actor as Pawn).participant else "-"]))
+	var f: FridgeInteract = Interact.find("kitchen.fridge")
+	var tap: TapInteract = Interact.find("kitchen.tap")
+	# wait for a client
+	var client: Participant = null
+	t = 0.0
+	while client == null and t < 45.0:
+		await dev.wait(0.5)
+		t += 0.5
+		for q in m.participants:
+			if not q.is_bot and q != me:
+				client = q
+	_ix_check(dev, "a client joined", client != null)
+	if client == null:
+		return
+	while client.pawn == null and t < 60.0:
+		await dev.wait(0.25)
+		t += 0.25
+	client.pawn.invulnerable_time = 9999.0
+	# put the client's soldier at the fridge door (server authority), the host by the sink
+	var fp := f.focus_global()
+	_teleport(client.pawn, Vector3(fp.x + 1.5, 0.3, fp.z + 4.0))
+	var knob := tap.focus_global()
+	await _ix_place(dev, me, rc, knob + Vector3(5.0, -1.0, -0.6), knob)
+	dev.log_line("client %s placed at the fridge" % client.name)
+	t = 0.0
+	while not bool(Interact.get_state("kitchen.fridge").get("open", false)) and t < 30.0:
+		await dev.wait(0.25)
+		t += 0.25
+		if client.pawn and client.pawn.global_position.distance_to(Vector3(fp.x + 1.5, 0.3, fp.z + 4.0)) > 3.0:
+			_teleport(client.pawn, Vector3(fp.x + 1.5, 0.3, fp.z + 4.0))
+	var by_client := opened_by.any(func(e: Array) -> bool: return e[0] == "kitchen.fridge" and e[1] == "open" and (e[2] as Pawn).participant == client)
+	_ix_check(dev, "host: the client opened the fridge (server-validated request)", by_client)
+	await dev.wait(1.0)
+	var base := f.global_position
+	dev.camera_at(0, base + Vector3(10, 9, 30), base + Vector3(0, 22, 0))
+	await dev.wait(0.3)
+	await dev.shot("host_fridge_open")
+	dev.camera_release(0)
+	# the host turns on the tap: the client must see it
+	await _ix_use(dev, me, "kitchen.tap")
+	await dev.wait(0.5)
+	_ix_check(dev, "host: tap on", bool(Interact.get_state("kitchen.tap").get("on", false)))
+	# a refused request: the client asks for the toaster from across the room (out of reach)
+	await dev.wait(12.0)
+	_ix_check(dev, "host: far-away toaster request refused", int(Interact.get_state("kitchen.toaster").get("pops", 0)) == 0 and not bool(Interact.get_state("kitchen.toaster").get("down", false)))
+	dev.log_line("host done")
+
+
+func sc_ixclient(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24708"))
+	await dev.wait(float(dev.args.get("delay", "6")))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 30.0 and (Game.match_node == null or Game.match_node.views.is_empty()):
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	if m == null or m.views.is_empty():
+		_ix_check(dev, "joined the host (%s)" % Net.last_error, false)
+		return
+	dev.log_line("joined after %.1fs as pid %d" % [t, Net.my_pid])
+	var p := m.get_participant(Net.my_pid)
+	var f: FridgeInteract = Interact.find("kitchen.fridge")
+	_ix_check(dev, "client: objects on (mode enabled from the server)", Interact.is_mode_enabled() and f != null)
+	if f == null:
+		return
+	# wait for the server to bring us to the fridge
+	var fp := f.focus_global()
+	t = 0.0
+	while t < 30.0 and (p.pawn == null or p.pawn.global_position.distance_to(fp) > 7.5):
+		await dev.wait(0.25)
+		t += 0.25
+	dev.log_line("at the fridge after %.1fs (pawn %s)" % [t, str(p.pawn.global_position.snapped(Vector3.ONE * 0.1)) if p.pawn else "-"])
+	# a request the server must refuse first: the toaster across the room
+	Interact.request(p, "kitchen.toaster", "push")
+	await dev.wait(0.6)
+	_ix_check(dev, "client: far toaster stays up", not bool(Interact.get_state("kitchen.toaster").get("down", false)))
+	Interact.request(p, "kitchen.fridge", "open")
+	t = 0.0
+	while t < 5.0 and not bool(Interact.get_state("kitchen.fridge").get("open", false)):
+		await dev.wait(0.1)
+		t += 0.1
+	_ix_check(dev, "client: fridge open replicated (%.1fs)" % t, bool(Interact.get_state("kitchen.fridge").get("open", false)))
+	await dev.wait(1.0)
+	_ix_check(dev, "client: the door swung open locally (%.2f rad)" % f.door.rotation.y, f.door.rotation.y < -1.5)
+	var base := f.global_position
+	dev.camera_at(0, base + Vector3(10, 9, 30), base + Vector3(0, 22, 0))
+	await dev.wait(0.3)
+	await dev.shot("client_fridge_open")
+	t = 0.0
+	while t < 10.0 and not bool(Interact.get_state("kitchen.tap").get("on", false)):
+		await dev.wait(0.2)
+		t += 0.2
+	_ix_check(dev, "client: sees the host's tap running", bool(Interact.get_state("kitchen.tap").get("on", false)))
+	var tap: TapInteract = Interact.find("kitchen.tap")
+	await dev.wait(3.0)
+	var sink := tap.global_transform * tap.basin_center
+	dev.camera_at(0, sink + Vector3(9, 6, 12), sink + Vector3(0, 3, -2))
+	await dev.wait(0.3)
+	await dev.shot("client_tap_running")
+	dev.camera_release(0)
+	dev.log_line("client done")
