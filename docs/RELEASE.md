@@ -70,3 +70,36 @@ the working-set limits can be read as ~60 MB looser for the release build.
 **Story ch.6 cuts.** One toy kind costs ~0.6 MB static on Low; Skylark, Gobble and the big dino back in
 person are about +2 MB on ch.6 (163.7 MB measured, limit 168): they fit. Check with
 `story_budget -Low --chapters=6`.
+
+## Making `budget` repeatable
+
+`budget` now seeds everything from `--seed` (default 1234; `--seed=0` = random). `budget -Low`, three
+runs each:
+
+| | static (debug) | VRAM | ws |
+|---|---|---|---|
+| random seed | 162.6 / 163.6 / 161.7 (±1.0) | 233.1 / 237.0 / 232.7 | 947 / 963 / 957 |
+| `--seed=1234` | 164.1 / 162.3 / 162.3 (±0.9) | 236.3 / 233.5 / 234.0 | 959 / 960 / 971 |
+| `--seed=1234` + `-Engine "--fixed-fps 60"` | **160.4 / 161.1 / 161.0 (±0.35)** | **231.0 / 231.0 / 231.9** | 947 / 963 / 933 |
+
+The seed alone changes little: the simulation follows real frame times, so runs diverge anyway. With a
+fixed frame step as well, static memory and VRAM repeat to well under a megabyte. Working set stays
+±15 MB whatever is done: it is the machine, not the game. **Gate merges on `budget -Low --seed=1234`
+with `-Engine "--fixed-fps 60"`: static + VRAM + nodes + draws.**
+
+## Release smoke test (exe through `shot.ps1 -Exe`)
+
+| Scenario | Result |
+|---|---|
+| `menu` (main menu, setup, settings, online) | OK; settings in French with the French system locale |
+| `bots --dur=20` (a quick match) | OK |
+| `story_ch1` (story chapter 1 start and play-through) | OK 4 of 5 runs; one run ended with an access violation and no log (release templates print no crash backtrace); the debug-template build ran it cleanly |
+| `music` | OK, 22 tracks played |
+| `apartment` | OK (streaming, threaded builds) |
+| `house_quitbuild` (quit while a room builds on the worker thread) | OK, debug and release |
+| `ui_menus` | the test drives the menu with pad presses and lands in a match in the export (one more / one less menu entry than in the editor): a test-script issue; with that script error the release build crashes where the debug template reports "Nonexistent function 'top' in base 'Nil'" |
+
+No "Cannot open", "not found" or failed-load message in any run: everything loaded by path is in the pack
+(`assets/story/**/*.json` are included explicitly).
+
+Note: a GDScript error that the editor only reports (a method call on null) can crash a release build.
