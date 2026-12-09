@@ -110,12 +110,14 @@ static func trim_mesh_cache() -> int:
 	# calibrate: what get_reference_count() reports here for something only a dictionary holds
 	var probe := {"p": ArrayMesh.new()}
 	var only_dict := _refs(probe, "p")
+	MeshGen._mx.lock()   # (the apartment may be building a room on a worker thread)
 	for k in MeshGen._cache.keys():
 		var c := _refs(MeshGen._cache, k)
 		hist[c] = int(hist.get(c, 0)) + 1
 		if c > 0 and c <= only_dict:
 			MeshGen._cache.erase(k)
 			n += 1
+	MeshGen._mx.unlock()
 	if "--batch-debug" in OS.get_cmdline_user_args():
 		print("[batch] mesh cache refcounts: ", hist, " entries ", MeshGen._cache.size())
 	return n

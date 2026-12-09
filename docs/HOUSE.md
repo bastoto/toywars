@@ -71,28 +71,63 @@ pipes + clock, reverb `[0.35, 0.55, 0.16]`.
 Extras: `marker_names(room_id := "")`, `nav_ready_for(ids)`, `start_room()` (match config
 `house_start`, default the hallway), `stats` (per-room load timings), `events` (streaming log).
 
-**Markers** (40): every room has `spawn` (facing into the room) and `door` (just inside its door).
-`hallway`: spawn, hall_cabinet_top, storage_box, coat_stand, shoe_rack, radiator_top, runner_rug ·
-`bedroom`: toy_chest, bed_top, desk_top, bookshelf_top, window_sill, play_mat · `kitchen`: fridge_top,
-counter, table_top, pet_corner, sink, window_sill · `bathroom`: bath_rim, bath_water, toilet_lid,
-vanity_top, laundry, window_sill · `living_room`: sofa_seat, coffee_table, hearth, tv, piano_top,
-bookcase, window_sill. They live in room data (`room.markers`); the existing rooms get theirs from
-`Apartment.MARKERS` (added at assembly, so `map_library.gd` is untouched).
+**Markers** (75). The story bible's list (`docs/STORY.md` §13), exact names, at its suggested positions
+(the same values the story falls back to on the single-room maps):
+- every room: `start` (default spawn of a save / chapter), `spawn`, `door`;
+- `bedroom`: desk_top, desk_edge, floor_desk, bookshelf, bed, camp, arena, door, cam_window;
+- `hallway`: from_bedroom, from_kitchen, from_bathroom, from_living (arrivals, facing into the hallway),
+  cabinet_base, cabinet_top, phone;
+- `kitchen`: fridge_front, counter, pet_corner, cat_flap (+ vent);
+- `bathroom`: tub_rim, tub_center, washer (+ vent);
+- `living_room`: tv_front, piano, bookcase_top, under_sofa, cake_table (+ cat_flap).
+
+Older names kept as aliases (same or nearby spots): bedroom toy_chest (≈ camp), play_mat (= arena),
+bed_top (≈ bed), bookshelf_top; hallway hall_cabinet_top (≈ cabinet_top), storage_box, coat_stand,
+shoe_rack, radiator_top, runner_rug; kitchen fridge_top, table_top, sink, window_sill; bathroom bath_rim
+(= tub_rim), bath_water (= tub_center), toilet_lid, vanity_top, laundry, window_sill; living_room tv
+(≈ tv_front), piano_top, bookcase, sofa_seat, coffee_table (= cake_table), hearth, window_sill.
+`bathroom.washer` marks the laundry corner: there is no washing machine prop in the bathroom yet.
+Markers live in room data (`room.markers`); the existing rooms get theirs from `Apartment.MARKERS`.
+
+## Doors, cat flap, vent, phone (house objects, `Interact` API)
+
+Built only when objects are on (story mode, or `"interactables": true`); otherwise the still versions.
+All lockable with `Interact.set_locked(id, true, reason)` (verbs refused, reason shown in the prompt).
+
+| Id | State | What it does |
+|---|---|---|
+| `hallway.door_bedroom`, `door_kitchen`, `door_bathroom`, `door_living_room` | `{open, crawl}` | Leaf on the hallway side, verbs open / close (push its bottom corner). **open**: ajar 58–64°, vehicles pass. **closed + crawl**: the leaf hangs 2.6 above the floor: the trooper walks under it (cartoon licence), tanks and big toys do not. **closed, crawl false**: a purple draught-excluder snake lies across the gap: shut. Defaults: bedroom and bathroom closed + crawl, kitchen and living room open. The hallway's nav is baked again 1.2 s after a door moves (a shut door blocks paths, the crawl gap does not). |
+| `kitchen.cat_flap` | `{passes}` | Smoked flap in a white surround in the kitchen / living-room wall (world x 103, beside the bookcase): it swings away from whatever goes through and clacks back; `passes` counts the trips. Locked: red latch tab, solid. No prompt. |
+| `bathroom.vent` | `{open}` | Floor vent on the bathroom's east wall; a 22-unit galvanised duct to the kitchen's west wall (behind the pet bowls; the far grille hangs off one screw). Verb push: the grille pops out and drops flat (open for good). The nav link through the duct is on only once it is open. |
+| `hallway.phone` | `{waiting, plays}` | Answering machine on the new hall table (blinking red light while a message waits). Verb press: beep, the tape turns. Story: set `{waiting: true}`, play its line on `interacted("hallway.phone", "press", actor)`. |
+
+Recommended story use (bible §13): bedroom door `{open: false, crawl: false}` + locked during ch.1, then
+`{crawl: true}` at its end; bathroom door `{open: false, crawl: false}` + locked until ch.3, then
+`{crawl: true}` and unlocked; kitchen and living-room doors `{open: true}`; lock the cat flap / vent until
+ch.5 if needed. Sounds are real CC0 recordings (`tools/sfx/build_house_sfx.py`, `docs/CREDITS.md`).
+Test: `shot.ps1 -Scenario house_objects` (verbs, locks, what fits through each passage, nav).
 
 ## Streaming
 
 - **What is loaded:** the room the player is in and **one** neighbour, the one behind the closest door
   (from a room, always the hallway; from the hallway, once a door is within 72 units). A held neighbour
-  stays until another door is 18 units closer or it is 100 units away. Pinned rooms come on top.
+  stays until another door is clearly better or it is 100 units away (below). The cat flap and the vent
+  are connections too. Pinned rooms come on top.
   Two rooms is what fits the budgets (below); the contract's "current room plus its neighbours" would
   mean all five rooms from the hub, which fails every budget.
 - **Hidden loads:** until both sides of a door are loaded, an invisible gate and a dark veil fill the
   opening (nobody walks into a room that is not there or sees the void behind the door). The veil lifts
   only while it is off screen or the player is within 22 units; a room is freed only once its veils are
   off screen (or after 2 s). The ajar leaf already hides most of the far room from the hallway.
-- **Sliced builds:** a room is built outside the tree (shell, decor, lights, props), put on its render
-  layer, added in one go, then batched by `WorldBatch.apply_sliced` — about 6 ms of work per frame
-  between yields. Indivisible pieces remain (a big prop, the shell's mesh merge, one batch group).
+- **Threaded builds:** a streamed room's static part (shell, decor, merges, every prop and object) is
+  built on a worker thread, outside the tree; the `MeshGen`, `Mats` and `RoomMats` caches are
+  mutex-guarded (`_cget` / `_cput`), and everything the builders load lazily is loaded first on the main
+  thread (`House._warm_for_threads`). The main thread then adds the lights, puts the room on its render
+  layer, adds it in one go, batches it with `WorldBatch.apply_sliced` (yields every 6 ms) and bakes its
+  contact maps one surface per physics frame (`ContactShadows.slice_setup`). `--house_nothread` = the
+  old main-thread sliced build. The start of a match and teleports still build at once (loading card).
+- **Choosing the neighbour:** doors ahead of the player's walking direction count 30 units closer, and a
+  held neighbour stays while its door is within 36 units or no other door is 30 units better.
 - **Per-room render layers** (`Layers.vis_room`, bits 2–8): a room's geometry is on its own layer and
   its lights (fill, bounce, lamps, practicals — none shadowed) only light that layer plus pawns, so no
   light leaks through the walls. Movable props stay on layer 1 (they may travel). Cameras see all.

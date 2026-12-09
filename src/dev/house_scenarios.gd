@@ -52,7 +52,7 @@ func _house_wait_open(dev: Node, h: House, room: String, sec := 8.0) -> bool:
 		if h.is_loaded(room) and h.is_loaded(Apartment.HUB):
 			var open := true
 			for g in h._gates:
-				if (g.door.b == room) and bool(g.closed):
+				if g.door.b == room and g.door.kind == "door" and bool(g.closed):
 					open = false
 			if open:
 				return true
@@ -117,7 +117,7 @@ func sc_apartment(dev: Node) -> void:
 	for room: String in order:
 		var d: Dictionary = {}
 		for dd in h.doors:
-			if dd.b == room:
+			if dd.b == room and dd.kind == "door":
 				d = dd
 		var n: Vector3 = d.normal
 		var dp: Vector3 = d.pos
@@ -126,6 +126,9 @@ func sc_apartment(dev: Node) -> void:
 		await _house_walk(dev, m, pawn, rc, dp - n * 16.0, 18.0)
 		var ok := await _house_wait_open(dev, h, room)
 		dev.log_line("door %s open: %s" % [room, ok])
+		if not ok:
+			dev.log_line("  focus %s in %s, want %s, loaded %s, building '%s', queue %s, heading %s" % [str(h.focus.snapped(Vector3.ONE)), h.room_of(h.focus),
+				str(h._desired()), str(h.rooms_loaded.keys()), h._building, str(h._queue), str(h._heading.snapped(Vector3.ONE * 0.1))])
 		dev.camera_at(0, dp - n * 46.0 + Vector3.UP * 16.0, dp + n * 30.0 + Vector3.UP * 8.0)
 		await dev.wait(0.5)
 		await _house_shot(dev, "door_%s_from_hall" % room)

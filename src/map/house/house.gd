@@ -18,8 +18,11 @@ signal room_unloaded(room_id: String)
 
 const LOAD_NEAR := 72.0        ## hub: load a room when the player is this close to its door
 const UNLOAD_FAR := 100.0      ## hub: free it again past this distance (hysteresis)
-const HYSTERESIS := 18.0       ## a held neighbour gives way when another door is this much closer
+const HYSTERESIS := 30.0       ## a held neighbour gives way when another door is this much closer...
+const HOLD_NEAR := 36.0        ## ...and never while its own door is this close
+const AHEAD_BONUS := 30.0      ## a door ahead of the player counts this much closer
 const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
+const THREADED := true         ## streamed rooms build their static part on a worker thread (--house_nothread: off)
 const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
 const MAX_PROBES := 3          ## reflection probes on at once (the project has 4 atlas slots)
 const REVEAL_NEAR := 22.0      ## a veil lifts even on screen when the player is this close to it
@@ -49,6 +52,9 @@ var _freeze_t := 0.0
 var _edge_margin_before := -1.0
 var _vent_link: NavigationLink3D
 var _rebake_serial := 0
+var _pending_root: Node3D = null
+var _task := -1                ## worker-thread build in flight (WorkerThreadPool task id)
+var _heading := Vector3.ZERO    ## smoothed walking direction of the player (streaming prefers doors ahead)
 static var _nav_cache := {}    ## id -> NavigationMesh (baked once per session, kept while rooms unload)
 
 
@@ -109,6 +115,8 @@ func _setup() -> void:
 	# rooms come back as the player walks: their part meshes stay cached (shell rebuilds ~10x faster)
 	# (not on Low: the cached part meshes cost ~10-15 MB of the tight Low VRAM budget)
 	WorldBatch.keep_mesh_cache = Settings.quality >= 1 and not ("--house_trim" in OS.get_cmdline_user_args())
+	ContactShadows.slice_setup = true   # rooms stream in during play: contact maps bake one surface per frame
+	_warm_for_threads()
 
 
 func _on_object_changed(oid: String, s: Dictionary) -> void:
@@ -128,6 +136,14 @@ func _on_object_changed(oid: String, s: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
+	# a room still building on a worker thread must finish before the session caches go (Settings._exit_tree)
+	if _task >= 0:
+		WorkerThreadPool.wait_for_task_completion(_task)
+		_task = -1
+		if _pending_root and is_instance_valid(_pending_root):
+			_pending_root.queue_free()   # (never added to the tree: the awaiting build dies with this node)
+		_pending_root = null
+	ContactShadows.slice_setup = false
 	if Interact.has_signal("state_changed") and Interact.state_changed.is_connected(_on_object_changed):
 		Interact.state_changed.disconnect(_on_object_changed)
 	if WorldBatch.keep_mesh_cache:
@@ -277,9 +293,12 @@ func _desired() -> Array:
 	var cur := room_of(focus)
 	want.append(cur)
 	var best := ""
+	var best_s := INF
 	var best_d := INF
 	var held := ""
+	var held_s := INF
 	var held_d := INF
+	var heading := Vector2(_heading.x, _heading.z)
 	for d: Dictionary in doors:
 		var other := ""
 		if d.a == cur:
@@ -288,18 +307,25 @@ func _desired() -> Array:
 			other = d.a
 		if other == "":
 			continue
-		var dist := Vector2(focus.x - d.pos.x, focus.z - d.pos.z).length()
-		if dist < best_d:
+		var to := Vector2(d.pos.x - focus.x, d.pos.z - focus.z)
+		var dist := to.length()
+		# doors ahead of the player count as closer (walking past one door towards another must not flip)
+		var ahead := clampf(heading.dot(to / maxf(dist, 0.01)), 0.0, 1.0) if heading.length() > 0.2 else 0.0
+		var score := dist - AHEAD_BONUS * ahead
+		if score < best_s:
+			best_s = score
 			best_d = dist
 			best = other
-		if (rooms_loaded.has(other) or _building == other) and dist < held_d:
+		if (rooms_loaded.has(other) or _building == other) and score < held_s:
+			held_s = score
 			held_d = dist
 			held = other
 	var pick := best
-	if held != "" and held_d < UNLOAD_FAR and held_d < best_d + HYSTERESIS:
+	var pick_d := best_d
+	if held != "" and held_d < UNLOAD_FAR and (held_s < best_s + HYSTERESIS or held_d < HOLD_NEAR):
 		pick = held
-		best_d = held_d
-	if pick != "" and (cur != Apartment.HUB or best_d < LOAD_NEAR or pick == held):
+		pick_d = held_d
+	if pick != "" and (cur != Apartment.HUB or pick_d < LOAD_NEAR or pick == held):
 		want.append(pick)
 	for id: String in _pins:
 		if not want.has(id):
@@ -311,7 +337,12 @@ func _process(dt: float) -> void:
 	if not auto_stream:
 		_open_ready_gates(false)
 		return
+	var prev := focus
 	focus = player_position()
+	var mv := focus - prev
+	mv.y = 0.0
+	if mv.length() > 0.02 and mv.length() < 20.0:
+		_heading = _heading.lerp(mv.normalized(), minf(dt * 4.0, 1.0))
 	var want := _desired()
 	for id: String in want:
 		if not rooms_loaded.has(id) and _building != id and not _queue.has(id):
@@ -328,6 +359,26 @@ func _process(dt: float) -> void:
 		if not want.has(id) and _building != id:
 			_try_unload(id, dt)
 	_open_ready_gates(false)
+
+
+## Rooms build on a worker thread: everything they load lazily is loaded here first, on the main thread
+## (scripts compiled off the main thread raced with the main thread's global lookups once: a material came
+## out without its shader).
+func _warm_for_threads() -> void:
+	Mats.surface_shader()
+	Mats.wallpaper_shader()
+	Mats.toy_shader()
+	for dir in ["res://src/interact/objects/", "res://src/map/house/"]:
+		var da := DirAccess.open(dir)
+		if da == null:
+			continue
+		for f in da.get_files():
+			var n := f.trim_suffix(".remap")   # (exported builds list "x.gd.remap")
+			if n.ends_with(".gd"):
+				load(dir + n)
+	for path in ["res://src/interact/interact_item.gd", "res://src/interact/interact_fx.gd", "res://src/map/book_prop.gd"]:
+		if ResourceLoader.exists(path):
+			load(path)
 
 
 func _probe_count() -> int:
@@ -389,51 +440,39 @@ func _build(id: String, sliced: bool) -> void:
 	rng.seed = hash(m.get("name", "room"))   # same as MapBuilder.build: the same props as the single-room map
 	var steps := {}
 	var mark := Time.get_ticks_usec()
-	MapBuilder._room(room, size, root)
-	var shell := root.get_child(root.get_child_count() - 1) as Node3D
-	steps["shell"] = (Time.get_ticks_usec() - mark) / 1000.0
-	if sliced:
-		await _slice(sl, true)
+	var mood := Lighting.mood_of(room)
+	var phys: Array = []
+	var threaded := sliced and THREADED and not ("--house_nothread" in OS.get_cmdline_user_args())
+	if threaded:
+		# the heavy part (shell, decor, merges, every prop) on a worker thread: the nodes are outside the
+		# tree and the MeshGen / Mats / RoomMats caches are mutex-guarded. The main thread only polls.
+		var job := {"done": false}
+		var task := WorkerThreadPool.add_task(func() -> void:
+			_build_static(id, root, rng, mood, phys, job), false, "house_build_" + id)
+		_task = task
+		_pending_root = root
+		while not WorkerThreadPool.is_task_completed(task):
+			await get_tree().process_frame
+			sl.frames = int(sl.frames) + 1
+		WorkerThreadPool.wait_for_task_completion(task)
+		_task = -1
+		_pending_root = null
+		steps.merge(job.get("steps", {}))
+		steps["thread_ms"] = (Time.get_ticks_usec() - mark) / 1000.0
+		sl.t = Time.get_ticks_usec()
+	else:
+		var job := {"sliced": sliced, "sl": sl}
+		await _build_static(id, root, rng, mood, phys, job)
+		steps.merge(job.get("steps", {}))
 	mark = Time.get_ticks_usec()
-	MeshMerge.merge(shell)
-	steps["merge"] = (Time.get_ticks_usec() - mark) / 1000.0
-	if sliced:
-		await _slice(sl, true)
-	mark = Time.get_ticks_usec()
-	var mood := Lighting.build(room, size, root, true)
+	Lighting.build(room, size, root, true)
 	# the project keeps 4 reflection probe slots (memory): the window-less hallway has none, and a room only
 	# gets one while fewer than MAX_PROBES loaded rooms have one
 	var probe := root.get_node_or_null("ReflectionProbe")
 	if probe and (not MapBuilder.has_window(room) or _probe_count() >= MAX_PROBES):
 		probe.free()
 	steps["light"] = (Time.get_ticks_usec() - mark) / 1000.0
-	if sliced:
-		await _slice(sl, true)
-	var phys: Array = []
-	var props := Node3D.new()
-	props.name = "Props"
-	root.add_child(props)
-	var prop_ms := 0.0
-	var prop_max := 0.0
-	for p in m.get("props", []):
-		mark = Time.get_ticks_usec()
-		Lighting.current = mood
-		var body := PropCatalog.build(str(p.get("type", "block")), p.get("params", {}), rng)
-		body.position = MapBuilder.v3(p.get("pos"))
-		body.rotation.y = deg_to_rad(float(p.get("rot", 0.0)))
-		MeshMerge.merge(body)
-		MapBuilder._merge_bodies(body)
-		props.add_child(body)
-		MapBuilder._collect_props(body, phys)
-		var pm := (Time.get_ticks_usec() - mark) / 1000.0
-		prop_ms += pm
-		if pm > prop_max:
-			prop_max = pm
-			steps["prop_max_type"] = str(p.get("type"))
-		if sliced:
-			await _slice(sl, false)
-	steps["props"] = prop_ms
-	steps["prop_max"] = prop_max
+	var props := root.get_node("Props") as Node3D
 	mark = Time.get_ticks_usec()
 	Lighting.current = mood
 	Lighting.practicals(m, props, root)
@@ -492,6 +531,55 @@ func _build(id: String, sliced: bool) -> void:
 	if light:
 		light.prepare_room(id)
 	room_loaded.emit(id)
+
+
+## The static part of a room (outside the tree): shell, decor, merges and every prop. Runs on a worker
+## thread for streamed rooms (job.done), else on the main thread (job.sliced: yields between pieces).
+func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: Dictionary, phys: Array, job: Dictionary) -> void:
+	var rec: Dictionary = recs[id]
+	var m: Dictionary = rec.map
+	var room: Dictionary = rec.room
+	var size: Vector3 = rec.size
+	var sliced := bool(job.get("sliced", false))
+	var sl: Dictionary = job.get("sl", {})
+	var steps := {}
+	var mark := Time.get_ticks_usec()
+	MapBuilder._room(room, size, root)
+	var shell := root.get_child(root.get_child_count() - 1) as Node3D
+	steps["shell"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	mark = Time.get_ticks_usec()
+	MeshMerge.merge(shell)
+	steps["merge"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	var props := Node3D.new()
+	props.name = "Props"
+	root.add_child(props)
+	var prop_ms := 0.0
+	var prop_max := 0.0
+	Lighting.current = mood   # (the desk lamp reads it)
+	for p in m.get("props", []):
+		mark = Time.get_ticks_usec()
+		var body := PropCatalog.build(str(p.get("type", "block")), p.get("params", {}), rng)
+		body.position = MapBuilder.v3(p.get("pos"))
+		body.rotation.y = deg_to_rad(float(p.get("rot", 0.0)))
+		MeshMerge.merge(body)
+		MapBuilder._merge_bodies(body)
+		props.add_child(body)
+		MapBuilder._collect_props(body, phys)
+		var pm := (Time.get_ticks_usec() - mark) / 1000.0
+		prop_ms += pm
+		if pm > prop_max:
+			prop_max = pm
+			steps["prop_max_type"] = str(p.get("type"))
+		if sliced:
+			await _slice(sl, false)
+	steps["props"] = prop_ms
+	steps["prop_max"] = prop_max
+	job["steps"] = steps
+	job["done"] = true
 
 
 ## Yields to the next frame when this frame's build work is over budget (always when force).
