@@ -44,8 +44,8 @@ static func make(root: Node3D, lid: String, width: float, height: float, leaf_th
 	d.default_crawl = crawl
 	d.reach = 7.0
 	d.target_radius = 3.0
+	d._build()   # (built before it enters the tree: _ready registers and applies the state)
 	root.add_child(d)
-	d._build()
 	return d
 
 

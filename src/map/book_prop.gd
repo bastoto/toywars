@@ -214,7 +214,10 @@ func _show_rig(on: bool) -> void:
 func _build_rig() -> void:
 	_rig = Node3D.new()
 	_rig.transform = frame
-	add_child(_rig)
+	if is_inside_tree() and not is_node_ready():
+		add_child.call_deferred(_rig)   # (house lane: a room added in one go restores an open book while its nodes are still getting ready)
+	else:
+		add_child(_rig)
 	var ct := COVER_T
 	var page_t := maxf(book_t * 0.5 - ct, 0.05)
 	var pw := book_w - 0.35

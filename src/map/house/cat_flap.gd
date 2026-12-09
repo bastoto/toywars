@@ -25,8 +25,8 @@ static func make(root: Node3D, w: float, h: float) -> Node3D:
 	c.ow = w
 	c.oh = h
 	c.reach = 6.0
+	c._build()   # (built before it enters the tree: _ready registers and applies the state)
 	root.add_child(c)
-	c._build()
 	return c
 
 
