@@ -5,7 +5,8 @@ hallway hub, as in the story bible (`docs/STORY.md` §4). Map id **`apartment`**
 not in the versus room list). The four single-room versus maps are unchanged (`house_diff`: identical
 shells; their builders, props, spawns, lights and nav are the same code paths as before).
 
-Code: `src/map/house/` — `apartment.gd` (layout, doors, markers), `hallway.gd` (the hub room),
+Code: `src/map/house/` (loaded on demand: the versus maps never compile it; `match.house` is typed `Node3D`
+for that reason, it is a `House`) — `apartment.gd` (layout, doors, markers), `hallway.gd` (the hub room),
 `house_shell.gd` (door openings), `house.gd` (the `House` node: API and streaming), `house_light.gd`
 (one sun + environment blended between rooms).
 
@@ -109,6 +110,14 @@ bookcase, window_sill. They live in room data (`room.markers`); the existing roo
   when rooms unload and are stitched across the doorways (edge connection margin 2.0 while the
   apartment runs). `navcheck` preloads every room and checks paths between all of them.
 
+## Interactables in the apartment
+
+Every room root carries meta `room_id` (`bedroom`, `kitchen`, `bathroom`, `living_room`, `hallway`), so the
+interact lane's ids (`kitchen.fridge`, `living_room.book_3`...) are the same as on the single-room maps.
+`house_interact` checks the fridge, toaster, tap, drawer, TV, remote power button and a book through
+`Interact.request`, then frees the room and rebuilds it: every object comes back with its registry state
+(17/17 PASS: e.g. fridge open, tap on, drawer open, book pulled out, remote presses).
+
 ## Lighting across rooms (`house_light.gd`)
 
 One `DirectionalLight3D` and one `WorldEnvironment` for the apartment, driven by each room's mood
@@ -154,6 +163,10 @@ these must come down in milestone C (see "Next").
 | `shot.ps1 -Scenario navcheck [-Extra "--rooms=apartment"]` | every room loaded, paths from the hallway to every floor marker and between every pair of rooms |
 | `shot.ps1 -Scenario house_diff -Headless` | the four rooms' shells vs main's builder (`shots/old_map_builder.gd`): must be IDENTICAL |
 | `shot.ps1 -Scenario house_prof -Headless` | shell / decor / merge build time per room, cold and warm |
+| `shot.ps1 -Scenario house_interact [-Low]` | interact-lane objects used in the apartment, state across unload / reload |
+
+The scenario code is in `src/dev/house_scenarios.gd`; the `# --- house ---` block of `scenarios.gd`
+only forwards to it.
 
 ## Next (milestones B, C)
 

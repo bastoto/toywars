@@ -56,7 +56,7 @@ static func get_map(name: String) -> Dictionary:
 		"living_room":
 			return living_room()
 		"apartment":
-			return Apartment.map() # story mode: every room around the hallway, streamed (src/map/house)
+			return load("res://src/map/house/apartment.gd").map() # story mode: every room around the hallway, streamed (src/map/house)
 	var path := "user://rooms/%s.json" % name
 	if FileAccess.file_exists(path):
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
