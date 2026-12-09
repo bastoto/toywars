@@ -3177,10 +3177,13 @@ func _shell_sig(root: Node) -> Dictionary:
 ## Nav reachability per room: paths from every spawn to the hill, both flag bases and every toy.
 ## A target counts as reachable when the path ends within 3 units of it (same level).
 func sc_navcheck(dev: Node) -> void:
-	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room")).split("+", false)
+	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room+apartment")).split("+", false)
 	for room in rooms:
 		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": room})
 		await dev.wait(0.6)
+		if m.house != null:
+			await _house()._house_navcheck(dev, m) # the connected apartment (house block at the end of this file)
+			continue
 		var targets := {"hill": m.info.hill.pos}
 		for f in m.info.flags:
 			targets["flag%d" % f.team] = f.pos
@@ -5393,3 +5396,41 @@ func sc_ixclient(dev: Node) -> void:
 
 func sc_story_side(dev: Node) -> void:
 	await load("res://src/dev/story_scenarios.gd").new().side(dev)
+
+
+# --- house ---
+# The connected apartment (house lane, docs/HOUSE.md):
+#   shot.ps1 -Scenario apartment [-Low] [-Extra "--tod=night"]       walkthrough of every room and doorway:
+#        screenshots, streaming log, room load times (worst frame), frame-time spikes, memory per stop
+#   shot.ps1 -Scenario house_budget [-Low] [-Extra "--at=living_room"]   budget check with a room + its neighbours
+#   shot.ps1 -Scenario house_diff -Headless                            the four rooms' shells vs main's builder
+#   shot.ps1 -Scenario navcheck -Extra "--rooms=apartment"             paths between every room
+
+func _house() -> Node:
+	var n: Node = get_node_or_null("HouseScenarios")
+	if n == null:
+		n = load("res://src/dev/house_scenarios.gd").new()
+		n.name = "HouseScenarios"
+		n.set("sc", self)
+		add_child(n)
+	return n
+
+
+func sc_apartment(dev: Node) -> void:
+	await _house().sc_apartment(dev)
+
+
+func sc_house_budget(dev: Node) -> void:
+	await _house().sc_house_budget(dev)
+
+
+func sc_house_diff(dev: Node) -> void:
+	await _house().sc_house_diff(dev)
+
+
+func sc_house_prof(dev: Node) -> void:
+	await _house().sc_house_prof(dev)
+
+
+func sc_house_interact(dev: Node) -> void:
+	await _house().sc_house_interact(dev)

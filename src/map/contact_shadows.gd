@@ -99,7 +99,17 @@ func _setup() -> void:
 	_mobile = Settings.is_mobile_renderer()
 	if pawn_root == null:
 		pawn_root = Game.match_node.pawns_root if Game.match_node != null else _room   # menu diorama: toys under the world
-	var floor_r := _add_receiver(0.0, Rect2(-_size.x * 0.5, -_size.z * 0.5, _size.x, _size.z), 0)
+	var floor_rect := Rect2(-_size.x * 0.5, -_size.z * 0.5, _size.x, _size.z)
+	var rx := _room.global_transform
+	if not rx.is_equal_approx(Transform3D.IDENTITY):
+		# a room of the connected apartment (offset / quarter turn): everything here works in world space,
+		# so this node draws in world space and the floor rectangle turns with the room
+		top_level = true
+		global_transform = Transform3D.IDENTITY
+		var a := rx * Vector3(floor_rect.position.x, 0, floor_rect.position.y)
+		var b := rx * Vector3(floor_rect.end.x, 0, floor_rect.end.y)
+		floor_rect = Rect2(Vector2(minf(a.x, b.x), minf(a.z, b.z)), Vector2(absf(a.x - b.x), absf(a.z - b.z)))
+	var floor_r := _add_receiver(0.0, floor_rect, 0)
 	if _mobile:
 		_find_mats()   # the film lies on a surface; rugs / play mats need their own (decals project through them)
 	_find_supports()

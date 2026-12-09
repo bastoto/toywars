@@ -17,7 +17,8 @@ extends RefCounted
 
 const BUILTIN := ["bedroom", "kitchen", "bathroom", "living_room"]
 ## Display names (English keys of assets/i18n/strings.csv).
-const NAMES := {"bedroom": "Kid's Bedroom", "kitchen": "Kitchen", "bathroom": "Bathroom", "living_room": "Living Room"}
+const NAMES := {"bedroom": "Kid's Bedroom", "kitchen": "Kitchen", "bathroom": "Bathroom", "living_room": "Living Room",
+	"apartment": "Apartment", "hallway": "Hallway"}
 
 
 ## Untranslated display name of a built-in or saved room (pass it through tr()).
@@ -54,6 +55,8 @@ static func get_map(name: String) -> Dictionary:
 			return bathroom()
 		"living_room":
 			return living_room()
+		"apartment":
+			return load("res://src/map/house/apartment.gd").map() # story mode: every room around the hallway, streamed (src/map/house)
 	var path := "user://rooms/%s.json" % name
 	if FileAccess.file_exists(path):
 		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))

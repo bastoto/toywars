@@ -82,6 +82,10 @@ const THEMES := {
 	"living_room": {"sun_to": [Color(1.0, 0.7, 0.42), 0.35], "sun_el_add": -5.0, "amb_to": [Color(0.78, 0.64, 0.62), 0.25],
 		"sat_k": 1.03, "high_to": [Color(1.08, 0.98, 0.86), 0.6], "lamp_add": 0.25, "bounce_col": Color(1.0, 0.7, 0.45),
 		"probe": 0.7, "vignette": 0.24, "reverb": [0.55, 0.6, 0.14]},
+	# the apartment hallway (house lane): no window, two ceiling lamps always on, warm and a little dim
+	"hallway": {"exposure_k": 1.1, "amb_k": 1.5, "amb_to": [Color(1.0, 0.86, 0.72), 0.35], "lamp_add": 1.2, "sat_k": 1.02,
+		"high_to": [Color(1.06, 0.98, 0.88), 0.5], "shaft_k": 0.0, "fog_k": 0.0, "dust_k": 0.0, "bounce_col": Color(1.0, 0.8, 0.6),
+		"probe": 0.5, "vignette": 0.22, "reverb": [0.35, 0.55, 0.16]},
 }
 
 const LUT_SIZE := 32
@@ -156,17 +160,29 @@ static func mood_of(room: Dictionary) -> Dictionary:
 
 
 ## Builds every light, the environment, the air (shafts, dust) and the practical lights of the room.
-static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary:
+## local_only (the connected apartment, src/map/house): no Sun and no WorldEnvironment (the House owns one
+## of each and blends them between rooms), and a room without a window gets no window light at all.
+static func build(room: Dictionary, size: Vector3, parent: Node3D, local_only := false) -> Dictionary:
 	var m := mood_of(room)
 	current = m
 	var q: int = Settings.quality
 	var fog_on := q >= 2 and Settings.volumetric_fog and not Settings.is_mobile_renderer()
 	var gi_on := q >= 2 and Settings.sdfgi and not Settings.is_mobile_renderer()
 	var wnd := MapBuilder.window_of(room)
+	var windowed := MapBuilder.has_window(room)
 	var hd := size.z * 0.5
 	var dir: Vector3 = m.sun_dir
 	var beam := _beam(wnd, size, dir)
-	# --- key: sun / moon through the window ---
+	if not local_only:
+		parent.add_child(make_sun(m, size))
+	_build_local(room, size, parent, m, wnd, windowed, beam, gi_on, fog_on, q, hd, local_only)
+	return m
+
+
+## The key light: sun / moon through the window, shadowed.
+static func make_sun(m: Dictionary, size: Vector3) -> DirectionalLight3D:
+	var q: int = Settings.quality
+	var dir: Vector3 = m.sun_dir
 	var sun := DirectionalLight3D.new()
 	sun.name = "Sun"
 	sun.basis = Basis.looking_at(dir, Vector3.UP)
@@ -181,7 +197,11 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	sun.shadow_blur = 1.5
 	sun.light_angular_distance = m.sun_soft
 	sun.light_volumetric_fog_energy = 2.5
-	parent.add_child(sun)
+	return sun
+
+
+static func _build_local(room: Dictionary, size: Vector3, parent: Node3D, m: Dictionary, wnd: Dictionary, windowed: bool,
+		beam: Dictionary, gi_on: bool, fog_on: bool, q: int, hd: float, local_only: bool) -> void:
 	# --- fill: sky light from the window (no shadow), falling off across the room ---
 	# An omni, not a spot: on the Mobile renderer every object lit by a spot compiles a second set of
 	# pipeline variants (measured: +58 pipelines, +200 MB working set on Low with a room-wide spot).
@@ -195,7 +215,7 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	fill.light_specular = 0.25
 	fill.light_volumetric_fog_energy = 0.0
 	fill.shadow_enabled = false
-	if not off("fill"):
+	if not off("fill") and windowed:
 		parent.add_child(fill)
 	else:
 		fill.free()
@@ -210,29 +230,64 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 	bounce.light_specular = 0.0
 	bounce.light_volumetric_fog_energy = 0.0
 	bounce.shadow_enabled = false
-	if not off("bounce"):
+	if not off("bounce") and windowed:
 		parent.add_child(bounce)
 	else:
 		bounce.free()
 	# --- ceiling lamp (evening / theme) ---
 	var lamp_e := float(m.lamp_e)
 	if lamp_e > 0.01 and not off("lamps"):
-		var cl := OmniLight3D.new()
-		cl.name = "CeilingLamp"
-		cl.position = MapBuilder.v3(room.get("ceiling_lamp"), Vector3(0, size.y - 9.0, 6.0 if m.theme == "bedroom" else 0.0))
-		cl.omni_range = maxf(size.x, size.z) * 0.9
-		cl.omni_attenuation = 0.5
-		cl.light_color = Color(1.0, 0.82, 0.6)
-		cl.light_energy = lamp_e * 2.2
-		cl.light_specular = 0.3
-		cl.light_volumetric_fog_energy = 0.0
-		parent.add_child(cl)
+		# room.ceiling_lamps = [[x, y, z], ...] (apartment hallway): several smaller lamps instead of one
+		var spots: Array = room.get("ceiling_lamps", [room.get("ceiling_lamp")])
+		for i in spots.size():
+			var cl := OmniLight3D.new()
+			cl.name = "CeilingLamp" if i == 0 else "CeilingLamp%d" % i
+			cl.position = MapBuilder.v3(spots[i], Vector3(0, size.y - 9.0, 6.0 if m.theme == "bedroom" else 0.0))
+			cl.omni_range = maxf(size.x, size.z) * 0.9 / sqrt(float(spots.size()))
+			cl.omni_attenuation = 0.5
+			cl.light_color = Color(1.0, 0.82, 0.6)
+			cl.light_energy = lamp_e * 2.2
+			cl.light_specular = 0.3
+			cl.light_volumetric_fog_energy = 0.0
+			parent.add_child(cl)
 	# ceiling glow stars: brighter at night (shared cached material, set on every build)
 	Mats.emissive(Color(0.92, 1.0, 0.78), 0.55).emission_energy_multiplier = m.stars_glow
 	if not off("lamps"):
 		_night_light(room, size, parent, m)
 	# --- environment ---
-	var we := WorldEnvironment.new()
+	if not local_only:
+		var we := WorldEnvironment.new()
+		we.environment = make_environment(m, size)
+		parent.add_child(we)
+	# --- the air: god rays (High: fog volume in the beam; else shaft cards), dust in the beam ---
+	if windowed:
+		if fog_on and str(m.get("rays", "fog")) == "fog":
+			if not off("fog"):
+				_fog_volume(beam, wnd, m, parent)
+		elif not off("shafts"):
+			_shaft_cards(beam, wnd, m, parent)
+		if not off("dust"):
+			_dust(beam, wnd, m, parent, q)
+	# reflection probe so glossy plastic and the floor pick up the room
+	var probe := ReflectionProbe.new()
+	probe.name = "ReflectionProbe"
+	probe.size = size + Vector3(2, 2, 2)
+	probe.position = Vector3(0, size.y * 0.5, 0)
+	probe.origin_offset = Vector3(0, -size.y * 0.3, 0)
+	probe.box_projection = true
+	probe.interior = true
+	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT # COLOR at 0 energy turned the room black (see docs)
+	probe.update_mode = ReflectionProbe.UPDATE_ONCE
+	probe.intensity = m.probe
+	parent.add_child(probe)
+	if windowed:
+		_sky(parent, m, size, wnd)
+
+
+## The room's environment: ambient, AgX tonemap, glow, colour grade (LUT), SSAO / SSIL / SDFGI / fog by tier.
+static func make_environment(m: Dictionary, size: Vector3) -> Environment:
+	var q: int = Settings.quality
+	var gi_on := q >= 2 and Settings.sdfgi and not Settings.is_mobile_renderer()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = (m.sky_top as Color).lerp(m.sky_bottom, 0.35)  # above the backdrop / around the room in the editor
@@ -310,29 +365,7 @@ static func build(room: Dictionary, size: Vector3, parent: Node3D) -> Dictionary
 		env.sdfgi_energy = 1.2
 		env.sdfgi_normal_bias = 1.1
 		env.sdfgi_probe_bias = 1.1
-	we.environment = env
-	parent.add_child(we)
-	# --- the air: god rays (High: fog volume in the beam; else shaft cards), dust in the beam ---
-	if fog_on and str(m.get("rays", "fog")) == "fog":
-		if not off("fog"):
-			_fog_volume(beam, wnd, m, parent)
-	elif not off("shafts"):
-		_shaft_cards(beam, wnd, m, parent)
-	if not off("dust"):
-		_dust(beam, wnd, m, parent, q)
-	# reflection probe so glossy plastic and the floor pick up the room
-	var probe := ReflectionProbe.new()
-	probe.size = size + Vector3(2, 2, 2)
-	probe.position = Vector3(0, size.y * 0.5, 0)
-	probe.origin_offset = Vector3(0, -size.y * 0.3, 0)
-	probe.box_projection = true
-	probe.interior = true
-	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT # COLOR at 0 energy turned the room black (see docs)
-	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	probe.intensity = m.probe
-	parent.add_child(probe)
-	_sky(parent, m, size, wnd)
-	return m
+	return env
 
 
 # --- window beam geometry -------------------------------------------------------------------------------
@@ -548,7 +581,7 @@ static func practicals(map: Dictionary, props_root: Node3D, parent: Node3D) -> v
 			var kind := practical_kind(str(body.get_meta("prop_type", body.name)))
 			if kind == "":
 				continue
-			items.append({"kind": kind, "pos": (body as Node3D).global_position if body.is_inside_tree() else (body as Node3D).position,
+			items.append({"kind": kind, "pos": parent.to_local((body as Node3D).global_position) if body.is_inside_tree() and parent.is_inside_tree() else (body as Node3D).position,
 				"rot": rad_to_deg((body as Node3D).rotation.y), "node": body, "data": {}})
 	if off("lamps"):
 		return
@@ -756,6 +789,21 @@ static func grade_texture(g: Dictionary, gamma := 1.0) -> ImageTexture3D:
 	var key := "%s|%.3f" % [str(g), gamma]
 	if _luts.has(key):
 		return _luts[key]
+	var tex := lut_from_images(grade_images(g, gamma))
+	if _luts.size() > 16:
+		_luts.clear()
+	_luts[key] = tex
+	return tex
+
+
+static func lut_from_images(images: Array[Image]) -> ImageTexture3D:
+	var tex := ImageTexture3D.new()
+	tex.create(Image.FORMAT_RGB8, LUT_SIZE, LUT_SIZE, LUT_SIZE, false, images)
+	return tex
+
+
+## The LUT slices of a grade (pure computation: safe on a worker thread; the apartment blends grades).
+static func grade_images(g: Dictionary, gamma := 1.0) -> Array[Image]:
 	var n := LUT_SIZE
 	var sat := float(g.get("sat", 1.0))
 	var curve := float(g.get("curve", 0.0))
@@ -788,12 +836,7 @@ static func grade_texture(g: Dictionary, gamma := 1.0) -> ImageTexture3D:
 				data[i + 2] = int(clampf(c.z, 0.0, 1.0) * 255.0 + 0.5)
 				i += 3
 		images.append(Image.create_from_data(n, n, false, Image.FORMAT_RGB8, data))
-	var tex := ImageTexture3D.new()
-	tex.create(Image.FORMAT_RGB8, n, n, n, false, images)
-	if _luts.size() > 16:
-		_luts.clear()
-	_luts[key] = tex
-	return tex
+	return images
 
 
 # --- vignette ------------------------------------------------------------------------------------------------------

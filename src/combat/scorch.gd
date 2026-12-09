@@ -52,7 +52,7 @@ static func place(root: Node3D, pos: Vector3, radius: float) -> void:
 		dc.normal_fade = 0.45
 		dc.upper_fade = 0.3
 		dc.lower_fade = 0.3
-		dc.cull_mask = 1
+		dc.cull_mask = Layers.VIS_WORLD   # (house lane: the apartment's rooms sit on their own render layers)
 		root.add_child(dc)
 	var s := clampf(radius * 1.7, 3.0, 22.0)
 	dc.size = Vector3(s, 2.0, s)

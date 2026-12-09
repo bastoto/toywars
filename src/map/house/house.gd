@@ -1,0 +1,780 @@
+class_name House
+extends Node3D
+## The connected apartment at runtime (`match.house`; null on the single-room maps). Owns the room layout
+## (Apartment), streams the rooms around the local player, blends the lighting between them (HouseLight),
+## keeps the navigation of every visited room, and answers the story lane's questions (House API,
+## docs/STORY_CONTRACTS.md §2). See docs/HOUSE.md.
+##
+## Streaming: the room the player is in stays loaded with its neighbours; from the hub (the hallway) a room
+## loads when the player comes within LOAD_NEAR of its door and is freed past UNLOAD_FAR. Rooms build over
+## several frames (BUILD_SLICE_MS of work per frame), hidden behind their doorway: until both sides of a
+## door are loaded a dark veil and an invisible gate fill the opening, and the veil only lifts while it is
+## off screen (or the player is right at it). Unloaded rooms remember their physics props (transform, or
+## gone) and their toys; interactables persist in the Interact registry.
+
+signal room_entered(participant, room_id: String)
+signal room_loaded(room_id: String)
+signal room_unloaded(room_id: String)
+
+const LOAD_NEAR := 72.0        ## hub: load a room when the player is this close to its door
+const UNLOAD_FAR := 100.0      ## hub: free it again past this distance (hysteresis)
+const HYSTERESIS := 18.0       ## a held neighbour gives way when another door is this much closer
+const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
+const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
+const MAX_PROBES := 3          ## reflection probes on at once (the project has 4 atlas slots)
+const REVEAL_NEAR := 22.0      ## a veil lifts even on screen when the player is this close to it
+const LIGHT_MASK_EXTRA := 1 | (0xFF << 10)   ## room lights also light pawns (layer 1, hidden-self and viewmodel layers)
+
+var map := {}
+var recs := {}                 ## id -> {id, index, map, room, size, xform, bit}
+var doors: Array = []          ## Apartment.doors()
+var rooms_loaded := {}         ## id -> room root (fully built)
+var light: HouseLight
+var focus := Vector3.ZERO      ## streaming focus: the local player
+var stats := {}                ## id -> {ms, frames, slice_max_ms, loads}
+var events: Array[String] = [] ## streaming log (scenarios print it)
+var auto_stream := true        ## tests can freeze streaming
+
+var _queue: Array[String] = []
+var _building := ""
+var _pins := {}
+var _phys := {}                ## id -> Array[PhysicsProp] of the loaded room, in build order
+var _props_saved := {}         ## id -> Array: room-local Transform3D per prop, or null (broken / gone)
+var _spawners := {}            ## id -> Array of toy spawners {type, xform, toy, timer}
+var _where := {}               ## participant id -> room id
+var _gates: Array = []         ## per door: {body, cs, veil, closed}
+var _nav := {}                 ## id -> NavigationRegion3D
+var _unload_wait := {}         ## id -> seconds waited for its doors to leave the screen
+var _freeze_t := 0.0
+var _edge_margin_before := -1.0
+static var _nav_cache := {}    ## id -> NavigationMesh (baked once per session, kept while rooms unload)
+
+
+## MapBuilder.build() hands the "apartment" map here. Builds the start room and what it needs at once (the
+## match's loading card covers it) and returns the usual map info (spawns of the start room; toys and props
+## are managed per room by the House).
+static func create(m: Dictionary, parent: Node3D) -> Dictionary:
+	var t0 := Time.get_ticks_usec()
+	var h := House.new()
+	h.name = "House"
+	h.map = m
+	parent.add_child(h)
+	h._setup()
+	var start := h.start_room()
+	var spawns: Array = []
+	var rec: Dictionary = h.recs[start]
+	for s in (rec.map as Dictionary).get("spawns", []):
+		spawns.append({"team": -1, "xform": (rec.xform as Transform3D) * MapBuilder._xform(s)})
+	if spawns.is_empty():
+		spawns.append({"team": -1, "xform": h.marker(start + ".spawn")})
+	h.focus = (spawns[0].xform as Transform3D).origin
+	h.light = HouseLight.new()
+	h.add_child(h.light)
+	h.light.setup(h, start)
+	for id in h._desired():
+		h._build(id, false)
+	h._open_ready_gates(true)
+	print("[house] apartment ready in %d ms: %s" % [(Time.get_ticks_usec() - t0) / 1000, ", ".join(h.rooms_loaded.keys())])
+	Lighting.current = Lighting.mood_of(rec.room)
+	return {"spawns": spawns, "toys": [], "flags": [], "hill": {}, "size": rec.size, "props": [], "house": h}
+
+
+func _setup() -> void:
+	recs = Apartment.rooms()
+	doors = Apartment.doors(recs)
+	for i in doors.size():
+		_gates.append(_make_gate(doors[i]))
+	var nm := get_world_3d().navigation_map
+	_edge_margin_before = NavigationServer3D.map_get_edge_connection_margin(nm)
+	# rooms bake their own nav meshes; their edges meet in the middle of each 8-deep doorway, 1.5 apart
+	# once eroded by the agent radius: a wider margin stitches them
+	NavigationServer3D.map_set_edge_connection_margin(nm, 2.0)
+	# rooms come back as the player walks: their part meshes stay cached (shell rebuilds ~10x faster)
+	# (not on Low: the cached part meshes cost ~10-15 MB of the tight Low VRAM budget)
+	WorldBatch.keep_mesh_cache = Settings.quality >= 1 and not ("--house_trim" in OS.get_cmdline_user_args())
+
+
+func _exit_tree() -> void:
+	if WorldBatch.keep_mesh_cache:
+		WorldBatch.keep_mesh_cache = false
+		WorldBatch.trim_mesh_cache()
+	if _edge_margin_before >= 0.0 and is_inside_tree():
+		NavigationServer3D.map_set_edge_connection_margin(get_world_3d().navigation_map, _edge_margin_before)
+
+
+## The room the match starts in: config.house_start, else the map's start (the hallway).
+func start_room() -> String:
+	var s := str(map.get("start", Apartment.HUB))
+	if Game.match_node != null:
+		s = str(Game.match_node.config.get("house_start", s))
+	return s if recs.has(s) else Apartment.HUB
+
+
+# --- House API (docs/STORY_CONTRACTS.md §2) -------------------------------------------------------------
+
+## Which room a position is in (the doorway's 8-deep opening belongs half to each side). Outside every
+## room: the nearest one.
+func room_of(pos: Vector3) -> String:
+	var best := ""
+	var best_d := INF
+	for id: String in recs:
+		var r := _local_rect(id)
+		var lp: Vector3 = (recs[id].xform as Transform3D).affine_inverse() * pos
+		var dx := maxf(absf(lp.x) - r.x, 0.0)
+		var dz := maxf(absf(lp.z) - r.y, 0.0)
+		var d := dx * dx + dz * dz
+		if d <= 0.0:
+			return id
+		if d < best_d:
+			best_d = d
+			best = id
+	return best
+
+
+## Half extents of a room's floor rectangle, grown to the middle of its walls.
+func _local_rect(id: String) -> Vector2:
+	var s: Vector3 = recs[id].size
+	return Vector2(s.x * 0.5 + MapBuilder.WALL_T, s.z * 0.5 + MapBuilder.WALL_T)
+
+
+## The rooms connected to a room (by a door; later also the cat flap and the vent).
+func neighbours(room_id: String) -> Array:
+	var out: Array = []
+	for d: Dictionary in doors:
+		if d.a == room_id and not out.has(d.b):
+			out.append(d.b)
+		elif d.b == room_id and not out.has(d.a):
+			out.append(d.a)
+	return out
+
+
+func is_loaded(room_id: String) -> bool:
+	return rooms_loaded.has(room_id)
+
+
+## A named marker `<room_id>.<name>` in world space (room.markers; Vector3 markers face the room's +z).
+func marker(marker_name: String) -> Transform3D:
+	var parts := marker_name.split(".", true, 1)
+	if parts.size() == 2 and recs.has(parts[0]):
+		var mk: Dictionary = recs[parts[0]].room.get("markers", {})
+		if mk.has(parts[1]):
+			var v: Variant = mk[parts[1]]
+			var local := v as Transform3D if v is Transform3D else Transform3D(Basis.IDENTITY, MapBuilder.v3(v))
+			return (recs[parts[0]].xform as Transform3D) * local
+	push_warning("House.marker: unknown marker '%s'" % marker_name)
+	return Transform3D.IDENTITY
+
+
+## Every marker name of a room (or of the whole apartment with ""), for tools and tests.
+func marker_names(room_id := "") -> Array:
+	var out: Array = []
+	for id: String in recs:
+		if room_id == "" or id == room_id:
+			for k in (recs[id].room.get("markers", {}) as Dictionary):
+				out.append("%s.%s" % [id, k])
+	return out
+
+
+## Puts a pawn on a marker. Loads the marker's room (and what it needs) first, at once: used by save /
+## load and chapter starts, behind a fade.
+func teleport(pawn: Node3D, marker_name: String) -> void:
+	var xf := marker(marker_name)
+	var id := marker_name.get_slice(".", 0)
+	focus = xf.origin
+	for want in _desired():
+		if not rooms_loaded.has(want):
+			_build(want, false)
+	if not rooms_loaded.has(id) and recs.has(id):
+		_build(id, false)
+	_open_ready_gates(true)
+	if pawn != null and is_instance_valid(pawn):
+		pawn.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin + Vector3.UP * 0.2)
+		if pawn is RigidBody3D:
+			(pawn as RigidBody3D).linear_velocity = Vector3.ZERO
+		elif pawn is CharacterBody3D:
+			(pawn as CharacterBody3D).velocity = Vector3.ZERO
+		pawn.reset_physics_interpolation()
+	if light:
+		light.snap()
+
+
+## Keeps a room loaded (cutscenes, set pieces) until release_room. Starts loading it now.
+func preload_room(room_id: String) -> void:
+	if not recs.has(room_id):
+		return
+	_pins[room_id] = int(_pins.get(room_id, 0)) + 1
+	if not rooms_loaded.has(room_id) and not _queue.has(room_id) and _building != room_id:
+		_queue.append(room_id)
+
+
+func release_room(room_id: String) -> void:
+	if _pins.has(room_id):
+		_pins[room_id] = int(_pins[room_id]) - 1
+		if int(_pins[room_id]) <= 0:
+			_pins.erase(room_id)
+
+
+# --- streaming --------------------------------------------------------------------------------------------
+
+## Where the local player is (streaming follows it: story mode is single-player).
+func player_position() -> Vector3:
+	var m := Game.match_node
+	if m != null:
+		for p in m.local_participants():
+			if p.pawn != null and is_instance_valid(p.pawn):
+				return p.pawn.global_position
+	return focus
+
+
+## Where the local view is (lighting and sound follow the camera).
+func view_position() -> Vector3:
+	var cam := get_viewport().get_camera_3d() if is_inside_tree() else null
+	return cam.global_position if cam != null else player_position()
+
+
+## The rooms that should be in memory around the focus: the room the player is in and ONE neighbour, the
+## one behind the closest door (from a room that is the hallway, always; from the hallway, once its door is
+## within LOAD_NEAR). A neighbour already held stays until another door is HYSTERESIS closer or it is past
+## UNLOAD_FAR. Memory: two rooms fit the budgets on High and Low; three or four do not (docs/HOUSE.md).
+## Pinned rooms (preload_room) come on top.
+func _desired() -> Array:
+	var want: Array = []
+	var cur := room_of(focus)
+	want.append(cur)
+	var best := ""
+	var best_d := INF
+	var held := ""
+	var held_d := INF
+	for d: Dictionary in doors:
+		var other := ""
+		if d.a == cur:
+			other = d.b
+		elif d.b == cur:
+			other = d.a
+		if other == "":
+			continue
+		var dist := Vector2(focus.x - d.pos.x, focus.z - d.pos.z).length()
+		if dist < best_d:
+			best_d = dist
+			best = other
+		if (rooms_loaded.has(other) or _building == other) and dist < held_d:
+			held_d = dist
+			held = other
+	var pick := best
+	if held != "" and held_d < UNLOAD_FAR and held_d < best_d + HYSTERESIS:
+		pick = held
+		best_d = held_d
+	if pick != "" and (cur != Apartment.HUB or best_d < LOAD_NEAR or pick == held):
+		want.append(pick)
+	for id: String in _pins:
+		if not want.has(id):
+			want.append(id)
+	return want
+
+
+func _process(dt: float) -> void:
+	if not auto_stream:
+		_open_ready_gates(false)
+		return
+	focus = player_position()
+	var want := _desired()
+	for id: String in want:
+		if not rooms_loaded.has(id) and _building != id and not _queue.has(id):
+			_queue.append(id)
+			events.append("%.2f queue %s" % [_now(), id])
+	_queue.sort_custom(func(a: String, b: String) -> bool: return _door_dist(a) < _door_dist(b))
+	# drop queued rooms no longer wanted; build the next one once there is room for it (unload first)
+	for q in _queue.duplicate():
+		if not want.has(q):
+			_queue.erase(q)
+	if _building == "" and not _queue.is_empty() and rooms_loaded.size() < maxi(MAX_ROOMS, want.size()):
+		_build(_queue.pop_front(), true)
+	for id: String in rooms_loaded.keys():
+		if not want.has(id) and _building != id:
+			_try_unload(id, dt)
+	_open_ready_gates(false)
+
+
+func _probe_count() -> int:
+	var n := 0
+	for id: String in rooms_loaded:
+		if (rooms_loaded[id] as Node).get_node_or_null("ReflectionProbe") != null:
+			n += 1
+	return n
+
+
+func _physics_process(dt: float) -> void:
+	var m := Game.match_node
+	if m == null:
+		return
+	for p in m.participants:
+		if p.pawn == null or not is_instance_valid(p.pawn):
+			continue
+		var r := room_of(p.pawn.global_position)
+		if _where.get(p.id, "") != r:
+			_where[p.id] = r
+			room_entered.emit(p, r)
+	_freeze_t -= dt
+	if _freeze_t <= 0.0:
+		_freeze_t = 0.25
+		_freeze_pawns()
+
+
+func _door_dist(id: String) -> float:
+	var best := INF
+	for d: Dictionary in doors:
+		if d.a == id or d.b == id:
+			best = minf(best, Vector2(focus.x - d.pos.x, focus.z - d.pos.z).length())
+	return best
+
+
+func _now() -> float:
+	return Time.get_ticks_msec() / 1000.0
+
+
+## Builds a room under its own root, placed by its transform. sliced = spread over frames (streaming);
+## otherwise at once (match start, teleports).
+func _build(id: String, sliced: bool) -> void:
+	var rec: Dictionary = recs[id]
+	_building = id
+	var t0 := Time.get_ticks_usec()
+	var sl := {"t": t0, "max": 0.0, "frames": 1, "work": 0.0}
+	events.append("%.2f build %s (%s)" % [_now(), id, "sliced" if sliced else "now"])
+	var m: Dictionary = rec.map
+	var room: Dictionary = rec.room
+	var size: Vector3 = rec.size
+	var bit := int(rec.bit)
+	# built outside the tree, put on the room's render layer, then added in one go: render layers and light
+	# masks never change on instances already in the scene (doing that crashed the renderer on free)
+	var root := Node3D.new()
+	root.name = "Room_" + id
+	root.transform = rec.xform
+	root.set_meta("room_id", id)   # interactables take their id prefix from it (docs/INTERACTION.md)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = hash(m.get("name", "room"))   # same as MapBuilder.build: the same props as the single-room map
+	var steps := {}
+	var mark := Time.get_ticks_usec()
+	MapBuilder._room(room, size, root)
+	var shell := root.get_child(root.get_child_count() - 1) as Node3D
+	steps["shell"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	mark = Time.get_ticks_usec()
+	MeshMerge.merge(shell)
+	steps["merge"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	mark = Time.get_ticks_usec()
+	var mood := Lighting.build(room, size, root, true)
+	# the project keeps 4 reflection probe slots (memory): the window-less hallway has none, and a room only
+	# gets one while fewer than MAX_PROBES loaded rooms have one
+	var probe := root.get_node_or_null("ReflectionProbe")
+	if probe and (not MapBuilder.has_window(room) or _probe_count() >= MAX_PROBES):
+		probe.free()
+	steps["light"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	var phys: Array = []
+	var props := Node3D.new()
+	props.name = "Props"
+	root.add_child(props)
+	var prop_ms := 0.0
+	var prop_max := 0.0
+	for p in m.get("props", []):
+		mark = Time.get_ticks_usec()
+		Lighting.current = mood
+		var body := PropCatalog.build(str(p.get("type", "block")), p.get("params", {}), rng)
+		body.position = MapBuilder.v3(p.get("pos"))
+		body.rotation.y = deg_to_rad(float(p.get("rot", 0.0)))
+		MeshMerge.merge(body)
+		MapBuilder._merge_bodies(body)
+		props.add_child(body)
+		MapBuilder._collect_props(body, phys)
+		var pm := (Time.get_ticks_usec() - mark) / 1000.0
+		prop_ms += pm
+		if pm > prop_max:
+			prop_max = pm
+			steps["prop_max_type"] = str(p.get("type"))
+		if sliced:
+			await _slice(sl, false)
+	steps["props"] = prop_ms
+	steps["prop_max"] = prop_max
+	mark = Time.get_ticks_usec()
+	Lighting.current = mood
+	Lighting.practicals(m, props, root)
+	_restore_props(id, phys, root)
+	_relayer(root, bit)
+	steps["relayer"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	mark = Time.get_ticks_usec()
+	add_child(root)
+	var mobile := root.find_child("Mobile", true, false) as Node3D   # the bedroom's space mobile turns (needs the tree)
+	if mobile:
+		mobile.create_tween().set_loops().tween_property(mobile, "rotation:y", TAU, 60.0).as_relative()
+	var headless := DisplayServer.get_name() == "headless"
+	if not headless and not Lighting.off("contact"):
+		ContactShadows.create(size, root, phys)
+	if Game.match_node != null and not headless and not Lighting.off("ambience"):
+		Ambience.build(m, size, root)
+	steps["enter"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	mark = Time.get_ticks_usec()
+	WorldBatch.batch_layer = bit
+	if sliced:
+		await _slice(sl, true)   # (closes the frame's measured stretch before the batch pass)
+		mark = Time.get_ticks_usec()
+		var wb: WorldBatch = await WorldBatch.apply_sliced(root, BUILD_SLICE_MS)
+		if wb:
+			sl.max = maxf(float(sl.max), wb.worst_slice_ms)
+			steps["batch_worst"] = wb.worst_slice_ms
+		sl.t = Time.get_ticks_usec()
+	else:
+		WorldBatch.apply(root)
+	WorldBatch.batch_layer = 1
+	steps["batch"] = (Time.get_ticks_usec() - mark) / 1000.0
+	if sliced:
+		await _slice(sl, true)
+	_register_props(id, phys)
+	rooms_loaded[id] = root
+	_building = ""
+	sl.work += (Time.get_ticks_usec() - sl.t) / 1000.0
+	sl.max = maxf(sl.max, (Time.get_ticks_usec() - sl.t) / 1000.0)
+	var st: Dictionary = stats.get(id, {"loads": 0})
+	st.loads = int(st.loads) + 1
+	st["ms"] = (Time.get_ticks_usec() - t0) / 1000.0
+	st["work_ms"] = sl.work
+	st["frames"] = sl.frames
+	st["slice_max_ms"] = sl.max
+	st["phys"] = phys.size()
+	st["steps"] = steps
+	stats[id] = st
+	print("[house] %s loaded: %.0f ms over %d frames (work %.0f ms, worst frame %.1f ms), %d physics props %s" % [id, st.ms, sl.frames, sl.work, sl.max, phys.size(), str(steps)])
+	events.append("%.2f loaded %s %.0f ms / %d frames, worst frame %.1f ms; steps %s" % [_now(), id, st.ms, sl.frames, sl.max, str(steps)])
+	_nav_for(id, root)
+	_spawn_toys(id)
+	if light:
+		light.prepare_room(id)
+	room_loaded.emit(id)
+
+
+## Yields to the next frame when this frame's build work is over budget (always when force).
+func _slice(sl: Dictionary, force: bool) -> void:
+	var ms := (Time.get_ticks_usec() - int(sl.t)) / 1000.0
+	if not force and ms < BUILD_SLICE_MS:
+		return
+	sl.max = maxf(float(sl.max), ms)
+	sl.work = float(sl.work) + ms
+	await get_tree().process_frame
+	sl.t = Time.get_ticks_usec()
+	sl.frames = int(sl.frames) + 1
+
+
+## Room geometry on the room's render layer, the room's lights only on it (+ pawns): no light leaks through
+## the walls into the next room. Movable props stay on the default layer (they may travel to another room).
+func _relayer(root: Node, bit: int) -> void:
+	var stack: Array = [root]
+	while not stack.is_empty():
+		var n: Node = stack.pop_back()
+		if n is PhysicsProp:
+			continue
+		if n is GeometryInstance3D and (n as GeometryInstance3D).layers == 1:
+			(n as GeometryInstance3D).layers = bit
+		elif n is Light3D and not (n is DirectionalLight3D):
+			(n as Light3D).light_cull_mask = bit | LIGHT_MASK_EXTRA
+			(n as Light3D).visible = true
+		elif n is Decal and (n as Decal).cull_mask == 1:
+			(n as Decal).cull_mask = bit | 1
+		stack.append_array(n.get_children())
+
+
+func _try_unload(id: String, dt: float) -> void:
+	# close the doorways first; wait (up to 2 s) until no closing veil is on screen
+	var visible := false
+	for i in doors.size():
+		var d: Dictionary = doors[i]
+		if (d.a == id or d.b == id) and not bool(_gates[i].closed) and _on_screen(_gates[i]):
+			visible = true
+	var waited := float(_unload_wait.get(id, 0.0)) + dt
+	_unload_wait[id] = waited
+	if visible and waited < 2.0:
+		return
+	_unload_wait.erase(id)
+	_unload(id)
+
+
+func _unload(id: String) -> void:
+	var root: Node3D = rooms_loaded[id]
+	for i in doors.size():
+		if doors[i].a == id or doors[i].b == id:
+			_close_gate(i)
+	_save_props(id)
+	_despawn_toys(id)
+	rooms_loaded.erase(id)
+	root.queue_free()
+	events.append("%.2f unloaded %s" % [_now(), id])
+	print("[house] %s unloaded" % id)
+	room_unloaded.emit(id)
+
+
+# --- physics props ----------------------------------------------------------------------------------------
+
+func _register_props(id: String, phys: Array) -> void:
+	_phys[id] = phys
+	var m := Game.match_node
+	var base := (int(recs[id].index) + 1) * 1000
+	for i in phys.size():
+		var p := phys[i] as PhysicsProp
+		if p == null or not is_instance_valid(p) or p.is_queued_for_deletion():
+			continue
+		p.prop_id = base + i
+		if m != null:
+			m.props_by_id[p.prop_id] = p
+
+
+## Before freeing a room: where each of its props lies (room-local), or null when it broke.
+func _save_props(id: String) -> void:
+	var saved: Array = []
+	var root: Node3D = rooms_loaded[id]
+	var inv := root.global_transform.affine_inverse()
+	var m := Game.match_node
+	for p in _phys.get(id, []):
+		if p == null or not is_instance_valid(p) or (p as PhysicsProp).broken or (p as Node).is_queued_for_deletion():
+			saved.append(null)
+		else:
+			saved.append(inv * (p as Node3D).global_transform)
+		if m != null and is_instance_valid(p):
+			m.unregister_prop(p)
+	_props_saved[id] = saved
+	_phys.erase(id)
+
+
+## After rebuilding a room (still outside the tree): props back where they were left, broken ones gone.
+func _restore_props(id: String, phys: Array, root: Node3D) -> void:
+	var saved: Array = _props_saved.get(id, [])
+	if saved.size() != phys.size():
+		return
+	for i in phys.size():
+		var p := phys[i] as PhysicsProp
+		if saved[i] == null:
+			p.get_parent().remove_child(p)
+			p.free()
+			phys[i] = null
+			continue
+		var chain := Transform3D.IDENTITY   # parent chain up to the room root
+		var n: Node = p.get_parent()
+		while n != null and n != root:
+			chain = (n as Node3D).transform * chain
+			n = n.get_parent()
+		p.transform = chain.affine_inverse() * (saved[i] as Transform3D)
+		p.sleeping = true
+	var kept: Array = []
+	for p in phys:
+		if p != null:
+			kept.append(p)
+	phys.clear()
+	phys.append_array(kept)
+
+
+# --- toys ---------------------------------------------------------------------------------------------------
+
+func _spawn_toys(id: String) -> void:
+	var m := Game.match_node
+	if m == null or m.client_mode or not bool(m.config.get("house_toys", true)):
+		return
+	if not _spawners.has(id):
+		var list: Array = []
+		for t in (recs[id].map as Dictionary).get("toys", []):
+			list.append({"type": str(t.get("type")), "xform": (recs[id].xform as Transform3D) * MapBuilder._xform(t), "toy": null, "timer": 0.0, "room": id})
+		_spawners[id] = list
+	for sp: Dictionary in _spawners[id]:
+		if sp.toy == null or not is_instance_valid(sp.toy):
+			var toy := ToyRegistry.create(str(sp.type))
+			if toy == null:
+				continue
+			toy.net_id = m._alloc_net_id()
+			toy.spawner = null
+			m.pawns_root.add_child(toy)
+			toy.global_transform = sp.xform
+			toy.reset_physics_interpolation()
+			toy.destroyed.connect(m._on_pawn_destroyed)
+			sp.toy = toy
+		if not m.toy_spawners.has(sp):
+			m.toy_spawners.append(sp)
+
+
+## Unoccupied toys still in the room are freed (their spot remembered); toys driven elsewhere stay.
+func _despawn_toys(id: String) -> void:
+	var m := Game.match_node
+	for sp: Dictionary in _spawners.get(id, []):
+		if m != null:
+			m.toy_spawners.erase(sp)
+		var toy: Variant = sp.toy
+		if toy == null or not is_instance_valid(toy):
+			sp.toy = null
+			continue
+		var pawn := toy as Pawn
+		if pawn.occupant == null and room_of(pawn.global_position) == id:
+			sp.xform = pawn.global_transform
+			pawn.queue_free()
+			sp.toy = null
+
+
+## Pawns standing in a room that is not loaded (no floor under them) sleep, hidden, until it is back.
+func _freeze_pawns() -> void:
+	var m := Game.match_node
+	if m == null:
+		return
+	for n in m.pawns_root.get_children():
+		var pw := n as Node3D
+		if pw == null:
+			continue
+		var r := room_of(pw.global_position)
+		var off := not rooms_loaded.has(r)
+		var frozen := pw.process_mode == Node.PROCESS_MODE_DISABLED
+		if off and not frozen:
+			pw.process_mode = Node.PROCESS_MODE_DISABLED
+			pw.visible = false
+		elif not off and frozen and pw.has_meta("tt_house_frozen"):
+			pw.process_mode = Node.PROCESS_MODE_INHERIT
+			pw.visible = true
+		if off and not frozen:
+			pw.set_meta("tt_house_frozen", true)
+
+
+# --- doorway gates and veils --------------------------------------------------------------------------------
+
+## A gate per door: an invisible wall and a dark veil in the middle of the opening, closed while either side
+## is not loaded (nobody walks into a room that is not there, nobody sees the void behind the door).
+func _make_gate(d: Dictionary) -> Dictionary:
+	var n: Vector3 = d.normal
+	var basis := Basis(d.tangent, Vector3.UP, n)
+	var body := StaticBody3D.new()
+	body.name = "DoorGate_%s" % d.b
+	body.collision_layer = Layers.WORLD
+	body.collision_mask = 0
+	body.transform = Transform3D(basis, (d.pos as Vector3) + Vector3(0, float(d.h) * 0.5, 0))
+	var cs := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(float(d.w), float(d.h), 2.0)
+	cs.shape = box
+	body.add_child(cs)
+	add_child(body)
+	var veil := MeshGen.rbox(Vector3(float(d.w), float(d.h), 0.6), 0.05, Mats.toy(Color(0.035, 0.03, 0.045), 1.0, "matte"), Vector3.ZERO, body)
+	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	veil.set_meta("no_merge", true)
+	return {"body": body, "cs": cs, "veil": veil, "closed": true, "door": d}
+
+
+func _close_gate(i: int) -> void:
+	var g: Dictionary = _gates[i]
+	if bool(g.closed):
+		return
+	g.closed = true
+	(g.cs as CollisionShape3D).set_deferred("disabled", false)
+	(g.veil as Node3D).visible = true
+	events.append("%.2f close door %s" % [_now(), g.door.b])
+
+
+## Opens the gates whose two rooms are loaded: at once when forced, else when the veil is off screen or
+## the player is right at it.
+func _open_ready_gates(force: bool) -> void:
+	for i in _gates.size():
+		var g: Dictionary = _gates[i]
+		if not bool(g.closed):
+			continue
+		var d: Dictionary = g.door
+		if not (rooms_loaded.has(d.a) and rooms_loaded.has(d.b)):
+			continue
+		var near := Vector2(focus.x - d.pos.x, focus.z - d.pos.z).length() < REVEAL_NEAR
+		if force or near or not _on_screen(g):
+			g.closed = false
+			(g.cs as CollisionShape3D).set_deferred("disabled", true)
+			(g.veil as Node3D).visible = false
+			events.append("%.2f open door %s%s" % [_now(), d.b, " (near)" if near and not force else ""])
+
+
+func _on_screen(g: Dictionary) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var body := g.body as Node3D
+	var d: Dictionary = g.door
+	for c in [Vector3.ZERO, Vector3(d.w * 0.5, d.h * 0.45, 0), Vector3(-d.w * 0.5, d.h * 0.45, 0), Vector3(d.w * 0.5, -d.h * 0.45, 0), Vector3(-d.w * 0.5, -d.h * 0.45, 0)]:
+		var p := body.global_transform * (c as Vector3)
+		if cam.is_position_in_frustum(p) and cam.global_position.distance_to(p) < 260.0:
+			return true
+	return false
+
+
+# --- navigation ---------------------------------------------------------------------------------------------
+
+## Each room bakes its own nav mesh the first time it loads (parse here, bake on a worker thread); the
+## region stays when the room unloads, so paths always span every visited room. Regions meet in the
+## middle of each doorway (edge connection margin set in _setup).
+func _nav_for(id: String, root: Node3D) -> void:
+	if _nav.has(id):
+		return
+	if _nav_cache.has(id):
+		_add_region(id, _nav_cache[id])
+		return
+	var t0 := Time.get_ticks_usec()
+	var nm := NavigationMesh.new()
+	nm.cell_size = 0.25
+	nm.cell_height = 0.25
+	nm.agent_radius = 0.75
+	nm.agent_height = 1.75
+	nm.agent_max_climb = 0.75
+	nm.agent_max_slope = 46.0
+	nm.region_min_size = 4.0
+	nm.edge_max_error = 1.5
+	nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+	nm.geometry_collision_mask = Layers.WORLD
+	nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
+	# the parsed geometry is in the root's (room-local) space: the bounds too, and the region carries the
+	# room's transform
+	var r := _local_rect(id)
+	nm.filter_baking_aabb = AABB(Vector3(-r.x, -1.0, -r.y), Vector3(r.x * 2.0, float(recs[id].size.y) - 4.0, r.y * 2.0))
+	var src := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(nm, src, root)
+	var parse_ms := (Time.get_ticks_usec() - t0) / 1000.0
+	var t1 := Time.get_ticks_msec()
+	if "--house_navsync" in OS.get_cmdline_user_args():
+		NavigationServer3D.bake_from_source_geometry_data(nm, src)
+		_nav_cache[id] = nm
+		_add_region(id, nm)
+		events.append("nav %s sync: aabb %s, %d verts parsed, %d polys" % [id, str(nm.filter_baking_aabb), src.get_vertices().size() / 3, nm.get_polygon_count()])
+		return
+	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
+		_nav_cache[id] = nm
+		if is_inside_tree():
+			_add_region(id, nm)
+		events.append("%.2f nav %s: parse %.0f ms (main thread), bake %d ms (thread), %d polys" % [_now(), id, parse_ms, Time.get_ticks_msec() - t1, nm.get_polygon_count()]))
+
+
+func _add_region(id: String, nm: NavigationMesh) -> void:
+	if _nav.has(id):
+		return
+	var reg := NavigationRegion3D.new()
+	reg.name = "Nav_" + id
+	reg.navigation_mesh = nm
+	reg.transform = recs[id].xform
+	add_child(reg)
+	_nav[id] = reg
+
+
+## True when every room in `ids` has its nav region in the map (tests wait for it).
+func nav_ready_for(ids: Array) -> bool:
+	for id in ids:
+		if not _nav.has(id):
+			return false
+	return true
+
+
+## Total polygons of the baked rooms (navcheck log).
+func nav_polygons() -> int:
+	var n := 0
+	for id: String in _nav:
+		n += (_nav[id] as NavigationRegion3D).navigation_mesh.get_polygon_count()
+	return n
