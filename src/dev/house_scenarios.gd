@@ -615,3 +615,93 @@ func sc_house_story_budget(dev: Node) -> void:
 	if not MemBudget.check(dev, MemBudget.profile_name(1), measured):
 		dev.exit_code = 4
 	StoryState.delete_slot(slot)
+
+
+## Lock-step passages: crawl kitchen -> living room through the cat flap and back, then bathroom -> kitchen
+## through the vent (grille popped first). Logs which rooms are in memory at every step (never two of the
+## passage's rooms at once), how long the player waits in the dark tunnel, and the memory.
+## shot.ps1 -Scenario house_passages [-Low] [-Extra "--story=1"]
+func sc_house_passages(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "kitchen",
+		"house_toys": not dev.args.has("story"), "time_limit": 9999.0, "score_limit": 99999})
+	var h: House = m.house
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	var pawn: Node3D = p.trooper
+	var bad := [0]
+	var max_rooms := [0, ""]
+	var watch := func() -> void:
+		if h.rooms_loaded.size() > int(max_rooms[0]):
+			max_rooms[0] = h.rooms_loaded.size()
+			max_rooms[1] = str(h.rooms_loaded.keys())
+	var flap: Dictionary = {}
+	var vent: Dictionary = {}
+	for dd in h.doors:
+		if dd.kind == "cat_flap":
+			flap = dd
+		elif dd.kind == "vent":
+			vent = dd
+	h.teleport(pawn, "kitchen.cat_flap")
+	await dev.wait(3.0)
+	_house_mem(dev, h, "at the cat flap (kitchen side)")
+	for leg in [[flap, 1.0, "kitchen -> living_room"], [flap, -1.0, "living_room -> kitchen"]]:
+		var d: Dictionary = leg[0]
+		var sgn: float = leg[1]
+		var n: Vector3 = (d.normal as Vector3) * sgn
+		var c: Vector3 = d.pos
+		var dest: String = str(d.b) if sgn > 0.0 else str(d.a)
+		await _house_walk(dev, m, pawn, rc, c - n * (float(d.depth) * 0.5 + 6.0), 14.0)
+		await _house_walk(dev, m, pawn, rc, c, 8.0)
+		var t0 := Time.get_ticks_msec()
+		var waited := 0.0
+		while waited < 12.0:
+			watch.call()
+			var open := false
+			for g in h._gates:
+				if g.door == d and (g.rooms as Array).has(dest) and not bool(g.closed):
+					open = true
+			if open:
+				break
+			await get_tree().process_frame
+			waited = (Time.get_ticks_msec() - t0) / 1000.0
+		dev.log_line("%s: waited %.2f s in the tunnel, in memory then: %s" % [leg[2], waited, str(h.rooms_loaded.keys())])
+		if waited >= 12.0:
+			bad[0] += 1
+		await _house_shot(dev, "passage_%s" % str(leg[2]).replace(" -> ", "_to_"))
+		await _house_walk(dev, m, pawn, rc, c + n * (float(d.depth) * 0.5 + 8.0), 8.0)
+		await dev.wait(2.5)
+		watch.call()
+		_house_mem(dev, h, "after %s" % leg[2])
+	# vent: pop the grille, then bathroom -> kitchen
+	h.teleport(pawn, "bathroom.vent")
+	await dev.wait(2.0)
+	Interact.dev_ignore_range = true
+	Interact.request(p, "bathroom.vent", "push")
+	await dev.wait(1.0)
+	var vn: Vector3 = vent.normal
+	await _house_walk(dev, m, pawn, rc, vent.pos, 8.0)
+	var t1 := Time.get_ticks_msec()
+	var w2 := 0.0
+	while w2 < 12.0:
+		watch.call()
+		var open2 := false
+		for g in h._gates:
+			if g.door == vent and (g.rooms as Array).has("kitchen") and not bool(g.closed):
+				open2 = true
+		if open2:
+			break
+		await get_tree().process_frame
+		w2 = (Time.get_ticks_msec() - t1) / 1000.0
+	dev.log_line("bathroom -> kitchen (vent): waited %.2f s in the duct, in memory then: %s" % [w2, str(h.rooms_loaded.keys())])
+	await _house_walk(dev, m, pawn, rc, (vent.pos as Vector3) + vn * (float(vent.depth) * 0.5 + 8.0), 8.0)
+	await dev.wait(2.0)
+	watch.call()
+	_house_mem(dev, h, "after the vent")
+	dev.log_line("most rooms in memory at once: %d %s" % [max_rooms[0], max_rooms[1]])
+	var both := false
+	for e in h.events:
+		pass
+	dev.log_line("house_passages RESULT: %s" % ("PASS" if bad[0] == 0 and int(max_rooms[0]) <= 2 else "FAIL"))
+	for e in h.events:
+		dev.log_line("  stream " + e)

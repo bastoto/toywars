@@ -21,8 +21,6 @@ const UNLOAD_FAR := 100.0      ## hub: free it again past this distance (hystere
 const HYSTERESIS := 30.0       ## a held neighbour gives way when another door is this much closer...
 const HOLD_NEAR := 36.0        ## ...and never while its own door is this close
 const AHEAD_BONUS := 30.0      ## a door ahead of the player counts this much closer
-const PASSAGE_NEAR := 30.0     ## the cat flap / vent count as the way out only within this distance...
-const PASSAGE_PENALTY := 60.0  ## ...else they rank this much further (kitchen + living room is the heaviest pair)
 const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
 const THREADED := true         ## streamed rooms build their static part on a worker thread (--house_nothread: off)
 const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
@@ -55,6 +53,8 @@ var _edge_margin_before := -1.0
 var _vent_link: NavigationLink3D
 var _rebake_serial := 0
 var _pending_root: Node3D = null
+var _in_passage := false
+var _came_from := ""            ## the room the player was in before entering a passage
 var _task := -1                ## worker-thread build in flight (WorkerThreadPool task id)
 var _heading := Vector3.ZERO    ## smoothed walking direction of the player (streaming prefers doors ahead)
 static var _nav_cache := {}    ## id -> NavigationMesh (baked once per session, kept while rooms unload)
@@ -93,8 +93,16 @@ func _setup() -> void:
 	recs = Apartment.rooms()
 	doors = Apartment.doors(recs)
 	_nav_cache.clear()   # door poses (story state) and room content may differ from the last match
-	for i in doors.size():
-		_gates.append(_make_gate(doors[i]))
+	for d: Dictionary in doors:
+		if d.kind == "door":
+			_gates.append(_make_gate(d, d.pos, [d.a, d.b]))
+		else:
+			# lock-step passage (cat flap, vent): its own dark tunnel and a veil at each end, closed while
+			# the room on that side is not loaded (only one of the two rooms is in memory while crossing)
+			_make_tunnel(d)
+			var half := float(d.depth) * 0.5 - 0.4
+			_gates.append(_make_gate(d, (d.pos as Vector3) - (d.normal as Vector3) * half, [d.a]))
+			_gates.append(_make_gate(d, (d.pos as Vector3) + (d.normal as Vector3) * half, [d.b]))
 	var nm := get_world_3d().navigation_map
 	_edge_margin_before = NavigationServer3D.map_get_edge_connection_margin(nm)
 	# rooms bake their own nav meshes; their edges meet in the middle of each 8-deep doorway, 1.5 apart
@@ -299,7 +307,21 @@ func view_position() -> Vector3:
 ## Pinned rooms (preload_room) come on top.
 func _desired() -> Array:
 	var want: Array = []
+	# crawling through a lock-step passage (cat flap, vent): only the room ahead, nothing else
+	var pz := passage_at(focus)
+	_in_passage = not pz.is_empty() and not _passage_blocked(pz)
+	if _in_passage:
+		# the far side from the room the player came in from (sticky until it leaves the passage)
+		var dest := str(pz.b) if _came_from == str(pz.a) else (str(pz.a) if _came_from == str(pz.b) else "")
+		if dest == "":
+			dest = str(pz.b) if (focus - (pz.pos as Vector3)).dot(pz.normal) >= 0.0 else str(pz.a)
+		want.append(dest)
+		for id: String in _pins:
+			if not want.has(id):
+				want.append(id)
+		return want
 	var cur := room_of(focus)
+	_came_from = cur
 	want.append(cur)
 	var best := ""
 	var best_s := INF
@@ -314,15 +336,13 @@ func _desired() -> Array:
 			other = d.b
 		elif d.b == cur:
 			other = d.a
-		if other == "":
-			continue
+		if other == "" or d.kind != "door":
+			continue   # (passages are lock-step: their far room loads only once the player is inside)
 		var to := Vector2(d.pos.x - focus.x, d.pos.z - focus.z)
 		var dist := to.length()
 		# doors ahead of the player count as closer (walking past one door towards another must not flip)
 		var ahead := clampf(heading.dot(to / maxf(dist, 0.01)), 0.0, 1.0) if heading.length() > 0.2 else 0.0
 		var score := dist - AHEAD_BONUS * ahead
-		if d.kind != "door" and dist > PASSAGE_NEAR:
-			score += PASSAGE_PENALTY   # the cat flap / vent only win when the player is right at them
 		if score < best_s:
 			best_s = score
 			best_d = dist
@@ -364,7 +384,8 @@ func _process(dt: float) -> void:
 	for q in _queue.duplicate():
 		if not want.has(q):
 			_queue.erase(q)
-	if _building == "" and not _queue.is_empty() and rooms_loaded.size() < maxi(MAX_ROOMS, want.size()):
+	var room_for := want.size() if _in_passage else maxi(MAX_ROOMS, want.size())   # lock-step: one room at a time
+	if _building == "" and not _queue.is_empty() and rooms_loaded.size() < room_for:
 		_build(_queue.pop_front(), true)
 	for id: String in rooms_loaded.keys():
 		if not want.has(id) and _building != id:
@@ -626,13 +647,12 @@ func _relayer(root: Node, bit: int) -> void:
 func _try_unload(id: String, dt: float) -> void:
 	# close the doorways first; wait (up to 2 s) until no closing veil is on screen
 	var visible := false
-	for i in doors.size():
-		var d: Dictionary = doors[i]
-		if (d.a == id or d.b == id) and not bool(_gates[i].closed) and _on_screen(_gates[i]):
+	for g: Dictionary in _gates:
+		if (g.rooms as Array).has(id) and not bool(g.closed) and _on_screen(g):
 			visible = true
 	var waited := float(_unload_wait.get(id, 0.0)) + dt
 	_unload_wait[id] = waited
-	if visible and waited < 2.0:
+	if visible and waited < 2.0 and not _in_passage:   # (in a passage the player is in the dark: free at once)
 		return
 	_unload_wait.erase(id)
 	_unload(id)
@@ -640,9 +660,9 @@ func _try_unload(id: String, dt: float) -> void:
 
 func _unload(id: String) -> void:
 	var root: Node3D = rooms_loaded[id]
-	for i in doors.size():
-		if doors[i].a == id or doors[i].b == id:
-			_close_gate(i)
+	for g: Dictionary in _gates:
+		if (g.rooms as Array).has(id):
+			_close_gate(g)
 	_save_props(id)
 	_despawn_toys(id)
 	rooms_loaded.erase(id)
@@ -765,7 +785,7 @@ func _freeze_pawns() -> void:
 		if pw == null:
 			continue
 		var r := room_of(pw.global_position)
-		var off := not rooms_loaded.has(r)
+		var off := not rooms_loaded.has(r) and passage_at(pw.global_position).is_empty() and not _is_local(pw)
 		var frozen := pw.process_mode == Node.PROCESS_MODE_DISABLED
 		if off and not frozen:
 			pw.process_mode = Node.PROCESS_MODE_DISABLED
@@ -777,18 +797,28 @@ func _freeze_pawns() -> void:
 			pw.set_meta("tt_house_frozen", true)
 
 
+func _is_local(pw: Node) -> bool:
+	var m := Game.match_node
+	if m == null:
+		return false
+	for p in m.local_participants():
+		if p.pawn == pw:
+			return true
+	return false
+
+
 # --- doorway gates and veils --------------------------------------------------------------------------------
 
 ## A gate per door: an invisible wall and a dark veil in the middle of the opening, closed while either side
 ## is not loaded (nobody walks into a room that is not there, nobody sees the void behind the door).
-func _make_gate(d: Dictionary) -> Dictionary:
+func _make_gate(d: Dictionary, at: Vector3, need: Array) -> Dictionary:
 	var n: Vector3 = d.normal
 	var basis := Basis(d.tangent, Vector3.UP, n)
 	var body := StaticBody3D.new()
-	body.name = "DoorGate_%s" % d.b
+	body.name = "Gate_%s_%s" % [d.kind, "_".join(need)]
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
-	body.transform = Transform3D(basis, (d.pos as Vector3) + Vector3(0, float(d.h) * 0.5, 0))
+	body.transform = Transform3D(basis, at + Vector3(0, float(d.h) * 0.5, 0))
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = Vector3(float(d.w), float(d.h), 2.0)
@@ -798,11 +828,52 @@ func _make_gate(d: Dictionary) -> Dictionary:
 	var veil := MeshGen.rbox(Vector3(float(d.w), float(d.h), 0.6), 0.05, Mats.toy(Color(0.035, 0.03, 0.045), 1.0, "matte"), Vector3.ZERO, body)
 	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	veil.set_meta("no_merge", true)
-	return {"body": body, "cs": cs, "veil": veil, "closed": true, "door": d}
+	return {"body": body, "cs": cs, "veil": veil, "closed": true, "door": d, "rooms": need, "pos": at}
 
 
-func _close_gate(i: int) -> void:
-	var g: Dictionary = _gates[i]
+## The inside of a lock-step passage, owned by the House: floor, walls and ceiling in a dark matte, so the
+## player crawling through stands on something whichever room is loaded.
+func _make_tunnel(d: Dictionary) -> void:
+	var basis := Basis(d.tangent, Vector3.UP, d.normal)
+	var b := StaticBody3D.new()
+	b.name = "Tunnel_%s" % d.kind
+	b.collision_layer = Layers.WORLD
+	b.collision_mask = 0
+	b.transform = Transform3D(basis, d.pos)
+	add_child(b)
+	var w := float(d.w)
+	var h := float(d.h)
+	var dep := float(d.depth)
+	var dark := Mats.toy(Color(0.09, 0.08, 0.1), 0.9, "matte")
+	for p in [[Vector3(w + 0.6, 0.3, dep), Vector3(0, -0.12, 0)], [Vector3(w + 0.6, 0.3, dep), Vector3(0, h + 0.15, 0)],
+			[Vector3(0.3, h, dep), Vector3(-w * 0.5 - 0.1, h * 0.5, 0)], [Vector3(0.3, h, dep), Vector3(w * 0.5 + 0.1, h * 0.5, 0)]]:
+		var mi := MeshGen.rbox(p[0], 0.05, dark, p[1], b)
+		mi.set_meta("no_merge", true)
+		PropCatalog.box_col(b, p[0], p[1])
+
+
+## A locked cat flap / a shut or locked vent grille: the room beyond does not stream in.
+func _passage_blocked(d: Dictionary) -> bool:
+	match str(d.kind):
+		"cat_flap":
+			return Interact.is_locked("kitchen.cat_flap")
+		"vent":
+			return Interact.is_locked("bathroom.vent") or not bool(Interact.get_state("bathroom.vent").get("open", false))
+	return false
+
+
+## Inside a lock-step passage? Returns the passage, or {}.
+func passage_at(pos: Vector3) -> Dictionary:
+	for d: Dictionary in doors:
+		if d.kind == "door":
+			continue
+		var rel := pos - (d.pos as Vector3)
+		if absf(rel.dot(d.normal)) <= float(d.depth) * 0.5 + 0.5 and absf(rel.dot(d.tangent)) <= float(d.w) * 0.5 + 0.5 and rel.y < float(d.h) + 1.0:
+			return d
+	return {}
+
+
+func _close_gate(g: Dictionary) -> void:
 	if bool(g.closed):
 		return
 	g.closed = true
@@ -814,14 +885,16 @@ func _close_gate(i: int) -> void:
 ## Opens the gates whose two rooms are loaded: at once when forced, else when the veil is off screen or
 ## the player is right at it.
 func _open_ready_gates(force: bool) -> void:
-	for i in _gates.size():
-		var g: Dictionary = _gates[i]
+	for g: Dictionary in _gates:
 		if not bool(g.closed):
 			continue
 		var d: Dictionary = g.door
-		if not (rooms_loaded.has(d.a) and rooms_loaded.has(d.b)):
+		var ready := true
+		for r in g.rooms:
+			ready = ready and rooms_loaded.has(r)
+		if not ready:
 			continue
-		var near := Vector2(focus.x - d.pos.x, focus.z - d.pos.z).length() < REVEAL_NEAR
+		var near := Vector2(focus.x - g.pos.x, focus.z - g.pos.z).length() < REVEAL_NEAR
 		if force or near or not _on_screen(g):
 			g.closed = false
 			(g.cs as CollisionShape3D).set_deferred("disabled", true)
