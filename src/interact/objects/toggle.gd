@@ -1,0 +1,174 @@
+extends "res://src/interact/interactable.gd"
+## Generic on/off object: a lamp, a light switch, a radio, the kettle, the fireplace, the oven light.
+## While on: `on_nodes` show (lights, glowing bulbs, flames, steam), `off_nodes` hide, a loop sound plays,
+## `knob` turns / dips. A light switch drives the room's ceiling lamps (the Lighting "CeilingLamp" lights)
+## and adds its own when the mood has none.
+## State: {on: bool}; `state_key` can be another key ({light: bool} on kitchen.oven, through `target_id`).
+
+var on_nodes: Array = []
+var off_nodes: Array = []
+var lights: Array = []              ## Light3D shown while on (energy kept)
+var loop_name := ""                 ## looping sound while on
+var loop_db := -12.0
+var snd_on := "switch_click"
+var snd_off := "switch_click"
+var knob: Node3D                    ## rotates (radio / oven knob) or dips (switch, kettle button)
+var knob_turn := Vector3.ZERO       ## rotation when on
+var knob_dip := Vector3.ZERO        ## offset when on
+var room_light := false             ## a wall light switch: drives the room's ceiling lamps
+var target_id := ""                 ## writes its state on another object's id (oven light on kitchen.oven)
+var state_key := "on"
+var steam_at := Vector3.ZERO        ## kettle: puffs while on
+var default_on := false
+var on_phrase := "Turn on"
+var off_phrase := "Turn off"
+var music := false                  ## a radio: the room's music gets louder / a station plays
+var _loop: AudioStreamPlayer3D
+var _steam: Timer
+var _room_lights: Array = []
+var _own_light: OmniLight3D
+var _knob0 := Transform3D()
+
+
+static func make(b: Node3D, lid: String, label_: String, at: Vector3, on_p: String, off_p: String) -> Node3D:
+	var t: Node3D = load("res://src/interact/objects/toggle.gd").new()
+	t.local_id = lid
+	t.label = label_
+	t.name = "Toggle_" + lid
+	t.position = at
+	t.on_phrase = on_p
+	t.off_phrase = off_p
+	t.reach = 6.5
+	t.target_radius = 1.6
+	b.add_child(t)
+	return t
+
+
+func finish() -> void:
+	if knob:
+		_knob0 = knob.transform
+		for mi in merge_part(knob):
+			highlight_meshes.append(mi)
+	for n in on_nodes:
+		(n as Node3D).visible = false
+
+
+func default_state() -> Dictionary:
+	if room_light:
+		return {"on": _ceiling_lamps().size() > 0}
+	return {state_key: default_on}
+
+
+func _on() -> bool:
+	if target_id != "":
+		return bool(Interact.get_state(target_id).get(state_key, default_on))
+	return bool(state.get(state_key, default_on))
+
+
+func primary_verb() -> String:
+	return "toggle"
+
+
+func prompt_text(_verb: String) -> String:
+	return off_phrase if _on() else on_phrase
+
+
+func perform(verb: String, actor: Pawn) -> bool:
+	if verb != "toggle":
+		return false
+	var v := not _on()
+	if target_id != "":
+		Interact.set_state(target_id, {state_key: v})
+		Interact.emit_interacted(target_id, "toggle", actor)
+		Interact.set_state(id, {state_key: v})
+	else:
+		Interact.set_state(id, {state_key: v})
+	return true
+
+
+func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
+	var on := bool(s.get(state_key, default_on))
+	var was := bool(old.get(state_key, default_on))
+	if not instant and on == was and not old.is_empty():
+		return
+	for n in on_nodes:
+		(n as Node3D).visible = on
+	for n in off_nodes:
+		(n as Node3D).visible = not on
+	for l in lights:
+		(l as Node3D).visible = on
+	if knob:
+		var to := _knob0
+		if on:
+			to = Transform3D(_knob0.basis * Basis.from_euler(knob_turn), _knob0.origin + knob_dip)
+		if instant or not is_inside_tree():
+			knob.transform = to
+		else:
+			create_tween().tween_property(knob, "transform", to, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if room_light:
+		_set_room_light(on)
+	if on and loop_name != "" and _loop == null and is_inside_tree():
+		_loop = InteractFx.loop(self, loop_name, loop_db, 8.0, 90.0)
+	elif not on and _loop:
+		InteractFx.stop_loop(_loop, 0.3)
+		_loop = null
+	if steam_at != Vector3.ZERO:
+		if on and _steam == null and is_inside_tree():
+			_steam = Timer.new()
+			_steam.wait_time = 0.6
+			_steam.timeout.connect(func() -> void: InteractFx.puff(global_transform * steam_at, 0.9, 0.0, 3))
+			add_child(_steam)
+			_steam.start()
+		elif not on and _steam:
+			_steam.queue_free()
+			_steam = null
+	if not instant and is_inside_tree():
+		InteractFx.sound(snd_on if on else snd_off, focus_global(), -2.0)
+
+
+func on_enabled(on: bool) -> void:
+	if not on:
+		if _loop:
+			InteractFx.stop_loop(_loop, 0.0)
+			_loop = null
+
+
+func _ceiling_lamps() -> Array:
+	if not _room_lights.is_empty():
+		return _room_lights
+	var m := Game.match_node
+	if m == null:
+		return []
+	var room_root: Node = self
+	while room_root.get_parent() and not room_root.has_meta("room_id") and room_root.get_parent() != m.world_root:
+		room_root = room_root.get_parent()
+	var scope: Node = room_root if room_root.has_meta("room_id") else m.world_root
+	for n in scope.find_children("CeilingLamp*", "OmniLight3D", true, false):
+		_room_lights.append(n)
+	return _room_lights
+
+
+## Wall switch: the mood's ceiling lamps follow it; by day (no lamp in the mood) it adds its own.
+func _set_room_light(on: bool) -> void:
+	var cl := _ceiling_lamps()
+	for l in cl:
+		(l as Node3D).visible = on
+	if cl.is_empty():
+		if on and _own_light == null and is_inside_tree():
+			var m := Game.match_node
+			var size: Vector3 = m.info.get("size", Vector3(144, 92, 112)) if m else Vector3(144, 92, 112)
+			_own_light = OmniLight3D.new()
+			_own_light.name = "SwitchLamp"
+			_own_light.omni_range = maxf(size.x, size.z) * 0.9
+			_own_light.omni_attenuation = 0.5
+			_own_light.light_color = Color(1.0, 0.82, 0.6)
+			_own_light.light_energy = 1.6
+			_own_light.shadow_enabled = false
+			_own_light.light_specular = 0.3
+			var parent: Node3D = get_parent()
+			while parent.get_parent() is Node3D and not parent.has_meta("room_id") and parent != (m.world_root if m else null):
+				parent = parent.get_parent()
+			parent.add_child(_own_light)
+			_own_light.global_position = Vector3(global_position.x * 0.0 + parent.global_position.x, parent.global_position.y + size.y - 9.0, parent.global_position.z)
+		elif _own_light:
+			_own_light.visible = on

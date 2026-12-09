@@ -354,6 +354,10 @@ static func _bedroom_decor(size: Vector3, shell: Node3D) -> void:
 
 
 ## Red wall clock (atlas face, hands), facing the room. rot_y = PI on the south wall.
+	if Interact.build_objects(): # interact lane: light switch, night-light socket, alarm clock (bedroom.gd)
+		load("res://src/interact/objects/bedroom.gd").room(shell, size, 44.0)
+
+
 static func _clock(parent: Node3D, pos: Vector3, rot_y: float) -> void:
 	var clock := Node3D.new()
 	clock.position = pos

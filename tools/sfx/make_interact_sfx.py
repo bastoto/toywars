@@ -1,5 +1,6 @@
-"""Synthesizes the household-object sounds of the interact lane (fridge, tap, toaster, drawer, TV, remote,
-books, items). Everything is generated from code here (numpy), no samples: no licence to track.
+"""Synthesizes the original music of the TV channels (tv_ch1..4, seamless loops) and the item pickup
+chime. Every other household sound is a real recording now: tools/sfx/build_household.py.
+(The old synthesized recipes below are kept for reference; only SOUNDS is built.)
 Output: assets/audio/sfx/<name>.ogg (ffmpeg, Vorbis q5). Loops (fridge_hum, tap_run, toaster_tick,
 tv_ch1..4) are built periodic so they repeat without a seam.
 
@@ -329,7 +330,9 @@ def jingle_loop(bpm, beats, melody, bass, lead="square", bass_shape="tri", drums
             if bells:
                 v = bell(hz(nm), d + 0.6, 3.0) * 0.5
             else:
-                v = band(tone(hz(nm), d * 0.92, lead), 0, 5000) * env(d * 0.92, 0.005, 2.0) * 0.32
+                # soft lead: the waveform plus a sine an octave up, gentle attack, low-passed
+                v = tone(hz(nm), d * 0.95, lead) * 0.7 + tone(hz(nm) * 2.0, d * 0.95) * 0.18
+                v = band(v, 0, 3200) * env(d * 0.95, 0.02, 1.6) * 0.3
             place_wrap(s, v, at)
         at += d
     at = 0.0
@@ -340,16 +343,20 @@ def jingle_loop(bpm, beats, melody, bass, lead="square", bass_shape="tri", drums
         at += d
     if drums:
         for k in range(int(beats)):
-            place_wrap(s, thud(120, 50, 0.12, 25) * (0.5 if k % 2 == 0 else 0.0), k * beat)
-            place_wrap(s, band(noise(0.06), 4000, 10000) * env(0.06, 0.001, 60) * 0.18, k * beat + beat * 0.5)
-    return norm(s, 0.6)
+            place_wrap(s, thud(110, 55, 0.12, 28) * (0.35 if k % 2 == 0 else 0.0), k * beat)
+            place_wrap(s, band(noise(0.04), 5000, 11000) * env(0.04, 0.001, 80) * 0.07, k * beat + beat * 0.5)
+    # a small room: three soft echoes, wrapped so the loop stays seamless
+    wet = np.zeros_like(s)
+    for dl, g in ((0.11, 0.28), (0.23, 0.18), (0.37, 0.1)):
+        wet += np.roll(band(s, 200, 3000), int(dl * SR)) * g
+    return norm(s + wet, 0.55)
 
 
-def tv_ch1():  # Sunny Hills: bouncy major
+def tv_ch1():  # Sunny Hills: bouncy major (triangle lead, marimba-ish bass)
     mel = [("C5", .5), ("E5", .5), ("G5", .5), ("E5", .5), ("F5", .5), ("A5", .5), ("G5", 1),
            ("E5", .5), ("C5", .5), ("D5", .5), ("E5", .5), ("C5", 1), ("-", 1)]
     bas = [("C3", 1), ("G3", 1), ("F3", 1), ("G3", 1), ("C3", 1), ("G3", 1), ("C3", 1), ("G3", 1)]
-    return jingle_loop(132, 8, mel, bas)
+    return jingle_loop(120, 8, mel, bas, lead="tri", bass_shape="sine")
 
 
 def tv_ch2():  # Deep Blue: floaty, triangle lead, no drums
@@ -365,9 +372,9 @@ def tv_ch3():  # Star Hop: minor arpeggio with an echo
     seq = ["A4", "C5", "E5", "A5", "G4", "B4", "D5", "G5", "F4", "A4", "C5", "F5", "E4", "G#4", "B4", "E5"]
     mel = [(n_, .5) for n_ in seq]
     bas = [("A2", 2), ("G2", 2), ("F2", 2), ("E2", 2)]
-    s = jingle_loop(120, 8, mel, bas, lead="square", drums=True)
-    echo = np.roll(s, int(0.375 * SR)) * 0.35
-    return norm(s + echo, 0.6)
+    s = jingle_loop(112, 8, mel, bas, lead="tri", drums=False)
+    echo = np.roll(s, int(0.4 * SR)) * 0.3
+    return norm(s + echo, 0.55)
 
 
 def tv_ch4():  # Night Lantern: a music-box lullaby in 3/4
@@ -433,11 +440,7 @@ def item_collect():
     return fade(norm(s, 0.7))
 
 
-SOUNDS = {f.__name__: f for f in [
-    fridge_open, fridge_close, fridge_alarm, fridge_hum, tap_run, tap_squeak, drain_gurgle,
-    toaster_lever, toaster_tick, toaster_pop, toaster_launch, drawer_open, drawer_close, drawer_boing,
-    tv_on, tv_off, tv_static, tv_ch1, tv_ch2, tv_ch3, tv_ch4, remote_click,
-    book_slide, book_thud, book_open, book_close, page_flip, item_collect]}
+SOUNDS = {f.__name__: f for f in [tv_ch1, tv_ch2, tv_ch3, tv_ch4, item_collect]}
 
 
 def write_wav(path, sig):

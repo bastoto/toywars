@@ -309,6 +309,15 @@ static func _bed(b: Node3D) -> void:
 			mesh(b, MeshGen.extrude(MeshGen.heart_poly(6.0), 1.0, 0.3, "bed_heart"), gloss(Color(1.0, 0.45, 0.6)), Vector3(0, 11.5, z + 2.3))
 
 
+## Interact lane hook: household objects (src/interact/objects/bedroom.gd), only in a match with objects on;
+## loaded on first use. Returns what the hook returns (true = it built the working version).
+static func _ix(fn: String, args: Array) -> bool:
+	if not Interact.build_objects():
+		return false
+	var r: Variant = load("res://src/interact/objects/bedroom.gd").callv(fn, args)
+	return r == true
+
+
 static func _desk(b: Node3D) -> void:
 	var w := wood()
 	var white := painted(Color(0.97, 0.95, 0.91))
@@ -323,9 +332,10 @@ static func _desk(b: Node3D) -> void:
 			box_col(b, Vector3(2.4, 26, 2.4), Vector3(x, 13, z))
 	# drawer unit with two drawers
 	solid(b, Vector3(16, 10, 22), Vector3(15, 20.6, 0), mint, 0.8)
-	for y in [23.0, 18.2]:
-		MeshGen.rbox(Vector3(14.2, 4.0, 0.8), 0.35, white, Vector3(15, y, 11.1), b)
-		MeshGen.sphere(0.95, knob, Vector3(15, y, 11.9), b, 12)
+	if not _ix("desk", [b]): # interact lane: working drawers + walkie-talkie
+		for y in [23.0, 18.2]:
+			MeshGen.rbox(Vector3(14.2, 4.0, 0.8), 0.35, white, Vector3(15, y, 11.1), b)
+			MeshGen.sphere(0.95, knob, Vector3(15, y, 11.9), b, 12)
 	solid(b, Vector3(46, 2, 1.5), Vector3(0, 8, -10.5), white, 0.4)
 	# a drawing and blank sheets lying on the desk
 	var paper := painted(Color(0.98, 0.97, 0.93))
@@ -382,6 +392,7 @@ static func _bookshelf(b: Node3D, rng: RandomNumberGenerator) -> void:
 			box_col(book, Vector3(bw, bh, bd), Vector3.ZERO)
 			book.setup_book(bd, bh, bw, fr, design)
 			b.add_child(book)
+			_ix("book", [b, book]) # interact lane: bedroom.book_<n>
 			x += bw + 0.18
 
 
@@ -396,6 +407,8 @@ static func _static_books(b: Node3D, shelf_y: float, rng: RandomNumberGenerator)
 		x += bw + 0.18
 
 static func _toy_chest(b: Node3D) -> void:
+	if _ix("toy_chest", [b]): # interact lane: hollow chest with a heavy hinged lid
+		return
 	var red := painted(Color(0.88, 0.27, 0.24))
 	var groove := painted(Color(0.68, 0.17, 0.15))
 	var trim := painted(Color(1.0, 0.82, 0.25))
@@ -707,6 +720,7 @@ static func _lamp(b: Node3D) -> void:
 	spill.light_specular = 0.2
 	spill.light_volumetric_fog_energy = 0.0
 	b.add_child(spill)
+	_ix("desk_lamp", [b, [light, spill, bulb]]) # interact lane: bedroom.desk_lamp
 
 
 static func _cup(b: Node3D, rng: RandomNumberGenerator) -> void:

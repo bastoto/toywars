@@ -693,9 +693,15 @@ def manifest():
         srcs[str(sid)] = {"author": author, "title": title, "url": "https://freesound.org/people/%s/sounds/%d/" % (author, sid),
                           "preview": _preview_url(sid), "license": CC0}
     srcs["kenney"] = KENNEY_CREDIT
-    with open(os.path.join(HERE, "sources.json"), "w", encoding="utf-8") as f:
-        json.dump({"note": "Sources of the weapon sounds built by tools/sfx/build_weapons.py (file -> source keys).",
-                   "sources": srcs, "files": files}, f, indent=1, ensure_ascii=False)
+    out = {"note": "Sources of the weapon sounds built by tools/sfx/build_weapons.py (file -> source keys).",
+           "sources": srcs, "files": files}
+    p = os.path.join(HERE, "sources.json")
+    if os.path.exists(p):  # keep the household section (tools/sfx/build_household.py)
+        old = json.load(open(p, encoding="utf-8"))
+        if "household" in old:
+            out["household"] = old["household"]
+    with open(p, "w", encoding="utf-8") as f:
+        json.dump(out, f, indent=1, ensure_ascii=False)
 
 
 def qa(names):

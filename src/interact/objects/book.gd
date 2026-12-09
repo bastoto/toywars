@@ -101,7 +101,8 @@ func _pull_out() -> Transform3D:
 	book.set("_crush_cd", 2.5) # a book pulled onto yourself is a gag, not damage
 	book.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	book.freeze = true
-	WorldBatch.prop_moved(book)
+	if book.has_meta(&"tt_batch"):
+		WorldBatch.prop_moved(book)
 	var t := book.create_tween()
 	t.tween_property(book, "global_transform", slid, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_method(func(k: float) -> void: book.global_transform = slid.interpolate_with(land, k), 0.0, 1.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -166,7 +167,8 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 			book.global_transform = xf
 			book.linear_velocity = Vector3.ZERO
 			book.angular_velocity = Vector3.ZERO
-			WorldBatch.prop_moved(book)
+			if book.has_meta(&"tt_batch"):
+				WorldBatch.prop_moved(book)
 		else:
 			book.net_set(xf)
 	elif not open and was and Game.is_authority():
@@ -193,7 +195,8 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 ## A sleeping book is drawn from a merged chunk: detach it once so its own mesh can glow.
 func _highlight(on: bool) -> void:
 	if on and book.has_meta(&"tt_batch"):
-		WorldBatch.prop_moved(book)
+		if book.has_meta(&"tt_batch"):
+			WorldBatch.prop_moved(book)
 	super._highlight(on)
 
 
