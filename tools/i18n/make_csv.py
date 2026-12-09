@@ -599,6 +599,7 @@ FR.update({
 })
 
 here = os.path.dirname(os.path.abspath(__file__))
+import sys; sys.path.insert(0, here); import fr_house; FR.update(fr_house.FR)   # house lane
 out = os.path.join(here, "..", "..", "assets", "i18n", "strings.csv")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf-8", newline="") as f:

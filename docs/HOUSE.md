@@ -1,0 +1,165 @@
+# The connected apartment (house lane)
+
+Story mode plays in one apartment: the four rooms of the house (`docs/ROOMS.md`) joined around a new
+hallway hub, as in the story bible (`docs/STORY.md` §4). Map id **`apartment`** (`MapLibrary.get_map`,
+not in the versus room list). The four single-room versus maps are unchanged (`house_diff`: identical
+shells; their builders, props, spawns, lights and nav are the same code paths as before).
+
+Code: `src/map/house/` — `apartment.gd` (layout, doors, markers), `hallway.gd` (the hub room),
+`house_shell.gd` (door openings), `house.gd` (the `House` node: API and streaming), `house_light.gd`
+(one sun + environment blended between rooms).
+
+## Layout
+
+World: y up, -Z = north, 1 unit ≈ 2.8 cm. Every room keeps its own local frame (window on its local
+north wall, door on its local south wall) and is placed with an offset and a quarter turn so that its
+window is on an outside wall and its door faces the hallway. Interiors touch with 8 units of wall
+between them (4 per room), so each doorway is an 8-deep opening.
+
+```
+                       z=-172 +--------------+
+                              |  BATHROOM    |  rot 0    centre (-20, -126)   window N
+                       z=-80  +------D-------+                    +-------------+ z=-168
+ +-------------+   x=-110 +----------D-----------------+ x=50   x=58|  KITCHEN   |
+ |  BEDROOM    D----------D      HALLWAY (hub)         D----------D rot -90     |
+ |  rot 90     | z=-72..-8+----D-----------------------+            | (120, -88) |
+ | (-174, 4)   |               D                                    | window E   |
+ | window W    |    x=-110 +---D------------------------------------+------------+ z=-8
+ +-------------+           |   LIVING ROOM   rot 180   centre (0, 85)    |  (cat flap
+       z=76                |   window S                                   |   here in B)
+                           +----------------------------------------------+ z=170
+```
+
+| Room | Centre (x, z) | Turn | Size (w × d) | Window faces | Door (room-local x on its south wall) → hallway wall |
+|---|---|---|---|---|---|
+| hallway | (-30, -40) | 0° | 160 × 64 | none | — |
+| bedroom | (-174, 4) | 90° | 144 × 112 | west | x 44 → west wall |
+| kitchen | (120, -88) | -90° | 160 × 124 | east | x 48 → east wall |
+| bathroom | (-20, -126) | 0° | 112 × 92 | north | x 26 → north wall, hall x 36 |
+| living_room | (0, 85) | 180° | 220 × 170 | south | x 70 → south wall, hall x -40 |
+
+The kitchen and the living room share 52 units of wall (x 58..110, z -8..0): the cat flap goes there
+(milestone B). `Apartment.doors()` checks at load that each room's door and its hallway opening line up.
+
+**Doors.** `room.openings` (`MapBuilder.openings_of`) turns the decorative door into a real 30 × 72
+opening: the wall is split around it, skirting and chair rail stop at the casing, jamb and head linings
+line the opening, a threshold saddle crosses it. The door leaf hangs on the **hallway side**, ajar
+58–64° (so no room's layout, spawns or props move), painted like the room it belongs to; it is solid
+(toys walk round it). Single-room maps have no `openings` key and build exactly as before.
+
+**Hallway** (`hallway.gd`, theme `hallway`): dusty lavender paint over slate-navy panelling, tinted
+herringbone parquet (the living room's texture set: no new texture), long red runner, radiator, tall
+teal hall cabinet with the cardboard **STORAGE** box on top, coat stand with a coat and scarf, shoe
+rack, kids' drawings and a poster, key board, three dome lamps. No window: the mood is lit by the
+ceiling lamps (`Lighting.THEMES.hallway`, `room.ceiling_lamps`), its ambience is room tone + radiator
+pipes + clock, reverb `[0.35, 0.55, 0.16]`.
+
+## House API (`match.house`, contract §2 — no deviation)
+
+| Member | Notes |
+|---|---|
+| `room_entered(participant, room_id)` | per participant with a pawn, on the physics tick |
+| `room_loaded(room_id)` / `room_unloaded(room_id)` | after a room is fully built / just before it is freed |
+| `room_of(pos)` | each room owns its floor up to the middle of its walls; outside every room: the nearest |
+| `neighbours(room_id)` | from the doors (hallway ↔ each room; cat flap / vent added in B) |
+| `is_loaded(room_id)` | |
+| `marker(name) -> Transform3D` | `<room_id>.<name>`; Vector3 markers get an identity basis |
+| `teleport(pawn, marker_name)` | loads what the marker needs at once (behind a fade), places the pawn, snaps the lighting |
+| `preload_room(id)` / `release_room(id)` | pins (counted); pinned rooms come on top of the memory cap |
+
+Extras: `marker_names(room_id := "")`, `nav_ready_for(ids)`, `start_room()` (match config
+`house_start`, default the hallway), `stats` (per-room load timings), `events` (streaming log).
+
+**Markers** (40): every room has `spawn` (facing into the room) and `door` (just inside its door).
+`hallway`: spawn, hall_cabinet_top, storage_box, coat_stand, shoe_rack, radiator_top, runner_rug ·
+`bedroom`: toy_chest, bed_top, desk_top, bookshelf_top, window_sill, play_mat · `kitchen`: fridge_top,
+counter, table_top, pet_corner, sink, window_sill · `bathroom`: bath_rim, bath_water, toilet_lid,
+vanity_top, laundry, window_sill · `living_room`: sofa_seat, coffee_table, hearth, tv, piano_top,
+bookcase, window_sill. They live in room data (`room.markers`); the existing rooms get theirs from
+`Apartment.MARKERS` (added at assembly, so `map_library.gd` is untouched).
+
+## Streaming
+
+- **What is loaded:** the room the player is in and **one** neighbour, the one behind the closest door
+  (from a room, always the hallway; from the hallway, once a door is within 72 units). A held neighbour
+  stays until another door is 18 units closer or it is 100 units away. Pinned rooms come on top.
+  Two rooms is what fits the budgets (below); the contract's "current room plus its neighbours" would
+  mean all five rooms from the hub, which fails every budget.
+- **Hidden loads:** until both sides of a door are loaded, an invisible gate and a dark veil fill the
+  opening (nobody walks into a room that is not there or sees the void behind the door). The veil lifts
+  only while it is off screen or the player is within 22 units; a room is freed only once its veils are
+  off screen (or after 2 s). The ajar leaf already hides most of the far room from the hallway.
+- **Sliced builds:** a room is built outside the tree (shell, decor, lights, props), put on its render
+  layer, added in one go, then batched by `WorldBatch.apply_sliced` — about 6 ms of work per frame
+  between yields. Indivisible pieces remain (a big prop, the shell's mesh merge, one batch group).
+- **Per-room render layers** (`Layers.vis_room`, bits 2–8): a room's geometry is on its own layer and
+  its lights (fill, bounce, lamps, practicals — none shadowed) only light that layer plus pawns, so no
+  light leaks through the walls. Movable props stay on layer 1 (they may travel). Cameras see all.
+- **Reflection probes:** the project has 4 atlas slots; the window-less hallway has no probe and a room
+  only gets one while fewer than 3 loaded rooms have one (probes are never hidden while rendering:
+  that crashed the renderer).
+- **Unloaded rooms** remember their physics props (room-local transform, or gone if broken) and their
+  toys (unoccupied toys are freed and come back where they were left; toys driven elsewhere stay).
+  Pawns standing in an unloaded room are frozen and hidden. Interactable state lives in `Interact`.
+- **WorldBatch, contact shadows, LODs** run per room as it loads (`WorldBatch.batch_layer` = the room's
+  layer; `ContactShadows` works in world space for placed rooms). On High/Medium the MeshGen part cache
+  is kept while the apartment runs (reloads build their shell ~10× faster); on Low it is trimmed (VRAM).
+- **Navigation:** each room bakes its own region the first time it loads (parse on the main thread,
+  ~1 ms; bake on a worker thread, 0.1–1.2 s), in room space with the room's transform; regions stay
+  when rooms unload and are stitched across the doorways (edge connection margin 2.0 while the
+  apartment runs). `navcheck` preloads every room and checks paths between all of them.
+
+## Lighting across rooms (`house_light.gd`)
+
+One `DirectionalLight3D` and one `WorldEnvironment` for the apartment, driven by each room's mood
+(`Lighting.mood_of`: time of day × theme), with the room's sun direction turned with the room so it
+always comes through that room's window. Inside a doorway (±9 units of its mid-plane) the two rooms'
+parameters blend (ambient colour/energy, exposure, AgX contrast, glow, background, shadow distance,
+sun colour/energy/softness), then ease over time (no pop on teleports). The hallway borrows the sun of
+the last windowed room (the room you leave keeps its beam), and the swing to the next room's sun
+happens in that room's doorway with a short energy dip. The colour grade (3D LUT) blends in quarter
+steps generated on a worker thread. Reverb parameters follow the blend; each loaded room's ambience
+bed plays at its weight.
+
+## Numbers (1280×720, RTX 3060 desktop shared with other test games: timings vary ×2 run to run)
+
+**Memory** — `house_budget` (same metrics and limits as `budget`, no bots):
+
+| Loaded | High: ws / static / VRAM, nodes, draws | Low: ws / static / VRAM, nodes, draws |
+|---|---|---|
+| living room + hallway (worst room) | PASS 1276 / 170 / 777 MB, 2497, 901 | PASS 918 / 162 / 260 MB (limit 265), 2559, 436 |
+| hallway + bathroom | PASS | PASS |
+| hallway + 3 rooms (old policy) | FAIL: static 201, VRAM 840, nodes 4981 | FAIL: ws 1042, VRAM 299, nodes 5816 |
+| all five rooms | FAIL: static 212, VRAM 868, nodes 7254 | — |
+
+**Load times** (`apartment` scenario: walkthrough + a 40 u/s sweep; streamed loads are sliced):
+
+| | High | Low (`-Low`) |
+|---|---|---|
+| match start (hallway + one room, blocking, behind the loading card) | 1.1–3.2 s | 1.6–3.0 s |
+| streamed room, cached shells (reload) | 0.4–0.9 s over 18–37 frames, worst frame 50–90 ms | 0.8–2.1 s over 19–31 frames, worst frame 58–190 ms |
+| streamed room, first visit | up to 1.5 s, worst frame ~300 ms (bedroom) | up to 2.7 s, worst frame ~500 ms |
+| walkthrough frame times | median 6.3 ms, p99 40 ms | median 6.1 ms, p99 82 ms |
+
+Where the worst frames come from (cached, High): shell mesh merge 50–75 ms (GPU readbacks), one batch
+group ≤ 75 ms, the biggest props (bookcase, piano, castle, counter) 40–80 ms. Switch will be slower:
+these must come down in milestone C (see "Next").
+
+## Scenarios
+
+| Command | What |
+|---|---|
+| `shot.ps1 -Scenario apartment [-Low] [-Extra "--tod=night"]` | walkthrough: hallway views, each door from both sides, each room (player, overview, toy level), memory per stop, load timings, frame-time stats, streaming log, marker list |
+| `shot.ps1 -Scenario house_budget [-Low] [-Extra "--at=living_room,--pins=a+b,--n=10"]` | memory budget with the player in a room (+ pinned rooms) |
+| `shot.ps1 -Scenario navcheck [-Extra "--rooms=apartment"]` | every room loaded, paths from the hallway to every floor marker and between every pair of rooms |
+| `shot.ps1 -Scenario house_diff -Headless` | the four rooms' shells vs main's builder (`shots/old_map_builder.gd`): must be IDENTICAL |
+| `shot.ps1 -Scenario house_prof -Headless` | shell / decor / merge build time per room, cold and warm |
+
+## Next (milestones B, C)
+
+- B: cat flap (kitchen ↔ living room), vent route with a pop-open grille, extra rooms from the story
+  bible, time-of-day states per visit.
+- C: hitches. The remaining spikes are indivisible GDScript builds and GPU readbacks; candidates:
+  baked room scenes per quality (threaded `ResourceLoader` loads), or building rooms on a worker thread
+  once `MeshGen` / `Mats` caches are thread-safe; keep CPU copies of generated arrays so `MeshMerge`
+  does not read meshes back from the GPU. Polish the veil reveal (fade) and the sun swing.

@@ -4941,7 +4941,7 @@ func sc_apartment(dev: Node) -> void:
 	dev.camera_at(0, _house_pt(h, hall, Vector3(-40, 52, 24)), _house_pt(h, hall, Vector3(40, 4, -8)))
 	await dev.wait(0.6)
 	await _house_shot(dev, "hall_overview_w")
-	dev.camera_at(0, _house_pt(h, hall, Vector3(40, 52, -24)), _house_pt(h, hall, Vector3(-40, 4, 8)))
+	dev.camera_at(0, _house_pt(h, hall, Vector3(30, 56, 18)), _house_pt(h, hall, Vector3(-50, 4, -6)))
 	await dev.wait(0.6)
 	await _house_shot(dev, "hall_overview_e")
 	dev.camera_at(0, _house_pt(h, hall, Vector3(-30, 6, 8)), _house_pt(h, hall, Vector3(-56, 70, -24)))
