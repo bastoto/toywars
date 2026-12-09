@@ -101,9 +101,9 @@ func _setup() -> void:
 			# lock-step passage (cat flap, vent): its own dark tunnel and a veil at each end, closed while
 			# the room on that side is not loaded (only one of the two rooms is in memory while crossing)
 			_make_tunnel(d)
-			var half := float(d.depth) * 0.5 - 0.4
-			_gates.append(_make_gate(d, (d.pos as Vector3) - (d.normal as Vector3) * half, [d.a]))
-			_gates.append(_make_gate(d, (d.pos as Vector3) + (d.normal as Vector3) * half, [d.b]))
+			var half := float(d.depth) * 0.5 - 0.3
+			_gates.append(_make_gate(d, (d.pos as Vector3) - (d.normal as Vector3) * half, [d.a], 0.6))
+			_gates.append(_make_gate(d, (d.pos as Vector3) + (d.normal as Vector3) * half, [d.b], 0.6))
 	var nm := get_world_3d().navigation_map
 	_edge_margin_before = NavigationServer3D.map_get_edge_connection_margin(nm)
 	# rooms bake their own nav meshes; their edges meet in the middle of each 8-deep doorway, 1.5 apart
@@ -313,7 +313,11 @@ func _desired() -> Array:
 	var want: Array = []
 	# crawling through a lock-step passage (cat flap, vent): only the room ahead, nothing else
 	var pz := passage_at(focus)
+	var was := _in_passage
 	_in_passage = not pz.is_empty() and not _passage_blocked(pz)
+	if _in_passage != was:
+		events.append("%.2f passage %s (came from %s, blocked %s, focus %s)" % [_now(), ("in " + str(pz.kind)) if _in_passage else "out",
+			_came_from, str(_passage_blocked(pz)) if not pz.is_empty() else "-", str(focus.snapped(Vector3.ONE))])
 	if _in_passage:
 		# the far side from the room the player came in from (sticky until it leaves the passage)
 		var dest := str(pz.b) if _came_from == str(pz.a) else (str(pz.a) if _came_from == str(pz.b) else "")
@@ -855,7 +859,7 @@ func _is_local(pw: Node) -> bool:
 
 ## A gate per door: an invisible wall and a dark veil in the middle of the opening, closed while either side
 ## is not loaded (nobody walks into a room that is not there, nobody sees the void behind the door).
-func _make_gate(d: Dictionary, at: Vector3, need: Array) -> Dictionary:
+func _make_gate(d: Dictionary, at: Vector3, need: Array, depth := 2.0) -> Dictionary:
 	var n: Vector3 = d.normal
 	var basis := Basis(d.tangent, Vector3.UP, n)
 	var body := StaticBody3D.new()
@@ -865,7 +869,7 @@ func _make_gate(d: Dictionary, at: Vector3, need: Array) -> Dictionary:
 	body.transform = Transform3D(basis, at + Vector3(0, float(d.h) * 0.5, 0))
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(float(d.w), float(d.h), 2.0)
+	box.size = Vector3(float(d.w), float(d.h), depth)
 	cs.shape = box
 	body.add_child(cs)
 	add_child(body)
@@ -906,13 +910,15 @@ func _passage_blocked(d: Dictionary) -> bool:
 	return false
 
 
-## Inside a lock-step passage? Returns the passage, or {}.
+## Inside a lock-step passage? Returns the passage, or {}. In: past its end veils (1.5 inside); out
+## again only once back beyond its faces (hysteresis: the swap never flickers at the threshold).
 func passage_at(pos: Vector3) -> Dictionary:
 	for d: Dictionary in doors:
 		if d.kind == "door":
 			continue
 		var rel := pos - (d.pos as Vector3)
-		if absf(rel.dot(d.normal)) <= float(d.depth) * 0.5 + 0.5 and absf(rel.dot(d.tangent)) <= float(d.w) * 0.5 + 0.5 and rel.y < float(d.h) + 1.0:
+		var depth_in := float(d.depth) * 0.5 + (1.0 if _in_passage else -1.5)
+		if absf(rel.dot(d.normal)) <= depth_in and absf(rel.dot(d.tangent)) <= float(d.w) * 0.5 + 0.5 and rel.y < float(d.h) + 1.0:
 			return d
 	return {}
 

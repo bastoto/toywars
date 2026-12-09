@@ -587,6 +587,15 @@ func sc_house_objects(dev: Node) -> void:
 	await dev.wait(0.4)
 	var lit := lamps.filter(func(l: Node) -> bool: return (l as Node3D).visible).size()
 	check.call("hall light: was on %s, toggled -> %d of %d lamps lit" % [on0, lit, lamps.size()], lamps.size() == 3 and on0 and lit == 0)
+	var hp: Dictionary = h.light.params["hallway"]
+	var hd: Dictionary = h.light._dark("hallway", hp)
+	check.call("hall light off: the hallway mood darkens (ambient %.2f -> %.2f, exposure %.2f -> %.2f)" % [hp.amb_e, hd.amb_e, hp.exposure, hd.exposure],
+		float(hd.amb_e) < float(hp.amb_e) and float(hd.exposure) < float(hp.exposure))
+	if Interact.find("kitchen.curtains") != null:
+		Interact.set_state("kitchen.curtains", {"open": false})
+		var kd: Dictionary = h.light._dark("kitchen", h.light.params["kitchen"])
+		check.call("kitchen curtains shut: its sun is cut (%.2f)" % kd.sun_e, float(kd.sun_e) == 0.0)
+		Interact.set_state("kitchen.curtains", {"open": true})
 	var sw: Node3D = Interact.find("hallway.light_switch")
 	if sw:
 		dev.camera_at(0, sw.global_position + Vector3(10, 30, -30), sw.global_position + Vector3(0, 20, 0))
