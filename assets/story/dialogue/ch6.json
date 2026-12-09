@@ -448,5 +448,125 @@
 				"fr": "Bien essayé, Gobble. Ferme la porte. Le gâteau est à l'abri ici ; c'est la table qu'ils viseront ce soir."
 			}
 		]
+	},
+	"c6_crown": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Pip. Noa's crown. The paper one she made for today, with the glitter. It was on the coffee table and now it isn't.",
+				"fr": "Pip. La couronne de Noa. Celle en papier qu'elle a faite pour aujourd'hui, avec les paillettes. Elle était sur la table basse et elle n'y est plus."
+			},
+			{
+				"who": "pip",
+				"en": "There's a trail of glitter. And a very small, very sticky handprint.",
+				"fr": "Il y a une traînée de paillettes. Et une toute petite empreinte de main, très collante."
+			},
+			{
+				"who": "bramble",
+				"en": "Théo. He takes things apart to see if they're still there when he puts them back. They usually aren't.",
+				"fr": "Théo. Il démonte les choses pour voir si elles sont encore là quand il les remet. En général, non."
+			}
+		]
+	},
+	"c6_crown_1": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "One piece! The front, with the big gold star. And a teething ring. Very damp.",
+				"fr": "Un morceau ! Le devant, avec la grande étoile dorée. Et un anneau de dentition. Très mouillé."
+			}
+		]
+	},
+	"c6_crown_2": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Mmm. Here's the side piece, under his rattle. He hides the important things in here. He hid me in here once, for a whole week.",
+				"fr": "Mmm. Voilà le morceau du côté, sous son hochet. Il cache les choses importantes ici. Il m'y a caché une fois, une semaine entière."
+			},
+			{
+				"who": "pip",
+				"en": "Because you're important.",
+				"fr": "Parce que tu es important."
+			},
+			{
+				"who": "bramble",
+				"en": "...Because I'm soft. But thank you.",
+				"fr": "... Parce que je suis doux. Mais merci."
+			}
+		]
+	},
+	"c6_crown_3": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Last piece, behind the TV, with three crayons, a cracker and Dad's car keys.",
+				"fr": "Le dernier morceau, derrière la télé, avec trois crayons, un biscuit et les clés de voiture de Papa."
+			},
+			{
+				"who": "wobble",
+				"en": "A crown! Give it here, Private: I shall guard it until the princess returns. A knight knows crowns.",
+				"fr": "Une couronne ! Donne-la-moi, soldat : je la garderai jusqu'au retour de la princesse. Un chevalier s'y connaît en couronnes."
+			},
+			{
+				"who": "brick",
+				"en": "Leave the car keys where they are. Sam needs a reason to panic every morning.",
+				"fr": "Laisse les clés de voiture où elles sont. Sam a besoin d'une raison de paniquer chaque matin."
+			}
+		]
+	},
+	"c6_scout": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "Up we go! The high points: the lamp, the piano, the curtain rail, then the top of the bookcase. You can see the whole hall door from there.",
+				"fr": "On monte ! Les hauteurs : la lampe, le piano, la tringle, puis le haut de la bibliothèque. De là, on voit toute la porte du couloir."
+			}
+		]
+	},
+	"c6_scout_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "There. Under the hall door. Blue light. Lots of it. They're lining up like the guests will tonight.",
+				"fr": "Là. Sous la porte du couloir. De la lumière bleue. Beaucoup. Ils font la queue comme le feront les invités ce soir."
+			},
+			{
+				"who": "pip",
+				"en": "Then we know where they'll come from. Brick, Gobble: the door side. Wobble, the cake. Skylark, you call it from up here.",
+				"fr": "Alors on sait par où ils arriveront. Brique, Gobble : côté porte. Bancal, le gâteau. Alouette, tu annonces d'ici."
+			},
+			{
+				"who": "skylark",
+				"en": "A lighthouse with wings. I said that this morning. It's even better now that it's true.",
+				"fr": "Un phare avec des ailes. Je l'ai dit ce matin. C'est encore mieux maintenant que c'est vrai."
+			}
+		]
+	},
+	"c6_wedge": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Wedge formation at the door. Textbook. Somebody taught them. Private, get in. I've been waiting forty years to ram something on purpose.",
+				"fr": "Formation en coin à la porte. Comme dans le manuel. Quelqu'un leur a appris. Soldat, monte. J'attends depuis quarante ans de foncer sur quelque chose exprès."
+			}
+		]
+	},
+	"c6_wedge_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Wedge broken. ...That was the best day of my career. Don't tell the others I said 'best'.",
+				"fr": "Coin brisé. ... C'était le plus beau jour de ma carrière. Ne dis pas aux autres que j'ai dit « plus beau »."
+			}
+		]
 	}
 }

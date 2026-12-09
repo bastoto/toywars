@@ -361,5 +361,85 @@
 				"fr": "Il dort. Il se réveillera lui-même demain. ... Comme moi, une fois."
 			}
 		]
+	},
+	"c7_noa": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "She's asleep. Projector stars all over the ceiling, going round and round.",
+				"fr": "Elle dort. Les étoiles du projecteur partout au plafond, qui tournent, tournent."
+			},
+			{
+				"who": "bramble",
+				"en": "Bramble to Pip. She tried to stay awake for the stars. She lasted until the third time round. Over.",
+				"fr": "Bramble à Pip. Elle a essayé de rester éveillée pour les étoiles. Elle a tenu jusqu'au troisième tour. Terminé."
+			}
+		]
+	},
+	"c7_socket": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The moon socket. Still empty. There's a little worn patch on the wall where the lantern's warmth used to be.",
+				"fr": "La prise de la lune. Toujours vide. Il y a une petite tache usée sur le mur, là où était la chaleur de la lanterne."
+			},
+			{
+				"who": "pip",
+				"en": "Eight years she had it. Her mum had it before that. Forty years of nights in this one spot.",
+				"fr": "Huit ans qu'elle l'avait. Sa maman l'avait avant. Quarante ans de nuits à cet endroit précis."
+			}
+		]
+	},
+	"c7_lamp": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Good. If tonight goes wrong, at least she won't wake up in the dark. Now go. Over.",
+				"fr": "Bien. Si ce soir tourne mal, au moins elle ne se réveillera pas dans le noir. Maintenant, vas-y. Terminé."
+			}
+		]
+	},
+	"c7_out": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "bramble",
+				"en": "Pip, the blue's gone out up there. All of it. Is she... is she still...",
+				"fr": "Pip, le bleu s'est éteint là-haut. Tout. Est-ce qu'elle... est-ce qu'elle est encore..."
+			},
+			{
+				"who": "pip",
+				"en": "I can hear the spring. Barely. Tick... tick. I'm going up.",
+				"fr": "J'entends le ressort. À peine. Tic... tic. Je monte."
+			}
+		]
+	},
+	"c7_clock": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Turn, turn, turn... It fights back a bit at the end. That's how you know it's full.",
+				"fr": "Tourne, tourne, tourne... Il résiste un peu à la fin. C'est comme ça qu'on sait qu'il est plein."
+			},
+			{
+				"who": "bramble",
+				"en": "Grandpa Jules taught Noa that. 'Gently, and stop when it pushes back.' She was five. She wound everything for a month. Even the oven timer.",
+				"fr": "Papi Jules lui a appris ça. « Doucement, et arrête quand ça résiste. » Elle avait cinq ans. Elle a tout remonté pendant un mois. Même le minuteur du four."
+			},
+			{
+				"who": "pip",
+				"en": "Gently, and stop when it pushes back. Got it.",
+				"fr": "Doucement, et arrête quand ça résiste. Compris."
+			}
+		]
 	}
 }

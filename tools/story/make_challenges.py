@@ -284,6 +284,8 @@ table.append(challenge("ix_ch_hall_joust", 7, "hallway", "", "knight", RIDE["kni
 markers.setdefault("hallway", {})["ixc_lumen_wind"] = [-59.0, 83.0, -24.5, -90.0]   # on the STORAGE box, key facing Pip
 # the epilogue: Lumen home again, on the floor by the head of Noa's bed, beside the moon socket
 # (bedroom.night_light, on the wall at (-60, 9, 54.8)), facing into the room
+# ch.6 Skylark's scouting flight: round the living room's high points to the top of the bookcase (living-local)
+course("living_room", "c6scout", [(20, 34, 40), (60, 44, -50), (-40, 48, -60), (-80, 44, 30), (-60, 70, 70)])
 # ch.6 siege: where Pip stands (and respawns) to defend the cake table, on the floor in front of it, facing the TV side
 markers.setdefault("living_room", {})["ixc_siege"] = [26.0, 0.0, 12.0, -90.0]
 markers.setdefault("bedroom", {})["ixc_lantern_home"] = [-53.0, 19.5, 30.0, 143.0]   # on Noa's bed, by the pillow
