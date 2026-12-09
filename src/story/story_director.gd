@@ -420,6 +420,13 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 			return pw != null and not pw.is_toy
 		"defeat":
 			var tag := str(o.get("tag", ""))
+			# boss phases: [{below: health ratio, do: [actions]}], each fires once
+			var phases: Array = o.get("phases", [])
+			if int(q.n) < phases.size() and _enemies.has(tag) and not (_enemies[tag] as Array).is_empty():
+				var b0: Pawn = (_enemies[tag] as Array)[0]
+				if is_instance_valid(b0) and b0.health_ratio() < float(phases[int(q.n)].get("below", 0.5)):
+					_enqueue(phases[int(q.n)].get("do", []))
+					q.n = int(q.n) + 1
 			return _enemies.has(tag) and (_enemies[tag] as Array).is_empty() and q.t > 0.5
 		"race", "timed":
 			return _tick_race(q, o, delta)
