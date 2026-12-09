@@ -288,7 +288,9 @@ func _house_navcheck(dev: Node, m: Match) -> void:
 	var floor_marks: Array = []
 	for name in h.marker_names():
 		var xf := h.marker(name)
-		if xf.origin.y < 1.0 and not name.contains("under_"):   # (under_sofa: a crawl hideout, not on the nav)
+		# (under_sofa: a crawl hideout, not on the nav; ixc_*: the interact lane's challenge course points,
+		# placed on props and pads and checked by its own ixchk)
+		if xf.origin.y < 1.0 and not name.contains("under_") and not name.get_file().contains("ixc_"):
 			floor_marks.append(name)
 	var from := h.marker("hallway.spawn").origin
 	var bad := 0
@@ -1045,7 +1047,7 @@ func sc_house_cycle(dev: Node) -> void:
 		var loads := 0
 		for id in h.stats:
 			loads += int(h.stats[id].loads)
-		dev.log_line("CYCLE lap %d: ws=%.0f MB static=%.1f MB vid=%.0f MB buf=%.0f MB objs=%d res=%d loads=%d rooms %s" % [lap, dev.ws_mb,
+		dev.log_line("CYCLE lap %d at %.0f s: bake %s ws=%.0f MB static=%.1f MB vid=%.0f MB buf=%.0f MB objs=%d res=%d loads=%d rooms %s" % [lap, Time.get_ticks_msec() / 1000.0, str(MeshBake.stats), dev.ws_mb,
 			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 			Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT),
 			Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), loads, ",".join(h.rooms_loaded.keys())])
@@ -1064,3 +1066,41 @@ func sc_house_cycle(dev: Node) -> void:
 			while h._building != "":
 				await dev.wait(0.5)
 		await lap_line.call(lap + 1)
+
+
+## Bakes every room's merged meshes into res://assets/baked/ (MeshBake), for the current quality, with
+## and without Interact objects, then writes the manifest (the builder hash). tools/export.ps1 runs it
+## (High and -Low) before exporting; never run it headless (meshes need the real renderer).
+func sc_house_bake(dev: Node) -> void:
+	MeshBake.write_res = true
+	MeshBake.warm()
+	var t0 := Time.get_ticks_msec()
+	for objects in [false, true]:
+		var old := Game.match_node
+		Game.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": objects, "house_start": "hallway",
+			"time_limit": 9999.0, "score_limit": 99999, "stay_after_end": true})
+		while Game.match_node == null or Game.match_node == old or not Game.match_node.is_node_ready():
+			await get_tree().process_frame
+		var m: Match = Game.match_node
+		var h: House = m.house
+		await dev.wait(1.0)
+		var p := m.local_participants()[0]
+		# (the start room and its neighbour were built, and written, with the match) the others one by one
+		for id in h.recs:
+			if not h.is_loaded(id):
+				h.teleport(p.pawn, id + ".start")
+				await dev.wait(0.5)
+		dev.log_line("baked objects=%s: %s" % [objects, str(MeshBake.stats)])
+	var mf := MeshBake.RES_DIR + "manifest.json"
+	var f := FileAccess.open(mf, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"hash": MeshBake.source_hash(), "engine": Engine.get_version_info().string, "made": Time.get_datetime_string_from_system()}, "\t"))
+	f.close()
+	var total := 0
+	var files := 0
+	for q in ["q0", "q1", "q2"]:
+		var d := DirAccess.open(MeshBake.RES_DIR + q)
+		if d:
+			for fn in d.get_files():
+				files += 1
+				total += FileAccess.get_file_as_bytes(MeshBake.RES_DIR + q + "/" + fn).size()
+	dev.log_line("HOUSE BAKE: hash %s, quality %d, %d files, %.1f MB in %s, %.0f s" % [MeshBake.source_hash(), Settings.quality, files, total / 1048576.0, MeshBake.RES_DIR, (Time.get_ticks_msec() - t0) / 1000.0])

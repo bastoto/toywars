@@ -64,7 +64,7 @@ static func map() -> Dictionary:
 			"spawn": Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), Vector3(0, 0, 0)),
 			"hall_cabinet_top": Vector3(CABINET.x + 8.0, CAB_SIZE.y, CABINET.z),
 			"storage_box": Vector3(CABINET.x - 3.0, CAB_SIZE.y + 13.0, CABINET.z),
-			"coat_stand": Vector3(50, 0, 12),
+			"coat_stand": Vector3(44, 0, 6),   # (in front of the raincoat at the stand's foot)
 			"shoe_rack": Vector3(0, 9.0, 27),
 			"radiator_top": Vector3(-8, 22.4, -29.5),
 			"runner_rug": Vector3(0, 0.3, 0),

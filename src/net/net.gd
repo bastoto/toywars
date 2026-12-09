@@ -21,6 +21,14 @@ var _snap_t := 0.0
 var _state_t := 0.0
 var _props_t := 0.0
 const PROPS_HZ := 15.0
+## Unreliable packets must fit one ENet packet: the MTU is 1392 bytes, and a fragmented unreliable
+## packet is lost whole if any fragment is. Snapshot / prop rows are split into parts of at most this
+## many payload bytes (+ the RPC header, ~40 bytes). 10 bots + players made one 2140-byte snapshot.
+const MAX_UNRELIABLE_BYTES := 1100
+var _snap_seq := 0
+var _snap_parts := {}             ## client: seq -> {parts, got, seen: {net_id: true}}
+var _snap_last_full := 0          ## client: newest snapshot seq whose every part arrived
+var net_stats := {"snap_packets": 0, "snap_max_bytes": 0, "props_packets": 0, "props_max_bytes": 0}
 var _ready_peers := {}           ## server: peers whose match scene is loaded
 var _pending_cfg := {}
 var _send_input := InputState.new()
@@ -57,6 +65,8 @@ func is_client() -> bool:
 # --- starting -----------------------------------------------------------------------
 
 func host(cfg: Dictionary, p := DEFAULT_PORT) -> bool:
+	_snap_parts.clear()
+	_snap_last_full = 0
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(p, MAX_PEERS)
 	if err != OK:
@@ -74,6 +84,8 @@ func host(cfg: Dictionary, p := DEFAULT_PORT) -> bool:
 
 
 func join(address: String, p := DEFAULT_PORT) -> bool:
+	_snap_parts.clear()
+	_snap_last_full = 0
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, p)
 	if err != OK:
@@ -258,8 +270,11 @@ func _physics_process(delta: float) -> void:
 			_props_t = 1.0 / PROPS_HZ
 			var rows := m.net_props_rows(false)
 			if rows.size() > 0:
-				for peer in _ready_peers:
-					_rpc_props.rpc_id(peer, rows, false)
+				for part in split_rows(rows, 8):
+					net_stats.props_packets += 1
+					net_stats.props_max_bytes = maxi(int(net_stats.props_max_bytes), part.size() * 4)
+					for peer in _ready_peers:
+						_rpc_props.rpc_id(peer, part, false)
 		if _state_t <= 0.0:
 			_state_t = 1.0 / STATE_HZ
 			for peer in _ready_peers:
@@ -295,14 +310,53 @@ func _send_snapshot(m: Match) -> void:
 		var pw := n as Pawn
 		if pw and pw.net_id > 0:
 			pw.net_pack(rows)
-	for peer in _ready_peers:
-		_rpc_snapshot.rpc_id(peer, rows)
+	var parts := split_rows(rows, Pawn.NET_STRIDE)
+	_snap_seq += 1
+	if _snap_seq % 200 == 1:   # every 10 s: how big the unreliable traffic is (MTU check)
+		print("[net] snapshot %d: %d pawns, %d B in %d part(s); props max part %d B; MTU 1392" % [_snap_seq, rows.size() / Pawn.NET_STRIDE,
+			rows.size() * 4, parts.size(), int(net_stats.props_max_bytes)])
+	for k in parts.size():
+		net_stats.snap_packets += 1
+		net_stats.snap_max_bytes = maxi(int(net_stats.snap_max_bytes), parts[k].size() * 4)
+		for peer in _ready_peers:
+			_rpc_snapshot.rpc_id(peer, parts[k], _snap_seq, k, parts.size())
 
 
+## Whole rows (stride floats each) in parts of at most MAX_UNRELIABLE_BYTES (always one part, even empty).
+static func split_rows(rows: PackedFloat32Array, stride: int) -> Array[PackedFloat32Array]:
+	var per := maxi(1, MAX_UNRELIABLE_BYTES / (stride * 4)) * stride
+	var out: Array[PackedFloat32Array] = []
+	var i := 0
+	while i < rows.size():
+		out.append(rows.slice(i, mini(i + per, rows.size())))
+		i += per
+	if out.is_empty():
+		out.append(PackedFloat32Array())
+	return out
+
+
+## A snapshot in parts: each part's pawns update at once; pawns are only removed (missing from the
+## snapshot) once every part of a snapshot arrived, so a lost part never deletes anybody.
 @rpc("authority", "unreliable_ordered")
-func _rpc_snapshot(rows: PackedFloat32Array) -> void:
-	if Game.match_node:
-		Game.match_node.client_apply_snapshot(rows)
+func _rpc_snapshot(rows: PackedFloat32Array, seq: int, part: int, parts: int) -> void:
+	var m := Game.match_node
+	if m == null or seq < _snap_last_full:
+		return
+	var acc: Dictionary = _snap_parts.get(seq, {})
+	if acc.is_empty():
+		acc = {"parts": parts, "got": {}, "seen": {}}
+		_snap_parts[seq] = acc
+	(acc.got as Dictionary)[part] = true
+	var complete := (acc.got as Dictionary).size() >= parts
+	m.client_apply_snapshot(rows, acc.seen, complete)
+	if complete:
+		_snap_last_full = seq
+		for old in _snap_parts.keys():
+			if int(old) <= seq:
+				_snap_parts.erase(old)
+	elif _snap_parts.size() > 8:   # (parts of old snapshots that never completed)
+		var oldest: int = _snap_parts.keys().min()
+		_snap_parts.erase(oldest)
 
 
 func _send_state_to(peer: int) -> void:

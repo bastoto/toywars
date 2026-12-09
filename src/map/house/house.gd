@@ -531,6 +531,7 @@ func _process(dt: float) -> void:
 ## (scripts compiled off the main thread raced with the main thread's global lookups once: a material came
 ## out without its shader).
 func _warm_for_threads() -> void:
+	MeshBake.warm()
 	Mats.surface_shader()
 	Mats.wallpaper_shader()
 	Mats.toy_shader()
@@ -627,6 +628,7 @@ func _build(id: String, sliced: bool) -> void:
 	if threaded:
 		# the heavy part (shell, decor, merges, every prop) on a worker thread: the nodes are outside the
 		# tree and the MeshGen / Mats / RoomMats caches are mutex-guarded. The main thread only polls.
+		MeshBake.prefetch(id + ("_ix" if Interact.build_objects() else ""))   # (main thread: see MeshBake.prefetch)
 		var job := {"done": false, "sem": Semaphore.new() if "--house_throttle" in OS.get_cmdline_user_args() else null}
 		var task := WorkerThreadPool.add_task(func() -> void:
 			_build_static(id, root, rng, mood, phys, job), false, "house_build_" + id)
@@ -695,12 +697,17 @@ func _build(id: String, sliced: bool) -> void:
 			return
 	mark = Time.get_ticks_usec()
 	WorldBatch.batch_layer = bit
+	var bake_key := id + ("_ix" if Interact.build_objects() else "")
 	if sliced:
 		await _slice(sl, true)   # (closes the frame's measured stretch before the batch pass)
 		if _gone(root):
 			return
 		mark = Time.get_ticks_usec()
+		MeshBake.begin(bake_key, "batch")
 		var wb: WorldBatch = await WorldBatch.apply_sliced(root, BUILD_SLICE_MS)
+		var bkb := MeshBake.end("batch")
+		if not bkb.is_empty():
+			steps["bake_batch"] = "%d hit / %d live%s" % [bkb.hits, bkb.misses, (", wrote " + str(bkb.wrote).get_file()) if str(bkb.wrote) != "" else ""]
 		if _gone(root):
 			return
 		if wb:
@@ -708,7 +715,11 @@ func _build(id: String, sliced: bool) -> void:
 			steps["batch_worst"] = wb.worst_slice_ms
 		sl.t = Time.get_ticks_usec()
 	else:
+		MeshBake.begin(bake_key, "batch")
 		WorldBatch.apply(root)
+		var bkb := MeshBake.end("batch")
+		if not bkb.is_empty():
+			steps["bake_batch"] = "%d hit / %d live%s" % [bkb.hits, bkb.misses, (", wrote " + str(bkb.wrote).get_file()) if str(bkb.wrote) != "" else ""]
 	WorldBatch.batch_layer = 1
 	steps["batch"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
@@ -759,6 +770,7 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	var sl: Dictionary = job.get("sl", {})
 	var sem: Semaphore = job.get("sem")   # worker thread: wait for the main thread's go between pieces
 	var steps := {}
+	MeshBake.begin(id + ("_ix" if Interact.build_objects() else ""))
 	var mark := Time.get_ticks_usec()
 	MapBuilder._room(room, size, root)
 	var shell := root.get_child(root.get_child_count() - 1) as Node3D
@@ -804,9 +816,13 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 		if sem:
 			sem.wait()
 		if job.get("cancel", false):
+			MeshBake.end_discard()
 			return   # (the match is ending)
 	steps["props"] = prop_ms
 	steps["prop_max"] = prop_max
+	var bk := MeshBake.end()
+	if not bk.is_empty():
+		steps["bake"] = "%d hit / %d live, load %.0f ms%s" % [bk.hits, bk.misses, bk.load_ms, (", wrote " + str(bk.wrote).get_file()) if str(bk.wrote) != "" else ""]
 	job["steps"] = steps
 	job["done"] = true
 
@@ -972,9 +988,10 @@ func _register_props(id: String, phys: Array) -> void:
 	var m := Game.match_node
 	var base := (int(recs[id].index) + 1) * 1000
 	for i in phys.size():
-		var p := phys[i] as PhysicsProp
-		if p == null or not is_instance_valid(p) or p.is_queued_for_deletion():
-			continue
+		var v: Variant = phys[i]
+		if v == null or not is_instance_valid(v) or (v as Node).is_queued_for_deletion():
+			continue   # (broken / freed between the build's sliced steps: never cast a freed object)
+		var p := v as PhysicsProp
 		p.prop_id = base + i
 		if m != null:
 			m.props_by_id[p.prop_id] = p
@@ -1003,7 +1020,11 @@ func _restore_props(id: String, phys: Array, root: Node3D) -> void:
 	if saved.size() != phys.size():
 		return
 	for i in phys.size():
-		var p := phys[i] as PhysicsProp
+		var v: Variant = phys[i]
+		if v == null or not is_instance_valid(v):
+			phys[i] = null
+			continue
+		var p := v as PhysicsProp
 		if saved[i] == null:
 			p.get_parent().remove_child(p)
 			p.free()

@@ -9,12 +9,18 @@ static func merge(root: Node3D) -> int:
 	var to_free: Array[Node] = []
 	_collect(root, root, Transform3D.IDENTITY, groups, to_free, true)
 	var made := 0
+	var bake := MeshBake.next_call()   # a room build: baked merges replace the live ones (no read-backs)
+	var gi := 0
 	for key in groups:
 		var g: Dictionary = groups[key]
 		if (g.list as Array).size() < 2:
 			continue
 		var mi := MeshInstance3D.new()
-		if g.has("vc"):
+		var sig := MeshBake.sig_of(g.list) if not bake.is_empty() else ""
+		var baked: ArrayMesh = MeshBake.lookup(bake, gi, sig) if not bake.is_empty() else null
+		if baked:
+			mi.mesh = baked
+		elif g.has("vc"):
 			mi.mesh = merge_vertex_colored(g.list)
 		else:
 			var st := SurfaceTool.new()
@@ -24,6 +30,9 @@ static func merge(root: Node3D) -> int:
 				for s in mesh.get_surface_count():
 					st.append_from(mesh, s, item[1])
 			mi.mesh = st.commit()
+		if not bake.is_empty():
+			MeshBake.record(bake, gi, sig, mi.mesh, baked != null)
+		gi += 1
 		mi.material_override = g.mat
 		mi.cast_shadow = g.shadow
 		mi.name = "Merged%d" % made

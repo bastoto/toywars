@@ -889,9 +889,10 @@ func client_apply_state(s: Dictionary) -> void:
 
 
 ## Client: positions/health/etc. of every pawn, 20 times a second.
-func client_apply_snapshot(rows: PackedFloat32Array) -> void:
+## Client: apply (a part of) a snapshot. `seen` collects the net ids of every part of the same snapshot;
+## pawns missing from it are removed only when `complete` (all parts arrived: net.gd splits snapshots).
+func client_apply_snapshot(rows: PackedFloat32Array, seen := {}, complete := true) -> void:
 	var stride := Pawn.NET_STRIDE
-	var seen := {}
 	var i := 0
 	while i + stride <= rows.size():
 		var nid := int(rows[i])
@@ -929,6 +930,8 @@ func client_apply_snapshot(rows: PackedFloat32Array) -> void:
 					tr = q
 		p.trooper = tr
 		p.pawn = toy if toy else tr
+	if not complete:
+		return
 	for nid in _pawn_by_net.keys():
 		if not seen.has(nid):
 			var pv: Variant = _pawn_by_net[nid]
