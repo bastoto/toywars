@@ -34,7 +34,6 @@ func _ready() -> void:
 	_rows.add_theme_constant_override("separation", 10)
 	vb.add_child(_rows)
 	_build_rows()
-	vb.add_child(HintBar.make([HintBar.accept(), HintBar.back()], 26))
 
 
 func hints() -> Array:

@@ -199,6 +199,14 @@ func ui(the_dev: Node) -> void:
 	j._set_tab(2)
 	await dev.wait(0.3)
 	await dev.shot("ui_05_journal_finds")
+	# the Story menu (slots) from the main menu
+	Game.go_to_menu()
+	await dev.wait(2.5)
+	var mm := dev.get_tree().current_scene
+	if mm and mm.has_method("push"):
+		mm.call("push", StoryMenu.new())
+		await dev.wait(0.8)
+		await dev.shot("ui_06_story_menu")
 
 
 # --- smoke: plays the whole main path by solving each objective (data check) -------------------

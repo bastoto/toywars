@@ -20,6 +20,8 @@ var _boss: PanelContainer
 var _boss_name: Label
 var _boss_bar: ProgressBar
 var _boss_pawn: Pawn
+var _boss_title := ""
+var _boss_shielded := false
 var _title: Control
 var _title_l: Label
 var _sub_l: Label
@@ -161,6 +163,11 @@ func _process(delta: float) -> void:
 		_update_prompt()
 	if _boss_pawn and is_instance_valid(_boss_pawn):
 		_boss_bar.value = _boss_pawn.health_ratio()
+		var shielded := _boss_pawn.has_meta("story_shield")
+		if shielded != _boss_shielded:
+			_boss_shielded = shielded
+			_boss_bar.modulate = Color(0.55, 0.55, 0.6) if shielded else Color.WHITE
+			_boss_name.text = tr(_boss_title) + ("   " + tr("(protected)") if shielded else "")
 	_compass.queue_redraw()
 	_way.queue_redraw()
 
@@ -303,4 +310,7 @@ func _show_title(title: String, sub: String) -> void:
 func _on_boss(pawn: Pawn, name: String) -> void:
 	_boss_pawn = pawn
 	_boss.visible = pawn != null
+	_boss_title = name
+	_boss_shielded = false
+	_boss_bar.modulate = Color.WHITE
 	_boss_name.text = tr(name)

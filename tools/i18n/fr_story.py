@@ -60,6 +60,7 @@ CODE = {
     "It's stuck.": "C'est coincé.",
     "Needs a heavier toy": "Il faut un jouet plus lourd",
     "[E / Y]  ": "[E / Y]  ",
+    "(protected)": "(protégé)",
 }
 
 
