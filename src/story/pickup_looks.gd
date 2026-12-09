@@ -43,6 +43,17 @@ static func build(look: String, parent: Node3D) -> void:
 			MeshGen.cylinder(0.3, 0.5, Mats.toy(Color(0.85, 0.25, 0.3), 0.7, "matte"), Vector3.ZERO, parent, -1.0, 14)
 			MeshGen.cylinder(0.38, 0.07, PropCatalog.wood(), Vector3(0, 0.28, 0), parent, -1.0, 14)
 			MeshGen.cylinder(0.38, 0.07, PropCatalog.wood(), Vector3(0, -0.28, 0), parent, -1.0, 14)
+		"walkie":
+			# a kid's toy walkie-talkie, ~13 cm: yellow body, grille, antenna, a red talk button
+			var y := Mats.toy(Color(1.0, 0.78, 0.2), 0.35, "gloss")
+			var blk := Mats.toy(Color(0.14, 0.14, 0.16), 0.4, "gloss")
+			MeshGen.rbox(Vector3(2.4, 4.2, 1.3), 0.5, y, Vector3(0, 2.1, 0), parent)
+			MeshGen.rbox(Vector3(1.8, 1.6, 0.2), 0.2, blk, Vector3(0, 2.8, 0.62), parent)
+			for k in 4:
+				MeshGen.rbox(Vector3(1.4, 0.12, 0.1), 0.04, y, Vector3(0, 2.3 + k * 0.35, 0.72), parent)
+			MeshGen.rcyl(0.35, 0.25, 0.08, Mats.toy(Color(0.9, 0.2, 0.2), 0.3, "gloss"), Vector3(0, 1.2, 0.68), parent, 12).rotation.x = PI * 0.5
+			MeshGen.cylinder(0.12, 2.4, blk, Vector3(0.75, 5.3, 0), parent, 0.08, 8)
+			MeshGen.sphere(0.2, blk, Vector3(0.75, 6.5, 0), parent, 8)
 		"star":
 			MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, 0.5, 0.22), 0.16, 0.05, "pickup_star_big"), Mats.emissive(Color(1.0, 0.85, 0.35), 1.4), Vector3.ZERO, parent)
 		_:

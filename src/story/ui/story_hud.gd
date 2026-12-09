@@ -193,6 +193,9 @@ func _update_prompt() -> void:
 				txt = tr(str(f.reason)) if str(f.reason) != "" else "[E / Y]  " + tr(str(f.prompt))
 	if director.dialogue and director.dialogue.is_blocking():
 		txt = ""
+	var up := director.dialogue != null and director.dialogue.is_playing()
+	_prompt.offset_top = -330.0 if up else -250.0
+	_prompt.offset_bottom = _prompt.offset_top + 36.0
 	_prompt.text = txt
 
 

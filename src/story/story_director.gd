@@ -95,7 +95,8 @@ func start() -> void:
 		var q: Dictionary = state.quests[qid]
 		if str(q.get("status", "")) == "active":
 			_resume_quest(str(qid), int(q.get("obj", 0)))
-			any = true
+			if bool(StoryData.quest(str(qid)).get("main", false)):
+				any = true
 	if not any:
 		_enqueue([{"do": "title"}])
 		for a in chap.get("on_start", []):
@@ -106,9 +107,7 @@ func start() -> void:
 	# chapter-wide locks/contents (re-applied on every load; the Interact registry keeps opened states)
 	for a in chap.get("setup", []):
 		_run_action(a)
-	for q in StoryData.side_quests():
-		if int(q.get("chapter", 99)) <= state.chapter and not state.quests.has(str(q.id)) and str(q.get("auto", "")) == "chapter":
-			_start_quest(str(q.id))
+	_offer_side_quests()
 	print("[story] chapter %d '%s' slot %d room %s" % [state.chapter, chap.get("title", "?"), state.slot, state.room])
 
 
@@ -120,6 +119,32 @@ func _setup_stub_spots() -> void:
 	for sp in chap.get("stub_spots", []):
 		var pos := marker_pos(str(sp.get("marker", ""))) + MapBuilder.v3(sp.get("offset"), Vector3.ZERO) if sp.has("marker") else MapBuilder.v3(sp.get("pos"), Vector3.ZERO)
 		ix.call("stub_spot", str(sp.id), pos, str(sp.get("verb", "use")), str(sp.get("prompt", "Use")), sp.get("requires", []), float(sp.get("reach", 5.0)))
+		if sp.has("look"):
+			# the object itself (only while the interact lane's real one isn't there): removed once used
+			var vis := Node3D.new()
+			vis.name = "StubLook_" + str(sp.id).replace(".", "_")
+			PickupLooks.build(str(sp.look), vis)
+			m.world_root.add_child(vis)
+			vis.global_position = pos
+			vis.rotation.y = deg_to_rad(float(sp.get("rot", 0.0)))
+			if str(state.interact.get("states", {}).get(str(sp.id), {}).get("taken", "")) != "" or state.flags.has("took:" + str(sp.id)):
+				vis.queue_free()
+
+
+## Side quests open by themselves once their chapter (and the main quest named in "after") is reached,
+## in their own room (single-room maps) or anywhere on the apartment.
+func _offer_side_quests() -> void:
+	var room := str(house().call("room_of", Vector3.ZERO))
+	for q in StoryData.side_quests():
+		var id := str(q.id)
+		if state.quests.has(id) or str(q.get("auto", "")) != "chapter" or int(q.get("chapter", 99)) > state.chapter:
+			continue
+		if str(q.get("room", "")) not in ["", room] and m.get("house") == null:
+			continue
+		var after := str(q.get("after", ""))
+		if after != "" and str(state.quests.get(after, {}).get("status", "")) != "done":
+			continue
+		_start_quest(id)
 
 
 func _build_ui() -> void:
@@ -229,8 +254,10 @@ func tracked() -> Dictionary:
 	for q in active:
 		if bool(q.def.get("main", false)):
 			return {"quest": q, "obj": current_objective(q)}
-	if not active.is_empty():
-		return {"quest": active[0], "obj": current_objective(active[0])}
+	var room := str(house().call("room_of", Vector3.ZERO)) if m.get("house") == null else ""
+	for q in active:
+		if room == "" or str(q.def.get("room", "")) in ["", room]:
+			return {"quest": q, "obj": current_objective(q)}
 	return {}
 
 
@@ -293,6 +320,7 @@ func _finish_quest(q: Dictionary) -> void:
 	if q.def.has("title"):
 		toast_msg(str(q.def.title), "done")
 	Game.music.sting("lead")
+	_offer_side_quests.call_deferred()
 	for a in q.def.get("on_done", []):
 		_enqueue([a])
 	save_now()
@@ -526,6 +554,9 @@ func _near_toy(pw: Pawn, toy_id: String, r: float) -> bool:
 
 func _on_interacted(id: String, verb: String, actor: Node) -> void:
 	_events.append([id, verb, actor])
+	if verb in ["pick_up", "collect"] and m.world_root.has_node("StubLook_" + id.replace(".", "_")):
+		state.flags["took:" + id] = true
+		m.world_root.get_node("StubLook_" + id.replace(".", "_")).queue_free()
 	# items revealed in containers are collected through "<container>.item"
 	if id.ends_with(".item") and verb in ["collect", "pick_up"]:
 		var cont := id.trim_suffix(".item")
@@ -604,7 +635,7 @@ func _place_collectibles() -> void:
 	for cat in all:
 		for c in all[cat]:
 			var cid := str(c.get("id", ""))
-			if cid in (state.collectibles.get(cat, []) as Array):
+			if cid in (state.collectibles.get(cat, []) as Array) or bool(c.get("reward", false)):
 				continue
 			if c.has("container"):
 				ia().call("set_contents", str(c.container), "%s:%s" % [cat, cid])

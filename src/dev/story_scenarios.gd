@@ -346,6 +346,8 @@ func smoke(the_dev: Node) -> void:
 			var t := d.tracked()
 			if t.is_empty():
 				continue
+			if not bool(t.quest.def.get("main", false)):
+				continue # the smoke plays the main path only
 			var o: Dictionary = t.obj
 			var key := "%d:%s:%d" % [ch, t.quest.id, t.quest.i]
 			if key != last_key:
@@ -375,3 +377,113 @@ func smoke(the_dev: Node) -> void:
 			if StoryState.current() and StoryState.current().flag("story_done"):
 				break
 	dev.log_line("SMOKE DONE: all %d chapters" % chapters)
+
+
+# --- finds: every collectible and marker stands on something and is not inside a wall ---------
+
+func _probe(pos: Vector3) -> String:
+	var space := m.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 1.2, pos + Vector3.DOWN * 2.5, Layers.SOLID)
+	var hit := space.intersect_ray(q)
+	var out := ""
+	if hit.is_empty():
+		out += "floating "
+	elif (hit.position as Vector3).y < pos.y - 1.2:
+		out += "floating(%.1f) " % (pos.y - (hit.position as Vector3).y)
+	var sq := PhysicsShapeQueryParameters3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.5
+	sq.shape = sph
+	sq.transform = Transform3D(Basis.IDENTITY, pos + Vector3.UP * 0.9)
+	sq.collision_mask = Layers.WORLD
+	if not space.intersect_shape(sq, 1).is_empty():
+		out += "buried "
+	return out
+
+
+func finds(the_dev: Node) -> void:
+	dev = the_dev
+	var rooms := {"bedroom": 1, "kitchen": 2, "bathroom": 3, "living_room": 4}
+	var bad := 0
+	for room in rooms:
+		var st := StoryState.new()
+		st.slot = SLOT
+		st.chapter = rooms[room]
+		st.room = room
+		st.marker = room + ".start"
+		st.save()
+		StoryState.set_current(null)
+		StoryLaunch.start(SLOT, false)
+		await dev.wait(0.5)
+		await _attach()
+		await dev.wait(1.0)
+		var n := 0
+		var all := StoryData.collectibles()
+		for cat in all:
+			for c in all[cat]:
+				if str(c.get("room", "")) != room or not c.has("pos"):
+					continue
+				n += 1
+				var r := _probe(MapBuilder.v3(c.pos))
+				if r != "":
+					bad += 1
+					dev.log_line("FIND %s %s %s: %s" % [room, cat, c.id, r])
+		for mk in StoryMarkers.M:
+			if not str(mk).begins_with(room + ".") or str(mk).contains("cam") or str(mk).contains("ring_"):
+				continue
+			n += 1
+			var r2 := _probe(StoryMarkers.get_xform(mk).origin)
+			if r2 != "":
+				bad += 1
+				dev.log_line("MARKER %s: %s" % [mk, r2])
+		dev.log_line("finds %s: %d checked" % [room, n])
+	dev.log_line("FINDS RESULT: %d problems" % bad)
+
+
+# --- race: drives Dash through chapter 1's hoops with a simple steering script (is it doable?) ---
+
+func race(the_dev: Node) -> void:
+	dev = the_dev
+	await _boot()
+	await _talk("r0", 40.0)
+	d.state.toys_unlocked = ["teddy", "racer"]
+	var o := {}
+	for q in StoryData.chapter(1).quests:
+		if q.id == "c1_door":
+			o = q.objectives[1]
+	d._start_quest("c1_door")
+	await dev.wait(0.5)
+	var dash := d.named_toy("dash")
+	await _be("racer", "dash")
+	dev.log_line("in %s" % p.pawn.kind)
+	var cps: Array = o.checkpoints
+	var t0 := Time.get_ticks_msec()
+	var i := 0
+	var last := p.pawn.global_position
+	var still := 0.0
+	var k := 0
+	while i < cps.size() and Time.get_ticks_msec() - t0 < 60000:
+		var tgt := d.marker_pos(str(cps[i]))
+		var pw := p.pawn
+		var to := tgt - pw.global_position
+		var fwd := -pw.global_basis.z
+		var ang := Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z))
+		rc.set_aim(atan2(-to.x, -to.z), -0.1)
+		rc.state.move = Vector2(clampf(ang * 2.0, -1.0, 1.0), 1.0 if absf(ang) < 1.6 else 0.6)
+		rc.state.sprint = true
+		await dev.wait(0.1)
+		if Vector2(to.x, to.z).length() < 8.0:
+			dev.log_line("hoop %d at %.1f s" % [i, (Time.get_ticks_msec() - t0) / 1000.0])
+			i += 1
+		still = still + 0.1 if pw.global_position.distance_to(last) < 0.3 else 0.0
+		last = pw.global_position
+		if still > 1.5:
+			dev.log_line("STUCK near %s heading for %s" % [pw.global_position.snapped(Vector3.ONE), cps[i]])
+			rc.state.move = Vector2(1, -1)
+			await dev.wait(0.9)
+			still = 0.0
+		k += 1
+		if k % 40 == 0:
+			await dev.shot("race_%d" % (k / 40))
+	rc.state.move = Vector2.ZERO
+	dev.log_line("RACE %s in %.1f s (limit %s), race info %s" % ["DONE" if i >= cps.size() else "FAILED", (Time.get_ticks_msec() - t0) / 1000.0, o.time, d.race_info()])

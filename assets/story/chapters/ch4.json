@@ -23,7 +23,7 @@
 		{"id": "living_room.piano_key_4", "pos": [72, 28, -64], "verb": "press", "prompt": "Press key 4", "prompt_fr": "Appuyer sur la touche 4", "reach": 2.6},
 		{"id": "living_room.piano_key_5", "pos": [76, 28, -64], "verb": "press", "prompt": "Press key 5", "prompt_fr": "Appuyer sur la touche 5", "reach": 2.6},
 		{"id": "living_room.piano_bench", "marker": "living_room.piano_bench", "verb": "open", "prompt": "Open the piano bench", "prompt_fr": "Ouvrir le banc du piano", "reach": 7.0},
-		{"id": "living_room.sofa_cushion_1", "marker": "living_room.under_sofa", "offset": [14, 0, 0], "verb": "push", "prompt": "Crawl under the sofa", "prompt_fr": "Ramper sous le canapé", "requires": ["trooper"], "reach": 6.0},
+		{"id": "living_room.sofa_cushion_1", "marker": "living_room.under_sofa", "verb": "push", "prompt": "Crawl under the sofa", "prompt_fr": "Ramper sous le canapé", "requires": ["trooper"], "reach": 6.0},
 		{"id": "living_room.clock", "marker": "living_room.mantel", "verb": "read", "prompt": "Read the clock", "prompt_fr": "Lire l'heure", "reach": 6.0}
 	],
 	"on_interact": {

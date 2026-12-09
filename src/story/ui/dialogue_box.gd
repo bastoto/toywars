@@ -39,10 +39,10 @@ func _ready() -> void:
 	_panel.anchor_right = 0.5
 	_panel.anchor_top = 1.0
 	_panel.anchor_bottom = 1.0
-	_panel.offset_left = -440
-	_panel.offset_right = 440
-	_panel.offset_top = -205
-	_panel.offset_bottom = -40
+	_panel.offset_left = -420
+	_panel.offset_right = 420
+	_panel.offset_top = -285
+	_panel.offset_bottom = -120
 	_panel.grow_vertical = GROW_DIRECTION_BEGIN
 	_panel.visible = false
 	add_child(_panel)

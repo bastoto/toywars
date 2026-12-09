@@ -4843,3 +4843,11 @@ func sc_story_ui(dev: Node) -> void:
 
 func sc_story_smoke(dev: Node) -> void:
 	await load("res://src/dev/story_scenarios.gd").new().smoke(dev)
+
+
+func sc_story_finds(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().finds(dev)
+
+
+func sc_story_race(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().race(dev)

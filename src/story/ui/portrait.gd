@@ -72,6 +72,75 @@ func _draw() -> void:
 			draw_rect(Rect2(c - Vector2(r * 0.45, r * 0.6), Vector2(r * 0.9, r * 1.2)), Color(0.95, 0.75, 0.2))
 			draw_rect(Rect2(c - Vector2(r * 0.3, r * 0.4), Vector2(r * 0.6, r * 0.4)), Color(0.15, 0.15, 0.2))
 			draw_line(c + Vector2(r * 0.3, -r * 0.6), c + Vector2(r * 0.3, -r * 1.0), ink, 4)
+		"racer":
+			draw_rect(Rect2(c + Vector2(-r * 0.7, -r * 0.35), Vector2(r * 1.4, r * 0.8)), color)
+			draw_rect(Rect2(c + Vector2(-r * 0.5, -r * 0.6), Vector2(r * 1.0, r * 0.3)), color.darkened(0.2))
+			for s in [-1.0, 1.0]:
+				draw_circle(c + Vector2(s * r * 0.62, r * 0.55), r * 0.2, Color(0.1, 0.1, 0.12))
+			_eyes(c + Vector2(0, -2), 15, 7, ink, blink)
+			draw_rect(Rect2(c + Vector2(-12, 16), Vector2(24, 6 + mouth * 6)), Color(0.75, 0.78, 0.8))
+		"robot":
+			draw_rect(Rect2(c - Vector2(r * 0.6, r * 0.55), Vector2(r * 1.2, r * 1.1)), color)
+			draw_line(c + Vector2(0, -r * 0.55), c + Vector2(0, -r * 0.85), ink, 3)
+			draw_circle(c + Vector2(0, -r * 0.88), 4, Color(1.0, 0.3, 0.3))
+			for s in [-1.0, 1.0]:
+				draw_circle(c + Vector2(s * 13, -4), 6, Color(0.4, 0.9, 1.0) if not blink else ink)
+			for k in 4:
+				draw_line(c + Vector2(-12 + k * 8, 16), c + Vector2(-12 + k * 8, 24 + mouth * 4), ink, 2)
+		"dino":
+			draw_circle(c + Vector2(0, 2), r * 0.7, color)
+			draw_circle(c + Vector2(0, 18), r * 0.42, color.lightened(0.15))
+			for k in 5:
+				draw_colored_polygon(PackedVector2Array([c + Vector2(-14 + k * 7, 24), c + Vector2(-10 + k * 7, 24), c + Vector2(-12 + k * 7, 29 + mouth * 3)]), Color.WHITE)
+			_eyes(c + Vector2(0, -10), 13, 5, ink, blink)
+		"pirate":
+			draw_circle(c + Vector2(0, 4), r * 0.65, Color(1.0, 0.8, 0.65))
+			draw_rect(Rect2(c + Vector2(-r * 0.7, -r * 0.6), Vector2(r * 1.4, r * 0.35)), color)
+			draw_circle(c + Vector2(0, 26), r * 0.35, Color(0.45, 0.25, 0.12))
+			draw_circle(c + Vector2(-12, 0), 5, ink)
+			draw_circle(c + Vector2(13, 0), 7, Color(0.1, 0.1, 0.1))
+			draw_line(c + Vector2(-r * 0.6, -14), c + Vector2(r * 0.6, 6), ink, 2)
+			_mouth(c + Vector2(0, 16), 8, mouth, ink)
+		"doll":
+			draw_circle(c + Vector2(0, -6), r * 0.8, color)
+			draw_circle(c + Vector2(0, 6), r * 0.58, Color(1.0, 0.84, 0.74))
+			_eyes(c + Vector2(0, 2), 12, 5, Color(0.25, 0.3, 0.6), blink)
+			for s in [-1.0, 1.0]:
+				draw_line(c + Vector2(s * 12 - 5, -5), c + Vector2(s * 12 + 5, -8), ink, 2)
+			_mouth(c + Vector2(0, 22), 7, mouth, Color(0.85, 0.25, 0.4))
+		"plane":
+			draw_circle(c, r * 0.72, color)
+			draw_circle(c + Vector2(0, 16), 6, Color(0.4, 0.4, 0.42))
+			var a := _t * 18.0
+			for k in 2:
+				var d := Vector2(cos(a + k * PI), sin(a + k * PI)) * r * 0.75
+				draw_line(c + Vector2(0, 16), c + Vector2(0, 16) + d, Color(0.3, 0.3, 0.32, 0.7), 5)
+			_eyes(c + Vector2(0, -8), 13, 6, ink, blink)
+		"tank":
+			draw_rect(Rect2(c + Vector2(-r * 0.75, -r * 0.2), Vector2(r * 1.5, r * 0.7)), color)
+			draw_rect(Rect2(c + Vector2(-r * 0.45, -r * 0.55), Vector2(r * 0.9, r * 0.4)), color.darkened(0.15))
+			draw_line(c + Vector2(r * 0.4, -r * 0.4), c + Vector2(r * 0.95, -r * 0.6), color.darkened(0.3), 6)
+			for s in [-1.0, 1.0]:
+				draw_line(c + Vector2(s * 14 - 6, 4), c + Vector2(s * 14 + 6, 4 + (0 if blink else 3)), ink, 4)
+			_mouth(c + Vector2(0, 22), 7, mouth, ink)
+		"ninja":
+			draw_circle(c, r * 0.75, Color(0.18, 0.18, 0.24))
+			draw_rect(Rect2(c + Vector2(-r * 0.62, -10), Vector2(r * 1.24, 16)), Color(1.0, 0.82, 0.7))
+			_eyes(c + Vector2(0, -2), 12, 5, ink, blink)
+		"knight":
+			draw_circle(c, r * 0.75, Color(0.75, 0.78, 0.84))
+			draw_rect(Rect2(c + Vector2(-r * 0.6, -6), Vector2(r * 1.2, 8)), Color(0.15, 0.15, 0.2))
+			for s in [-1.0, 1.0]:
+				draw_circle(c + Vector2(s * 12, -2), 2.5, Color(0.9, 0.9, 1.0) if not blink else Color(0.15, 0.15, 0.2))
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-4, -r * 0.75), c + Vector2(4, -r * 0.75), c + Vector2(0, -r * 1.05)]), Color(0.9, 0.3, 0.3))
+		"monkey":
+			for s in [-1.0, 1.0]:
+				draw_circle(c + Vector2(s * r * 0.72, 0), r * 0.22, color.darkened(0.2))
+			draw_circle(c, r * 0.65, color.darkened(0.25))
+			draw_circle(c + Vector2(0, 8), r * 0.45, Color(0.98, 0.85, 0.7))
+			draw_rect(Rect2(c + Vector2(-10, -r * 0.8), Vector2(20, 12)), Color(0.85, 0.2, 0.2))
+			_eyes(c + Vector2(0, -2), 10, 5, ink, blink)
+			_mouth(c + Vector2(0, 20), 9, mouth, ink)
 		_:
 			draw_circle(c + Vector2(0, 4), r * 0.75, color)
 			_eyes(c, 13, 6, ink, blink)
