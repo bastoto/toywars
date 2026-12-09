@@ -247,7 +247,8 @@ func ui(the_dev: Node) -> void:
 # --- smoke: plays the whole main path by solving each objective (data check) -------------------
 
 func _attach() -> void:
-	while Game.match_node == null or not Game.match_node.is_node_ready() or StoryDirector.of_match() == null:
+	# a new match: never the one we were just in (its scene may still be up for a frame or two)
+	while Game.match_node == null or Game.match_node == m or not Game.match_node.is_node_ready() or StoryDirector.of_match() == null:
 		await dev.get_tree().process_frame
 	await dev.frames(10)
 	m = Game.match_node
@@ -568,7 +569,10 @@ func side(the_dev: Node) -> void:
 	dev = the_dev
 	var done := 0
 	var all := StoryData.side_quests()
+	var only := str(dev.args.get("only", ""))
 	for sq in all:
+		if only != "" and not (str(sq.id) in only.split("+")):
+			continue
 		var st := StoryState.new()
 		st.slot = SLOT
 		st.chapter = int(sq.get("chapter", 1))
@@ -587,6 +591,11 @@ func side(the_dev: Node) -> void:
 		await dev.wait(0.5)
 		if not d.state.quests.has(str(sq.id)):
 			d._start_quest(str(sq.id))
+		var cast_info: Array = []
+		for k in d._named:
+			var tt := d.named_toy(k)
+			cast_info.append("%s=%s" % [k, (str(tt.kind) + "@" + str(tt.global_position.snapped(Vector3.ONE)) + (" occ" if tt.occupant else "")) if tt else "null"])
+		dev.log_line("  %s: chapter %d, hero in %s, cast %s" % [sq.id, d.state.chapter, d.house().call("room_of", p.pawn.global_position), cast_info])
 		var key := ""
 		var t0 := 0.0
 		var ok := false

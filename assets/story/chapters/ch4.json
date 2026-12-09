@@ -62,12 +62,7 @@
 			"id": "coco",
 			"type": "doll",
 			"name": "Coco",
-			"marker": "living_room.cake_table",
-			"offset": [
-				8,
-				0,
-				6
-			]
+			"marker": "living_room.armchair_side"
 		}
 	],
 	"setup": [
