@@ -425,6 +425,25 @@ distinct shader variants, largest texture, uncompressed texture MB, pipeline com
 15 s (churn) and orphan nodes. Raise a limit only on purpose, in the same commit as the content that needs
 it, and say why.
 
+### Gating rule (which numbers block a merge)
+
+`budget`, `story_budget` and `house_story_budget` are **gated runs**: `tools/shot.ps1` adds `--seed=1234`
+and `-Engine "--fixed-fps 60"` to them on its own (it prints `gate: ...`), so bots, toy spawns,
+possession choices and particle CPU work repeat run to run. `-Random` turns both off (`--seed=0`) for
+exploratory runs; a `--seed=` in `-Extra` or a `--fixed-fps` in `-Engine` is kept as given.
+
+| Metric | Role | Why |
+|---|---|---|
+| static (`mem`) | **gate** | exact; seeded + fixed-fps runs spread ~1 MB (Low 160.4 / 161.1 / 161.0) |
+| VRAM (`vid`) | **gate** | exact allocations (Low 231.0 / 231.0 / 231.9) |
+| nodes, objects | **gate** | counts, repeatable with the seed |
+| draw calls | **gate** | repeatable with the seed and a fixed frame step |
+| working set (`ws`) | **loose alarm only** | ±15 MB even seeded (driver and shader-compiler heaps); act on it only when it moves 80+ MB or the other metrics move with it |
+
+A **release** export (`tools/export.ps1`) has a working set about **60 MB lower** than the editor binary
+(less code mapped; private bytes are equal) and reports static = 0 (`MEMORY_STATIC` is a debug-only
+counter), so budgets are measured on the editor binary; see docs/RELEASE.md for the release table.
+
 ## Switch / low-memory export
 
 Add the custom feature tag `low_mem` to the console export preset. `project.godot` then switches to the
