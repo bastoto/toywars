@@ -14,33 +14,34 @@
 	"title_fr": "La régate de la baignoire",
 	"desc": "A full tub, four buoys (rubber ducks), one captain. Round the tub and back to the middle.",
 	"desc_fr": "Une baignoire pleine, quatre bouées (des canards), un capitaine. Le tour de la baignoire et retour au milieu.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_bath_regatta_intro",
-			"scene": true
-		},
-		{
-			"do": "set_state",
-			"id": "bathroom.plug",
-			"patch": {
-				"pulled": false
-			}
-		},
-		{
-			"do": "set_state",
-			"id": "bathroom.tap_bath",
-			"patch": {
-				"water": 1.0
-			}
-		}
-	],
+	"start": "bathroom.ixc_regatta_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "pirate",
 			"text": "Ride Captain Corkbeard",
-			"text_fr": "Prends le contrôle du Capitaine Barbe-Bouchon"
+			"text_fr": "Prends le contrôle du Capitaine Barbe-Bouchon",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_regatta_intro",
+					"scene": true
+				},
+				{
+					"do": "set_state",
+					"id": "bathroom.plug",
+					"patch": {
+						"pulled": false
+					}
+				},
+				{
+					"do": "set_state",
+					"id": "bathroom.tap_bath",
+					"patch": {
+						"water": 1.0
+					}
+				}
+			]
 		},
 		{
 			"type": "race",

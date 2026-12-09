@@ -989,6 +989,20 @@
     "url": "https://freesound.org/people/keweldog/sounds/181718/",
     "preview": "https://cdn.freesound.org/previews/181/181718_3153523-hq.mp3",
     "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "445966": {
+    "author": "Breviceps",
+    "title": "Wind-up sound",
+    "url": "https://freesound.org/people/Breviceps/sounds/445966/",
+    "preview": "https://cdn.freesound.org/previews/445/445966_9159316-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "353108": {
+    "author": "Kinoton",
+    "title": "Clock winding clicks",
+    "url": "https://freesound.org/people/Kinoton/sounds/353108/",
+    "preview": "https://cdn.freesound.org/previews/353/353108_2247456-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
    }
   },
   "files": {
@@ -1146,6 +1160,15 @@
    ],
    "washer_spin": [
     "379347"
+   ],
+   "key_click": [
+    "353108"
+   ],
+   "key_full": [
+    "445966"
+   ],
+   "key_wind": [
+    "353108"
    ]
   }
  }

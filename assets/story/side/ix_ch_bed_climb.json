@@ -14,19 +14,20 @@
 	"title_fr": "Le sommet de Clash",
 	"desc": "Bed, toy chest, desk, bookshelf: the bedroom's four peaks, as fast as hands allow.",
 	"desc_fr": "Le lit, le coffre, le bureau, l'étagère : les quatre sommets de la chambre, aussi vite que les mains le permettent.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_bed_climb_intro",
-			"scene": true
-		}
-	],
+	"start": "bedroom.ixc_climb_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "monkey",
 			"text": "Ride Clash",
-			"text_fr": "Prends le contrôle de Clash"
+			"text_fr": "Prends le contrôle de Clash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bed_climb_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",

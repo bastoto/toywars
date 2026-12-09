@@ -201,6 +201,22 @@
 					"dialogue": "c6_gobble"
 				},
 				{
+					"type": "state",
+					"target": "living_room.radio",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"text": "Inès's list says: music from ten o'clock. Switch on the radio",
+					"text_fr": "La liste d'Inès dit : musique à partir de dix heures. Allume la radio",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_music",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "sequence",
 					"targets": [
 						"living_room.piano_key_1",
@@ -267,7 +283,7 @@
 					"type": "goto",
 					"marker": "living_room.cake_table",
 					"radius": 16,
-					"checkpoint": "living_room.coffee_table",
+					"checkpoint": "living_room.ixc_siege",
 					"save": true,
 					"text": "Take position by the cake table",
 					"text_fr": "Prends position près de la table du gâteau",
@@ -320,7 +336,7 @@
 					"marker": "living_room.cake_table",
 					"text": "Hold the cake table!",
 					"text_fr": "Tiens la table du gâteau !",
-					"checkpoint": "living_room.coffee_table",
+					"checkpoint": "living_room.ixc_siege",
 					"waves": [
 						{
 							"at": 1,
@@ -359,7 +375,7 @@
 				{
 					"type": "interact",
 					"target": "living_room.fireplace",
-					"checkpoint": "living_room.coffee_table",
+					"checkpoint": "living_room.ixc_siege",
 					"text": "The fire's out! Relight it, quick",
 					"text_fr": "Le feu s'est éteint ! Rallume-le, vite",
 					"on_start": [
@@ -425,7 +441,7 @@
 				{
 					"type": "defeat",
 					"tag": "c6_dino",
-					"checkpoint": "living_room.coffee_table",
+					"checkpoint": "living_room.ixc_siege",
 					"save": true,
 					"text": "Here comes something big! Calm the Big Dimmed Dino",
 					"text_fr": "Voilà quelque chose de gros ! Calme le grand dino assombri",

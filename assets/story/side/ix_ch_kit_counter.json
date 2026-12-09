@@ -14,19 +14,20 @@
 	"title_fr": "La course du plan de travail",
 	"desc": "Up the tray ramp, the whole length of the counter, down the track and a lap under the table.",
 	"desc_fr": "La rampe du plateau, tout le plan de travail, la descente par la piste et un tour sous la table.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_kit_counter_intro",
-			"scene": true
-		}
-	],
+	"start": "kitchen.ixc_counter_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "racer",
 			"text": "Ride Dash",
-			"text_fr": "Prends le contrôle de Dash"
+			"text_fr": "Prends le contrôle de Dash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_kit_counter_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",

@@ -14,19 +14,20 @@
 	"title_fr": "Tir d'entraînement",
 	"desc": "Brick wants to see if he's still got it. Three practice dummies, one after another, as fast as you can.",
 	"desc_fr": "Brique veut voir s'il a encore la main. Trois mannequins d'entraînement, l'un après l'autre, le plus vite possible.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_liv_targets_intro",
-			"scene": true
-		}
-	],
+	"start": "living_room.ixc_target_4",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "tank",
 			"text": "Ride Brick",
-			"text_fr": "Prends le contrôle de Brique"
+			"text_fr": "Prends le contrôle de Brique",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_targets_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "defeat",
