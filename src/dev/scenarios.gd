@@ -5332,6 +5332,9 @@ func sc_ixhost(dev: Node) -> void:
 	await _ix_use(dev, me, "kitchen.tap")
 	await dev.wait(0.5)
 	_ix_check(dev, "host: tap on", bool(Interact.get_state("kitchen.tap").get("on", false)))
+	# milestone C: the host shuts the kitchen curtains (the client's room must go dark)
+	await dev.wait(2.0)
+	Interact.set_state("kitchen.curtains", {"open": false})
 	# a refused request: the client asks for the toaster from across the room (out of reach)
 	await dev.wait(12.0)
 	_ix_check(dev, "host: far-away toaster request refused", int(Interact.get_state("kitchen.toaster").get("pops", 0)) == 0 and not bool(Interact.get_state("kitchen.toaster").get("down", false)))
@@ -5390,6 +5393,24 @@ func sc_ixclient(dev: Node) -> void:
 	dev.camera_at(0, sink + Vector3(9, 6, 12), sink + Vector3(0, 3, -2))
 	await dev.wait(0.3)
 	await dev.shot("client_tap_running")
+	# milestone C: left running, the tap overflows into a puddle (replicated state, local puddle node)
+	t = 0.0
+	while t < 12.0 and not bool(Interact.get_state("kitchen.tap").get("puddle", false)):
+		await dev.wait(0.25)
+		t += 0.25
+	var pud = tap.get_node_or_null("Puddle")
+	_ix_check(dev, "client: the overflow puddle appears (%.1fs)" % t, pud != null and bool(Interact.get_state("kitchen.tap").get("puddle", false)))
+	# the host shut the curtains: no sun here either
+	t = 0.0
+	while t < 12.0 and bool(Interact.get_state("kitchen.curtains").get("open", true)):
+		await dev.wait(0.25)
+		t += 0.25
+	await dev.wait(0.5)
+	var sun = m.world_root.find_child("Sun", true, false)
+	_ix_check(dev, "client: curtains shut by the host cut the sun", sun != null and not sun.visible)
+	dev.camera_at(0, Vector3(50, 40, 50), Vector3(-20, 10, -20))
+	await dev.wait(0.4)
+	await dev.shot("client_dark")
 	dev.camera_release(0)
 	dev.log_line("client done")
 
@@ -5445,20 +5466,45 @@ func sc_house_objects(dev: Node) -> void:
 # the state change, and shoots a close view at toy level.
 
 func _ixb_cam(dev: Node, n, name: String, dist := 14.0, up := 5.0) -> void:
-	var f = n.focus_global()
-	# from the front of the object's prop (props face +Z), else toward the middle of the room
-	var fwd: Vector3 = Vector3.ZERO
+	var f: Vector3 = n.focus_global()
+	# candidate directions: the prop's front (props face +Z), turned a bit either way, toward the room middle
+	var fronts: Array = []
 	var par = n.get_parent()
 	if par is Node3D:
-		fwd = (par as Node3D).global_basis.z
-		fwd.y = 0.0
-	if fwd.length() < 0.1:
-		var c: Vector3 = Game.match_node.world_root.global_position
-		fwd = Vector3(c.x - f.x, 0.0, c.z - f.z)
-	if fwd.length() < 0.1:
-		fwd = Vector3(0, 0, 1)
-	fwd = fwd.normalized()
-	dev.camera_at(0, f + fwd * dist + fwd.cross(Vector3.UP) * dist * 0.35 + Vector3.UP * up, f)
+		var z: Vector3 = (par as Node3D).global_basis.z
+		z.y = 0.0
+		if z.length() > 0.1:
+			fronts.append(z.normalized())
+	var c: Vector3 = Game.match_node.world_root.global_position
+	var tc := Vector3(c.x - f.x, 0.0, c.z - f.z)
+	if tc.length() > 0.1:
+		fronts.append(tc.normalized())
+	if fronts.is_empty():
+		fronts.append(Vector3(0, 0, 1))
+	var cands: Array = []
+	for fw in fronts:
+		for a in [0.35, -0.35, 0.0, 0.8, -0.8]:
+			cands.append((fw as Vector3).rotated(Vector3.UP, a))
+	# keep the one with the clearest line of sight (furniture in between pushes the camera closer)
+	var space := Game.match_node.get_world_3d().direct_space_state
+	var best_pos := f + (cands[0] as Vector3) * dist + Vector3.UP * up
+	var best_d := -1.0 # (all blocked: the first candidate at full distance)
+	for d in cands:
+		var want: Vector3 = f + (d as Vector3) * dist + Vector3.UP * up
+		# from a little way out (the object's own parts and the shelf it sits on don't count)
+		var q := PhysicsRayQueryParameters3D.create(f + (d as Vector3) * 3.0 + Vector3.UP * 1.5, want)
+		q.collision_mask = Layers.SOLID | Layers.PAWNS | Layers.DEBRIS
+		var hit := space.intersect_ray(q)
+		var free: float = dist if hit.is_empty() else (hit.position - f).length() - 2.0
+		if free < 6.0:
+			continue
+		if free > best_d + 0.5:
+			best_d = free
+			best_pos = f + ((want - f).normalized()) * maxf(free, 4.0)
+		if free >= dist - 0.1:
+			break
+	dev.log_line("cam %s: free %.1f of %.1f" % [name, best_d, dist])
+	dev.camera_at(0, best_pos, f)
 	await dev.wait(0.35)
 	await dev.shot(name)
 
@@ -5620,7 +5666,7 @@ func _ixb_bathroom(dev: Node, m, p) -> void:
 	await _ixb_cam(dev, Interact.find("bathroom.toilet_lid"), "bath_toilet_lid", 24.0, 12.0)
 	_ix_check(dev, "toilet roll unrolls", await _ixb_try(dev, p, "bathroom.toilet_roll", "pull"))
 	await dev.wait(0.9)
-	await _ixb_cam(dev, Interact.find("bathroom.toilet_roll"), "bath_toilet_roll", 18.0, 6.0)
+	await _ixb_cam(dev, Interact.find("bathroom.toilet_roll"), "bath_toilet_roll", 16.0, 2.0)
 	var wm = Interact.find("bathroom.washing_machine")
 	var blocked := 0
 	if wm:
