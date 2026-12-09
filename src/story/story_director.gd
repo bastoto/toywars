@@ -22,6 +22,7 @@ var state: StoryState
 var chap: Dictionary = {}
 var active: Array = []                  ## running quests: {id, def, i (objective index), t, n, started}
 var hud: StoryHud
+var ending := false                      ## the chapter-end sequence is playing (no gameplay HUD)
 var dialogue: DialogueBox
 var cutscene: StoryCutscene
 var _placeholders := {}               ## id -> {sp, pos, yaw, node}: placeholders for unbuilt objects
@@ -381,6 +382,7 @@ func _tick_quest(q: Dictionary, delta: float) -> void:
 		if _busy > 0:
 			return
 	q.t += delta
+	q.el = float(q.get("el", 0.0)) + delta # the quest's own clock (challenge medals by quest time)
 	if _objective_done(q, o, delta):
 		_advance(q, o)
 
@@ -867,7 +869,8 @@ func _award_medal(q: Dictionary) -> void:
 	var by_time := q.has("result_t") or unit in ["time", "seconds", "s"]
 	if unit in ["score", "points"]:
 		by_time = false
-	var result := float(q.get("result_t", 0.0)) if by_time else float(q.get("score", 0))
+	# time: the race / timed objectives' run time, else the quest's own time from start to done
+	var result := (float(q.result_t) if q.has("result_t") else float(q.get("el", 0.0))) if by_time else float(q.get("score", 0))
 	var md := medal_for(medals, result, by_time)
 	var all: Dictionary = state.flags.get("challenges", {})
 	var rec: Dictionary = all.get(str(q.id), {})
@@ -1289,6 +1292,7 @@ func settle_house() -> void:
 
 
 func _chapter_end(a: Dictionary) -> void:
+	ending = true # StoryHud hides the gameplay HUD for the rest of the chapter
 	busy_begin()
 	set_humans(false)
 	var next := state.chapter + 1

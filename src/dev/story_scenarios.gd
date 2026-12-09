@@ -156,7 +156,7 @@ func ch1(the_dev: Node) -> void:
 	_tp(d.local_to_world("bedroom", Vector3(54, 0, 14)), -PI * 0.5)
 	await dev.wait(0.6)
 	await dev.shot("c1_07_books")
-	await _use("bedroom.book_2")
+	await _use("bedroom.book_4") # an empty one first (book_2 holds the sergeant's map)
 	await dev.wait(0.5)
 	for k in 3: # pull the book out, open it... until the button eye is in the bag
 		if d.has_item("button_eye"):

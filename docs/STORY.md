@@ -711,8 +711,9 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
   "seconds"}` (`unit` `seconds` / `time` or `score` / `points`), optionally `"challenge": true` and
   `"start": "<room>.<marker>"`. A challenge's own `"toys"` spawn whenever it runs (also on a retry
   chapters later), so it can bring its toy into the room after the chapter's cast has moved on.
-  - Result: the time of the quest's `race` / `timed` objectives (seconds, summed, lower is better); with no
-    race, or with `"by": "score"` in `medals`, the score (higher is better). Score comes from the
+  - Result: the time of the quest's `race` / `timed` objectives (seconds, summed, lower is better). With
+    `unit: "seconds"` and no race, the quest's own time from start to done (scenes and dialogue don't
+    count). With `unit: "score"`, the score (higher is better). Score comes from the
     `{"do": "score", "add": 1}` action (e.g. in `on_interact` hooks for targets) on the running challenge.
   - When it ends: a medal toast with the result ("New best!"), a stinger (gold `victory`, silver
     `flag_captured`, bronze `lead`, none `draw`), and the save keeps `{best, medal, by, tries}` in
