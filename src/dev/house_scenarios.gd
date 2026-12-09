@@ -923,3 +923,35 @@ func sc_house_hall(dev: Node) -> void:
 	check.call("per-room time: kitchen golden, hallway night", h.time_of_day("kitchen") == "golden" and h.time_of_day("hallway") == "night")
 	dev.log_line("HOUSE HALL RESULT: %s (%d failed)" % ["PASS" if bad[0] == 0 else "FAIL", bad[0]])
 	dev.log_line("events: %s" % ", ".join(h.events.slice(maxi(0, h.events.size() - 4))))
+
+
+## Matches replaced while a room streams in (shot.ps1 -Scenario house_rematch [-Extra "--house_nothread"]):
+## a story-style back-to-back relaunch must not run a build step on a House that left the tree
+## (house.gd _build: get_tree() on null). n rounds, the replacement at a different moment each time.
+func sc_house_rematch(dev: Node) -> void:
+	var rounds := int(dev.args.get("n", "8"))
+	var hit := 0
+	for r in rounds:
+		var old := Game.match_node
+		Game.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway", "stay_after_end": true})
+		while Game.match_node == null or Game.match_node == old or not Game.match_node.is_node_ready():
+			await get_tree().process_frame
+		var m: Match = Game.match_node
+		var h: House = m.house
+		await dev.wait(0.3)
+		for id in ["living_room", "kitchen", "bedroom", "bathroom"]:
+			if not h.is_loaded(id):
+				h.preload_room(id)
+				break
+		# wait until a streamed build is in flight, then a little more (a different step each round)
+		var t := 0.0
+		while h._building == "" and t < 5.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		for k in r * 3:
+			await get_tree().process_frame
+		if h._building != "":
+			hit += 1
+		dev.log_line("round %d: replacing the match while building '%s' (task %d)" % [r + 1, h._building, h._task])
+	await dev.wait(1.0)
+	dev.log_line("HOUSE REMATCH: %d rounds, %d replaced mid-build (check stderr: no SCRIPT ERROR)" % [rounds, hit])

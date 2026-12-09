@@ -549,7 +549,13 @@ func _build(id: String, sliced: bool) -> void:
 		_task_sem = job.sem
 		_task_job = job
 		_pending_root = root
-		while not WorkerThreadPool.is_task_completed(task):
+		while true:
+			# the match is ending: _exit_tree already waited for the task (its id is gone: don't poll it)
+			# and frees _pending_root
+			if not is_inside_tree() or _task != task:
+				return
+			if WorkerThreadPool.is_task_completed(task):
+				break
 			if job.sem:
 				(job.sem as Semaphore).post()   # --house_throttle: one piece of work per frame
 			await get_tree().process_frame
@@ -563,6 +569,8 @@ func _build(id: String, sliced: bool) -> void:
 	else:
 		var job := {"sliced": sliced, "sl": sl}
 		await _build_static(id, root, rng, mood, phys, job)
+		if _gone(root):
+			return
 		steps.merge(job.get("steps", {}))
 	mark = Time.get_ticks_usec()
 	Lighting.build(room, size, root, true)
@@ -581,6 +589,8 @@ func _build(id: String, sliced: bool) -> void:
 	steps["relayer"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	mark = Time.get_ticks_usec()
 	add_child(root)
 	var mobile := root.find_child("Mobile", true, false) as Node3D   # the bedroom's space mobile turns (needs the tree)
@@ -594,12 +604,18 @@ func _build(id: String, sliced: bool) -> void:
 	steps["enter"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	mark = Time.get_ticks_usec()
 	WorldBatch.batch_layer = bit
 	if sliced:
 		await _slice(sl, true)   # (closes the frame's measured stretch before the batch pass)
+		if _gone(root):
+			return
 		mark = Time.get_ticks_usec()
 		var wb: WorldBatch = await WorldBatch.apply_sliced(root, BUILD_SLICE_MS)
+		if _gone(root):
+			return
 		if wb:
 			sl.max = maxf(float(sl.max), wb.worst_slice_ms)
 			steps["batch_worst"] = wb.worst_slice_ms
@@ -610,6 +626,8 @@ func _build(id: String, sliced: bool) -> void:
 	steps["batch"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	_register_props(id, phys)
 	rooms_loaded[id] = root
 	_building = ""
@@ -650,6 +668,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	steps["shell"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	if sem:
 		sem.wait()
 	mark = Time.get_ticks_usec()
@@ -658,6 +678,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	steps["merge"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	var props := Node3D.new()
 	props.name = "Props"
 	root.add_child(props)
@@ -680,6 +702,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 			steps["prop_max_type"] = str(p.get("type"))
 		if sliced:
 			await _slice(sl, false)
+			if _gone(root):
+				return
 		if sem:
 			sem.wait()
 		if job.get("cancel", false):
@@ -690,6 +714,17 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	job["done"] = true
 
 
+## A streamed build resumed after the House left the tree (a story match replaced quickly, quit): drop
+## the half-built room (never added to the tree) and stop. Every await in _build is followed by this.
+func _gone(root: Variant) -> bool:   # (untyped: root may already be freed)
+	if is_inside_tree() and not is_queued_for_deletion():
+		return false
+	if is_instance_valid(root) and not (root as Node).is_inside_tree():
+		(root as Node).free()
+	_building = ""
+	return true
+
+
 ## Yields to the next frame when this frame's build work is over budget (always when force).
 func _slice(sl: Dictionary, force: bool) -> void:
 	var ms := (Time.get_ticks_usec() - int(sl.t)) / 1000.0
@@ -697,6 +732,8 @@ func _slice(sl: Dictionary, force: bool) -> void:
 		return
 	sl.max = maxf(float(sl.max), ms)
 	sl.work = float(sl.work) + ms
+	if not is_inside_tree():
+		return   # (the House left the tree mid-build: the caller sees _gone)
 	await get_tree().process_frame
 	sl.t = Time.get_ticks_usec()
 	sl.frames = int(sl.frames) + 1
@@ -762,7 +799,7 @@ func _dispose(root: Node3D) -> void:
 	for n in pieces:
 		if is_instance_valid(n):
 			n.free()
-		if (Time.get_ticks_usec() - t0) / 1000.0 > 4.0:
+		if (Time.get_ticks_usec() - t0) / 1000.0 > 4.0 and is_inside_tree():
 			await get_tree().process_frame
 			t0 = Time.get_ticks_usec()
 			if not is_instance_valid(root):
@@ -844,6 +881,8 @@ func _spawn_toys(id: String, sliced := false) -> void:
 	var t0 := Time.get_ticks_usec()
 	for sp: Dictionary in _spawners[id]:
 		if sliced and (Time.get_ticks_usec() - t0) / 1000.0 > BUILD_SLICE_MS:   # a toy rig is heavy: a few per frame
+			if not is_inside_tree():
+				return
 			await get_tree().process_frame
 			t0 = Time.get_ticks_usec()
 			if not rooms_loaded.has(id) or not is_inside_tree():
