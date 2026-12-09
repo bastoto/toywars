@@ -177,7 +177,8 @@ func _challenges() -> Control:
 		if def.is_empty():
 			continue
 		var rec: Dictionary = (d.state.flags.get("challenges", {}) as Dictionary).get(id, {})
-		var by_time := str(rec.get("by", "time" if str((def.medals as Dictionary).get("by", "time")) == "time" else "score")) == "time"
+		var unit := str((def.medals as Dictionary).get("unit", (def.medals as Dictionary).get("by", "time")))
+		var by_time := str(rec.get("by", "score" if unit in ["score", "points"] else "time")) == "time"
 		var md := str(rec.get("medal", ""))
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.18, 0.14, 0.32, 0.7), 12, 0, Color.WHITE, Vector2(14, 8)))

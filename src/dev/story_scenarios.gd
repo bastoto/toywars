@@ -788,8 +788,10 @@ func medals(the_dev: Node) -> void:
 			if not d.state.quests.has(id):
 				d._start_quest(id)
 		else:
+			await _be("trooper") # out of the toy first: an unpiloted plane keeps flying through the rooms
 			d.retry_challenge(id)
-		await _play_side(id, run == 1)
+		await _play_side(id, false)
+		await _be("trooper")
 		var rec: Dictionary = (d.state.flags.get("challenges", {}) as Dictionary).get(id, {})
 		dev.log_line("MEDALS run %d: %s" % [run + 1, rec])
 		if int(rec.get("tries", 0)) != run + 1 or not rec.has("best"):
