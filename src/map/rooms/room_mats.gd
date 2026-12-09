@@ -265,12 +265,13 @@ static func living_rug(plane := Vector2(120, 84)) -> Material:
 ## Labels, game boxes, drawings, TV picture: the house atlas (HouseArt) printed like Mats.art.
 static func art(rough := 0.55, gloss := false) -> Material:
 	var key := "a_%.2f_%s" % [rough, gloss]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := Mats.surface_material({"kind": 2, "albedo": HouseArt.ATLAS, "roughness_value": rough, "specular_value": 0.4,
 		"clearcoat_value": 0.5 if gloss else 0.0, "clearcoat_rough": 0.15, "relief": "paper", "relief_amount": 0.4 if gloss else 1.0,
 		"dust_amount": 0.2})
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
@@ -281,3 +282,28 @@ static func screen() -> Material:
 
 static func release() -> void:
 	_cache.clear()
+
+
+## Thread-safe cache access (the apartment builds rooms on a worker thread, src/map/house): every read and
+## write of _cache goes through these (a recursive Mutex; uncontended it costs ~nothing).
+static var _mx := Mutex.new()
+
+
+static func _cget(k: Variant) -> Variant:
+	_mx.lock()
+	var v: Variant = _cache.get(k)
+	_mx.unlock()
+	return v
+
+
+static func _chas(k: Variant) -> bool:
+	_mx.lock()
+	var v := _cache.has(k)
+	_mx.unlock()
+	return v
+
+
+static func _cput(k: Variant, v: Variant) -> void:
+	_mx.lock()
+	_cache[k] = v
+	_mx.unlock()

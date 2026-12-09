@@ -8,8 +8,9 @@ static var _cache := {}
 ## Box with rounded edges/corners. size = full extents, r = corner radius, k = segments per corner.
 static func rounded_box(size: Vector3, r: float, k := 3) -> ArrayMesh:
 	var key := "rb_%.3f_%.3f_%.3f_%.3f_%d" % [size.x, size.y, size.z, r, k]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var h := size * 0.5
 	r = minf(r, minf(h.x, minf(h.y, h.z)) * 0.999)
 	var st := SurfaceTool.new()
@@ -67,7 +68,7 @@ static func rounded_box(size: Vector3, r: float, k := 3) -> ArrayMesh:
 				_tri(st, a, c, d2, face_n)
 	st.index()
 	var mesh := st.commit()
-	_cache[key] = mesh
+	_cput(key, mesh)
 	return mesh
 
 
@@ -116,30 +117,32 @@ static func rbox(size: Vector3, r: float, mat: Material, pos := Vector3.ZERO, pa
 static func sphere(radius: float, mat: Material, pos := Vector3.ZERO, parent: Node = null, segs := 24) -> MeshInstance3D:
 	var key := "sp_%.3f_%d" % [radius, segs]
 	var m: SphereMesh
-	if _cache.has(key):
-		m = _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		m = __hit
 	else:
 		m = SphereMesh.new()
 		m.radius = radius
 		m.height = radius * 2.0
 		m.radial_segments = segs
 		m.rings = segs / 2
-		_cache[key] = m
+		_cput(key, m)
 	return inst(m, mat, pos, parent)
 
 
 static func capsule(radius: float, height: float, mat: Material, pos := Vector3.ZERO, parent: Node = null) -> MeshInstance3D:
 	var key := "cp_%.3f_%.3f" % [radius, height]
 	var m: CapsuleMesh
-	if _cache.has(key):
-		m = _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		m = __hit
 	else:
 		m = CapsuleMesh.new()
 		m.radius = radius
 		m.height = maxf(height, radius * 2.0)
 		m.radial_segments = 16
 		m.rings = 6
-		_cache[key] = m
+		_cput(key, m)
 	return inst(m, mat, pos, parent)
 
 
@@ -147,8 +150,9 @@ static func cylinder(radius: float, height: float, mat: Material, pos := Vector3
 	var tr := radius if top_radius < 0.0 else top_radius
 	var key := "cy_%.3f_%.3f_%.3f_%d" % [radius, height, tr, segs]
 	var m: CylinderMesh
-	if _cache.has(key):
-		m = _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		m = __hit
 	else:
 		m = CylinderMesh.new()
 		m.bottom_radius = radius
@@ -156,7 +160,7 @@ static func cylinder(radius: float, height: float, mat: Material, pos := Vector3
 		m.height = height
 		m.radial_segments = segs
 		m.rings = 1
-		_cache[key] = m
+		_cput(key, m)
 	return inst(m, mat, pos, parent)
 
 
@@ -166,8 +170,9 @@ static func cylinder(radius: float, height: float, mat: Material, pos := Vector3
 ## closes the shape. Sharp profile turns get the bevel/edge mask (vertex alpha) like rounded boxes.
 static func lathe(profile: PackedVector2Array, segs := 24, key := "") -> ArrayMesh:
 	var ck := "la_%s_%d_%d" % [key, segs, hash(profile)] # hash: a reused key can never return the wrong shape
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var np := profile.size()
@@ -210,7 +215,7 @@ static func lathe(profile: PackedVector2Array, segs := 24, key := "") -> ArrayMe
 			st.add_index(a0); st.add_index(b0); st.add_index(a1)
 			st.add_index(b0); st.add_index(b1); st.add_index(a1)
 	var m := st.commit()
-	_cache[ck] = m
+	_cput(ck, m)
 	return m
 
 
@@ -235,8 +240,9 @@ static func rcyl(r: float, h: float, b: float, mat: Material, pos := Vector3.ZER
 ## Polygon (XY plane, counter-clockwise) extruded along Z with a bevelled rim. Hearts, stars, letters.
 static func extrude(poly: PackedVector2Array, depth: float, bevel := 0.0, key := "") -> ArrayMesh:
 	var ck := "ex_%s_%.3f_%.3f_%d" % [key, depth, bevel, hash(poly)]
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	if Geometry2D.is_polygon_clockwise(poly):
 		poly.reverse()
 	var n := poly.size()
@@ -291,7 +297,7 @@ static func extrude(poly: PackedVector2Array, depth: float, bevel := 0.0, key :=
 				st.set_color(Color(1, 1, 1, 1.0 - float(qv[2])))
 				st.add_vertex(qv[0])
 	var m := st.commit()
-	_cache[ck] = m
+	_cput(ck, m)
 	return m
 
 
@@ -319,8 +325,9 @@ static func heart_poly(size: float, steps := 40) -> PackedVector2Array:
 ## puff > 0 thins the rim like a stuffed cushion.
 static func blob(size: Vector3, power := 3.0, puff := 0.0, segs := 20) -> ArrayMesh:
 	var ck := "bl_%.3f_%.3f_%.3f_%.2f_%.2f_%d" % [size.x, size.y, size.z, power, puff, segs]
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	var h := size * 0.5
 	var f := func(u: float, v: float) -> Vector3:
 		var d := Vector3(cos(v) * cos(u), sin(v), cos(v) * sin(u))
@@ -357,7 +364,7 @@ static func blob(size: Vector3, power := 3.0, puff := 0.0, segs := 20) -> ArrayM
 			st.add_index(a0); st.add_index(a0 + 1); st.add_index(a0 + row)
 			st.add_index(a0 + 1); st.add_index(a0 + row + 1); st.add_index(a0 + row)
 	var m := st.commit()
-	_cache[ck] = m
+	_cput(ck, m)
 	return m
 
 
@@ -366,8 +373,9 @@ static func blob(size: Vector3, power := 3.0, puff := 0.0, segs := 20) -> ArrayM
 ## towards the gather_side edge (-1 left, +1 right) at that height, like a curtain tie-back.
 static func cloth(w: float, h: float, folds := 5.0, depth := 1.2, thick := 0.25, tie := -1.0, pinch := 0.45, gather_side := 0.0, xs := 48, ys := 24) -> ArrayMesh:
 	var ck := "cl_%.2f_%.2f_%.2f_%.2f_%.2f_%.2f_%.2f_%.1f" % [w, h, folds, depth, thick, tie, pinch, gather_side]
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	var anchor := w * 0.5 * gather_side
 	var grid: Array = []
 	for i in ys + 1:
@@ -410,14 +418,15 @@ static func cloth(w: float, h: float, folds := 5.0, depth := 1.2, thick := 0.25,
 					st.add_vertex(v[0])
 	st.index()
 	var m := st.commit()
-	_cache[ck] = m
+	_cput(ck, m)
 	return m
 
 ## Round tube along a polyline (springs, cords, handles). Not cached unless key given.
 static func tube(points: PackedVector3Array, radius: float, sides := 8, key := "") -> ArrayMesh:
 	var ck := "tu_%s_%.3f_%d_%d" % [key, radius, sides, hash(points)]
-	if key != "" and _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck) if key != "" else null
+	if __hit != null:
+		return __hit
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var n := points.size()
@@ -445,15 +454,16 @@ static func tube(points: PackedVector3Array, radius: float, sides := 8, key := "
 			st.add_index(a0 + 1); st.add_index(a0 + row + 1); st.add_index(a0 + row)
 	var m := st.commit()
 	if key != "":
-		_cache[ck] = m
+		_cput(ck, m)
 	return m
 
 
 ## Flat quad facing +Z mapping a region of an atlas texture (UV rect in 0..1). Printed art, labels.
 static func atlas_quad(size: Vector2, region: Rect2) -> ArrayMesh:
 	var ck := "aq_%.3f_%.3f_%s" % [size.x, size.y, str(region)]
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	var h := size * 0.5
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
@@ -465,7 +475,7 @@ static func atlas_quad(size: Vector2, region: Rect2) -> ArrayMesh:
 	arrays[Mesh.ARRAY_INDEX] = PackedInt32Array([0, 2, 1, 0, 3, 2])
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
-	_cache[ck] = m
+	_cput(ck, m)
 	return m
 
 
@@ -474,8 +484,9 @@ static func atlas_quad(size: Vector2, region: Rect2) -> ArrayMesh:
 ## viewer's right, v downwards, so printed text reads correctly (book covers, spines, labels).
 static func uv_box(size: Vector3, r: float, faces: Array) -> ArrayMesh:
 	var ck := "uvb_%.3f_%.3f_%.3f_%.3f_%d" % [size.x, size.y, size.z, r, hash(str(faces))]
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	var src := rounded_box(size, r)
 	var a := src.surface_get_arrays(0)
 	var verts: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
@@ -507,7 +518,7 @@ static func uv_box(size: Vector3, r: float, faces: Array) -> ArrayMesh:
 	a[Mesh.ARRAY_TEX_UV] = uvs
 	var m := ArrayMesh.new()
 	m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, a)
-	_cache[ck] = m
+	_cput(ck, m)
 	return m
 
 
@@ -517,8 +528,9 @@ static var _toy_font: Font = null
 ## Chunky toy lettering as real geometry (embossed block letters, labels). height = cap height.
 static func text_mesh(s: String, height: float, depth := 0.3) -> Mesh:
 	var ck := "tx_%s_%.3f_%.3f" % [s, height, depth]
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	if _toy_font == null:
 		var p := "res://assets/fonts/LilitaOne-Regular.ttf"
 		_toy_font = load(p) if ResourceLoader.exists(p) else ThemeDB.fallback_font
@@ -531,7 +543,7 @@ static func text_mesh(s: String, height: float, depth := 0.3) -> Mesh:
 	t.curve_step = 1.5
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	t.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_cache[ck] = t
+	_cput(ck, t)
 	return t
 
 
@@ -546,8 +558,9 @@ static func hex_poly(r: float) -> PackedVector2Array:
 ## Flat disc in the XY plane facing +Z, UV-mapped to a square atlas region (clock faces, labels).
 static func atlas_disc(radius: float, region: Rect2, segs := 40) -> ArrayMesh:
 	var ck := "ad_%.3f_%s" % [radius, str(region)]
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var c := region.get_center()
@@ -562,15 +575,16 @@ static func atlas_disc(radius: float, region: Rect2, segs := 40) -> ArrayMesh:
 			st.add_vertex(Vector3(p.x, p.y, 0) * radius)
 	st.index()
 	var m := st.commit()
-	_cache[ck] = m
+	_cput(ck, m)
 	return m
 
 
 ## Beach ball: alternating coloured gores with white polar caps, colours in the vertices (crisp seams).
 static func beach_ball(r: float, colors: Array, segs_per_gore := 6, rings := 18) -> ArrayMesh:
 	var ck := "bb_%.3f_%s" % [r, str(colors)]
-	if _cache.has(ck):
-		return _cache[ck]
+	var __hit: Variant = _cget(ck)
+	if __hit != null:
+		return __hit
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var gores := colors.size()
@@ -604,20 +618,46 @@ static func beach_ball(r: float, colors: Array, segs_per_gore := 6, rings := 18)
 						st.add_vertex(p * r)
 	st.index()
 	var m := st.commit()
-	_cache[ck] = m
+	_cput(ck, m)
 	return m
 
 
 static func torus(inner: float, outer: float, mat: Material, pos := Vector3.ZERO, parent: Node = null) -> MeshInstance3D:
 	var key := "to_%.3f_%.3f" % [inner, outer]
 	var m: TorusMesh
-	if _cache.has(key):
-		m = _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		m = __hit
 	else:
 		m = TorusMesh.new()
 		m.inner_radius = inner
 		m.outer_radius = outer
 		m.rings = 32
 		m.ring_segments = 12
-		_cache[key] = m
+		_cput(key, m)
 	return inst(m, mat, pos, parent)
+
+
+## Thread-safe cache access (the apartment builds rooms on a worker thread, src/map/house): every read and
+## write of _cache goes through these (a recursive Mutex; uncontended it costs ~nothing).
+static var _mx := Mutex.new()
+
+
+static func _cget(k: Variant) -> Variant:
+	_mx.lock()
+	var v: Variant = _cache.get(k)
+	_mx.unlock()
+	return v
+
+
+static func _chas(k: Variant) -> bool:
+	_mx.lock()
+	var v := _cache.has(k)
+	_mx.unlock()
+	return v
+
+
+static func _cput(k: Variant, v: Variant) -> void:
+	_mx.lock()
+	_cache[k] = v
+	_mx.unlock()

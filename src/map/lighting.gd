@@ -83,7 +83,7 @@ const THEMES := {
 		"sat_k": 1.03, "high_to": [Color(1.08, 0.98, 0.86), 0.6], "lamp_add": 0.25, "bounce_col": Color(1.0, 0.7, 0.45),
 		"probe": 0.7, "vignette": 0.24, "reverb": [0.55, 0.6, 0.14]},
 	# the apartment hallway (house lane): no window, two ceiling lamps always on, warm and a little dim
-	"hallway": {"exposure_k": 1.1, "amb_k": 1.5, "amb_to": [Color(1.0, 0.86, 0.72), 0.35], "lamp_add": 1.2, "sat_k": 1.02,
+	"hallway": {"exposure_k": 1.15, "amb_k": 1.8, "amb_to": [Color(1.0, 0.86, 0.72), 0.35], "lamp_add": 1.6, "sat_k": 1.02,
 		"high_to": [Color(1.06, 0.98, 0.88), 0.5], "shaft_k": 0.0, "fog_k": 0.0, "dust_k": 0.0, "bounce_col": Color(1.0, 0.8, 0.6),
 		"probe": 0.5, "vignette": 0.22, "reverb": [0.35, 0.55, 0.16]},
 }

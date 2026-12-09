@@ -52,7 +52,7 @@ func _house_wait_open(dev: Node, h: House, room: String, sec := 8.0) -> bool:
 		if h.is_loaded(room) and h.is_loaded(Apartment.HUB):
 			var open := true
 			for g in h._gates:
-				if (g.door.b == room) and bool(g.closed):
+				if g.door.b == room and g.door.kind == "door" and bool(g.closed):
 					open = false
 			if open:
 				return true
@@ -117,7 +117,7 @@ func sc_apartment(dev: Node) -> void:
 	for room: String in order:
 		var d: Dictionary = {}
 		for dd in h.doors:
-			if dd.b == room:
+			if dd.b == room and dd.kind == "door":
 				d = dd
 		var n: Vector3 = d.normal
 		var dp: Vector3 = d.pos
@@ -126,6 +126,9 @@ func sc_apartment(dev: Node) -> void:
 		await _house_walk(dev, m, pawn, rc, dp - n * 16.0, 18.0)
 		var ok := await _house_wait_open(dev, h, room)
 		dev.log_line("door %s open: %s" % [room, ok])
+		if not ok:
+			dev.log_line("  focus %s in %s, want %s, loaded %s, building '%s', queue %s, heading %s" % [str(h.focus.snapped(Vector3.ONE)), h.room_of(h.focus),
+				str(h._desired()), str(h.rooms_loaded.keys()), h._building, str(h._queue), str(h._heading.snapped(Vector3.ONE * 0.1))])
 		dev.camera_at(0, dp - n * 46.0 + Vector3.UP * 16.0, dp + n * 30.0 + Vector3.UP * 8.0)
 		await dev.wait(0.5)
 		await _house_shot(dev, "door_%s_from_hall" % room)
@@ -254,7 +257,7 @@ func _house_navcheck(dev: Node, m: Match) -> void:
 	var floor_marks: Array = []
 	for name in h.marker_names():
 		var xf := h.marker(name)
-		if xf.origin.y < 1.0:
+		if xf.origin.y < 1.0 and not name.contains("under_"):   # (under_sofa: a crawl hideout, not on the nav)
 			floor_marks.append(name)
 	var from := h.marker("hallway.spawn").origin
 	var bad := 0
@@ -395,3 +398,170 @@ func sc_house_interact(dev: Node) -> void:
 	dev.log_line("house_interact RESULT: %s (%d failures)" % ["PASS" if bad == 0 else "FAIL", bad])
 	if bad > 0:
 		dev.exit_code = 3
+
+
+## Doors, cat flap, vent and phone (house-lane objects): verbs, locks, what physically fits through
+## (shape queries: trooper capsule, vehicle box), the hallway nav rebake after a door change, the cat
+## flap / vent routes on the nav, screenshots. shot.ps1 -Scenario house_objects [-Low]
+func sc_house_objects(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
+		"time_limit": 9999.0, "score_limit": 99999})
+	var h: House = m.house
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	Interact.dev_ignore_range = true
+	var bad := [0]
+	var check := func(what: String, ok: bool) -> void:
+		dev.log_line("%s %s" % ["PASS" if ok else "FAIL", what])
+		if not ok:
+			bad[0] += 1
+	for id in h.recs:
+		h.preload_room(id)
+	var t := 0.0
+	while t < 60.0 and not (h.rooms_loaded.size() == h.recs.size() and h.nav_ready_for(h.recs.keys())):
+		await dev.wait(0.25)
+		t += 0.25
+	h._open_ready_gates(true)
+	await dev.wait(0.5)
+	var ids: Array = Interact.live_ids().filter(func(x: String) -> bool: return Interact.find(x) != null and (x.begins_with("hallway.") or x.ends_with("cat_flap") or x.ends_with(".vent")))
+	dev.log_line("house objects: %s" % ", ".join(ids))
+	for want in ["hallway.door_bedroom", "hallway.door_kitchen", "hallway.door_bathroom", "hallway.door_living_room", "hallway.phone", "kitchen.cat_flap", "bathroom.vent"]:
+		check.call("%s registered" % want, Interact.find(want) != null)
+	var space := m.get_world_3d().direct_space_state
+	var fits := func(center: Vector3, size: Vector3) -> bool:   # true = nothing solid there
+		var q := PhysicsShapeQueryParameters3D.new()
+		var box := BoxShape3D.new()
+		box.size = size
+		q.shape = box
+		q.transform = Transform3D(Basis.IDENTITY, center + Vector3.UP * (size.y * 0.5 + 0.05))
+		q.collision_mask = Layers.WORLD
+		return space.intersect_shape(q, 1).is_empty()
+	# --- doors ---
+	for room in ["bedroom", "kitchen", "bathroom", "living_room"]:
+		var did: String = "hallway.door_" + room
+		var d: Dictionary = {}
+		for dd in h.doors:
+			if dd.b == room and dd.kind == "door":
+				d = dd
+		var c: Vector3 = d.pos
+		var st := Interact.get_state(did)
+		dev.log_line("%s default %s" % [did, str(st)])
+		var trooper := Vector3(1.2, 1.9, 1.2)
+		var tank := Vector3(5.0, 4.0, 5.0)
+		# shut, crawl gap: the trooper fits under the door (in the hallway, just outside the opening), a tank does not
+		Interact.set_state(did, {"open": false, "crawl": true})
+		await dev.wait(1.0)
+		var under := c - (d.normal as Vector3) * 5.0
+		check.call("%s shut + crawl: trooper fits under the leaf" % did, fits.call(under, trooper))
+		check.call("%s shut + crawl: a tank does not" % did, not fits.call(under, tank))
+		Interact.set_state(did, {"crawl": false})
+		await dev.wait(0.3)
+		check.call("%s shut tight: trooper blocked" % did, not fits.call(under, trooper))
+		# lock: requests refused
+		Interact.set_locked(did, true, "It's stuck.")
+		Interact.request(p, did, "open")
+		await dev.wait(0.3)
+		check.call("%s locked: open refused" % did, not bool(Interact.get_state(did).get("open", false)))
+		Interact.set_locked(did, false)
+		Interact.request(p, did, "open")
+		await dev.wait(1.2)
+		check.call("%s unlocked: opens" % did, bool(Interact.get_state(did).get("open", false)))
+		check.call("%s open: a tank passes the opening" % did, fits.call(c - (d.normal as Vector3) * 2.0, Vector3(5.0, 4.0, 2.0)))
+	# shots: bedroom door shut with its crawl gap, the bathroom door shut tight (draught excluder)
+	Interact.set_state("hallway.door_bedroom", {"open": false, "crawl": true})
+	Interact.set_state("hallway.door_bathroom", {"open": false, "crawl": false})
+	await dev.wait(1.2)
+	for room in ["bedroom", "bathroom"]:
+		var d: Dictionary = {}
+		for dd in h.doors:
+			if dd.b == room and dd.kind == "door":
+				d = dd
+		dev.camera_at(0, (d.pos as Vector3) - (d.normal as Vector3) * 22.0 + Vector3.UP * 5.0 + (d.tangent as Vector3) * 6.0, (d.pos as Vector3) + Vector3.UP * 4.0)
+		await dev.wait(0.4)
+		await _house_shot(dev, "door_%s_shut" % room)
+	# nav: the shut-tight bathroom door blocks (after the rebake), the crawl gap does not
+	await dev.wait(3.0)
+	var path := m.nav_path(h.marker("hallway.start").origin, h.marker("bathroom.start").origin)
+	var end: Vector3 = path[path.size() - 1] if path.size() > 0 else Vector3.INF
+	check.call("nav: bathroom door shut tight blocks the path (ends %.0f away)" % end.distance_to(h.marker("bathroom.start").origin), end.distance_to(h.marker("bathroom.start").origin) > 6.0)
+	var seq: Array = []
+	for q in path:
+		var r := h.room_of(q)
+		if seq.is_empty() or seq[-1] != r:
+			seq.append(r)
+	dev.log_line("  path rooms %s; %s" % [str(seq), str(h.events.filter(func(e: String) -> bool: return e.contains("nav")))])
+	path = m.nav_path(h.marker("hallway.start").origin, h.marker("bedroom.start").origin)
+	end = path[path.size() - 1] if path.size() > 0 else Vector3.INF
+	check.call("nav: under the bedroom door's crawl gap (ends %.1f away)" % end.distance_to(h.marker("bedroom.start").origin), end.distance_to(h.marker("bedroom.start").origin) < 3.0)
+	Interact.set_state("hallway.door_bathroom", {"open": true, "crawl": true})
+	# --- cat flap ---
+	var flap: Dictionary = {}
+	var vent: Dictionary = {}
+	for dd in h.doors:
+		if dd.kind == "cat_flap":
+			flap = dd
+		elif dd.kind == "vent":
+			vent = dd
+	check.call("cat flap: open to a trooper", fits.call(flap.pos, Vector3(1.2, 1.9, 2.0)))
+	Interact.set_locked("kitchen.cat_flap", true, "Locked.")
+	await dev.wait(0.6)
+	var kflap: Vector3 = (flap.pos as Vector3) - (flap.normal as Vector3) * 3.4
+	check.call("cat flap: locked = shut", not fits.call(kflap, Vector3(1.2, 1.9, 1.0)))
+	Interact.set_locked("kitchen.cat_flap", false)
+	await dev.wait(0.6)
+	check.call("cat flap: unlocked again", fits.call(kflap, Vector3(1.2, 1.9, 1.0)))
+	var before := int(Interact.get_state("kitchen.cat_flap").get("passes", 0))
+	_teleport_to(p.trooper, (flap.pos as Vector3) - (flap.normal as Vector3) * 8.0)
+	await dev.wait(0.3)
+	for k in 40:
+		p.trooper.global_position = ((flap.pos as Vector3) - (flap.normal as Vector3) * 8.0).lerp((flap.pos as Vector3) + (flap.normal as Vector3) * 8.0, float(k) / 39.0) + Vector3.UP * 0.1
+		await get_tree().physics_frame
+	await dev.wait(0.2)
+	check.call("cat flap: counted a pass", int(Interact.get_state("kitchen.cat_flap").get("passes", 0)) > before)
+	dev.camera_at(0, (flap.pos as Vector3) - (flap.normal as Vector3) * 26.0 + Vector3(0, 7, 0) + (flap.tangent as Vector3) * 8.0, (flap.pos as Vector3) + Vector3.UP * 4.0)
+	await dev.wait(0.4)
+	await _house_shot(dev, "cat_flap_kitchen")
+	dev.camera_at(0, (flap.pos as Vector3) + (flap.normal as Vector3) * 24.0 + Vector3(0, 6, 0) - (flap.tangent as Vector3) * 6.0, (flap.pos as Vector3) + Vector3.UP * 4.0)
+	await dev.wait(0.4)
+	await _house_shot(dev, "cat_flap_living")
+	path = m.nav_path(h.marker("kitchen.cat_flap").origin, h.marker("living_room.cat_flap").origin)
+	check.call("nav: through the cat flap (%.0f units)" % _path_len(path), path.size() > 1 and path[path.size() - 1].distance_to(h.marker("living_room.cat_flap").origin) < 3.0 and _path_len(path) < 60.0)
+	# --- vent ---
+	var vgr: Vector3 = (vent.pos as Vector3) - (vent.normal as Vector3) * (float(vent.depth) * 0.5)
+	check.call("vent: grille shut", not fits.call(vgr, Vector3(1.2, 1.9, 0.6)))
+	Interact.set_locked("bathroom.vent", true, "It's stuck.")
+	Interact.request(p, "bathroom.vent", "push")
+	await dev.wait(0.3)
+	check.call("vent: locked = push refused", not bool(Interact.get_state("bathroom.vent").get("open", false)))
+	Interact.set_locked("bathroom.vent", false)
+	dev.camera_at(0, vgr - (vent.normal as Vector3) * 18.0 + Vector3(0, 6, 0) + (vent.tangent as Vector3) * 5.0, vgr + Vector3.UP * 3.0)
+	await dev.wait(0.3)
+	await _house_shot(dev, "vent_shut")
+	Interact.request(p, "bathroom.vent", "push")
+	await dev.wait(0.8)
+	check.call("vent: pops open", bool(Interact.get_state("bathroom.vent").get("open", false)))
+	check.call("vent: a trooper fits in the duct", fits.call(vent.pos, Vector3(1.2, 1.9, 2.0)))
+	await _house_shot(dev, "vent_open")
+	dev.camera_at(0, (vent.pos as Vector3) + (vent.normal as Vector3) * (float(vent.depth) * 0.5 + 16.0) + Vector3(0, 6, 0), (vent.pos as Vector3) + Vector3.UP * 3.0)
+	await dev.wait(0.3)
+	await _house_shot(dev, "vent_kitchen_end")
+	path = m.nav_path(h.marker("bathroom.vent").origin, h.marker("kitchen.vent").origin)
+	check.call("nav: through the vent (%.0f units)" % _path_len(path), path.size() > 1 and path[path.size() - 1].distance_to(h.marker("kitchen.vent").origin) < 3.0 and _path_len(path) < 60.0)
+	# --- phone ---
+	Interact.request(p, "hallway.phone", "press")
+	await dev.wait(0.5)
+	check.call("phone: message played", int(Interact.get_state("hallway.phone").get("plays", 0)) == 1)
+	var ph: Node3D = Interact.find("hallway.phone")
+	if ph:
+		dev.camera_at(0, ph.global_position + Vector3(6, 9, -14), ph.global_position + Vector3(0, 1, 0))
+		await dev.wait(0.3)
+		await _house_shot(dev, "phone")
+	dev.log_line("house_objects RESULT: %s (%d failures)" % ["PASS" if bad[0] == 0 else "FAIL", bad[0]])
+	if bad[0] > 0:
+		dev.exit_code = 3
+
+
+func _teleport_to(pawn: Node3D, pos: Vector3) -> void:
+	pawn.global_position = pos + Vector3.UP * 0.1
+	pawn.reset_physics_interpolation()

@@ -58,6 +58,10 @@ var _pawn_xf := {}               ## pawn instance id -> [transform at the last u
 var _settled_pawns := {}         ## pawn instance id -> Pawn (still: belongs in the layer)
 var _layer_pawns := {}           ## pawn instance id -> true: stamped in the current layer
 static var _film_shader: Shader
+## The apartment (src/map/house) streams rooms in while the game runs: their setup bakes one surface per
+## physics frame instead of all at once (same result). Off everywhere else.
+static var slice_setup := false
+var _setting_up := false
 
 
 ## Adds the contact shadows of a built map (MapBuilder.build). `parent` holds Room and Props.
@@ -74,8 +78,9 @@ static func create(size: Vector3, parent: Node3D, phys: Array) -> ContactShadows
 func _physics_process(_dt: float) -> void:
 	_frame += 1
 	if not _ready_done:
-		if _frame >= 3:   # colliders are in the physics space and props have settled a little
-			_setup()
+		if _frame >= 3 and not _setting_up:   # colliders are in the physics space and props have settled a little
+			_setting_up = true
+			await _setup()
 			_ready_done = true
 		return
 	if _frame % _update_every() == 0:
@@ -118,6 +123,8 @@ func _setup() -> void:
 	_collect_static(_room, shapes)
 	for r in _receivers:
 		_bake(r, shapes)
+		if slice_setup and is_inside_tree():
+			await get_tree().physics_frame
 	for p in props:
 		if is_instance_valid(p):
 			_bodies[(p as Node).get_instance_id()] = _shape_bounds(p)

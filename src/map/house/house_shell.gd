@@ -7,6 +7,7 @@ extends RefCounted
 ##
 ## Doorway frame (local): x along the wall, y up, z out of the room (into the wall). The interior is z < 0.
 
+const HOUSE_DIR := "res://src/map/house/"
 const CASE_HALF := 18.0   ## casing outer half-width: skirting and chair rail stop here (as around the old door)
 
 
@@ -46,14 +47,21 @@ static func trims_and_doors(room: Dictionary, size: Vector3, shell: Node3D, hole
 		var axis := Vector3(1, 0, 0) if along_x else Vector3(0, 0, 1)
 		var sz := func(thick: float, tall: float, l: float) -> Vector3:
 			return Vector3(l, tall, thick) if along_x else Vector3(thick, tall, l)
-		var cuts: Array = []
+		var cuts: Array = []        # skirting: every opening (doors: at the casing; cat flap / vent: at its frame)
+		var rail_cuts: Array = []   # chair rail: only openings that reach it (doors)
 		for hole: Dictionary in holes.get(wid, []):
-			cuts.append([float(hole.at) - CASE_HALF, float(hole.at) + CASE_HALF])
+			var half := CASE_HALF if float(hole.h) > 30.0 else float(hole.w) * 0.5 + 2.4
+			cuts.append([float(hole.at) - half, float(hole.at) + half])
+			if float(hole.h) > 30.0:
+				rail_cuts.append([float(hole.at) - half, float(hole.at) + half])
 		for seg in _segments(-len * 0.5, len * 0.5, cuts):
 			var l: float = float(seg[1]) - float(seg[0])
 			var at: Vector3 = c + axis * ((float(seg[0]) + float(seg[1])) * 0.5)
 			MeshGen.rbox(sz.call(1.0, 4.6, l), 0.3, base, at + n * 0.5 + Vector3(0, 2.3, 0), shell)
 			MeshGen.rbox(sz.call(1.5, 0.9, l), 0.4, base, at + n * 0.6 + Vector3(0, 4.6, 0), shell)
+		for seg in _segments(-len * 0.5, len * 0.5, rail_cuts):
+			var l: float = float(seg[1]) - float(seg[0])
+			var at: Vector3 = c + axis * ((float(seg[0]) + float(seg[1])) * 0.5)
 			MeshGen.rbox(sz.call(1.2, 1.6, l), 0.5, base, at + n * 0.6 + Vector3(0, 30.0, 0), shell)
 		MeshGen.rbox(sz.call(2.2, 2.6, len), 0.9, base, c + n * 1.1 + Vector3(0, h - 1.3, 0), shell)
 	for wid: String in holes:
@@ -118,6 +126,10 @@ static func doorway(shell: Node3D, size: Vector3, wid: String, hole: Dictionary,
 	root.name = "Doorway_%s" % wid
 	root.transform = frame_of(size, wid, float(hole.at))
 	shell.add_child(root)
+	var kind := str(data.get("kind", "door"))
+	if kind != "door":
+		load(HOUSE_DIR + "passages.gd").build(root, kind, ow, oh, t, data)
+		return
 	for s in [-1.0, 1.0]:
 		MeshGen.rbox(Vector3(3.2, oh + 3.0, 1.6), 0.5, base, Vector3(s * (half + 1.4), (oh + 3.0) * 0.5, -0.6), root)
 		MeshGen.rbox(Vector3(0.8, oh, t), 0.1, base, Vector3(s * (half - 0.4), oh * 0.5, t * 0.5), root)
@@ -127,7 +139,11 @@ static func doorway(shell: Node3D, size: Vector3, wid: String, hole: Dictionary,
 		MeshGen.rbox(Vector3(ow - 1.6, 0.3, t * 2.0 + 1.0), 0.12, RoomMats.door("living_room"), Vector3(0, 0.15, t), root)
 	var leaf_theme := str(data.get("leaf", ""))
 	if leaf_theme != "":
-		_leaf(root, ow, oh, leaf_theme, float(data.get("hinge", 1.0)), float(data.get("ajar", 62.0)))
+		if data.has("door_id") and Interact.build_objects():   # story / objects on: a working door (door_interact.gd)
+			load(HOUSE_DIR + "door_interact.gd").make(root, str(data.door_id), ow, oh, leaf_theme, float(data.get("hinge", 1.0)),
+				float(data.get("ajar", 62.0)), bool(data.get("open", true)), bool(data.get("crawl", true)))
+		else:
+			_leaf(root, ow, oh, leaf_theme, float(data.get("hinge", 1.0)), float(data.get("ajar", 62.0)))
 
 
 ## The house door (same panels, lever and hinges as the old decorative one), hinged at x = side * half and

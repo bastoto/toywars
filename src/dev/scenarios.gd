@@ -5434,3 +5434,7 @@ func sc_house_prof(dev: Node) -> void:
 
 func sc_house_interact(dev: Node) -> void:
 	await _house().sc_house_interact(dev)
+
+
+func sc_house_objects(dev: Node) -> void:
+	await _house().sc_house_objects(dev)

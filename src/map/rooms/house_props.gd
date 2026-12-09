@@ -341,8 +341,9 @@ static func label_quad(b: Node3D, region: String, width: float, pos: Vector3, ro
 ## Cylindrical label (cans, bottles, jars) wrapping `arc` radians around +Z, mapped to an atlas region.
 static func label_cyl(r: float, h: float, region: Rect2, arc := TAU, segs := 24) -> ArrayMesh:
 	var ck := "hl_cyl_%.3f_%.3f_%.3f_%s_%d" % [r, h, arc, str(region), segs]
-	if MeshGen._cache.has(ck):
-		return MeshGen._cache[ck]
+	var __hit: Variant = MeshGen._cget(ck)
+	if __hit != null:
+		return __hit
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for j in segs + 1:
@@ -363,7 +364,7 @@ static func label_cyl(r: float, h: float, region: Rect2, arc := TAU, segs := 24)
 		for i in [t0, t1, b1, t0, b1, b0]:
 			st.add_index(i)
 	var m := st.commit()
-	MeshGen._cache[ck] = m
+	MeshGen._cput(ck, m)
 	return m
 
 

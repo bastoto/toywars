@@ -88,8 +88,9 @@ static func plush(tint: Color) -> StandardMaterial3D:
 ## Glossy toy plastic. Shared instance per colour unless unique = true.
 static func plastic(c: Color, rough := 0.36, unique := false) -> StandardMaterial3D:
 	var key := "p_%s_%.2f" % [c.to_html(), rough]
-	if not unique and _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key) if not unique else null
+	if __hit != null:
+		return __hit
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
@@ -103,7 +104,7 @@ static func plastic(c: Color, rough := 0.36, unique := false) -> StandardMateria
 	m.clearcoat_roughness = 0.25
 	lit_base(m)
 	if not unique:
-		_cache[key] = m
+		_cput(key, m)
 	return m
 
 
@@ -138,8 +139,9 @@ static func vinyl_skin(m: StandardMaterial3D, c: Color) -> void:
 ## Soft matte material (fabric, paper, painted wood without texture).
 static func matte(c: Color, rough := 0.85) -> StandardMaterial3D:
 	var key := "m_%s_%.2f" % [c.to_html(), rough]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
@@ -147,14 +149,15 @@ static func matte(c: Color, rough := 0.85) -> StandardMaterial3D:
 	m.rim = 0.0
 	m.clearcoat = 0.0
 	lit_base(m)
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
 static func metal(c: Color, rough := 0.3) -> StandardMaterial3D:
 	var key := "x_%s_%.2f" % [c.to_html(), rough]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.roughness = rough
@@ -162,21 +165,22 @@ static func metal(c: Color, rough := 0.3) -> StandardMaterial3D:
 	m.rim = 0.0
 	m.clearcoat = 0.0
 	lit_base(m)
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
 static func emissive(c: Color, energy := 2.0) -> StandardMaterial3D:
 	var key := "e_%s_%.2f" % [c.to_html(), energy]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := StandardMaterial3D.new()
 	m.albedo_color = c
 	m.emission_enabled = true
 	m.emission = c
 	m.emission_energy_multiplier = energy
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
@@ -268,12 +272,13 @@ static func _toy_mat(c: Color, rough: float, finish: String) -> ShaderMaterial:
 static func toy(c: Color, rough := 0.36, finish := "gloss") -> ShaderMaterial:
 	var bkey := "%s_%.2f" % [finish, rough]
 	var key := "y_%s_%s" % [c.to_html(), bkey]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := _toy_mat(c, rough, finish)
 	m.set_meta("vc_key", bkey)
 	m.set_meta("vc_color", c)
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
@@ -281,13 +286,14 @@ static func toy(c: Color, rough := 0.36, finish := "gloss") -> ShaderMaterial:
 static func batch_base(m: Material) -> Material:
 	var bkey: String = m.get_meta("vc_key")
 	var key := "yb_" + bkey
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var b := (m as ShaderMaterial).duplicate() as ShaderMaterial
 	b.set_shader_parameter("albedo", Color.WHITE)
 	b.remove_meta("vc_key")
 	b.remove_meta("vc_color")
-	_cache[key] = b
+	_cput(key, b)
 	return b
 
 
@@ -310,8 +316,9 @@ const LAMINATE_JOINTS := [121.0 / 2048.0, 1860.0 / 2048.0, 1542.0 / 2048.0, 1193
 ## extra: any surface parameters on top, e.g. QUILT (stitched puffy squares) or {"relief": "pile"} (rugs).
 static func fabric(tint: Color, print_path := "", mapping := 1, print_scale := 0.04, plane := Vector2(64, 44), weave := "fabric_pattern_05", weave_scale := 0.12, sheen := 0.35, extra := {}) -> ShaderMaterial:
 	var key := "f_%s_%s_%d_%.3f_%s_%s_%.3f_%.2f_%s" % [tint.to_html(), print_path, mapping, print_scale, plane, weave, weave_scale, sheen, str(extra)]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var prm := {"kind": 1, "tint": tint, "roughness_value": 0.9, "specular_value": 0.25, "sheen": sheen, "sheen_tint": 0.85,
 		"crease_darken": 0.15, "relief": "weave", "relief_amount": 1.0, "dust_amount": 0.25, "grime_amount": 0.5,
 		"normal": weave, "map_scale": weave_scale, "normal_strength": 1.0, "use_rough": false}
@@ -335,7 +342,7 @@ static func fabric(tint: Color, print_path := "", mapping := 1, print_scale := 0
 			prm["albedo_scale"] = print_scale
 	prm.merge(extra, true)
 	var m := surface_material(prm)
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
@@ -353,23 +360,25 @@ const PILE := {"relief": "pile", "relief_amount": 0.8, "relief_scale": 1.4}
 ## surface.gdshader kind 2: paper fibre relief at macro range, gloss coat for glossy prints.
 static func art(rough := 0.6, gloss := false) -> Material:
 	var key := "a_%.2f_%s" % [rough, gloss]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := surface_material({"kind": 2, "albedo": ArtRegions.ATLAS, "print_sharpen": 0.8, "roughness_value": rough, "specular_value": 0.4,
 		"clearcoat_value": 0.5 if gloss else 0.0, "clearcoat_rough": 0.15, "relief": "paper", "relief_amount": 0.4 if gloss else 1.0,
 		"dust_amount": 0.2})
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
 ## Every book (covers, spines, page edges, open pages) shares this one atlas material, so a book is a
 ## single draw call and its art shows both at rest and on the flapping rig. Board corners rub white.
 static func books() -> Material:
-	if _cache.has("books"):
-		return _cache["books"]
+	var __hit: Variant = _cget("books")
+	if __hit != null:
+		return __hit
 	var m := surface_material({"kind": 2, "albedo": hd(ArtRegions.BOOKS), "print_sharpen": 0.8, "roughness_value": 0.62, "specular_value": 0.4,
 		"sheen": 0.12, "sheen_tint": 0.6, "relief": "paper", "relief_amount": 1.0, "wear_amount": 0.7, "dust_amount": 0.3})
-	_cache["books"] = m
+	_cput("books", m)
 	return m
 
 
@@ -378,30 +387,33 @@ static func books() -> Material:
 ## MeshGen.uv_box(size, r, [ArtRegions.L.x, ...]) or a quad with MeshGen.atlas_quad(size, ArtRegions.L.x).
 static func labels(gloss := false) -> Material:
 	var key := "labels_%s" % gloss
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := surface_material({"kind": 2, "albedo": ArtRegions.LABELS, "print_sharpen": 0.8, "roughness_value": 0.35 if gloss else 0.6, "specular_value": 0.45,
 		"clearcoat_value": 0.45 if gloss else 0.1, "clearcoat_rough": 0.2, "relief": "paper", "relief_amount": 1.4, "wear_amount": 0.7, "dust_amount": 0.3})
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
 ## Die-cut stickers from the labels atlas (sticker_rocket / _smile / _dino / _rainbow): alpha scissor,
 ## same shader variant as decal().
 static func label_decal() -> StandardMaterial3D:
-	if _cache.has("label_decal"):
-		return _cache["label_decal"]
+	var __hit: Variant = _cget("label_decal")
+	if __hit != null:
+		return __hit
 	var m: StandardMaterial3D = decal().duplicate()
 	if ResourceLoader.exists(ArtRegions.LABELS):
 		m.albedo_texture = load(ArtRegions.LABELS)
-	_cache["label_decal"] = m
+	_cput("label_decal", m)
 	return m
 
 
 ## Printed decals cut out of the art atlas (alpha scissor: stays in the opaque pass, no sorting).
 static func decal() -> StandardMaterial3D:
-	if _cache.has("decal"):
-		return _cache["decal"]
+	var __hit: Variant = _cget("decal")
+	if __hit != null:
+		return __hit
 	var m := StandardMaterial3D.new()
 	if ResourceLoader.exists(ArtRegions.ATLAS):
 		m.albedo_texture = load(ArtRegions.ATLAS)
@@ -414,22 +426,23 @@ static func decal() -> StandardMaterial3D:
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	m.rim = 0.0
 	lit_base(m) # charred copies of wrecked toys' decals then stay on this variant too (perf)
-	_cache["decal"] = m
+	_cput("decal", m)
 	return m
 
 
 ## Clear window glass: faint tint, sharp reflections.
 static func glass(tint := Color(0.85, 0.93, 1.0, 0.12)) -> StandardMaterial3D:
 	var key := "g_%s" % tint.to_html()
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := StandardMaterial3D.new()
 	m.albedo_color = tint
 	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	m.roughness = 0.04
 	m.metallic_specular = 0.9
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
@@ -437,8 +450,9 @@ static func glass(tint := Color(0.85, 0.93, 1.0, 0.12)) -> StandardMaterial3D:
 ## object's own space so the texture sticks to things that move (physics props).
 static func textured(albedo_path: String, normal_path := "", rough_path := "", scale := 0.05, tint := Color.WHITE, rough := 0.8, world := false) -> StandardMaterial3D:
 	var key := "t_%s_%s_%.3f_%s_%s" % [albedo_path, normal_path, scale, tint.to_html(), world]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var m := StandardMaterial3D.new()
 	m.albedo_color = tint
 	m.roughness = rough
@@ -454,7 +468,7 @@ static func textured(albedo_path: String, normal_path := "", rough_path := "", s
 	m.uv1_world_triplanar = world
 	m.uv1_scale = Vector3.ONE * scale
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
@@ -543,18 +557,18 @@ const SURFACES := {
 }
 ## Kept in _cache (not a static var) so Settings' quit-time `Mats._cache.clear()` releases it too.
 static func surface_shader() -> Shader:
-	if not _cache.has("__surface_shader"):
+	if not _chas("__surface_shader"):
 		var src: Shader = load("res://src/core/shaders/surface.gdshader")
-		_cache["__surface_shader"] = low_variant(src) if Settings.quality == 0 else src
-	return _cache["__surface_shader"]
+		_cput("__surface_shader", low_variant(src) if Settings.quality == 0 else src)
+	return _cget("__surface_shader")
 
 
 ## The wallpaper shader (src/map/wallpaper.gdshader), LOW-stripped on quality 0. Use for ShaderMaterial.shader.
 static func wallpaper_shader() -> Shader:
-	if not _cache.has("__wallpaper_shader"):
+	if not _chas("__wallpaper_shader"):
 		var src: Shader = load("res://src/map/wallpaper.gdshader")
-		_cache["__wallpaper_shader"] = low_variant(src) if Settings.quality == 0 else src
-	return _cache["__wallpaper_shader"]
+		_cput("__wallpaper_shader", low_variant(src) if Settings.quality == 0 else src)
+	return _cget("__wallpaper_shader")
 
 
 static func surface_names() -> Array:
@@ -567,13 +581,14 @@ static func surface(name: String, tint := Color.WHITE, opts := {}) -> Material:
 	if name == "glass":
 		return glass()
 	var key := "s_%s_%s_%s" % [name, tint.to_html(), str(opts)]
-	if _cache.has(key):
-		return _cache[key]
+	var __hit: Variant = _cget(key)
+	if __hit != null:
+		return __hit
 	var prm: Dictionary = (SURFACES.get(name, SURFACES.plaster) as Dictionary).duplicate()
 	prm["tint"] = (prm.get("tint", Color.WHITE) as Color) * tint
 	prm.merge(opts, true)
 	var m := surface_material(prm)
-	_cache[key] = m
+	_cput(key, m)
 	return m
 
 
@@ -638,3 +653,28 @@ static func surface_material(prm: Dictionary) -> ShaderMaterial:
 			_:
 				m.set_shader_parameter(k, v)
 	return m
+
+
+## Thread-safe cache access (the apartment builds rooms on a worker thread, src/map/house): every read and
+## write of _cache goes through these (a recursive Mutex; uncontended it costs ~nothing).
+static var _mx := Mutex.new()
+
+
+static func _cget(k: Variant) -> Variant:
+	_mx.lock()
+	var v: Variant = _cache.get(k)
+	_mx.unlock()
+	return v
+
+
+static func _chas(k: Variant) -> bool:
+	_mx.lock()
+	var v := _cache.has(k)
+	_mx.unlock()
+	return v
+
+
+static func _cput(k: Variant, v: Variant) -> void:
+	_mx.lock()
+	_cache[k] = v
+	_mx.unlock()
