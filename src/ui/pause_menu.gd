@@ -73,6 +73,10 @@ func _ready() -> void:
 	var resume := MenuButtons.big_button("Resume", UiTheme.GREEN, 380)
 	resume.pressed.connect(func() -> void: resume_pressed.emit())
 	_box.add_child(resume)
+	if m and m.story != null: # story lane: journal (quests, map, collectibles), src/story/ui/journal.gd
+		var jb := MenuButtons.big_button("Journal", UiTheme.YELLOW, 380)
+		jb.pressed.connect(func() -> void: _open_sub(load("res://src/story/ui/journal.gd").new()))
+		_box.add_child(jb)
 	var settings := MenuButtons.big_button("Settings", UiTheme.BLUE, 380)
 	settings.pressed.connect(_open_settings)
 	_box.add_child(settings)

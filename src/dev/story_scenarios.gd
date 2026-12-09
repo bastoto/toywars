@@ -1,0 +1,582 @@
+extends RefCounted
+## Story-mode test scenarios (story lane). Run: tools/shot.ps1 -Scenario story_ch1 (see docs/STORY.md).
+
+var dev: Node
+var m: Match
+var d: StoryDirector
+var p: Participant
+var rc: RemoteController
+
+const SLOT := 2     ## test slot (slots 0-1 stay the player's)
+
+
+func _boot(slot := SLOT) -> void:
+	StoryState.delete_slot(slot)
+	StoryState.set_current(null)
+	StoryLaunch.start(slot, true, 1)
+	while Game.match_node == null or not Game.match_node.is_node_ready():
+		await dev.get_tree().process_frame
+	await dev.frames(8)
+	m = Game.match_node
+	m.config["stay_after_end"] = true
+	d = StoryDirector.of_match()
+	p = m.local_participants()[0]
+	rc = dev.script_controller(p)
+
+
+func _ia() -> Node:
+	return StoryApi.interact()
+
+
+func _obj() -> String:
+	var t := d.tracked()
+	if t.is_empty():
+		return "(none)"
+	return "%s #%d %s" % [t.quest.id, t.quest.i, str((t.obj as Dictionary).get("type", ""))]
+
+
+## Plays out blocking dialogue (and cutscenes), screenshotting the first line of each.
+func _talk(tag: String, max_t := 30.0) -> void:
+	var t := 0.0
+	var shot_done := false
+	while t < max_t:
+		await dev.wait(0.25)
+		t += 0.25
+		if d.cutscene and d.cutscene._i >= 0:
+			if not shot_done:
+				await dev.wait(1.2)
+				await dev.shot(tag + "_cut")
+				shot_done = true
+			continue
+		if d.dialogue.is_blocking():
+			if not shot_done:
+				await dev.wait(1.0)
+				await dev.shot(tag)
+				shot_done = true
+			d.dialogue.dev_advance()
+			continue
+		var ty := _obj().get_slice(" ", 2)
+		if d._busy <= 0 and t > 0.6 and not (ty in ["talk", "cutscene", "wait"]) and d._queue.is_empty():
+			return
+
+
+func _tp(pos: Vector3, yaw := 0.0) -> void:
+	var pw := p.pawn
+	pw.global_position = pos + Vector3.UP * 0.3
+	pw.velocity = Vector3.ZERO
+	pw.reset_physics_interpolation()
+	rc.set_aim(yaw, -0.1)
+
+
+func _use(id: String) -> void:
+	var ok := false
+	var n: Node = _ia().call("find", id)
+	if n:
+		ok = _ia().call("server_try", p.pawn, id, str(n.call("primary_verb")), true)
+	else:
+		ok = d.hotspots.use(id, "", p.pawn)
+	dev.log_line("use %s -> %s  (obj %s)" % [id, ok, _obj()])
+
+
+func _possess() -> void:
+	rc.state.possess = true
+	await dev.wait(0.6)
+	dev.log_line("pawn now %s" % p.pawn.kind)
+
+
+func ch1(the_dev: Node) -> void:
+	dev = the_dev
+	await _boot()
+	dev.log_line("story chapter %d, obj %s" % [d.state.chapter, _obj()])
+	await _talk("c1_01_wake", 40.0)
+	await dev.wait(0.5)
+	dev.log_line("after wake: %s" % _obj())
+	await dev.shot("c1_02_desk")
+	# the walkie-talkie
+	var w := d.marker_pos("bedroom.desk_walkie")
+	_tp(w + Vector3(3, 0, 0), PI * 0.5)
+	await dev.wait(0.5)
+	await dev.shot("c1_03_walkie_prompt")
+	_use("bedroom.walkie_talkie")
+	await _talk("c1_04_radio")
+	dev.log_line("after radio: %s" % _obj())
+	await dev.wait(1.0)
+	await dev.shot("c1_05_objective_down")
+	_tp(d.marker_pos("bedroom.floor_desk"), PI * 0.5)
+	await dev.wait(0.8)
+	dev.log_line("after floor: %s" % _obj())
+	_tp(d.marker_pos("bedroom.bed") + Vector3(6, 0, 0), PI * 0.5)
+	await dev.wait(0.5)
+	await _talk("c1_06_bramble")
+	dev.log_line("after bramble: %s" % _obj())
+	# books
+	_tp(Vector3(54, 0, 14), -PI * 0.5)
+	await dev.wait(0.6)
+	await dev.shot("c1_07_books")
+	_use("bedroom.book_2")
+	await dev.wait(0.5)
+	_use("bedroom.book_3")
+	await dev.wait(1.0)
+	await dev.shot("c1_08_eye_found")
+	dev.log_line("inventory %s obj %s" % [d.state.inventory, _obj()])
+	# deliver
+	var br := d.named_toy("bramble")
+	dev.log_line("bramble %s" % (br.global_position if br else "MISSING"))
+	_tp(br.global_position + Vector3(4, 0, 0), PI * 0.5)
+	await dev.wait(0.6)
+	await _talk("c1_09_spark")
+	dev.log_line("unlocked %s obj %s" % [d.state.toys_unlocked, _obj()])
+	_tp(br.global_position + Vector3(2.5, 0, 0), PI * 0.5)
+	await dev.wait(0.3)
+	await _possess()
+	await dev.wait(1.0)
+	await dev.shot("c1_10_bramble_possessed")
+	dev.log_line("after possess: %s" % _obj())
+	# toy chest as Bramble
+	_tp(d.marker_pos("bedroom.camp") + Vector3(0, 0, -4), PI)
+	await dev.wait(0.8)
+	await dev.shot("c1_11_chest")
+	_use("bedroom.toy_chest")
+	await _talk("c1_12_camp")
+	dev.log_line("after chest: %s" % _obj())
+	# bring some lost soldiers home (still riding Bramble): base camp fills up
+	for c in StoryData.collectibles().get("soldier", []):
+		if str(c.get("room", "")) == "bedroom" and c.has("pos") and float(c.pos[1]) < 30.0:
+			_tp(MapBuilder.v3(c.pos), 0.0)
+			await dev.wait(0.4)
+	dev.log_line("soldiers %s" % [d.state.collectibles.get("soldier", [])])
+	var camp := d.marker_pos("bedroom.camp")
+	dev.camera_at(0, camp + Vector3(12, 4, -8), camp + Vector3(-3, 1, -2))
+	await dev.wait(0.6)
+	await dev.shot("c1_12b_camp_soldiers")
+	dev.camera_release(0)
+	while d.dialogue.is_playing():
+		d.dialogue.dev_advance()
+		await dev.wait(0.1)
+	await _possess()
+	await dev.wait(1.0)
+	await _talk("c1_13_cold", 40.0)
+	dev.log_line("after cold: %s  clash left %d" % [_obj(), d.enemies_left("clash")])
+	await dev.wait(1.0)
+	await dev.shot("c1_14_clash_fight")
+	var clash: Pawn = d._enemies.get("clash", [null])[0]
+	if clash:
+		dev.log_line("clash hp %.0f / %.0f" % [clash.health, clash.max_health])
+		dev.camera_at(0, clash.global_position + Vector3(7, 5, 7), clash.global_position + Vector3.UP * 2.0)
+		await dev.wait(0.8)
+		await dev.shot("c1_15_clash_close")
+		dev.camera_release(0)
+		clash.take_damage(clash.health + 10.0, p.id)
+		await dev.wait(0.8)
+		dev.log_line("clash after: alive %s calmed %s" % [clash.alive, clash.has_meta("story_calmed")])
+	await dev.wait(1.5)
+	await _talk("c1_16_clash_down")
+	dev.log_line("after clash: %s unlocked %s" % [_obj(), d.state.toys_unlocked])
+	# Dash and the race
+	var dash := d.named_toy("dash")
+	_tp(dash.global_position + Vector3(3, 0, 0), PI * 0.5)
+	await dev.wait(0.4)
+	await _possess()
+	await dev.wait(1.0)
+	await dev.shot("c1_17_dash")
+	dev.log_line("after dash: %s race %s" % [_obj(), d.race_info()])
+	for cp in ["bedroom.race_1", "bedroom.race_2", "bedroom.race_3", "bedroom.race_4"]:
+		_tp(d.marker_pos(cp), 0.0)
+		await dev.wait(0.5)
+		if cp == "bedroom.race_2":
+			await dev.shot("c1_18_race")
+	_tp(d.marker_pos("bedroom.door") + Vector3(0, 0, -2), 0.0)
+	await dev.wait(0.5)
+	await _talk("c1_19_door")
+	dev.log_line("after race: %s" % _obj())
+	await _possess()
+	await dev.wait(0.6)
+	_tp(d.marker_pos("bedroom.door") + Vector3(0, 0, -3), 0.0)
+	await dev.wait(0.5)
+	_use("bedroom.door")
+	await dev.wait(1.5)
+	await dev.shot("c1_20_end")
+	dev.log_line("save: %s" % JSON.stringify(StoryState.load_slot(SLOT).to_dict()).left(600))
+
+
+## Menus: Story menu slots, the pause journal (quests / map / finds), French.
+func ui(the_dev: Node) -> void:
+	dev = the_dev
+	await _boot()
+	await _talk("ui_01", 40.0)
+	m.toggle_pause(p)
+	await dev.wait(0.5)
+	await dev.shot("ui_02_pause")
+	var pm: Node = m.get("_pause_menu")
+	pm.call("_open_sub", StoryJournal.new())
+	await dev.wait(0.5)
+	await dev.shot("ui_03_journal_quests")
+	var j: StoryJournal = pm.get("_sub")
+	j._set_tab(1)
+	await dev.wait(0.3)
+	await dev.shot("ui_04_journal_map")
+	j._set_tab(2)
+	await dev.wait(0.3)
+	await dev.shot("ui_05_journal_finds")
+	# the Story menu (slots) from the main menu
+	Game.go_to_menu()
+	await dev.wait(2.5)
+	var mm := dev.get_tree().current_scene
+	if mm and mm.has_method("push"):
+		mm.call("push", StoryMenu.new())
+		await dev.wait(0.8)
+		await dev.shot("ui_06_story_menu")
+
+
+# --- smoke: plays the whole main path by solving each objective (data check) -------------------
+
+func _attach() -> void:
+	while Game.match_node == null or not Game.match_node.is_node_ready() or StoryDirector.of_match() == null:
+		await dev.get_tree().process_frame
+	await dev.frames(10)
+	m = Game.match_node
+	m.config["stay_after_end"] = true
+	d = StoryDirector.of_match()
+	p = m.local_participants()[0]
+	rc = dev.script_controller(p)
+	for pp in m.participants:
+		if pp.trooper:
+			pp.trooper.invulnerable_time = 1.0e9
+
+
+func _toy_of_kind(kind: String, named := "") -> Pawn:
+	if named != "":
+		var t := d.named_toy(named)
+		if t:
+			return t
+	for n in m.get_tree().get_nodes_in_group("toys"):
+		var t2 := n as Pawn
+		if t2.kind == kind and t2.alive and not t2.has_meta("story_enemy") and t2.occupant == null:
+			return t2
+	return null
+
+
+func _be(kind: String, named := "") -> void:
+	if p.pawn and p.pawn.kind == kind and (named == "" or p.pawn == d.named_toy(named)):
+		return
+	if p.pawn and p.pawn.is_toy:
+		rc.state.possess = true
+		await dev.wait(0.5)
+	if kind == "trooper" or kind == "":
+		return
+	var t := _toy_of_kind(kind, named)
+	if t == null:
+		dev.log_line("SMOKE: no toy of kind %s (%s)" % [kind, named])
+		return
+	_tp(t.global_position + t.global_basis.x * (t.possess_radius * 0.6), 0.0)
+	await dev.wait(0.3)
+	rc.state.possess = true
+	await dev.wait(0.6)
+
+
+func _container_of(item: String) -> String:
+	for a in d.chap.get("setup", []):
+		if str(a.get("do", "")) == "contents" and str(a.get("item", "")) == item:
+			return str(a.id)
+	return ""
+
+
+func _solve(q: Dictionary, o: Dictionary) -> void:
+	var ty := str(o.get("type", ""))
+	match ty:
+		"goto", "stealth":
+			if o.has("kind"):
+				await _be(str(o.kind))
+			_tp(d.marker_pos(str(o.marker)), 0.0)
+		"interact":
+			await _be(str(o.get("kind", "trooper")) if o.has("kind") else ("" if p.pawn.is_toy and not str(o.target).contains("door") else "trooper"))
+			_use(str(o.target))
+		"collect", "have":
+			var c := _container_of(str(o.item))
+			if c != "":
+				await _be("trooper")
+				_ia().call("set_locked", c, false, "")
+				for k in 3: # pull, open... until the item shows
+					if d.has_item(str(o.item)) or _ia().call("find", c + ".item") != null:
+						break
+					_use(c)
+					await dev.wait(1.2)
+				if _ia().call("find", c + ".item") != null:
+					_ia().call("server_try", p.pawn, c + ".item", "collect", true)
+			else:
+				d.state.inventory[str(o.item)] = 1
+		"deliver":
+			if not d.has_item(str(o.item)):
+				d.state.inventory[str(o.item)] = 1
+			var tg := d.named_toy(str(o.get("toy", "")))
+			_tp(tg.global_position + Vector3(2, 0, 0) if tg else d.marker_pos(str(o.get("marker", ""))), 0.0)
+		"possess":
+			await _be(str(o.get("kind", "")), str(o.get("toy", "")))
+		"unpossess":
+			await _be("trooper")
+		"defeat":
+			for e in d._enemies.get(str(o.tag), []).duplicate():
+				if is_instance_valid(e):
+					(e as Pawn).remove_meta("story_shield")
+					(e as Pawn).invulnerable_time = 0.0
+					(e as Pawn).take_damage((e as Pawn).health + 5.0, p.id)
+		"race", "timed":
+			await _be(str(o.get("kind", "racer")))
+			for cp in o.get("checkpoints", []):
+				_tp(d.marker_pos(str(cp)), 0.0)
+				await dev.wait(0.3)
+		"survive":
+			q.t = maxf(float(q.t), float(o.get("time", 30.0)) + 0.1)
+		"sequence":
+			for t in o.get("targets", []):
+				_use(str(t))
+				await dev.wait(0.1)
+		"talk", "cutscene", "wait", "chapter_end":
+			pass
+
+
+func smoke(the_dev: Node) -> void:
+	dev = the_dev
+	var slot := SLOT
+	StoryState.delete_slot(slot)
+	StoryState.set_current(null)
+	var first := int(dev.args.get("from", "1"))
+	if first > 1:
+		var st := StoryState.new()
+		st.slot = slot
+		st.chapter = first
+		var c := StoryData.chapter(first)
+		st.room = str(c.room)
+		st.marker = str(c.start)
+		st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+		st.save()
+		StoryLaunch.start(slot, false)
+	else:
+		StoryLaunch.start(slot, true, 1)
+	var chapters := StoryData.chapter_count()
+	var last_key := ""
+	var stuck := 0.0
+	var shots := {}
+	while true:
+		await _attach()
+		var ch := d.state.chapter
+		dev.log_line("SMOKE chapter %d '%s' room %s" % [ch, d.chap.get("title", ""), d.state.room])
+		while is_instance_valid(m) and Game.match_node == m:
+			await dev.wait(0.3)
+			if not is_instance_valid(d) or not is_instance_valid(m) or Game.match_node != m:
+				break
+			if d.dialogue and d.dialogue.is_playing() and d.dialogue.is_blocking():
+				if not shots.has(ch):
+					shots[ch] = true
+					await dev.shot("smoke_ch%d_dialogue" % ch)
+				d.dialogue.dev_advance()
+				continue
+			if d.cutscene and d.cutscene._i >= 0:
+				d.cutscene._end()
+				continue
+			if d._busy > 0:
+				continue
+			var t := d.tracked()
+			if t.is_empty():
+				continue
+			if not bool(t.quest.def.get("main", false)):
+				continue # the smoke plays the main path only
+			var o: Dictionary = t.obj
+			var key := "%d:%s:%d" % [ch, t.quest.id, t.quest.i]
+			if key != last_key:
+				last_key = key
+				stuck = 0.0
+				dev.log_line("  %s %s  %s" % [key, str(o.get("type", "")), str(o.get("text", ""))])
+				if str(o.get("type", "")) in ["defeat", "survive", "possess"] and not shots.has(key):
+					shots[key] = true
+					await dev.wait(0.6)
+					await dev.shot("smoke_%s" % key.replace(":", "_"))
+			stuck += 0.3
+			if stuck > 25.0:
+				dev.log_line("SMOKE STUCK at %s (%s)" % [key, JSON.stringify(o).left(200)])
+				dev.exit_code = 6
+				return
+			await _solve(t.quest, o)
+			if str(o.get("type", "")) == "interact" and _ia().call("find", str(o.get("target", ""))) != null and not shots.has(key + "i"):
+				shots[key + "i"] = true
+				await dev.wait(1.2)
+				await dev.shot("smoke_real_%s" % key.replace(":", "_"))
+		await dev.wait(1.0)
+		if StoryState.current() == null:
+			break
+		if StoryState.current().flag("story_done"):
+			break
+		continue
+		if d.state.chapter >= chapters and d.state.flag("story_done"):
+			break
+		if Game.match_node == null:
+			await dev.wait(1.0)
+			if StoryState.current() and StoryState.current().flag("story_done"):
+				break
+	dev.log_line("SMOKE DONE: all %d chapters" % chapters)
+
+
+# --- finds: every collectible and marker stands on something and is not inside a wall ---------
+
+func _probe(pos: Vector3) -> String:
+	var space := m.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 1.2, pos + Vector3.DOWN * 2.5, Layers.SOLID)
+	var hit := space.intersect_ray(q)
+	var out := ""
+	if hit.is_empty():
+		out += "floating "
+	elif (hit.position as Vector3).y < pos.y - 1.2:
+		out += "floating(%.1f) " % (pos.y - (hit.position as Vector3).y)
+	var sq := PhysicsShapeQueryParameters3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 0.5
+	sq.shape = sph
+	sq.transform = Transform3D(Basis.IDENTITY, pos + Vector3.UP * 0.9)
+	sq.collision_mask = Layers.WORLD
+	if not space.intersect_shape(sq, 1).is_empty():
+		out += "buried "
+	return out
+
+
+func finds(the_dev: Node) -> void:
+	dev = the_dev
+	var rooms := {"bedroom": 1, "kitchen": 2, "bathroom": 3, "living_room": 4}
+	var bad := 0
+	for room in rooms:
+		var st := StoryState.new()
+		st.slot = SLOT
+		st.chapter = rooms[room]
+		st.room = room
+		st.marker = room + ".start"
+		st.save()
+		StoryState.set_current(null)
+		StoryLaunch.start(SLOT, false)
+		await dev.wait(0.5)
+		await _attach()
+		await dev.wait(1.0)
+		var n := 0
+		var all := StoryData.collectibles()
+		for cat in all:
+			for c in all[cat]:
+				if str(c.get("room", "")) != room or not c.has("pos"):
+					continue
+				n += 1
+				var r := _probe(MapBuilder.v3(c.pos))
+				if r != "":
+					bad += 1
+					dev.log_line("FIND %s %s %s: %s" % [room, cat, c.id, r])
+		for mk in StoryMarkers.M:
+			if not str(mk).begins_with(room + ".") or str(mk).contains("cam") or str(mk).contains("ring_"):
+				continue
+			n += 1
+			var r2 := _probe(StoryMarkers.get_xform(mk).origin)
+			if r2 != "":
+				bad += 1
+				dev.log_line("MARKER %s: %s" % [mk, r2])
+		dev.log_line("finds %s: %d checked" % [room, n])
+	dev.log_line("FINDS RESULT: %d problems" % bad)
+
+
+# --- race: drives Dash through chapter 1's hoops with a simple steering script (is it doable?) ---
+
+func race(the_dev: Node) -> void:
+	dev = the_dev
+	await _boot()
+	await _talk("r0", 40.0)
+	d.state.toys_unlocked = ["teddy", "racer"]
+	var o := {}
+	for q in StoryData.chapter(1).quests:
+		if q.id == "c1_door":
+			o = q.objectives[1]
+	d._start_quest("c1_door")
+	await dev.wait(0.5)
+	var dash := d.named_toy("dash")
+	await _be("racer", "dash")
+	dev.log_line("in %s" % p.pawn.kind)
+	var cps: Array = o.checkpoints
+	var t0 := Time.get_ticks_msec()
+	var i := 0
+	var last := p.pawn.global_position
+	var still := 0.0
+	var k := 0
+	while i < cps.size() and Time.get_ticks_msec() - t0 < 60000:
+		var tgt := d.marker_pos(str(cps[i]))
+		var pw := p.pawn
+		var to := tgt - pw.global_position
+		var fwd := -pw.global_basis.z
+		var ang := Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z))
+		rc.set_aim(atan2(-to.x, -to.z), -0.1)
+		rc.state.move = Vector2(clampf(ang * 2.0, -1.0, 1.0), 1.0 if absf(ang) < 1.6 else 0.6)
+		rc.state.sprint = true
+		await dev.wait(0.1)
+		if Vector2(to.x, to.z).length() < 8.0:
+			dev.log_line("hoop %d at %.1f s" % [i, (Time.get_ticks_msec() - t0) / 1000.0])
+			i += 1
+		still = still + 0.1 if pw.global_position.distance_to(last) < 0.3 else 0.0
+		last = pw.global_position
+		if still > 1.5:
+			dev.log_line("STUCK near %s heading for %s" % [pw.global_position.snapped(Vector3.ONE), cps[i]])
+			rc.state.move = Vector2(1, -1)
+			await dev.wait(0.9)
+			still = 0.0
+		k += 1
+		if k % 40 == 0:
+			await dev.shot("race_%d" % (k / 40))
+	rc.state.move = Vector2.ZERO
+	dev.log_line("RACE %s in %.1f s (limit %s), race info %s" % ["DONE" if i >= cps.size() else "FAILED", (Time.get_ticks_msec() - t0) / 1000.0, o.time, d.race_info()])
+
+
+# --- side: every side quest, started in its chapter and solved objective by objective -----------
+
+func side(the_dev: Node) -> void:
+	dev = the_dev
+	var done := 0
+	var all := StoryData.side_quests()
+	for sq in all:
+		var st := StoryState.new()
+		st.slot = SLOT
+		st.chapter = int(sq.get("chapter", 1))
+		var c := StoryData.chapter(st.chapter)
+		st.room = str(sq.get("room", c.room))
+		st.marker = st.room + ".start"
+		st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+		# the chapter's main quests count as done (no scenes in the way), except the side quest's
+		for q in c.get("quests", []):
+			st.quests[str(q.id)] = {"status": "done", "obj": 99}
+		st.save()
+		StoryState.set_current(null)
+		StoryLaunch.start(SLOT, false)
+		await dev.wait(0.5)
+		await _attach()
+		await dev.wait(0.5)
+		if not d.state.quests.has(str(sq.id)):
+			d._start_quest(str(sq.id))
+		var key := ""
+		var t0 := 0.0
+		var ok := false
+		while t0 < 30.0:
+			await dev.wait(0.3)
+			t0 += 0.3
+			if d.dialogue.is_blocking():
+				d.dialogue.dev_advance()
+				continue
+			if str(d.state.quests.get(str(sq.id), {}).get("status", "")) == "done":
+				ok = true
+				break
+			var q: Dictionary = {}
+			for a in d.active:
+				if a.id == str(sq.id):
+					q = a
+			if q.is_empty():
+				continue
+			var o := d.current_objective(q)
+			if "%d" % q.i != key:
+				key = "%d" % q.i
+				dev.log_line("  %s #%s %s" % [sq.id, key, o.get("type", "")])
+			await _solve(q, o)
+		dev.log_line("SIDE %s %s" % [sq.id, "DONE" if ok else "STUCK"])
+		if ok:
+			done += 1
+	dev.log_line("SIDE RESULT %d / %d" % [done, all.size()])
+	if done < all.size():
+		dev.exit_code = 6

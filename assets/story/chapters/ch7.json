@@ -1,0 +1,43 @@
+{
+	"chapter": 7,
+	"title": "The Winding Key", "title_fr": "La clé du remontoir",
+	"subtitle": "Chapter 7 · Saturday night", "subtitle_fr": "Chapitre 7 · Samedi soir",
+	"room": "living_room", "time_of_day": "night", "start": "living_room.start",
+	"hours": 1.5,
+	"toys": [
+		{"id": "skylark", "type": "plane", "name": "Skylark", "name_fr": "Alouette", "marker": "living_room.start", "offset": [-14, 0, -10], "rot": 0},
+		{"id": "bramble", "type": "teddy", "name": "Bramble", "marker": "living_room.start", "offset": [-6, 0, -4]},
+		{"id": "wobble", "type": "knight", "name": "Sir Wobblesworth", "name_fr": "Sire Bancal", "marker": "living_room.bookcase", "offset": [10, 0, -10]},
+		{"id": "brick", "type": "tank", "name": "Brick", "name_fr": "Brique", "marker": "living_room.bookcase", "offset": [-12, 0, -14]},
+		{"id": "clash", "type": "monkey", "name": "Clash", "marker": "living_room.bookcase", "offset": [0, 0, -16]}
+	],
+	"stub_spots": [
+		{"id": "hallway.lantern", "marker": "living_room.bookcase_top", "offset": [0, 1, -3], "verb": "use", "prompt": "Wind Lumen's key with your spark", "prompt_fr": "Remonter la clé de Lumen avec ta lueur", "requires": ["trooper"], "reach": 6.0}
+	],
+	"setup": [
+		{"do": "lock", "id": "hallway.lantern", "reason": "Lumen's shadow guards her. Not yet.", "reason_fr": "L'ombre de Lumen la protège. Pas encore."}
+	],
+	"first_quest": "c7_key",
+	"quests": [
+		{"id": "c7_key", "main": true, "title": "The Winding Key", "title_fr": "La clé du remontoir",
+			"desc": "The party is over. Lumen glows cold on the top shelf. Time to climb.", "desc_fr": "La fête est finie. Lumen brille d'un éclat froid tout en haut. Il est temps de grimper.",
+			"objectives": [
+				{"type": "talk", "dialogue": "c7_arrive", "on_done": [{"do": "lantern", "marker": "living_room.lantern_shelf", "glow": "cold"}, {"do": "mood", "mood": "cold"}]},
+				{"type": "goto", "marker": "living_room.bookcase_top", "radius": 14, "text": "Climb to the top shelf (Skylark can fly you there)", "text_fr": "Grimpe tout en haut (Alouette peut t'y emmener)", "checkpoint": "living_room.start",
+					"on_done": [{"do": "dialogue", "id": "c7_face", "scene": true}], "save": true},
+				{"type": "survive", "time": 45, "marker": "living_room.bookcase_top", "text": "Hold on! Your friends are holding the line below", "text_fr": "Tiens bon ! Tes amis tiennent la ligne en bas", "checkpoint": "living_room.bookcase_top",
+					"waves": [
+						{"at": 1, "kind": "ninja", "marker": "living_room.arena_w", "tag": "final", "count": 2, "name": "Dimmed ninja"},
+						{"at": 18, "kind": "robot", "marker": "living_room.arena_n", "tag": "final", "count": 2, "name": "Dimmed robot"},
+						{"at": 32, "kind": "pirate", "marker": "living_room.arena_e", "tag": "final", "count": 2, "name": "Dimmed pirate"}
+					]},
+				{"type": "defeat", "tag": "shadow", "text": "Calm Lumen's shadow", "text_fr": "Calme l'ombre de Lumen",
+					"on_start": [{"do": "dialogue", "id": "c7_shadow"}, {"do": "spawn_enemy", "kind": "knight", "marker": "living_room.arena_w", "tag": "shadow", "boss": "Lumen's Shadow", "boss_fr": "L'ombre de Lumen", "name": "Lumen's Shadow", "health": 3.5}],
+					"on_done": [{"do": "unlock", "id": "hallway.lantern"}, {"do": "dialogue", "id": "c7_ready", "scene": true}], "save": true},
+				{"type": "interact", "target": "hallway.lantern", "marker": "living_room.bookcase_top", "text": "Wind Lumen's key (hold) with the last of your spark", "text_fr": "Remonte la clé de Lumen (maintenir) avec le reste de ta lueur",
+					"on_done": [{"do": "dialogue", "id": "c7_wind", "scene": true}, {"do": "lantern", "glow": "warm"}, {"do": "mood", "mood": "normal", "time": 4.0}, {"do": "clear_enemies", "tag": ""}, {"do": "wait", "time": 2.0},
+						{"do": "dialogue", "id": "c7_epilogue", "scene": true}]},
+				{"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "THE END", "title_fr": "FIN", "subtitle": "Thank you for playing", "subtitle_fr": "Merci d'avoir joué"}]}
+			]}
+	]
+}

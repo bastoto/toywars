@@ -1,0 +1,396 @@
+{
+	"soldier": [
+		{
+			"id": "s_bed_under",
+			"room": "bedroom",
+			"pos": [
+				-50,
+				0.1,
+				2
+			]
+		},
+		{
+			"id": "s_bed_chest",
+			"room": "bedroom",
+			"pos": [
+				-14,
+				20.8,
+				46
+			]
+		},
+		{
+			"id": "s_bed_castle",
+			"room": "bedroom",
+			"pos": [
+				30,
+				0.1,
+				40
+			]
+		},
+		{
+			"id": "s_bed_desk",
+			"room": "bedroom",
+			"pos": [
+				56,
+				28.4,
+				-36
+			]
+		},
+		{
+			"id": "s_bed_shelf",
+			"room": "bedroom",
+			"pos": [
+				65,
+				65.8,
+				4
+			],
+			"note": "needs flight"
+		},
+		{
+			"id": "s_kit_table",
+			"room": "kitchen",
+			"pos": [
+				2,
+				0.1,
+				16
+			]
+		},
+		{
+			"id": "s_kit_highchair",
+			"room": "kitchen",
+			"pos": [
+				-66,
+				0.1,
+				-8
+			]
+		},
+		{
+			"id": "s_kit_counter",
+			"room": "kitchen",
+			"pos": [
+				-58,
+				33.2,
+				-47
+			]
+		},
+		{
+			"id": "s_kit_bin",
+			"room": "kitchen",
+			"pos": [
+				66,
+				0.1,
+				-44
+			]
+		},
+		{
+			"id": "s_kit_tabletop",
+			"room": "kitchen",
+			"pos": [
+				10,
+				27.2,
+				22
+			]
+		},
+		{
+			"id": "s_kit_ball",
+			"room": "kitchen",
+			"pos": [
+				24,
+				0.1,
+				54
+			]
+		},
+		{
+			"id": "s_bath_mat",
+			"room": "bathroom",
+			"pos": [
+				14,
+				0.5,
+				10
+			]
+		},
+		{
+			"id": "s_bath_lid",
+			"room": "bathroom",
+			"pos": [
+				43,
+				16.4,
+				-26
+			]
+		},
+		{
+			"id": "s_bath_vanity",
+			"room": "bathroom",
+			"pos": [
+				-50,
+				30.2,
+				22
+			]
+		},
+		{
+			"id": "s_bath_basket",
+			"room": "bathroom",
+			"pos": [
+				38,
+				0.1,
+				40
+			]
+		},
+		{
+			"id": "s_bath_corner",
+			"room": "bathroom",
+			"pos": [
+				-52,
+				0.1,
+				-12
+			]
+		},
+		{
+			"id": "s_liv_sofa",
+			"room": "living_room",
+			"pos": [
+				-50,
+				16.2,
+				-24
+			]
+		},
+		{
+			"id": "s_liv_table",
+			"room": "living_room",
+			"pos": [
+				-6,
+				16.2,
+				-20
+			]
+		},
+		{
+			"id": "s_liv_tv",
+			"room": "living_room",
+			"pos": [
+				86,
+				0.1,
+				-30
+			]
+		},
+		{
+			"id": "s_liv_hearth",
+			"room": "living_room",
+			"pos": [
+				-92,
+				0.8,
+				-20
+			]
+		},
+		{
+			"id": "s_liv_chest",
+			"room": "living_room",
+			"pos": [
+				16,
+				0.1,
+				70
+			]
+		},
+		{
+			"id": "s_liv_piano",
+			"room": "living_room",
+			"pos": [
+				68,
+				0.1,
+				-42
+			]
+		},
+		{
+			"id": "s_liv_plant",
+			"room": "living_room",
+			"pos": [
+				94,
+				0.1,
+				66
+			]
+		},
+		{
+			"id": "s_liv_rug",
+			"room": "living_room",
+			"pos": [
+				-24,
+				0.3,
+				-40
+			]
+		}
+	],
+	"gear": [
+		{
+			"id": "g_bed_drawer",
+			"room": "bedroom",
+			"container": "bedroom.drawer_1",
+			"note": "A good spring is patient. It gives its strength a little at a time. - J.",
+			"note_fr": "Un bon ressort est patient. Il donne sa force un peu à la fois. - J."
+		},
+		{
+			"id": "g_bed_book",
+			"room": "bedroom",
+			"container": "bedroom.book_1",
+			"note": "Built a lantern for Inès tonight. She says the dark is less dark now. - J.",
+			"note_fr": "J'ai fabriqué une lanterne pour Inès ce soir. Elle dit que le noir est moins noir maintenant. - J."
+		},
+		{
+			"id": "g_bed_nap",
+			"room": "",
+			"reward": true,
+			"note": "A watch is a heart you can open. Be gentle with both. - J.",
+			"note_fr": "Une montre, c'est un cœur qu'on peut ouvrir. Sois doux avec les deux. - J."
+		},
+		{
+			"id": "g_kit_key",
+			"room": "",
+			"reward": true,
+			"note": "Inès asked why the lantern sings. I said: so it never feels alone. - J.",
+			"note_fr": "Inès m'a demandé pourquoi la lanterne chante. J'ai répondu : pour qu'elle ne se sente jamais seule. - J."
+		},
+		{
+			"id": "g_bath_pearl",
+			"room": "",
+			"reward": true,
+			"note": "Things are not forgotten when we put them away. Only when we stop telling their stories. - J.",
+			"note_fr": "On n'oublie pas les choses quand on les range. Seulement quand on arrête de raconter leurs histoires. - J."
+		},
+		{
+			"id": "g_liv_flight",
+			"room": "",
+			"reward": true,
+			"note": "Noa was born today. Tiny hands. I will build her something that ticks. - J.",
+			"note_fr": "Noa est née aujourd'hui. De toutes petites mains. Je lui fabriquerai quelque chose qui fait tic-tac. - J."
+		},
+		{
+			"id": "g_bath_dojo",
+			"room": "",
+			"reward": true,
+			"note": "The lantern's spring holds one night of light per turn. Wind it slowly. - J.",
+			"note_fr": "Le ressort de la lanterne garde une nuit de lumière par tour. Remonte-le lentement. - J."
+		},
+		{
+			"id": "g_liv_lance",
+			"room": "",
+			"reward": true,
+			"note": "If the light ever runs down, it is not broken. It only needs someone to remember it. - J.",
+			"note_fr": "Si un jour la lumière s'épuise, elle n'est pas cassée. Il suffit que quelqu'un se souvienne d'elle. - J."
+		},
+		{
+			"id": "g_kit_drawer",
+			"room": "kitchen",
+			"container": "kitchen.fridge",
+			"note": "Every clock in this house was wound by my hands. Now it is your turn. - J.",
+			"note_fr": "Chaque horloge de cette maison a été remontée par mes mains. C'est ton tour, maintenant. - J."
+		},
+		{
+			"id": "g_liv_book",
+			"room": "living_room",
+			"container": "living_room.book_1",
+			"note": "Courage is not the absence of fear. It is a small light you carry anyway. - J.",
+			"note_fr": "Le courage, ce n'est pas l'absence de peur. C'est une petite lumière qu'on emporte quand même. - J."
+		}
+	],
+	"sticker": [
+		{
+			"id": "k_bed_chair",
+			"room": "bedroom",
+			"pos": [
+				32,
+				0.1,
+				-14
+			]
+		},
+		{
+			"id": "k_bed_mat",
+			"room": "bedroom",
+			"pos": [
+				-10,
+				0.1,
+				14
+			]
+		},
+		{
+			"id": "k_bed_window",
+			"room": "bedroom",
+			"pos": [
+				4,
+				33.4,
+				-52
+			]
+		},
+		{
+			"id": "k_bed_trophy",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_kit_bone",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_liv_note",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_liv_star",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_kit_bowl",
+			"room": "kitchen",
+			"pos": [
+				-36,
+				0.1,
+				48
+			]
+		},
+		{
+			"id": "k_kit_rolling",
+			"room": "kitchen",
+			"pos": [
+				-30,
+				0.1,
+				34
+			]
+		},
+		{
+			"id": "k_bath_scale",
+			"room": "bathroom",
+			"pos": [
+				-12,
+				1.4,
+				-8
+			]
+		},
+		{
+			"id": "k_bath_shelf",
+			"room": "bathroom",
+			"pos": [
+				-30,
+				0.1,
+				44
+			]
+		},
+		{
+			"id": "k_liv_arm",
+			"room": "living_room",
+			"pos": [
+				40,
+				0.1,
+				34
+			]
+		},
+		{
+			"id": "k_liv_board",
+			"room": "living_room",
+			"pos": [
+				40,
+				0.1,
+				24
+			]
+		}
+	]
+}

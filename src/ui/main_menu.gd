@@ -349,6 +349,7 @@ func _build_home() -> Control:
 	box.add_theme_constant_override("separation", 8)
 	pc.add_child(box)
 	var items := [
+		["Story", "trophy", UiTheme.TEAL, func() -> void: push(load("res://src/story/ui/story_menu.gd").new())], # story lane: src/story/ui/story_menu.gd
 		["Quick Play", "star", UiTheme.YELLOW, _quick_play],
 		["Custom Match", "ko", UiTheme.ORANGE, func() -> void: _open_setup(1, "")],
 		["Local Multiplayer", "gamepad", UiTheme.GREEN, func() -> void: _open_setup(2, "")],

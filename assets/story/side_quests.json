@@ -1,0 +1,79 @@
+{
+	"quests": [
+		{"id": "s_nap", "chapter": 1, "room": "bedroom", "auto": "chapter", "after": "c1_camp", "title": "Nap Spot", "title_fr": "Le coin sieste",
+			"desc": "Bramble knows every warm spot in the room, but he's never been able to walk to one.", "desc_fr": "Bramble connaît tous les coins chauds de la chambre, mais il n'a jamais pu marcher jusqu'à l'un d'eux.",
+			"objectives": [
+				{"type": "possess", "kind": "teddy", "text": "Ride Bramble", "text_fr": "Prends le contrôle de Bramble"},
+				{"type": "goto", "marker": "bedroom.sun_patch", "radius": 8, "text": "Find the patch of sunshine under the window", "text_fr": "Trouve le coin de soleil sous la fenêtre",
+					"on_done": [{"do": "dialogue", "id": "s_nap_done", "scene": true}, {"do": "give_item", "item": "gear:g_bed_nap"}]}
+			]},
+		{"id": "s_trials", "chapter": 1, "room": "bedroom", "auto": "chapter", "after": "c1_door", "title": "Time Trials: Bedroom", "title_fr": "Contre-la-montre : chambre",
+			"desc": "Dash wants a real record. Six hoops, thirty seconds.", "desc_fr": "Dash veut un vrai record. Six cerceaux, trente secondes.",
+			"objectives": [
+				{"type": "possess", "kind": "racer", "text": "Ride Dash", "text_fr": "Prends le contrôle de Dash"},
+				{"type": "race", "kind": "racer", "time": 30, "bonus": 2, "radius": 8, "checkpoints": ["bedroom.trial_1", "bedroom.trial_2", "bedroom.trial_3", "bedroom.trial_4", "bedroom.trial_5", "bedroom.camp"],
+					"text": "Six hoops in thirty seconds!", "text_fr": "Six cerceaux en trente secondes !",
+					"on_done": [{"do": "dialogue", "id": "s_trials_done"}, {"do": "give_item", "item": "sticker:k_bed_trophy"}]}
+			]},
+		{"id": "s_key", "chapter": 2, "room": "kitchen", "auto": "chapter", "after": "c2_seven", "title": "The Missing Key", "title_fr": "La clé perdue",
+			"desc": "Seven's own wind-up key fell out when Théo dropped him. He thinks it's in a drawer.", "desc_fr": "La clé de remontage de Sept est tombée quand Théo l'a fait tomber. Il pense qu'elle est dans un tiroir.",
+			"objectives": [
+				{"type": "collect", "item": "seven_key", "marker": "kitchen.counter_west", "text": "Search the kitchen drawers for Seven's key", "text_fr": "Fouille les tiroirs de la cuisine pour trouver la clé de Sept"},
+				{"type": "deliver", "item": "seven_key", "toy": "seven", "radius": 8, "text": "Give Seven his key back", "text_fr": "Rends sa clé à Sept",
+					"on_done": [{"do": "dialogue", "id": "s_key_done", "scene": true}, {"do": "give_item", "item": "gear:g_kit_key"}]}
+			]},
+		{"id": "s_diet", "chapter": 2, "room": "kitchen", "auto": "chapter", "after": "c2_dinner", "title": "Gobble's Diet", "title_fr": "Le régime de Gobble",
+			"desc": "Gobble is hungry, but only for things a shy dinosaur is allowed to eat.", "desc_fr": "Gobble a faim, mais seulement de ce qu'un dinosaure timide a le droit de manger.",
+			"objectives": [
+				{"type": "possess", "kind": "dino", "text": "Ride Gobble", "text_fr": "Prends le contrôle de Gobble"},
+				{"type": "goto", "marker": "kitchen.pet_corner", "radius": 10, "text": "Sniff out the dog's biscuits (very allowed)", "text_fr": "Flaire les croquettes du chien (très autorisées)",
+					"on_done": [{"do": "dialogue", "id": "s_diet_done", "scene": true}, {"do": "give_item", "item": "sticker:k_kit_bone"}]}
+			]},
+		{"id": "s_treasure", "chapter": 3, "room": "bathroom", "auto": "chapter", "after": "c3_tide", "title": "Corkbeard's Treasure", "title_fr": "Le trésor de Barbe-Bouchon",
+			"desc": "The Captain lost a pearl overboard years ago. A bath pearl, but still.", "desc_fr": "Le Capitaine a perdu une perle par-dessus bord il y a des années. Une perle de bain, mais quand même.",
+			"objectives": [
+				{"type": "collect", "item": "pearl", "marker": "bathroom.vanity_top", "text": "Look in the mirror cabinet", "text_fr": "Regarde dans l'armoire à pharmacie"},
+				{"type": "deliver", "item": "pearl", "marker": "bathroom.tub_rim", "radius": 10, "text": "Bring the pearl back to the bath", "text_fr": "Rapporte la perle à la baignoire",
+					"on_done": [{"do": "dialogue", "id": "s_treasure_done", "scene": true}, {"do": "give_item", "item": "gear:g_bath_pearl"}]}
+			]},
+		{"id": "s_flight", "chapter": 4, "room": "living_room", "auto": "chapter", "after": "c4_skylark", "title": "First Flight", "title_fr": "Le grand tour",
+			"desc": "Skylark wants to fly the grand tour of the living room, through Noa's hoops.", "desc_fr": "Alouette veut faire le grand tour du salon, à travers les cerceaux de Noa.",
+			"objectives": [
+				{"type": "possess", "kind": "plane", "text": "Ride Skylark", "text_fr": "Prends le contrôle d'Alouette"},
+				{"type": "race", "kind": "plane", "time": 50, "bonus": 3, "radius": 10, "checkpoints": ["living_room.ring_1", "living_room.ring_2", "living_room.ring_3", "living_room.ring_4", "living_room.ring_5"],
+					"text": "Fly through the five hoops", "text_fr": "Passe dans les cinq cerceaux",
+					"on_done": [{"do": "dialogue", "id": "s_flight_done"}, {"do": "give_item", "item": "gear:g_liv_flight"}]}
+			]},
+		{"id": "s_concert", "chapter": 4, "room": "living_room", "auto": "chapter", "after": "c4_tune", "title": "Clash's Concert", "title_fr": "Le concert de Clash",
+			"desc": "Clash wants to say sorry to everyone he scared. With music. Backwards.", "desc_fr": "Clash veut s'excuser auprès de tous ceux qu'il a effrayés. En musique. À l'envers.",
+			"objectives": [
+				{"type": "sequence", "targets": ["living_room.piano_key_5", "living_room.piano_key_4", "living_room.piano_key_3", "living_room.piano_key_2", "living_room.piano_key_1"], "marker": "living_room.piano_keys",
+					"text": "Play the scale downwards: 5, 4, 3, 2, 1", "text_fr": "Joue la gamme en descendant : 5, 4, 3, 2, 1",
+					"on_done": [{"do": "dialogue", "id": "s_concert_done", "scene": true}, {"do": "give_item", "item": "sticker:k_liv_note"}]}
+			]},
+		{"id": "s_dojo", "chapter": 5, "room": "bathroom", "auto": "chapter", "after": "c5_night", "title": "The Silent Dojo", "title_fr": "Le dojo silencieux",
+			"desc": "Hush leaves three marks in chalk. Reach them all without a sound.", "desc_fr": "Chut laisse trois marques à la craie. Atteins-les toutes sans un bruit.",
+			"objectives": [
+				{"type": "possess", "kind": "ninja", "text": "Ride Hush", "text_fr": "Prends le contrôle de Chut"},
+				{"type": "race", "kind": "ninja", "time": 25, "radius": 6, "checkpoints": ["bathroom.dojo_1", "bathroom.dojo_2", "bathroom.dojo_3"],
+					"text": "Touch Hush's three chalk marks, fast and quiet", "text_fr": "Touche les trois marques à la craie de Chut, vite et sans bruit",
+					"on_done": [{"do": "dialogue", "id": "s_dojo_done"}, {"do": "give_item", "item": "gear:g_bath_dojo"}]}
+			]},
+		{"id": "s_stage", "chapter": 6, "room": "living_room", "auto": "chapter", "title": "Coco's Comeback", "title_fr": "Le retour de Coco",
+			"desc": "Coco hasn't performed since the Great Glitter Incident. A stage, some lights, some music...", "desc_fr": "Coco ne s'est plus produite depuis le Grand Incident des Paillettes. Une scène, des lumières, de la musique...",
+			"objectives": [
+				{"type": "interact", "target": "living_room.lamp", "text": "Switch on the floor lamp (stage lights)", "text_fr": "Allume le lampadaire (les projecteurs)"},
+				{"type": "interact", "target": "living_room.radio", "text": "Put some music on", "text_fr": "Mets de la musique"},
+				{"type": "possess", "kind": "doll", "text": "Ride Coco", "text_fr": "Prends le contrôle de Coco"},
+				{"type": "goto", "marker": "living_room.stage", "radius": 10, "text": "Take the stage: the coffee table", "text_fr": "Monte sur scène : la table basse",
+					"on_done": [{"do": "dialogue", "id": "s_stage_done", "scene": true}, {"do": "give_item", "item": "sticker:k_liv_star"}]}
+			]},
+		{"id": "s_lance", "chapter": 6, "room": "living_room", "auto": "chapter", "title": "The Lance", "title_fr": "La lance",
+			"desc": "A knight needs a lance. Sir Wobblesworth's has been missing since a picnic.", "desc_fr": "Un chevalier a besoin d'une lance. Celle de Sire Bancal a disparu depuis un pique-nique.",
+			"objectives": [
+				{"type": "collect", "item": "cocktail_lance", "marker": "living_room.bookcase", "text": "Search the bookcase books for the lance", "text_fr": "Fouille les livres de la bibliothèque pour trouver la lance"},
+				{"type": "deliver", "item": "cocktail_lance", "toy": "wobble", "radius": 8, "text": "Give Sir Wobblesworth his lance", "text_fr": "Rends sa lance à Sire Bancal",
+					"on_done": [{"do": "dialogue", "id": "s_lance_done", "scene": true}, {"do": "give_item", "item": "gear:g_liv_lance"}]}
+			]}
+	]
+}

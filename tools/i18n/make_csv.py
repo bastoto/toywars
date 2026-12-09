@@ -598,6 +598,10 @@ FR.update({
     "One Minute Left! (sting)": "Plus qu'une minute ! (jingle)",
 })
 
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import fr_story  # story lane: assets/story data + src/story UI strings
+FR.update(fr_story.FR)
 import fr_interact; FR.update(fr_interact.FR)  # interact lane
 
 here = os.path.dirname(os.path.abspath(__file__))

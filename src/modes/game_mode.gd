@@ -37,6 +37,11 @@ func can_possess(_p: Participant, _toy: Pawn) -> bool:
 	return true
 
 
+## Prompt when can_possess() says no (story mode explains why a toy won't wake).
+func possess_refused_text(_p: Participant, _toy: Pawn) -> String:
+	return "Can't ride toys while carrying the flag!"
+
+
 ## Extra HUD line for a participant (objective status). Empty = none.
 func status_text(_p: Participant) -> String:
 	return ""

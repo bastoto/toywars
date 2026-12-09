@@ -1,0 +1,970 @@
+class_name StoryDirector
+extends Node
+## The story at runtime (server / offline host side; hangs off the match as `match.story`):
+## - the save (StoryState), checkpoints and autosaves;
+## - quests and their objectives, read from assets/story (StoryData), advanced by game events:
+##   Interact signals, possession, kills, positions, timers;
+## - actions run by quests (dialogue, cutscenes, enemies, unlocks, locks, items, music, chapter end),
+##   queued so scenes play one after another;
+## - the named toys of the chapter, the Dimmed enemies and bosses (StoryEnemies), collectibles.
+## UI lives in StoryHud (objective, compass, toasts, boss bar, titles) and DialogueBox.
+## Format of the data: docs/STORY.md §14.
+
+signal objective_changed
+signal toast(text: String, kind: String)
+signal chapter_title(title: String, subtitle: String)
+signal boss_changed(pawn: Pawn, name: String)
+signal dialogue_requested(def: Dictionary, blocking: bool)
+
+var m: Match
+var mode: GameMode
+var state: StoryState
+var chap: Dictionary = {}
+var active: Array = []                  ## running quests: {id, def, i (objective index), t, n, started}
+var hud: StoryHud
+var dialogue: DialogueBox
+var cutscene: StoryCutscene
+var hotspots: StoryHotspots
+var boss: Pawn = null
+var _queue: Array = []                  ## pending actions
+var _busy := 0                          ## >0 while a blocking action (scene dialogue, cutscene, title) runs
+var _events: Array = []                 ## interaction events this tick: [id, verb, actor]
+var _named := {}                        ## toy id -> spawner index (chapter cast)
+var _enemies := {}                      ## tag -> Array[Pawn]
+var _pickups: Array = []                ## StoryPickup nodes (walk-over collectibles)
+var _last_trooper: Pawn = null
+var _checkpoint := ""                   ## marker name: respawn and save position
+var _race := {}                         ## active race/timed objective state
+var _save_t := 0.0
+var _seen_dialogue := {}
+
+
+static func of_match() -> StoryDirector:
+	var mm := Game.match_node
+	if mm == null:
+		return null
+	var s: Variant = mm.get("story")
+	if s is StoryDirector:
+		return s
+	return mm.get_node_or_null("Story") as StoryDirector
+
+
+func setup(match_node: Match, game_mode: GameMode) -> void:
+	m = match_node
+	mode = game_mode
+	var slot := int(m.config.get("story_slot", 0))
+	var st: StoryState = StoryState.current()
+	if st == null or st.slot != slot:
+		st = StoryState.load_slot(slot) if not bool(m.config.get("story_new", false)) else null
+	if st == null:
+		st = StoryState.new()
+		st.slot = slot
+		st.difficulty = int(m.config.get("story_difficulty", 1))
+	StoryState.set_current(st)
+	state = st
+	chap = StoryData.chapter(state.chapter)
+	_checkpoint = state.marker if state.marker != "" else str(chap.get("start", state.room + ".start"))
+
+
+func house() -> Node:
+	return StoryApi.house(m)
+
+
+func ia() -> Node:
+	return StoryApi.interact()
+
+
+## Called by ModeStory after the participants and toys exist.
+func start() -> void:
+	var ix := ia()
+	if ix.has_method("set_mode_enabled"):
+		ix.call("set_mode_enabled", true)
+	if not state.interact.is_empty() and ix.has_method("import_state"):
+		ix.call("import_state", state.interact)
+	ix.connect("interacted", _on_interacted)
+	ix.connect("item_revealed", _on_item_revealed)
+	var h := house()
+	if h and h.has_signal("room_entered"):
+		h.connect("room_entered", _on_room_entered)
+	_build_ui()
+	_index_named_toys()
+	_place_collectibles()
+	_setup_stub_spots()
+	_build_camp()
+	# resume the chapter: running quests from the save, or the chapter's first quest
+	var any := false
+	for qid in state.quests:
+		var q: Dictionary = state.quests[qid]
+		if str(q.get("status", "")) == "active":
+			_resume_quest(str(qid), int(q.get("obj", 0)))
+			if bool(StoryData.quest(str(qid)).get("main", false)):
+				any = true
+	if not any:
+		_enqueue([{"do": "title"}])
+		for a in chap.get("on_start", []):
+			_enqueue([a])
+		var first := str(chap.get("first_quest", ""))
+		if first != "":
+			_enqueue([{"do": "start_quest", "id": first}])
+	# chapter-wide locks/contents (re-applied on every load; the Interact registry keeps opened states)
+	for a in chap.get("setup", []):
+		_run_action(a)
+	_offer_side_quests()
+	print("[story] chapter %d '%s' slot %d room %s" % [state.chapter, chap.get("title", "?"), state.slot, state.room])
+
+
+## Placeholders (StoryHotspots) for the objects of the chapter's "stub_spots" the interact lane hasn't
+## built yet; each one steps aside by itself once the real object exists.
+func _setup_stub_spots() -> void:
+	hotspots = StoryHotspots.new()
+	hotspots.name = "Hotspots"
+	hotspots.director = self
+	add_child(hotspots)
+	for sp in chap.get("stub_spots", []):
+		var pos := marker_pos(str(sp.get("marker", ""))) + MapBuilder.v3(sp.get("offset"), Vector3.ZERO) if sp.has("marker") else MapBuilder.v3(sp.get("pos"), Vector3.ZERO)
+		hotspots.add(str(sp.id), pos, str(sp.get("verb", "use")), str(sp.get("prompt", "Use")), sp.get("requires", []), float(sp.get("reach", 5.0)))
+		if sp.has("look") and hotspots.active(str(sp.id)):
+			# the object itself (only while the interact lane's real one isn't there): removed once used
+			var vis := Node3D.new()
+			vis.name = "StubLook_" + str(sp.id).replace(".", "_")
+			PickupLooks.build(str(sp.look), vis)
+			m.world_root.add_child(vis)
+			vis.global_position = pos
+			vis.rotation.y = deg_to_rad(float(sp.get("rot", 0.0)))
+			if str(state.interact.get("states", {}).get(str(sp.id), {}).get("taken", "")) != "" or state.flags.has("took:" + str(sp.id)):
+				vis.queue_free()
+
+
+## Side quests open by themselves once their chapter (and the main quest named in "after") is reached,
+## in their own room (single-room maps) or anywhere on the apartment.
+func _offer_side_quests() -> void:
+	var room := str(house().call("room_of", Vector3.ZERO))
+	for q in StoryData.side_quests():
+		var id := str(q.id)
+		if state.quests.has(id) or str(q.get("auto", "")) != "chapter" or int(q.get("chapter", 99)) > state.chapter:
+			continue
+		if str(q.get("room", "")) not in ["", room] and m.get("house") == null:
+			continue
+		var after := str(q.get("after", ""))
+		if after != "" and str(state.quests.get(after, {}).get("status", "")) != "done":
+			continue
+		_start_quest(id)
+
+
+func _build_ui() -> void:
+	if m.views.is_empty():
+		return
+	var v: PlayerView = m.views[0]
+	hud = StoryHud.new()
+	hud.director = self
+	hud.participant = v.participant
+	v.add_child(hud)
+	dialogue = DialogueBox.new()
+	dialogue.director = self
+	v.add_child(dialogue)
+	cutscene = StoryCutscene.new()
+	cutscene.director = self
+	cutscene.view = v
+	add_child(cutscene)
+
+
+# --- the hero ---------------------------------------------------------------------------------
+
+func hero() -> Participant:
+	for p in m.participants:
+		if not p.is_bot and p.team == 0:
+			return p
+	return null
+
+
+func hero_pawn() -> Pawn:
+	var p := hero()
+	return p.pawn if p and p.pawn and is_instance_valid(p.pawn) and p.pawn.alive else null
+
+
+func set_humans(on: bool) -> void:
+	for p in m.local_participants():
+		if p.controller is HumanController:
+			(p.controller as HumanController).enabled = on
+
+
+# --- loop ---------------------------------------------------------------------------------------
+
+func tick(delta: float) -> void:
+	state.play_time += delta
+	_track_respawn()
+	_collect_pickups()
+	_tick_enemies()
+	if _busy <= 0:
+		_drain_queue()
+	if _busy <= 0:
+		for q in active.duplicate():
+			_tick_quest(q, delta)
+	_events.clear()
+	_save_t += delta
+	if _save_t > 90.0:
+		_save_t = 0.0
+		save_now()
+
+
+func _track_respawn() -> void:
+	var p := hero()
+	if p == null:
+		return
+	if p.trooper and p.trooper != _last_trooper and is_instance_valid(p.trooper):
+		var first := _last_trooper == null
+		_last_trooper = p.trooper
+		if not first:
+			# back at the last checkpoint after a knock-out
+			house().call("teleport", p.trooper, _checkpoint)
+			toast_msg("Back at the checkpoint", "info")
+
+
+# --- quests -------------------------------------------------------------------------------------
+
+func _start_quest(id: String) -> void:
+	var def := StoryData.quest(id)
+	if def.is_empty():
+		push_warning("[story] unknown quest " + id)
+		return
+	if state.quests.has(id) and str(state.quests[id].get("status", "")) == "done":
+		return
+	state.quests[id] = {"status": "active", "obj": 0}
+	var q := {"id": id, "def": def, "i": 0, "t": 0.0, "n": 0, "started": false}
+	active.append(q)
+	if bool(def.get("main", false)) or def.has("title"):
+		toast_msg(str(def.get("title", "")), "quest" if bool(def.get("main", false)) else "side")
+	for a in def.get("on_start", []):
+		_enqueue([a])
+	objective_changed.emit()
+
+
+func _resume_quest(id: String, obj_i: int) -> void:
+	var def := StoryData.quest(id)
+	if def.is_empty():
+		return
+	var q := {"id": id, "def": def, "i": obj_i, "t": 0.0, "n": 0, "started": false}
+	active.append(q)
+	objective_changed.emit()
+
+
+func current_objective(q: Dictionary) -> Dictionary:
+	var objs: Array = q.def.get("objectives", [])
+	return objs[q.i] if q.i < objs.size() else {}
+
+
+## The main quest's current objective (HUD): {quest, obj} or {}.
+func tracked() -> Dictionary:
+	for q in active:
+		if bool(q.def.get("main", false)):
+			return {"quest": q, "obj": current_objective(q)}
+	var room := str(house().call("room_of", Vector3.ZERO)) if m.get("house") == null else ""
+	for q in active:
+		if room == "" or str(q.def.get("room", "")) in ["", room]:
+			return {"quest": q, "obj": current_objective(q)}
+	return {}
+
+
+func _tick_quest(q: Dictionary, delta: float) -> void:
+	var o := current_objective(q)
+	if o.is_empty():
+		_finish_quest(q)
+		return
+	if not q.started:
+		q.started = true
+		q.t = 0.0
+		q.n = 0
+		_on_objective_start(q, o)
+		if _busy > 0:
+			return
+	q.t += delta
+	if _objective_done(q, o, delta):
+		_advance(q, o)
+
+
+func _on_objective_start(q: Dictionary, o: Dictionary) -> void:
+	for a in o.get("on_start", []):
+		_enqueue([a])
+	_drain_queue()
+	match str(o.get("type", "")):
+		"race", "timed":
+			_race = {"q": q.id, "left": float(o.get("time", 30.0)), "cp": 0}
+			_spawn_rings(o.get("checkpoints", []), float(o.get("radius", 7.0)))
+		"talk":
+			_enqueue([{"do": "dialogue", "id": str(o.get("dialogue", "")), "scene": true}])
+			_drain_queue()
+		"cutscene":
+			_enqueue([{"do": "cutscene", "id": str(o.get("cutscene", ""))}])
+			_drain_queue()
+	if o.has("checkpoint"):
+		_checkpoint = str(o.checkpoint)
+	objective_changed.emit()
+
+
+func _advance(q: Dictionary, o: Dictionary) -> void:
+	_race = {}
+	_clear_rings()
+	for a in o.get("on_done", []):
+		_enqueue([a])
+	q.i += 1
+	q.started = false
+	state.quests[q.id] = {"status": "active", "obj": q.i}
+	if bool(o.get("save", false)):
+		save_now()
+	if q.i >= (q.def.get("objectives", []) as Array).size():
+		_finish_quest(q)
+	else:
+		Sfx.play_ui("flag_return", -8.0, false)
+	objective_changed.emit()
+
+
+func _finish_quest(q: Dictionary) -> void:
+	active.erase(q)
+	state.quests[q.id] = {"status": "done", "obj": q.i}
+	if q.def.has("title"):
+		toast_msg(str(q.def.title), "done")
+	Game.music.sting("lead")
+	_offer_side_quests.call_deferred()
+	for a in q.def.get("on_done", []):
+		_enqueue([a])
+	save_now()
+	objective_changed.emit()
+
+
+func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
+	var pw := hero_pawn()
+	match str(o.get("type", "")):
+		"goto":
+			return pw != null and _near(pw, str(o.get("marker", "")), float(o.get("radius", 5.0)))
+		"interact":
+			for e in _events:
+				if _matches_id(str(e[0]), str(o.get("target", ""))) and (not o.has("verb") or str(e[1]) == str(o.verb)):
+					if not o.has("kind") or (e[2] is Pawn and (e[2] as Pawn).kind == str(o.kind)):
+						return true
+			return false
+		"state":
+			var s: Dictionary = ia().call("get_state", str(o.get("target", "")))
+			return _compare(s.get(str(o.get("key", "open")), null), str(o.get("op", "==")), o.get("value", true))
+		"collect", "have":
+			return has_item(str(o.get("item", "")), int(o.get("count", 1)))
+		"deliver":
+			if not has_item(str(o.get("item", ""))) or pw == null:
+				return false
+			if _near(pw, str(o.get("marker", "")), float(o.get("radius", 5.0))) or _near_toy(pw, str(o.get("toy", "")), float(o.get("radius", 5.0))):
+				if bool(o.get("consume", true)):
+					take_item(str(o.item))
+				return true
+			return false
+		"possess":
+			return pw != null and pw.is_toy and (str(o.get("kind", "")) == "" or pw.kind == str(o.kind)) \
+				and (str(o.get("toy", "")) == "" or pw == named_toy(str(o.toy)))
+		"unpossess":
+			return pw != null and not pw.is_toy
+		"defeat":
+			var tag := str(o.get("tag", ""))
+			return _enemies.has(tag) and (_enemies[tag] as Array).is_empty() and q.t > 0.5
+		"race", "timed":
+			return _tick_race(q, o, delta)
+		"survive":
+			_tick_waves(q, o)
+			return q.t >= float(o.get("time", 30.0))
+		"sequence":
+			var want: Array = o.get("targets", [])
+			for e in _events:
+				var got := str(e[0])
+				if not (got in want):
+					continue
+				if got == str(want[int(q.n)]):
+					q.n = int(q.n) + 1
+					if int(q.n) >= want.size():
+						return true
+				else:
+					q.n = 1 if got == str(want[0]) else 0
+					if bool(o.get("buzz", true)):
+						Sfx.play_ui("ui_back", -8.0, false)
+			return false
+		"stealth":
+			if pw == null:
+				return false
+			if _spotted(pw, str(o.get("tag", "")), float(o.get("detect", 16.0))):
+				toast_msg(str(o.get("fail", "Spotted! Back to the shadows.")), "fail")
+				Sfx.play_ui("flag_drop", -4.0, false)
+				house().call("teleport", pw, _checkpoint)
+				return false
+			return _near(pw, str(o.get("marker", "")), float(o.get("radius", 6.0)))
+		"wait":
+			return q.t >= float(o.get("time", 1.0))
+		"talk", "cutscene":
+			return q.t > 0.05
+		"flag":
+			return _compare(state.flags.get(str(o.get("flag", "")), false), str(o.get("op", "==")), o.get("value", true))
+		"room":
+			return house().call("room_of", pw.global_position) == str(o.get("room", "")) if pw else false
+		"chapter_end":
+			return true
+	return false
+
+
+## Survive objectives may bring waves: [{at: s, kind, marker, count, tag}].
+func _tick_waves(q: Dictionary, o: Dictionary) -> void:
+	var waves: Array = o.get("waves", [])
+	while int(q.n) < waves.size() and float(q.t) >= float(waves[int(q.n)].get("at", 0.0)):
+		var w: Dictionary = (waves[int(q.n)] as Dictionary).duplicate()
+		w["do"] = "spawn_enemy"
+		StoryEnemies.spawn(self, w)
+		q.n = int(q.n) + 1
+
+
+## A Dimmed toy of this tag (any if "") close by that is hunting the hero = spotted.
+func _spotted(pw: Pawn, tag: String, r: float) -> bool:
+	for t in _enemies:
+		if tag != "" and t != tag:
+			continue
+		for e in _enemies[t]:
+			var en := e as Pawn
+			if not is_instance_valid(en) or en.global_position.distance_to(pw.global_position) > r:
+				continue
+			var p := en.participant
+			if p and p.controller is BotController and (p.controller as BotController)._target == pw:
+				return true
+	return false
+
+
+func _tick_race(q: Dictionary, o: Dictionary, delta: float) -> bool:
+	var pw := hero_pawn()
+	if _race.is_empty() or pw == null:
+		return false
+	if bool(o.get("needs_toy", true)) and o.has("kind") and pw.kind != str(o.kind):
+		return false # the clock starts once you're in the right toy
+	_race.left = float(_race.left) - delta
+	var cps: Array = o.get("checkpoints", [])
+	var cp := int(_race.cp)
+	if cp < cps.size() and _near(pw, str(cps[cp]), float(o.get("radius", 7.0))):
+		_race.cp = cp + 1
+		_ring_passed(cp)
+		Sfx.play_ui("flag_take", -6.0, false)
+		if int(_race.cp) < cps.size():
+			_race.left = float(_race.left) + float(o.get("bonus", 0.0))
+	if int(_race.cp) >= cps.size():
+		return true
+	if float(_race.left) <= 0.0:
+		toast_msg(str(o.get("fail", "Too slow! Try again.")), "fail")
+		Sfx.play_ui("vo_you_lose", -8.0, false)
+		_race = {"q": q.id, "left": float(o.get("time", 30.0)), "cp": 0}
+		_spawn_rings(cps, float(o.get("radius", 7.0)))
+		for a in o.get("on_fail", []):
+			_enqueue([a])
+	return false
+
+
+var _rings: Node3D
+
+
+## Glowing hoops at a race's checkpoints, standing upright, facing along the route.
+func _spawn_rings(cps: Array, r: float) -> void:
+	_clear_rings()
+	_rings = Node3D.new()
+	_rings.name = "RaceRings"
+	m.fx_root.add_child(_rings)
+	var mat := Mats.emissive(Color(1.0, 0.75, 0.25), 1.8)
+	for i in cps.size():
+		var p := marker_pos(str(cps[i]))
+		var nxt := marker_pos(str(cps[i + 1])) if i + 1 < cps.size() else p + (p - marker_pos(str(cps[i - 1]))) if i > 0 else p + Vector3.FORWARD
+		var dir := Vector3(nxt.x - p.x, 0, nxt.z - p.z).normalized()
+		var hoop := MeshGen.torus(r * 0.62, r * 0.72, mat, Vector3.ZERO, _rings)
+		hoop.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		hoop.global_transform = Transform3D(Basis.looking_at(dir, Vector3.UP) * Basis(Vector3.RIGHT, PI * 0.5), p + Vector3.UP * r * 0.7)
+		hoop.name = "Ring%d" % i
+
+
+func _ring_passed(i: int) -> void:
+	if _rings and _rings.has_node("Ring%d" % i):
+		var hoop := _rings.get_node("Ring%d" % i) as Node3D
+		Fx.burst(hoop.global_position, Color(1.0, 0.8, 0.3), 1.0, false)
+		hoop.visible = false
+
+
+func _clear_rings() -> void:
+	if _rings and is_instance_valid(_rings):
+		_rings.queue_free()
+	_rings = null
+
+
+## Timer / checkpoint info for the HUD: {left, cp, n, next_marker} or {}.
+func race_info() -> Dictionary:
+	if _race.is_empty():
+		return {}
+	var t := tracked()
+	var o: Dictionary = t.get("obj", {})
+	var cps: Array = o.get("checkpoints", [])
+	return {"left": _race.left, "cp": _race.cp, "n": cps.size(), "next": str(cps[int(_race.cp)]) if int(_race.cp) < cps.size() else ""}
+
+
+## The world point the HUD should guide to for an objective (marker, toy, object) or null.
+func objective_target(o: Dictionary) -> Variant:
+	if o.is_empty():
+		return null
+	if not _race.is_empty():
+		var ri := race_info()
+		if str(ri.get("next", "")) != "":
+			return marker_pos(str(ri.next))
+	if o.has("toy"):
+		var t := named_toy(str(o.toy))
+		if t:
+			return t.global_position + Vector3.UP * 2.0
+	if str(o.get("type", "")) == "defeat":
+		var list: Array = _enemies.get(str(o.get("tag", "")), [])
+		if not list.is_empty() and is_instance_valid(list[0]):
+			return (list[0] as Pawn).global_position + Vector3.UP * 3.0
+	if o.has("marker") and str(o.marker) != "":
+		return marker_pos(str(o.marker))
+	return null
+
+
+func _matches_id(got: String, want: String) -> bool:
+	if want.ends_with("*"):
+		return got.begins_with(want.trim_suffix("*"))
+	return got == want
+
+
+func _compare(a: Variant, op: String, b: Variant) -> bool:
+	if a == null:
+		return false
+	match op:
+		">=": return float(a) >= float(b)
+		"<=": return float(a) <= float(b)
+		">": return float(a) > float(b)
+		"<": return float(a) < float(b)
+		"!=": return a != b
+	return a == b
+
+
+func marker_pos(name: String) -> Vector3:
+	return (house().call("marker", name) as Transform3D).origin
+
+
+func _near(pw: Pawn, marker: String, r: float) -> bool:
+	if marker == "":
+		return false
+	return pw.global_position.distance_to(marker_pos(marker)) < r
+
+
+func _near_toy(pw: Pawn, toy_id: String, r: float) -> bool:
+	var t := named_toy(toy_id)
+	return t != null and pw.global_position.distance_to(t.global_position) < r
+
+
+# --- events -------------------------------------------------------------------------------------
+
+func _on_interacted(id: String, verb: String, actor: Node) -> void:
+	_events.append([id, verb, actor])
+	if verb in ["pick_up", "collect"] and m.world_root.has_node("StubLook_" + id.replace(".", "_")):
+		state.flags["took:" + id] = true
+		m.world_root.get_node("StubLook_" + id.replace(".", "_")).queue_free()
+	# items revealed in containers are collected through "<container>.item"
+	if id.ends_with(".item") and verb in ["collect", "pick_up"]:
+		var cont := id.trim_suffix(".item")
+		var item := str(state.flags.get("contents:" + cont, ""))
+		if item != "":
+			state.flags.erase("contents:" + cont)
+			_got_item(item)
+	var hooks: Dictionary = chap.get("on_interact", {})
+	if hooks.has(id):
+		for a in hooks[id]:
+			_enqueue([a])
+
+
+func _on_item_revealed(container_id: String, item_id: String) -> void:
+	state.flags["contents:" + container_id] = item_id
+	_events.append([container_id, "reveal", null])
+
+
+func _on_room_entered(p: Participant, room_id: String) -> void:
+	if p != hero():
+		return
+	state.room = room_id
+	save_now()
+
+
+# --- items and collectibles ------------------------------------------------------------------
+
+func has_item(id: String, count := 1) -> bool:
+	return int(state.inventory.get(id, 0)) >= count
+
+
+func take_item(id: String) -> void:
+	var n := int(state.inventory.get(id, 0)) - 1
+	if n <= 0:
+		state.inventory.erase(id)
+	else:
+		state.inventory[id] = n
+
+
+func item_missing_text(id: String) -> String:
+	return tr("Needs: %s") % tr(str(StoryData.item(id).get("name", id)))
+
+
+## item ids "gear:<id>" / "soldier:<id>" / "sticker:<id>" are collectibles; the rest go in the bag.
+func _got_item(item: String) -> void:
+	if item.contains(":"):
+		_collect(item.get_slice(":", 0), item.get_slice(":", 1))
+		return
+	state.inventory[item] = int(state.inventory.get(item, 0)) + 1
+	var nm := str(StoryData.item(item).get("name", item))
+	toast_msg(tr("Got: %s") % tr(nm), "item")
+	Sfx.play_ui("flag_take", -4.0, false)
+	objective_changed.emit()
+
+
+func _collect(cat: String, cid: String) -> void:
+	var list: Array = state.collectibles.get(cat, [])
+	if cid in list:
+		return
+	list.append(cid)
+	state.collectibles[cat] = list
+	var total := (StoryData.collectibles().get(cat, []) as Array).size()
+	var label: String = str({"soldier": "Lost soldier", "gear": "Watch part", "sticker": "Noa's sticker"}.get(cat, cat))
+	toast_msg("%s  %d / %d" % [tr(label), list.size(), total], "collect")
+	if list.size() == 1:
+		# the first find of a kind explains what it is (once)
+		_enqueue([{"do": "dialogue", "id": "first_" + cat}])
+	if cat == "soldier":
+		_build_camp.call_deferred()
+	Sfx.play_ui("sparkle", -6.0, false)
+	# watch parts carry a line of Grandpa's notebook
+	for c in StoryData.collectibles().get(cat, []):
+		if str(c.get("id", "")) == cid and c.has("note"):
+			_enqueue([{"do": "note", "text": str(c.note), "who": "jules"}])
+	save_now()
+
+
+func _place_collectibles() -> void:
+	var h := house()
+	var all := StoryData.collectibles()
+	for cat in all:
+		for c in all[cat]:
+			var cid := str(c.get("id", ""))
+			if cid in (state.collectibles.get(cat, []) as Array) or bool(c.get("reward", false)):
+				continue
+			if c.has("container"):
+				ia().call("set_contents", str(c.container), "%s:%s" % [cat, cid])
+				continue
+			var room := str(c.get("room", ""))
+			if room != "" and not bool(h.call("is_loaded", room)):
+				continue
+			var pk := StoryPickup.new()
+			pk.cat = str(cat)
+			pk.cid = cid
+			var pos := MapBuilder.v3(c.get("pos"), Vector3.ZERO)
+			if c.has("marker"):
+				pos = marker_pos(str(c.marker)) + pos
+			pk.position = pos
+			m.world_root.add_child(pk)
+			_pickups.append(pk)
+
+
+## Base camp (bedroom toy chest): every lost soldier brought home stands there in rows, saluting.
+func _build_camp() -> void:
+	var h := house()
+	if not bool(h.call("is_loaded", "bedroom")) or not state.flags.has("camp"):
+		return
+	var old := m.world_root.get_node_or_null("StoryCamp")
+	if old:
+		old.queue_free()
+	var n := (state.collectibles.get("soldier", []) as Array).size()
+	if n == 0:
+		return
+	var camp := Node3D.new()
+	camp.name = "StoryCamp"
+	m.world_root.add_child(camp)
+	var xf: Transform3D = h.call("marker", "bedroom.camp")
+	camp.global_transform = xf
+	for i in n:
+		var s := Node3D.new()
+		s.position = Vector3(-4.0 + (i % 8) * 2.4, 0, -1.0 - (i / 8) * 2.6)
+		s.rotation.y = PI
+		s.scale = Vector3.ONE * 1.6
+		camp.add_child(s)
+		PickupLooks.build("soldier", s)
+		s.position.y = 0.75
+
+
+func _collect_pickups() -> void:
+	var pw := hero_pawn()
+	if pw == null:
+		return
+	for pk in _pickups.duplicate():
+		if not is_instance_valid(pk):
+			_pickups.erase(pk)
+			continue
+		if pw.global_position.distance_to(pk.global_position) < (2.2 if not pw.is_toy else 4.0):
+			_pickups.erase(pk)
+			pk.collect()
+			_collect(pk.cat, pk.cid)
+
+
+func pickups() -> Array:
+	return _pickups
+
+
+# --- named toys, enemies -----------------------------------------------------------------------
+
+func _index_named_toys() -> void:
+	var i := 0
+	var room := str(house().call("room_of", Vector3.ZERO)) if house() else state.room
+	for t in chap.get("toys", []):
+		if not StoryRooms.toy_present(t, room):
+			continue
+		if t.has("id"):
+			_named[str(t.id)] = i
+		i += 1
+
+
+func named_toy(id: String) -> Pawn:
+	if not _named.has(id):
+		return null
+	var i: int = _named[id]
+	if i < m.toy_spawners.size():
+		var t: Variant = m.toy_spawners[i].toy
+		return t if is_instance_valid(t) else null
+	return null
+
+
+func toy_name(toy: Pawn) -> String:
+	for id in _named:
+		if named_toy(id) == toy:
+			for t in chap.get("toys", []):
+				if str(t.get("id", "")) == id:
+					return str(t.get("name", toy.display_name))
+	return toy.display_name
+
+
+func can_possess(toy: Pawn) -> bool:
+	if toy == null:
+		return false
+	if toy.has_meta("story_enemy"):
+		return false
+	return toy.kind in state.toys_unlocked
+
+
+func _tick_enemies() -> void:
+	for tag in _enemies:
+		for e in _enemies[tag]:
+			if is_instance_valid(e) and (e as Pawn).has_meta("story_shield"):
+				(e as Pawn).invulnerable_time = 1.0
+		var list: Array = _enemies[tag]
+		for e in list.duplicate():
+			if not is_instance_valid(e) or not (e as Pawn).alive or not (e as Pawn).has_meta("story_enemy"):
+				list.erase(e)
+	if boss and (not is_instance_valid(boss) or not boss.alive or not boss.has_meta("story_enemy")):
+		boss = null
+		boss_changed.emit(null, "")
+
+
+func enemy_spawned(tag: String, pawn: Pawn, boss_name := "") -> void:
+	if not _enemies.has(tag):
+		_enemies[tag] = []
+	(_enemies[tag] as Array).append(pawn)
+	if boss_name != "":
+		boss = pawn
+		boss_changed.emit(pawn, boss_name)
+
+
+func enemies_left(tag: String) -> int:
+	return (_enemies.get(tag, []) as Array).size()
+
+
+# --- actions --------------------------------------------------------------------------------
+
+func _enqueue(actions: Array) -> void:
+	_queue.append_array(actions)
+
+
+func run(actions: Array) -> void:
+	_enqueue(actions)
+	if _busy <= 0:
+		_drain_queue()
+
+
+func _drain_queue() -> void:
+	while not _queue.is_empty() and _busy <= 0:
+		var a: Dictionary = _queue.pop_front()
+		_run_action(a)
+
+
+func busy_begin() -> void:
+	_busy += 1
+
+
+func busy_end() -> void:
+	_busy = maxi(_busy - 1, 0)
+
+
+func _run_action(a: Dictionary) -> void:
+	match str(a.get("do", "")):
+		"dialogue":
+			var id := str(a.get("id", ""))
+			var def := StoryData.dialogue(id)
+			if def.is_empty():
+				return
+			if bool(a.get("once", false)) and _seen_dialogue.has(id):
+				return
+			_seen_dialogue[id] = true
+			var blocking := bool(a.get("scene", str(def.get("mode", "scene")) == "scene"))
+			if dialogue:
+				dialogue.play(def, blocking)
+				if blocking:
+					busy_begin()
+					dialogue.finished.connect(busy_end, CONNECT_ONE_SHOT)
+		"note":
+			if dialogue:
+				dialogue.play({"mode": "radio", "lines": [{"who": str(a.get("who", "jules")), "en": str(a.get("text", ""))}]}, false)
+		"cutscene":
+			if cutscene:
+				busy_begin()
+				cutscene.finished.connect(busy_end, CONNECT_ONE_SHOT)
+				cutscene.play(chap.get("cutscenes", {}).get(str(a.get("id", "")), []))
+		"title":
+			state.chapter_title_seen = state.chapter
+			chapter_title.emit(str(chap.get("title", "")), str(chap.get("subtitle", "")))
+			Game.music.sting("possess", false)
+			busy_begin()
+			get_tree().create_timer(3.2).timeout.connect(busy_end)
+		"start_quest":
+			# requires: quests that must all be done first (parallel quests joining into one)
+			for r in a.get("requires", []):
+				if str(state.quests.get(str(r), {}).get("status", "")) != "done":
+					return
+			_start_quest(str(a.get("id", "")))
+		"unlock_toy":
+			var k := str(a.get("kind", ""))
+			if not (k in state.toys_unlocked):
+				state.toys_unlocked.append(k)
+				var nm := str(a.get("name", k.capitalize()))
+				toast_msg(tr("New friend: %s") % tr(nm), "unlock")
+				Game.music.sting("possess", false)
+		"give_item":
+			_got_item(str(a.get("item", "")))
+		"take_item":
+			take_item(str(a.get("item", "")))
+		"flag":
+			state.flags[str(a.get("flag", ""))] = a.get("value", true)
+		"lock":
+			ia().call("set_locked", str(a.get("id", "")), true, str(a.get("reason", "It's stuck.")))
+		"unlock":
+			ia().call("set_locked", str(a.get("id", "")), false, "")
+		"contents":
+			ia().call("set_contents", str(a.get("id", "")), str(a.get("item", "")))
+		"set_state":
+			ia().call("set_state", str(a.get("id", "")), a.get("patch", {}))
+		"spawn_enemy":
+			StoryEnemies.spawn(self, a)
+		"clear_enemies":
+			StoryEnemies.clear(self, str(a.get("tag", "")))
+		"toast":
+			toast_msg(str(a.get("text", "")), str(a.get("kind", "info")))
+		"sting":
+			Game.music.sting(str(a.get("name", "lead")), false)
+		"sfx":
+			Sfx.play_ui(str(a.get("name", "")), float(a.get("db", -4.0)), false)
+		"teleport":
+			var p := hero()
+			if p and p.pawn:
+				house().call("teleport", p.pawn, str(a.get("marker", "")))
+		"checkpoint":
+			_checkpoint = str(a.get("marker", _checkpoint))
+			save_now()
+		"save":
+			save_now()
+		"mood":
+			StoryMood.apply(m, str(a.get("mood", "")), float(a.get("time", 1.5)))
+		"wait":
+			busy_begin()
+			get_tree().create_timer(float(a.get("time", 1.0))).timeout.connect(busy_end)
+		"eject":
+			var p2 := hero()
+			if p2 and p2.pawn and p2.pawn.is_toy:
+				m.eject(p2.pawn)
+		"chapter_end":
+			_chapter_end(a)
+		"move_toy":
+			var t := named_toy(str(a.get("toy", "")))
+			if t:
+				var xf: Transform3D = house().call("marker", str(a.get("marker", "")))
+				t.global_transform = Transform3D(xf.basis, xf.origin + Vector3.UP * 0.3)
+				t.velocity = Vector3.ZERO
+				t.reset_physics_interpolation()
+				Fx.burst(t.global_position + Vector3.UP * 2.0, Color(1, 0.9, 0.6), 1.0)
+		"remove_toy":
+			var t2 := named_toy(str(a.get("toy", "")))
+			if t2:
+				if t2.occupant:
+					m.eject(t2)
+				Fx.burst(t2.global_position + Vector3.UP * 2.0, StoryEnemies.DIMMED, 2.0)
+				_named.erase(str(a.get("toy", "")))
+				for sp in m.toy_spawners:
+					if sp.toy == t2:
+						sp.toy = null
+						sp.timer = 1.0e9
+				t2.queue_free()
+		"launch":
+			# the toaster (story fallback while the interact stub has no physics behind it)
+			var pw := hero_pawn()
+			if pw and (ia().call("find", "kitchen.toaster") == null or bool(a.get("always", false))):
+				pw.velocity = Vector3(0, float(a.get("vy", 34.0)), 0)
+				pw.global_position.y += 0.3
+		"requires":
+			if ia().has_method("set_requires"):
+				ia().call("set_requires", str(a.get("id", "")), a.get("kinds", []))
+		"unshield":
+			for e in _enemies.get(str(a.get("tag", "")), []):
+				if is_instance_valid(e):
+					(e as Pawn).invulnerable_time = 0.0
+					(e as Pawn).remove_meta("story_shield")
+			toast_msg(str(a.get("text", "")), "info")
+		"lantern":
+			StoryLantern.place(self, str(a.get("marker", "")), str(a.get("glow", "cold")))
+		"":
+			pass
+		_:
+			push_warning("[story] unknown action " + str(a))
+
+
+func toast_msg(text: String, kind := "info") -> void:
+	if text != "":
+		toast.emit(text, kind)
+
+
+# --- saving / chapters ------------------------------------------------------------------------
+
+func save_now() -> void:
+	if m.is_online() and not Game.is_authority():
+		return
+	state.marker = _checkpoint
+	var ix := ia()
+	if ix.has_method("export_state"):
+		state.interact = ix.call("export_state")
+	state.save()
+
+
+func _chapter_end(a: Dictionary) -> void:
+	busy_begin()
+	set_humans(false)
+	var next := state.chapter + 1
+	var last := next > StoryData.chapter_count()
+	chapter_title.emit(str(a.get("title", "To be continued..." if last else "Chapter complete")), str(a.get("subtitle", chap.get("title", ""))))
+	Game.music.sting("lead", false)
+	await get_tree().create_timer(4.0).timeout
+	if last:
+		state.flags["story_done"] = true
+		save_now()
+		Game.go_to_menu()
+		return
+	state.chapter = next
+	state.quests = state.quests.duplicate()
+	var nc := StoryData.chapter(next)
+	state.room = str(nc.get("room", state.room))
+	state.marker = str(nc.get("start", state.room + ".start"))
+	_checkpoint = state.marker
+	state.save()
+	StoryLaunch.start(state.slot, false)

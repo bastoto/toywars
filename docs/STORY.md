@@ -1,0 +1,684 @@
+# Story mode: "The Winding Key"
+
+The single-player campaign of Toybox Takeover (fr: *La Clé du remontoir*). This page is the story
+bible (research, premise, cast, world, chapters, unlocks, side content, hour budget) and the
+reference for building content (how to add a quest, a dialogue, an interactable). The interaction
+system itself is in `docs/INTERACTION.md`.
+
+---
+
+## 1. Research: what we took from games that tell stories well
+
+We studied principles, not plots. Each principle below is applied somewhere in sections 2 to 9.
+
+**Structure.** We use three acts, with a deliberate turn in the middle of act 2, because act 2 is
+long and tends to sag [1]. The hero's journey is a toolkit, not a template: most game writing uses
+Vogler's 12 steps, and their linear shape fits interactive play poorly [2][3]. So we keep the beats
+that matter: the call, the threshold, the ordeal, the return. **Kishōtenketsu** (introduce, develop,
+twist, conclude) needs no conflict. Nintendo applies it to a single mechanic: introduce it where
+failure is impossible, develop it, twist it, then drop it [4][5][6]. Every chapter introduces one new
+toy ability this way and retires it before it gets stale.
+
+**Characters.** The *want* is the outer goal the hero thinks will fix things. The *need* is the inner
+change that actually does. Satisfying endings grant the need, not the want [7][8]. For the companion
+we asked: "is this a relationship or a burden?" [9][10]. A companion should never block progress and
+should never be an escort mission [11]. Even its mistakes should be invisible to the player [12]. An
+antagonist needs a motive that makes sense from where they stand. They should be present across the
+story, not only in the last fight [13][14].
+
+**Midpoint and climax.** The midpoint is a reversal: new information that changes the hero's
+direction and raises the stakes [15]. Every payoff needs a setup, and every setup needs a payoff [16].
+At the climax the game's own verbs should be at full strength. A climax that asks for a different
+kind of play causes ludonarrative dissonance [17]. Give emotional moments room, and let earlier
+actions come back as visible consequences [18].
+
+**Environmental storytelling.** Players reconstruct "what happened here" from staged spaces [19][20].
+Our working rules come from Carson [21]:
+- the player should know where they are within 15 seconds;
+- arrange cause-and-effect vignettes;
+- leave breadcrumbs from whoever was here before;
+- show time passing when a place is revisited;
+- spotlight one key prop instead of clutter.
+
+Household objects can carry the plot: notes, labels, a calendar. Fewer objects focus attention
+[22][23].
+
+**Ability-gated exploration.** Abilities are keys and the world is the lock [24]. Fix the power-up
+order first, then build the map around it. Show locked paths early so players remember them [25].
+Start constrained and open up, with more than one route [26]. Make revisits pay off, because new
+abilities change how old rooms are crossed [27]. Prefer a connected world to menus [28]. A gate must
+read clearly, or it feels arbitrary [29].
+
+**Pacing.** Schell's interest curve: a hook, rising peaks separated by rests, and a finale that tops
+them, repeated at every scale [30]. The Left 4 Dead director cycles build-up, peak and relax [31].
+Uncharted 2 plots intensity per chapter. It puts a quiet stretch after each set piece, keeps puzzles
+out of peak moments, and warns against too many set pieces [32][33]. We score every chapter's beats
+1 to 5 (section 6).
+
+**Side content.** Filter side quests hard: CDPR rejects about 90 % of pitches and declared war on
+fetch quests [34][35]. Side stories should show the hero's other sides and balance the main plot's
+tone [36]. Collectibles should carry story, like the backpacks in Marvel's Spider-Man that hold
+mementos of the hero's past [37]. They should also reward curiosity, not templates; nobody is meant
+to find them all [38][39].
+
+**Long campaigns.** Give each chapter a mechanic that comes out of its story [40]. Retire mechanics
+once they are mastered [4]. One unifying verb, like Mario Odyssey's capture, ties many abilities
+together; ours is possession [41]. Respect the player's time and never pad [42][43].
+
+**Everyday objects.** Systemic objects react to the player and to each other, like the "chemistry
+engine" in Breath of the Wild [44]. Non-combat verbs create stories players retell [45]. Ordinary
+detail is what makes a home feel lived in [46].
+
+### Sources
+
+1. No Film School, midpoint reversal: https://nofilmschool.com/midpoint-reversal
+2. DiGRA paper, the monomyth in game discourse: https://dl.digra.org/index.php/dl/article/download/2972/2956/3015
+3. Gameshub, "The hero's journey: does it work for all games?": https://www.gameshub.com/news/features/the-heros-journey-and-monomyth-does-it-work-for-all-games-6670/
+4. Engadget, why Mario levels are brilliant (kishōtenketsu): https://www.engadget.com/2015/03/17/super-mario-3d-world-design/
+5. Kotaku, Miyamoto's comics and Mario: https://kotaku.com/how-drawing-comics-helped-shigeru-miyamoto-make-great-m-5901805
+6. Wikipedia, Kishōtenketsu: https://en.wikipedia.org/wiki/Kish%C5%8Dtenketsu
+7. No Film School, want vs need: https://nofilmschool.com/character-want-vs-need
+8. Game Developer, player motivation in story-driven games: https://gamedeveloper.com/design/the-unreliable-gamemaster-player-motivation-in-story-driven-games
+9. Game Informer, keeping players connected with Elizabeth: https://gameinformer.com/b/news/archive/2014/03/18/by-your-side-irrational-discusses-how-it-kept-players-connected-with-elizabeth
+10. PC Gamer, the team wanted to cut Elizabeth: https://www.pcgamer.com/bioshock-infinite-elizabeth
+11. Game Informer, why Atreus won't be annoying: https://gameinformer.com/b/features/archive/2018/01/22/three-reasons-kratos-son-wont-be-annoying-in-god-of-war
+12. Game Developer, Ellie's buddy AI (GDC 2014): https://www.gamedeveloper.com/design/video-ellie-s-buddy-ai-in-i-the-last-of-us-i-
+13. Square Enix Collective, what makes a good villain: https://collective.square-enix-games.com/news/makes-good-videogame-villain
+14. Game Developer, "Conscience is but a word": https://gamedeveloper.com/game-platforms/conscience-is-but-a-word-why-videogames-need-better-villains
+15. StudioBinder, midpoint examples: https://www.studiobinder.com/blog/examples-of-midpoint-in-movies/
+16. Final Draft, setups and payoffs: https://www.finaldraft.com/blog/how-to-put-setups-and-payoffs-in-your-scripts
+17. Wikipedia, ludonarrative dissonance: https://en.wikipedia.org/wiki/Ludonarrative_dissonance
+18. Game Developer, CDPR quest design takeaways (GDC 2023): https://www.gamedeveloper.com/marketing/10-key-takeaways-from-the-quest-design-of-cyberpunk-2077-and-the-witcher-3
+19. GDC Vault, Smith & Worch, "What Happened Here?" (2010): https://www.gdcvault.com/play/1012647
+20. Nieman Storyboard, write-up of that talk: https://niemanstoryboard.org/2011/01/14/harvey-smith-on-environmental-storytelling-and-embedding-narrative/
+21. Game Developer, Carson, environmental storytelling and theme parks: https://www.gamedeveloper.com/design/environmental-storytelling-creating-immersive-3d-worlds-using-lessons-learned-from-the-theme-park-industry
+22. Game Developer, Gone Home's design constraints: https://www.gamedeveloper.com/design/how-i-gone-home-i-s-design-constraints-lead-to-a-powerful-story
+23. PCGamesN, Gaynor interview: https://www.pcgamesn.com/indie/interview-fullbrights-steve-gaynor-what-made-gone-home-work
+24. Kotaku, how Zelda dungeons are designed (Boss Keys): https://kotaku.com/a-look-at-how-zelda-dungeons-are-designed-1787085981
+25. PC Gamer, designing a great Metroidvania map: https://pcgamer.com/how-to-design-a-great-metroidvania-map
+26. Boss Keys, the world design of Hollow Knight (transcript): https://amara.org/subtitles/1YBjcP2T6VPf/en/1/download/The%20World%20Design%20of%20Hollow%20Knight%20%20Boss%20Keys.en.txt
+27. Game Developer, the foundation of Metroidvania design: https://www.gamedeveloper.com/design/the-foundation-of-metroidvania-design
+28. TheGamer, Dark Souls interconnected design: https://www.thegamer.com/dark-souls-1-fromsoftwares-magnum-opus-of-interconnected-level-design/
+29. Chalmers thesis on readable ability gating: https://odr.chalmers.se/bitstreams/8525149d-438e-4256-aa12-6ef74f4c45ae/download
+30. Schell, the lens of the interest curve: https://gamefroot-developer.gitbooks.io/jesse-schell-the-art-of-game-design-lenses-1-to-1/content/061.html
+31. Valve, AI systems of Left 4 Dead (Booth): https://cdn.fastly.steamstatic.com/apps/valve/2009/ai_systems_of_l4d_mike_booth.pdf
+32. Game Developer, Uncharted 2 pacing principles: https://gamedeveloper.com/design/charting-through-pacing-of-uncharted-2-part-1---pacing-principles
+33. FRVR, Uncharted set-piece overload: https://frvr.com/blog/news/oh-my-god-weve-got-to-have-set-pieces-uncharted-2-designer-explains-how-its-unprecedented-success-caused-uncharted-3s-big-flaw/
+34. PC Gamer, CDPR rejects 90 % of quest pitches: https://pcgamer.com/games/rpg/how-are-cd-projekts-side-quests-so-good-cyberpunk-quest-designer-says-they-reject-over-90-of-their-pitches
+35. MCV, the war on fetch quests: https://mcvuk.com/the-witcher-3-quest-designers-talk-balancing-story-with-gameplay-and-declaring-war-on-fetch-quests/
+36. PC Gamer, the Like a Dragon director on side quests: https://www.pcgamer.com/games/rpg/like-a-dragon-series-director-sums-up-why-sidequests-are-essential-to-a-great-rpg-with-a-single-metaphor-a-good-main-dish-alone-will-not-earn-you-a-michelin-star
+37. Screen Rant, the Spider-Man backpacks: https://screenrant.com/marvels-spiderman-backpacks-easter-eggs-new-york-landmarks/
+38. GamesRadar, "Making Collectibles Count" (GDC 2025): https://www.gamesradar.com/games/the-legend-of-zelda/im-lookin-at-you-korok-seeds-former-diablo-and-ghost-of-tsushima-dev-outlines-what-makes-a-good-collectible-and-dunks-zelda-breath-of-the-wilds-worst-grind-into-c-tier
+39. GamesRadar, you were never meant to find every Korok seed: https://www.gamesradar.com/zelda-breath-of-the-wild-has-a-ridiculous-amount-of-korok-seeds-because-you-were-never-meant-to-find-them-all
+40. Unreal Engine, It Takes Two marries story and gameplay: https://www.unrealengine.com/developer-interviews/it-takes-two-lovingly-marries-story-and-gameplay-together
+41. TIME, Super Mario Odyssey E3 interview: https://time.com/4816417/super-mario-odyssey-interview-e3/
+42. PC Gamer, Shen on short games: https://www.pcgamer.com/games/rpg/former-starfield-lead-quest-designer-says-were-seeing-a-resurgence-of-short-games-because-people-are-becoming-fatigued-with-100-hour-monsters
+43. Tampere PlayLab, respect players' time: https://blogs.tuni.fi/playlab/features/time-is-fleeting-and-various-other-things-so-please-have-some-respect-for-it/
+44. GamesBeat, Breath of the Wild's chemistry engine: https://gamesbeat.com/the-legend-of-zelda-breath-of-the-wild-makes-chemistry-just-as-important-as-physics/
+45. PC Gamer, immersive-sim designers roundtable: https://pcgamer.com/the-designers-of-dishonored-bioshock-2-and-deus-ex-swap-stories-about-making-pcs-most-complex-games
+46. Giant Bomb, "It's coming from inside the house": https://giantbomb.com/articles/it-s-coming-from-inside-the-house
+
+---
+
+## 2. Premise
+
+**Logline.** In a family apartment, one pocket-sized green soldier holds a spark of life. He lends it
+to tanks, planes, dolls and dinosaurs to stop a heartbroken wind-up night-light. Before the birthday
+party at the end of the week, the night-light means to drain the glow out of every toy in the home.
+
+**Our angle.** The toys are *not* secretly alive, and nobody is hiding from the humans. Only one toy
+is awake. Everything else is truly asleep: plastic, plush and tin. Possession is literal:
+
+- **Why Pip can possess.** On her first day of school, Noa wrote **BRAVE** on his base in marker and
+  carried him in her pocket all day. That night, during a storm, Grandpa's lantern *Lumen* poured its
+  warmest glow into the soldier she was clutching. Pip woke up. Lumen's glow is the **spark**.
+  Lending it to a toy (diving in) wakes that toy for as long as Pip is inside.
+- **What it costs.** Each time Pip leaves a toy, a sliver of his spark stays behind. That is why the
+  toys he has ridden begin to stir on their own: they become friends who talk, help and follow the
+  story. Pip's own spark gets thinner each time. He doesn't know this until the midpoint.
+- **The mirror.** Lumen does the opposite. It *takes* glow from toys to stay lit, leaving them
+  **Dimmed**: cold blue eyes, stiff and puppet-like. Dimmed toys are the enemies. Pip gives; Lumen
+  takes. Both do it because they are afraid of being forgotten.
+
+**Themes.** Growing up without throwing away; courage as giving, not keeping; being remembered vs.
+lasting forever; a home seen through its objects.
+
+**Tone.** Warm, funny, a little bittersweet: a Saturday-morning cartoon with heart. Toy-scale action
+stays cartoon (no blood: toys break into plastic parts, then wake up again later).
+
+---
+
+## 3. Cast
+
+### Pip (protagonist): Private Pip, the green trooper
+- **Want:** be a real hero. Bring his lost platoon home, defeat Lumen and save the toybox.
+- **Need:** learn that courage is giving something of yourself, and that he can't hold on to
+  everything (or everyone) forever.
+- **Arc:** eager rookie who salutes everything → leader who rallies the house's toys → gives his
+  last spark to rewind Lumen instead of destroying it. The epilogue answers the cost: Noa writes BRAVE
+  again, and the spark comes back faint and small, enough. This is set up in chapter 1 and paid off at
+  the end.
+- **Voice:** short, keen, military-cartoon ("Private Pip, reporting!"). His blips are high and
+  bouncy.
+
+### Bramble (companion): the teddy bear
+- The first toy Pip ever lends his spark to (chapter 1). Afterwards he keeps a sliver: awake, but
+  "too heavy and too sleepy to keep up".
+- **Not a burden (research §2):** Bramble stays at **base camp** in the toy chest and talks to Pip
+  through a toy walkie-talkie clipped to Pip's back ("Bramble to Pip, over"). He gives hints, banter
+  and warmth, never escort missions. Pip can still ride him as a possessable teddy whenever one is
+  near. At set pieces he joins physically.
+- **Arc:** anxious → brave in his own way. At the midpoint Lumen dims him (the stakes become
+  personal). In chapter 5 Pip rescues him. In the finale he holds the line so Pip can climb.
+- **Voice:** slow, low blips; long "mmm"s; loves naps and honey-coloured things.
+
+### Lumen (antagonist): the brass moon-lantern night-light
+- A wind-up lantern: a brass crescent moon with a pierced star shade and a music-box tune. It was
+  built 40 years ago by Noa's grandfather **Jules**, a watchmaker, for Noa's mum when *she* was scared
+  of the dark. Grandpa is gone now. Lumen watched over two generations of children.
+- **Motive:** the parents bought Noa a new star projector for her 8th birthday (Saturday). Lumen has
+  been put on the top shelf of the hall cabinet in a box marked "STORAGE". Its spring is nearly run
+  down, and it believes that once it goes dark it will be forgotten forever. So it learned to *pull*
+  glow out of toys to stay lit. On the birthday night it means to drain every toy at once and shine
+  so bright that the family can never put it away.
+- **Why we understand it:** it isn't wrong that it is being put away. It is wrong about what being
+  remembered means. Pip, who owes it his life, is the one who can tell it.
+- **Presence across the story (research §2):** its tune drifts through rooms; its cold light flickers
+  under doors; Dimmed toys carry its blue glow. It speaks to Pip only in chapter 2's broadcast, in
+  chapter 4 (the reveal) and in the finale.
+
+### The toys (each possessable toy is a character and an ability key)
+| Toy | Name | Character | Story role |
+|---|---|---|---|
+| Teddy Bear | **Bramble** | gentle worrier, nap expert | companion (above) |
+| Monster Racer | **Dash** | hyper, counts everything in seconds | ch. 1 ally; time trials |
+| Cymbal Monkey | **Clash** | Lumen's first victim; can't stop clashing | ch. 1-2 mini-boss, then a friend; climbs |
+| Wind-up Robot | **Seven** | literal, polite, very honest | ch. 2 ally (found in the fridge, frozen stiff) |
+| Wind-up Dino | **Gobble** | always hungry, secretly shy | ch. 2 boss (Dimmed), then an ally |
+| Pirate Captain | **Captain Corkbeard** | grand, theatrical, terrified of the plughole | ch. 3 boss (Dimmed), then an ally |
+| Glam Doll | **Coco** | performer, sharp tongue, warm heart | ch. 3 ally; the stage-show side quest |
+| Prop Plane | **Skylark** | dreamer who has never flown outdoors | ch. 4 ally (high places) |
+| RC Tank | **Brick** | grumpy veteran who lost his remote years ago | ch. 4 ally (heavy firepower) |
+| Knight | **Sir Wobblesworth** | pompous, honourable, wobbly | ch. 6 ally (shield vs. Lumen's beams) |
+| Ninja | **Hush** | says nothing at all ("..."); teaches stealth | ch. 5 ally |
+
+### The family (never shown; told through objects, sounds and notes)
+- **Noa** (8): drawings everywhere, a birthday on Saturday, half-afraid of the dark, too proud to say
+  so.
+- **Inès** (mum, architect): plans on the fridge, measuring tapes, the "STORAGE" labels.
+- **Sam** (dad): cooks, plays the piano badly, leaves sticky notes.
+- **Théo** (baby, 1): the high chair, the baby monitor, chewed toys.
+- **Grandpa Jules** (watchmaker, gone): his letters in a book, his tools, the lantern.
+- **Biscotte** (the cat): a force of nature, shown as a shadow, a paw and a purr. A stealth hazard,
+  never a villain.
+
+---
+
+## 4. The world at toy scale
+
+The apartment is the map, one floor. The trooper is 1.8 units tall; 1 unit ≈ 2.8 cm. A step is a
+cliff, the hallway a highway, a fridge a skyscraper. Rooms are joined by doors (ajar, or a crawl gap
+under a closed door), a cat flap and a vent.
+
+```
+                 ┌──────────────┐
+                 │   BATHROOM   │
+                 └──────┬───────┘
+┌──────────┐     ┌──────┴────────────────────────┐     ┌──────────────┐
+│ BEDROOM  ├─────┤   HALLWAY (hub, hall cabinet) ├─────┤   KITCHEN    │
+│ (Noa's)  │     │   STORAGE shelf = Lumen's lair│     │              │
+└──────────┘     └──────┬────────────────────────┘     └──────┬───────┘
+                        │                                     │ cat flap
+                 ┌──────┴────────────────────────────────────┴┐
+                 │               LIVING ROOM                   │
+                 └─────────────────────────────────────────────┘
+```
+
+- **Noa's bedroom** (base camp in the toy chest): desk, bookshelf, bed, play-mat.
+- **Hallway** (new, the hub): long runner rug, coat stand, shoe rack, the tall **hall cabinet** with
+  the STORAGE box on top (Lumen's lair), radiator, a door to every room.
+- **Kitchen:** fridge, toaster, microwave, oven, kettle, sink, drawers, the pet corner.
+- **Bathroom:** bath (taps fill it), toilet (flush), sink, the washing machine (laundry corner).
+- **Living room:** TV and remote, piano, radio, bookcase, fireplace, sofa (under-sofa crawl).
+
+Time passes over the week (morning → afternoon → golden hour → night), and rooms change between
+visits: the party decorations grow, the STORAGE box moves, the Dimmed toys' blue light spreads
+(research §1, "show time passing").
+
+---
+
+## 5. Abilities and unlock order (the keys)
+
+Possession is the one verb. Every new toy is a new key, introduced safely, developed, twisted, then
+retired as the main gimmick of the next chapter (kishōtenketsu per ability).
+
+| # | Unlock (chapter) | Ability = key | Opens / used for |
+|---|---|---|---|
+| 0 | Pip (ch. 1) | walk, jump, crouch-crawl, **interact** (pull, open, press, read) | books, drawers, switches; under-door gaps |
+| 1 | Bramble, teddy (ch. 1) | **heavy**: presses heavy buttons, pushes big things, ground slam | toy-chest lid, remote buttons, the stuck drawer |
+| 2 | Dash, racer (ch. 1) | **speed**: boost runs, ramp jumps, timed gates | closing-door runs, time trials |
+| 3 | Clash, monkey (ch. 2) | **climb**: scales cords, curtains and towels (monkey-only climb spots) | curtain to the windowsill, towel to the vanity |
+| 4 | Seven, robot (ch. 2) | **hover jump + laser**: crosses gaps, burns thread, powers sensors | counter gaps, sewing-thread gates |
+| 5 | Gobble, dino (ch. 2) | **roar**: knocks things over, scares Dimmed toys, wakes stuck appliances | stuck oven door, Dimmed patrols |
+| 6 | Corkbeard, pirate (ch. 3) | **cork shot**: hits far buttons, sails the bath | far switches, the plug chain |
+| 7 | Coco, doll (ch. 3) | **double jump + dash** | high ledges without a ramp |
+| 8 | Skylark, plane (ch. 4) | **flight** | bookcase top, cabinet top, high shelves |
+| 9 | Brick, tank (ch. 4) | **firepower + armour** | breaking Dimmed barricades, heavy pushing |
+| 10 | Hush, ninja (ch. 5) | **stealth dash, wall vault** | night patrols, the cat |
+| 11 | Sir Wobblesworth, knight (ch. 6) | **shield**: blocks Lumen's cold beams | the finale's beam corridors |
+
+Gates are readable: every gate shows an icon of the toy that opens it (a paw print for heavy, a
+banana for climb, wings for flight...), and the first time Pip sees one, Bramble says what it needs.
+Several gates are shown chapters before they can be opened (research §5).
+
+---
+
+## 6. Chapters (main path)
+
+Each chapter: a beat list with intensity (1 calm to 5 peak), the milestones (story-gating
+interactions), the boss or set piece, and the music. Music reuses the director (calm room set while
+exploring, battle set in fights, stingers at milestones).
+
+### Chapter 1: "BRAVE" (Monday morning, bedroom) · designed 1.5 h
+| Beat | Int. | Milestone |
+|---|---|---|
+| Wake on the desk; Noa's marker "BRAVE" on Pip's base (camera rail) | 1 | interact: read the base |
+| Walkie-talkie crackles: Bramble, half-asleep, can't move | 1 | find the walkie-talkie in the pencil pot |
+| Bramble lost his button eye: it fell into a book on the shelf | 2 | pull books out of the shelf, open them, find the button |
+| Climb down via the desk lamp cord / the chair; first possession: Bramble | 2 | possess the teddy (introduce) |
+| Heavy press: Bramble pushes the stuck toy-chest lid open: base camp | 2 | interact as teddy (develop) |
+| Lumen's tune from the hallway; the room goes cold blue; Clash (Dimmed monkey) attacks | 4 | defeat Clash (twist: the toy you rode now fights you) |
+| Dash the racer: the door is closing; boost under it before it shuts | 3 | timed run (conclude) |
+| Crawl under the door → hallway; chapter end card | 1 | room transition |
+
+### Chapter 2: "The Long Hall" (Tuesday afternoon, hallway + kitchen) · designed 2 h
+- Hallway hub intro: every door shown, three of them locked by gates you can't open yet (signposting).
+- Clash wakes from his Dimming, ashamed; Pip forgives him; the monkey **climbs** (introduce).
+- Kitchen: the fridge (hinged door, cold mist) holds **Seven** the robot, frozen stiff. Get him out:
+  microwave him gently (timer dial), funny fail if it's too long.
+- Toaster launch to the counter (funny use as story tool); Seven's hover-jump across the sink gap.
+- **Boss: Gobble the Dimmed dino** in the pet corner. Use the oven light to reveal his weak spot, then
+  roar back as Gobble.
+- Lumen's first broadcast through the kitchen radio: a voice, a tune, a threat that sounds like a
+  plea.
+
+### Chapter 3: "High Tide" (Wednesday, golden hour, bathroom) · designed 2 h
+- Bath taps (hot/cold) fill the tub; the water level rises to reach the ducks' island.
+- Coco the doll on the vanity: double jump; her side quest begins.
+- Toilet flush as a funny set piece (a Dimmed toy gets flushed... and comes back clean).
+- **Boss: Captain Corkbeard, Dimmed**, on a rubber-duck flotilla in the bath. Pull the plug chain
+  (cork-shot it as the pirate) to drain the "sea" around him.
+- Quiet beat after the fight: Corkbeard, freed, talks about his old ship (the shampoo bottle).
+
+### Chapter 4: "Channel Surfing" (Thursday, living room) · designed 2.5 h · **midpoint**
+- TV and remote: Bramble (carried there) jumps on the big buttons; channels switch, an original
+  cartoon plays (shader).
+- Skylark the plane: the first flight to the bookcase top (introduce flight safely).
+- Brick the tank: his remote is under the sofa (crawl); he rejoins grumbling.
+- Piano keys: play Lumen's tune (heard all week) to open the music box hidden in the piano bench.
+- **Reveal (midpoint reversal):** inside is Grandpa's letter: "the lantern gives a little of its light
+  to whatever a child holds tight at night". Lumen made Pip. Then Lumen appears, explains its fear,
+  and dims **Bramble** in front of Pip. Pip learns his spark wears thin with every possession.
+- Chapter end: Pip alone; the walkie-talkie is silent. (The low point.)
+
+### Chapter 5: "Lights Out" (Friday night, whole apartment) · designed 2 h
+- Night lighting; light switches matter (dark = hidden, lit = seen).
+- Hush the ninja teaches stealth through Dimmed patrols in the hallway.
+- Biscotte the cat (shadow, paw) in the kitchen: a stealth set piece, the cat flap shortcut.
+- Rescue Bramble from the laundry: the washing machine (open, cycle, spin) in the bathroom.
+- Bramble wakes, warm again, thanks to Pip's spark, so the cost is real and Pip pays it willingly.
+
+### Chapter 6: "The Party Plan" (Saturday morning, kitchen + living room) · designed 2 h
+- The family prepares the party (sounds, notes, balloons, the cake in the fridge).
+- Pip rallies every friend he has made (each one shows up for a reason set up earlier).
+- Sir Wobblesworth's shield: blocking cold beams (introduce/develop).
+- **Set piece: the siege of the cake table.** Lumen's Dimmed army attacks; defend with every toy
+  (survive objective).
+- Lumen goes back to the STORAGE shelf for the night. The plan: climb the hall cabinet tonight.
+
+### Chapter 7: "The Winding Key" (Saturday night, hallway + bedroom) · designed 1.5 h
+- The ascent of the hall cabinet: every ability used once more (climb, hover, fly, shield).
+- **Final boss: Lumen** in three phases.
+  1. Cold beams (shield).
+  2. Dimmed waves (Pip's friends hold the line).
+  3. Lumen's spring nearly stops, the light gutters, and Pip has to choose.
+- **Climax (the game's verbs at full strength):** Pip doesn't break Lumen. He holds the winding key
+  (hold-to-interact while the friends defend him) and gives his last spark to wind it. Lumen's light
+  turns warm, and every Dimmed toy wakes softly.
+- **Epilogue (morning):** Noa finds the lantern and asks to keep it by her bed, next to the new
+  projector. Pip is just plastic now... until she picks him up and writes **BRAVE** on his base again.
+  His spark flickers back: small, enough.
+- Post-game: free roam of the apartment with side quests and collectibles.
+
+### Pacing graph (intensity per chapter, 1-5)
+`ch1 2→4→1 · ch2 2→3→5→2 · ch3 2→3→5→1 · ch4 2→3→4→5(reveal)→1 · ch5 3→4→3→2 · ch6 2→3→5→2 · ch7 4→5→5→1`
+Each chapter ends low (a rest), puzzles sit outside the peaks, and the finale tops everything.
+
+---
+
+## 7. Side quests (one per friend: they show the hero's other sides)
+
+| Quest | Friend | What it adds | Main verbs |
+|---|---|---|---|
+| Nap Spot | Bramble | the cosiest spot in the house (sun patch, radiator) | explore, interact |
+| Time Trials | Dash | a gate run in every room, medals | race |
+| Clash's Concert | Clash | play a tune on the piano keys; an apology to the toys he scared | interact, rhythm |
+| The Missing Key | Seven | his own wind-up key is lost in a kitchen drawer | open drawers, deliver |
+| Gobble's Diet | Gobble | fridge foods he's allowed (a gentle joke about being shy) | fridge, deliver |
+| Corkbeard's Treasure | Corkbeard | the old ship (shampoo bottle) and the pearl (a bath bead) | swim, cork shot |
+| Coco's Comeback | Coco | the stage show: lights, curtains, radio music, an audience of toys | switches, curtains, radio |
+| First Flight | Skylark | rings through the living room; the window at last (a view, not outside) | fly |
+| Brick's Remote | Brick | the lost remote; he admits he missed being played with | crawl, deliver |
+| The Silent Dojo | Hush | stealth challenge rooms at night | stealth |
+| The Lance | Sir Wobblesworth | his lost lance (a cocktail stick) in the kitchen | find, deliver |
+| Grandpa's Watch | (Pip) | the collectible watch parts (below) | everything |
+
+## 8. Collectibles (curiosity, with story)
+
+- **The Lost Platoon (40 green soldiers):** Pip's bucket spilled years ago; they're scattered
+  (under the sofa, in drawers, inside the fridge door, in a boot). They're not awake. Pip brings each
+  one home and they line up at base camp, so the camp visibly grows.
+- **Grandpa's Watch Parts (12 gears and springs):** hidden in the most interaction-heavy places (in a
+  book, behind the toaster crumb tray, in the piano). Each comes with one line from Grandpa's
+  notebook, and together they tell his story. All 12 repair his pocket watch: an extra scene in the
+  epilogue.
+- **Noa's Stickers (24):** her drawings on walls and inside cupboards, small jokes and fears; they
+  build her character.
+- None is required; counters show in the journal per room.
+
+## 9. Enemies, bosses, set pieces
+
+- **Dimmed toys** (enemies): any roster toy with cold blue eyes, driven by the bot AI
+  (`bot_controller.gd`) on an enemy team; they hit softer on Easy. A Dimmed toy beaten falls asleep
+  and later wakes as itself.
+- **Bosses:** Clash (ch. 1), Gobble (ch. 2), Corkbeard (ch. 3), Lumen's avatar (ch. 4, unwinnable
+  moment), the cake siege (ch. 6), Lumen (ch. 7). Bosses are roster toys with boosted health and a
+  mechanic tied to a household object (oven light, bath plug, TV remote, cold beams, winding key).
+- **Set pieces:** the closing door run, the fridge thaw, the toaster launch, the bath flood, the TV
+  channel surf, the midpoint reveal, the night patrol, the cat, the washing machine, the cake siege,
+  the cabinet ascent.
+
+## 10. Music needs (for the lead)
+
+The existing director covers exploring (calm room sets), fighting (battle sets), night (night
+sets) and stingers (possess, lead...). Story-specific tracks that would raise the emotional beats
+(none generated by this lane):
+
+| Track | Mood | Where | Length |
+|---|---|---|---|
+| Lumen's Tune (music box) | fragile, nostalgic, 3/4 waltz, celesta/music box | leitmotif: ch. 1 tease, ch. 4 piano, ch. 7 finale | 45 s loop |
+| Lumen Theme (boss) | music-box motif over orchestral toy percussion, minor | ch. 7 final boss | 2:30 loop |
+| The Reveal | quiet piano + strings variation of Lumen's tune | ch. 4 midpoint | 1:00 |
+| Night Patrol | sneaky pizzicato + soft clock ticks | ch. 5 stealth | 2:00 loop |
+| BRAVE (ending) | warm, hopeful, the tune in a major key | epilogue + credits | 2:00 |
+
+Until they exist the story uses the room sets and the `possess` / `lead` stingers.
+
+---
+
+## 11. Hours: designed vs built (kept honest)
+
+"Designed" is the target length of the chapter in the bible. "Built now" is our estimate for a first-time
+player of what exists today. It is not measured with players, and it is based on the number of objectives,
+the walking distances and the fights. "Verified" means that `story_smoke` (all objectives solved by script)
+passes and that screenshots were checked. It does **not** mean that a person played the chapter by hand.
+
+| Chapter | Room (single-room fallback until the apartment lands) | Designed | Built | Built now (est.) | Verified playable |
+|---|---|---|---|---|---|
+| 1 BRAVE | bedroom | 1.5 h | yes (vertical slice: 4 quests, 15 objectives, cutscenes, boss, race, 10 finds) | 20-30 min | yes: `story_ch1` walkthrough + `story_smoke` (screens checked) |
+| 2 The Long Hall | kitchen (the hallway part is told in dialogue for now) | 2 h | partial (3 quests, boss with oven-light mechanic) | 15-20 min | smoke only |
+| 3 High Tide | bathroom | 2 h | partial (1 quest, 8 objectives, boss with plug mechanic) | 15 min | smoke only |
+| 4 Channel Surfing (midpoint) | living room | 2.5 h | partial (4 quests, piano puzzle, letter, the reveal) | 20-25 min | smoke only |
+| 5 Lights Out | bathroom at night | 2 h | partial (stealth, rescue) | 10-15 min | smoke only |
+| 6 The Party Plan | living room | 2 h | partial (siege with 4 waves) | 10-15 min | smoke only |
+| 7 The Winding Key | living room (bookcase top stands in for the hall cabinet) | 1.5 h | partial (ascent, waves, shadow boss, climax, epilogue) | 10-15 min | smoke only |
+| **Main path** | | **13.5 h** | | **~1.7-2.3 h** | |
+| Side quests (§7) | per room | 5-8 h | partial (10 written, one per friend, 2-4 objectives each) | ~40-60 min | data only (offered by room/chapter; not in the smoke) |
+| Collectibles (§8) | all | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | placement probed (`story_finds`: 0 problems), ch1 pickups played |
+| **Total today** | | **20-25 h** | | **~3-3.5 h** | |
+
+The gap between designed and built is mostly in three places:
+- the connected apartment (the hallway, travelling between rooms, revisits with new abilities);
+- side quests (10 of about 24 planned are written, and they are short);
+- the many collectibles per room.
+
+There is also per-chapter padding by real exploration puzzles, which only works once the interact lane's
+objects are in. The systems and data formats are built for that. See §14.
+
+## 12. Interactables needed (for the interact lane)
+
+The story drives objects only through the `Interact` API (`docs/STORY_CONTRACTS.md`): it listens to
+`interacted` / `state_changed` / `item_revealed`, and calls `set_locked`, `set_contents`, `set_state`.
+Ids follow the contract (`<room>.<object>[_<n>]`). **Bold** = the main path depends on it; the rest are
+used by side quests, collectibles or flavour.
+
+States the story reads are written as `{key: value}`. "Story locks" means the story calls
+`set_locked(id, true, reason)` until a milestone.
+
+### Bedroom (chapter 1, chapter 7 epilogue)
+| Id | Verbs | Behaviour the story relies on |
+|---|---|---|
+| **`bedroom.book_<n>`** (bookshelf books) | pull, open, read | pull out of the shelf, open; reveal `set_contents` item when opened. Story puts `button_eye` in one bottom-shelf book and a watch gear in another. `{open: true}` |
+| **`bedroom.toy_chest`** | open, close | heavy lid: `requires ["teddy", "tank", "robot", "dino"]`. Open = base camp. `{open: true}` |
+| **`bedroom.walkie_talkie`** | pick_up / collect | a small toy walkie-talkie on the desk (in or by the pencil cup). Story item `walkie`. |
+| `bedroom.drawer_<n>` (desk drawers) | open, close | containers (story puts a gear / a sticker inside) |
+| `bedroom.desk_lamp` | toggle | `{on: bool}`; flavour, ch5 night hiding |
+| `bedroom.light_switch` | toggle | `{on: bool}` room light (ch5 / ch7 night) |
+| `bedroom.curtains` | pull (open / close) | `{open: bool}` |
+| `bedroom.clock` | use (wind), read | flavour line "it's 7:42"; side quest |
+| `bedroom.night_light` | use | the empty socket where Lumen's moon used to glow (ch1 tease: "something used to be here") |
+
+### Hallway (chapters 2, 5, 7)
+| Id | Verbs | Behaviour |
+|---|---|---|
+| **`hallway.storage_box`** | open | the STORAGE box on top of the hall cabinet: Lumen's lair (ch7). Story locks it until ch7. |
+| **`hallway.lantern`** | use (hold) | **Lumen** itself, inside the box (ch7 climax): a long hold ("wind the key", ~4 s, interruptible) while enemies attack. `{wound: 0..1}` if possible; otherwise story times the hold from `interacted`. |
+| **`hallway.cabinet_<n>`** (hall cabinet doors / drawers) | open, close | climbing route up the cabinet (open drawers = steps). `{open: bool}` |
+| `hallway.phone` (landline on a hall table) | press (play message) | answering-machine message: story plays a dialogue (`interacted` with verb `press`) |
+| `hallway.shoe_rack`, `hallway.coat_pocket` | open / search | containers (collectibles) |
+| `hallway.radiator_valve` | use | flavour (warm spot: Bramble's nap side quest) |
+
+### Kitchen (chapters 2, 5, 6)
+| Id | Verbs | Behaviour |
+|---|---|---|
+| **`kitchen.fridge`** | open, close | inside must be walkable (shelves you can stand on); the story places the frozen robot toy (Seven) on a shelf and the birthday cake (ch6). `{open: bool}`; contents per shelf ok |
+| **`kitchen.microwave`** | open, close, use (timer) | `{open, running}`; when a run ends the story reads what was inside (thaw Seven: ch2). Needs `state_changed` when it dings. |
+| **`kitchen.toaster`** | push (lever) | pops after a moment; **launches whatever stands on top** up to the wall cabinets (ch2 route) |
+| **`kitchen.oven`** | open, toggle (light) | oven light on = lights the pet corner (ch2 boss weak spot). `{light: bool}` |
+| `kitchen.tap` | toggle | water runs; `{on: bool}` (Gobble's side quest, flavour) |
+| `kitchen.kettle` | toggle | boils, steam, click (ch5: steam hides you) |
+| `kitchen.drawer_<n>` / `kitchen.cupboard_<n>` | open | containers (Seven's wind-up key: side quest) |
+| `kitchen.radio` | toggle | `{on: bool}`; story uses it for Lumen's broadcast (ch2) |
+
+### Bathroom (chapters 3, 5)
+| Id | Verbs | Behaviour |
+|---|---|---|
+| **`bathroom.tap_bath`** | toggle | fills the bath: `{water: 0..1}` must rise while on (and stay); the story waits for `water >= 0.8` (ch3) |
+| **`bathroom.plug`** (plug chain) | pull | drains the bath: `water` falls to 0 (ch3 boss) |
+| **`bathroom.toilet`** | press (flush) | flush; story reads `interacted` (ch3 gag) |
+| **`bathroom.washing_machine`** | open, use (cycle) | door + cycle (ch5: Bramble is inside; open the door after the cycle). `{open, running}` |
+| `bathroom.tap_sink` | toggle | flavour |
+| `bathroom.mirror_cabinet` | open | container (gear) |
+
+### Living room (chapters 4, 6)
+| Id | Verbs | Behaviour |
+|---|---|---|
+| **`living_room.tv`** | toggle, press | `{on, channel}`; an original cartoon per channel. If one channel can show a "night lantern" image (Lumen's broadcast, ch4), the story will tune to it with `set_state`. |
+| **`living_room.remote`** | press (buttons: power, channel up/down) | big buttons, pressed by jumping on them or by a toy; power button stiff: `requires` heavy toy (teddy) in ch4 |
+| **`living_room.piano`** | press (keys) | each key plays a note; story listens to the sequence of key ids (`living_room.piano_key_<n>` or verb + state) to detect Lumen's tune (5 notes) |
+| **`living_room.piano_bench`** | open | container: Grandpa's letter (story item `letter`); story locks it until the tune is played |
+| `living_room.book_<n>` | pull, open | containers (gears, a photo) |
+| `living_room.lamp` (floor lamp), `living_room.curtains` | toggle / pull | Coco's stage-show side quest |
+| `living_room.radio` (or record player) | toggle | music on: stage show |
+| `living_room.clock` (mantel) | use | flavour |
+| `living_room.sofa_cushion_<n>` | pull / push | lift a cushion: hidden collectibles, Brick's remote (side quest) |
+
+**Ids already aligned with milestone A** (story data now targets them):
+- `kitchen.drawer_3` holds `seven_key` (side quest);
+- `kitchen.fridge` holds a watch gear;
+- `living_room.remote_power` with `set_requires(... ["teddy", "tank", "dino"])` in chapter 4;
+- `living_room.remote` (any button);
+- `living_room.tv` channel 4 ("Night Lantern") for Lumen's broadcast;
+- `living_room.book_1` (gear) and `book_2` (`cocktail_lance`).
+
+Every other id in the tables above is covered for now by a story **placeholder** (`StoryHotspots`, the
+chapter's `stub_spots`): a press spot at the right place that uses the Interact registry's locks and
+contents and reports through the Interact signals. A placeholder steps aside by itself the moment
+`Interact.find(id)` returns the real object, so the interact lane can build them in any order. Building
+the bold ones in the bedroom first would turn chapter 1 into a fully physical slice:
+`bedroom.walkie_talkie` (a yellow toy walkie-talkie stands on the desk now), `bedroom.book_*`,
+`bedroom.toy_chest`, `bedroom.door`.
+
+**Item models wanted** (revealed items; today any other id shows a gold star):
+
+| Item id (or prefix) | Look |
+|---|---|
+| `button_eye` | a dark brown 4-hole coat button (Bramble's eye) |
+| `seven_key`, `winding_key` | a brass wind-up key (key model ok) |
+| `gear:*` | a small brass gear (gear model ok) |
+| `soldier:*` | a little green army man |
+| `sticker:*` | a pink star sticker |
+| `pearl` | a pearly bath bead |
+| `cocktail_lance` | a cocktail stick with a paper flag |
+| `brick_remote` | a small RC remote with a tank sticker |
+| `letter`, `photo`, `walkie` | the existing models |
+
+**Pickups the story places itself** (collectibles lying around: green soldiers, watch gears,
+stickers) are auto-collected by walking over them (story code, `src/story/`), so they need nothing from
+the interact lane. Items inside containers use `set_contents` + the revealed `<container>.item`.
+
+## 13. Rooms and markers needed (for the house lane)
+
+**Rooms:** the five planned (bedroom, hallway, kitchen, bathroom, living room) are enough for the main
+path. The hallway needs, as decor or props:
+- a **tall hall cabinet** (about 70 units, climbable by drawers / doors, ledges) with the **STORAGE
+  box** on top;
+- a small hall table with the landline phone;
+- a shoe rack, a coat stand, a radiator and a runner rug.
+
+Optional, only if cheap: a laundry nook off the bathroom (otherwise the washing machine stands in the
+bathroom).
+
+**Connections the story uses:**
+- bedroom ↔ hallway: crawl under the bedroom door. This is the end of chapter 1, so the door must be
+  closed in chapter 1 and crawlable.
+- hallway ↔ kitchen: the door left ajar (vehicles pass).
+- hallway ↔ bathroom: a closed door with a crawl gap; the story unlocks it in chapter 3.
+- hallway ↔ living room: an ajar door.
+- kitchen ↔ living room: the **cat flap** (shortcut, chapter 5 stealth).
+- bathroom ↔ kitchen: a **vent** (chapter 5, optional route).
+
+The story needs a way to keep a passage shut until a milestone, for example
+`set_locked("hallway.door_bathroom", true, "...")` if doors are interactables, or a House call.
+
+**Markers** (`room.markers`, addressed `<room>.<name>`). The story uses each one as a spawn point,
+quest target, cutscene camera or boss arena. Positions in brackets are suggestions in the versus
+room's local space; on the single-room maps the story falls back to these values.
+| Marker | Use |
+|---|---|
+| `bedroom.desk_top` [30, 28.4, -40] | ch1 start (Pip wakes on the desk) |
+| `bedroom.desk_edge` [24, 28.4, -36] | ch1 first goal (the edge of the desk) |
+| `bedroom.floor_desk` [28, 0, -24] | ch1 "get down" goal |
+| `bedroom.bookshelf` [56, 0, 14] | ch1 books |
+| `bedroom.bed` [-53, 18.4, 18] | Bramble on the bed |
+| `bedroom.camp` [-8, 0, 36] | base camp (toy chest front) |
+| `bedroom.arena` [6, 0, 6] | ch1 boss arena (play-mat) |
+| `bedroom.door` [44, 0, 50] | ch1 end: crawl gap |
+| `bedroom.cam_window` [0, 40, 40] | cutscene camera |
+| `hallway.from_bedroom`, `hallway.from_kitchen`, `hallway.from_bathroom`, `hallway.from_living` | arrivals |
+| `hallway.cabinet_base`, `hallway.cabinet_top` | ch7 ascent start / boss arena |
+| `hallway.phone` | ch2 answering machine |
+| `kitchen.fridge_front`, `kitchen.counter`, `kitchen.pet_corner` (boss arena), `kitchen.cat_flap` | ch2, ch5 |
+| `bathroom.tub_rim`, `bathroom.tub_center` (boss arena), `bathroom.washer` | ch3, ch5 |
+| `living_room.tv_front`, `living_room.piano`, `living_room.bookcase_top`, `living_room.under_sofa`, `living_room.cake_table` | ch4, ch6 |
+
+Each room also needs a `<room>.start` marker, the default spawn when a save or chapter starts there.
+
+---
+
+## 14. How the story is built (for the lead and other lanes)
+
+**Code** (`src/story/`):
+- `story_director.gd`: `match.story`. It runs quests, actions and enemies, and handles saves.
+- `mode_story.gd`: the `"story"` game mode.
+- `story_state.gd`: the save data (see `docs/STORY_CONTRACTS.md` §3).
+- `story_data.gd`: loads JSON.
+- `story_launch.gd`: starts the story from a slot.
+- `story_rooms.gd`: builds the single-room story maps.
+- `story_markers.gd`: fallback markers.
+- `story_enemies.gd` and `story_enemy_controller.gd`: Dimmed toys on the bot AI. Beaten ones fall asleep.
+- `story_pickup.gd`: walk-over collectibles.
+- `story_lantern.gd`: Lumen.
+- `story_mood.gd`: the cold light.
+- `ui/`: HUD (objective, compass, waypoint, toasts, boss bar, titles), dialogue box with the synthesized
+  `voice.gd` blips and the drawn `portrait.gd`, the `cutscene.gd` camera rail, `story_menu.gd` (3 slots)
+  and `journal.gd`.
+- `story_api.gd`: the only door to the Interact autoload and the House API.
+- `stubs/house_stub.gd`: stands in for the House API until the house lane lands.
+- `story_hotspots.gd`: placeholders for objects the interact lane hasn't built yet (see §12).
+
+**Data** (`assets/story/`):
+- `cast.json`: speakers (name, colour, voice pitch/timbre, portrait look).
+- `items.json`, `collectibles.json`, `side_quests.json`.
+- `chapters/chN.json`.
+- `dialogue/*.json`.
+
+French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue line).
+`tools/i18n/fr_story.py` collects it into `strings.csv`; run `python tools/i18n/make_csv.py`.
+
+**A chapter** (`chapters/chN.json`):
+- `title`, `subtitle`, `room`, `time_of_day`, `start` (marker), `hours`.
+- `toys`: the named cast, `[{id, type, name, marker, offset, rot}]`. `id` is used by objectives (`toy`).
+- `setup`: actions run on every load (locks, contents).
+- `on_interact`: `{object id: [actions]}`, flavour reactions.
+- `cutscenes`: `{id: [shots]}`.
+- `first_quest`, `quests`.
+- `stub_spots`: placeholders `[{id, pos | marker + offset, verb, prompt, requires, reach, look}]`, used
+  only while `Interact.find(id)` is null.
+
+**A quest:**
+- `{id, main, title, desc, objectives: [...], on_start, on_done}`.
+- An objective is `{type, text, marker, checkpoint, save, on_start, on_done, ...}`.
+
+| type | fields | done when |
+|---|---|---|
+| `goto` | marker, radius | the hero is near the marker |
+| `interact` | target (id, `*` suffix = prefix), verb?, kind? | `Interact.interacted` fires for it (by that toy kind) |
+| `state` | target, key, op, value | `Interact.get_state(target)[key] op value` |
+| `collect` / `have` | item, count | the item is in the bag (a revealed `<container>.item` collected gives it) |
+| `deliver` | item, toy or marker, radius, consume | the hero brings the item there |
+| `possess` / `unpossess` | kind?, toy? | the hero rides that toy / is back on foot |
+| `defeat` | tag | every enemy spawned with that tag is beaten |
+| `race` | checkpoints [markers], time, bonus, kind, radius | all hoops passed in time (it restarts on failure) |
+| `survive` | time, waves [{at, kind, marker, count, tag}] | the time has passed |
+| `stealth` | marker, tag, detect | the marker is reached without a Dimmed toy of that tag hunting you (else back to the checkpoint) |
+| `sequence` | targets [ids] | the ids are interacted with in that order |
+| `talk` / `cutscene` / `wait` | dialogue / cutscene / time | it played |
+| `flag`, `room`, `chapter_end` | | |
+
+**Actions:**
+- story flow: `dialogue {id, scene, once}`, `note`, `cutscene`, `title`, `start_quest {id, requires}`, `chapter_end`;
+- toys and the bag: `unlock_toy {kind, name}`, `give_item`, `take_item`, `move_toy`, `remove_toy`, `flag`;
+- objects (through the Interact API): `lock` / `unlock`, `contents`, `set_state`;
+- enemies: `spawn_enemy {kind, marker, tag, count, boss, health, shielded, wreck}`, `unshield {tag}`, `clear_enemies`;
+- position and saving: `teleport`, `checkpoint`, `save`;
+- presentation: `mood {cold|normal}`, `lantern {marker, glow cold|warm|off|remove}`, `toast`, `sting`, `sfx`, `wait`;
+- `launch`: only while the real toaster is missing (placeholder for its launch).
+
+**A dialogue** (`dialogue/*.json`):
+- `{id: {mode: "scene" | "radio", lines: [{who, en, fr, radio?}]}}`.
+- Scene dialogues stop the game and advance with A / Space / E (B skips).
+- Radio dialogues play while you move.
+
+**A collectible** (`collectibles.json`):
+- categories `soldier` / `gear` / `sticker`, each `{id, room, pos | marker}`, or `container` (an
+  Interact id), plus `note` (gears).
+- Free ones are walk-over pickups; the ones in a container come out through `set_contents`.
+
+**An interactable:** see `docs/INTERACTION.md` (interact lane). The story needs the ids in §12.
+
+**Tests:**
+- `tools/shot.ps1 -Scenario story_ch1`: chapter 1 walkthrough, screenshots.
+- `story_smoke [-Extra "--from=N"]`: plays every chapter by solving each objective; exit code 6 if stuck.
+- `story_ui`: pause menu, journal tabs.
+- Saves of these scenarios go to slot 3 (index 2).

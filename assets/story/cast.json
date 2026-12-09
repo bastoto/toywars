@@ -1,0 +1,130 @@
+{
+	"pip": {
+		"name": "Pip",
+		"name_fr": "Pip",
+		"color": "#7ccf5a",
+		"pitch": 520,
+		"timbre": "round",
+		"look": "pip"
+	},
+	"bramble": {
+		"name": "Bramble",
+		"name_fr": "Bramble",
+		"color": "#d39a5e",
+		"pitch": 210,
+		"timbre": "soft",
+		"look": "bramble"
+	},
+	"lumen": {
+		"name": "???",
+		"name_fr": "???",
+		"color": "#8fbcff",
+		"pitch": 330,
+		"timbre": "bell",
+		"look": "lumen"
+	},
+	"lumen_named": {
+		"name": "Lumen",
+		"name_fr": "Lumen",
+		"color": "#8fbcff",
+		"pitch": 330,
+		"timbre": "bell",
+		"look": "lumen"
+	},
+	"clash": {
+		"name": "Clash",
+		"name_fr": "Clash",
+		"color": "#e8a85a",
+		"pitch": 440,
+		"timbre": "buzzy",
+		"look": "monkey"
+	},
+	"dash": {
+		"name": "Dash",
+		"name_fr": "Dash",
+		"color": "#ff6a48",
+		"pitch": 640,
+		"timbre": "buzzy",
+		"look": "racer"
+	},
+	"seven": {
+		"name": "Seven",
+		"name_fr": "Sept",
+		"color": "#9fb4c8",
+		"pitch": 380,
+		"timbre": "bell",
+		"look": "robot"
+	},
+	"gobble": {
+		"name": "Gobble",
+		"name_fr": "Gobble",
+		"color": "#6fcf6a",
+		"pitch": 170,
+		"timbre": "buzzy",
+		"look": "dino"
+	},
+	"corkbeard": {
+		"name": "Captain Corkbeard",
+		"name_fr": "Capitaine Barbe-Bouchon",
+		"color": "#c75a4a",
+		"pitch": 250,
+		"timbre": "round",
+		"look": "pirate"
+	},
+	"coco": {
+		"name": "Coco",
+		"name_fr": "Coco",
+		"color": "#ff8fcf",
+		"pitch": 560,
+		"timbre": "round",
+		"look": "doll"
+	},
+	"skylark": {
+		"name": "Skylark",
+		"name_fr": "Alouette",
+		"color": "#ffd25a",
+		"pitch": 480,
+		"timbre": "soft",
+		"look": "plane"
+	},
+	"brick": {
+		"name": "Brick",
+		"name_fr": "Brique",
+		"color": "#8a9a5a",
+		"pitch": 150,
+		"timbre": "buzzy",
+		"look": "tank"
+	},
+	"hush": {
+		"name": "Hush",
+		"name_fr": "Chut",
+		"color": "#6a6a8a",
+		"pitch": 300,
+		"timbre": "soft",
+		"look": "ninja"
+	},
+	"wobble": {
+		"name": "Sir Wobblesworth",
+		"name_fr": "Sire Bancal",
+		"color": "#b8c0d0",
+		"pitch": 230,
+		"timbre": "round",
+		"look": "knight"
+	},
+	"jules": {
+		"name": "Grandpa's notebook",
+		"name_fr": "Le carnet de Papi",
+		"color": "#e8c37a",
+		"pitch": 200,
+		"timbre": "soft",
+		"look": "jules"
+	},
+	"radio": {
+		"name": "Radio",
+		"name_fr": "Radio",
+		"color": "#ffc24a",
+		"pitch": 300,
+		"timbre": "bell",
+		"look": "radio"
+	}
+}
