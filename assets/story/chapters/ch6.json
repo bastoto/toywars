@@ -323,6 +323,96 @@
 					]
 				},
 				{
+					"type": "state",
+					"target": "kitchen.kettle",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"text": "Seven's plan: make the kitchen sound like a party. First, the kettle",
+					"text_fr": "Le plan de Sept : que la cuisine ait l'air d'une fête. D'abord, la bouilloire",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c6_decoy",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "kitchen.toaster",
+					"verb": "push",
+					"text": "The toaster: push the lever",
+					"text_fr": "Le grille-pain : baisse la manette"
+				},
+				{
+					"type": "state",
+					"target": "kitchen.radio",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"text": "The kitchen radio, loud",
+					"text_fr": "La radio de la cuisine, fort"
+				},
+				{
+					"type": "state",
+					"target": "kitchen.microwave",
+					"key": "running",
+					"op": "==",
+					"value": true,
+					"text": "And the microwave: shut the door and start it, for the ding",
+					"text_fr": "Et le micro-ondes : ferme la porte et lance-le, pour le ding",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_decoy_done",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "survive",
+					"time": 30,
+					"marker": "kitchen.fridge_front",
+					"checkpoint": "kitchen.door",
+					"text": "It worked! Too well. Two scouts through the cat flap: keep them off the fridge",
+					"text_fr": "Ça a marché ! Trop bien. Deux éclaireurs par la chatière : éloigne-les du frigo",
+					"waves": [
+						{
+							"at": 1,
+							"kind": "teddy",
+							"marker": "kitchen.cat_flap",
+							"tag": "c6_raid",
+							"count": 2,
+							"name": "Dimmed teddy",
+							"health": 0.7
+						},
+						{
+							"at": 15,
+							"kind": "plane",
+							"marker": "kitchen.cat_flap",
+							"tag": "c6_raid",
+							"count": 1,
+							"name": "Dimmed plane",
+							"health": 0.6
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_raid_done",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c6_raid",
+					"checkpoint": "kitchen.door",
+					"text": "Calm the last scout",
+					"text_fr": "Calme le dernier éclaireur"
+				},
+				{
 					"type": "goto",
 					"marker": "living_room.door",
 					"radius": 12,
@@ -684,6 +774,51 @@
 						{
 							"do": "dialogue",
 							"id": "c6_plan",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "race",
+					"time": 40,
+					"bonus": 4,
+					"radius": 8,
+					"checkpoints": [
+						"living_room.cat_flap",
+						"kitchen.cat_flap",
+						"kitchen.pet_corner"
+					],
+					"text": "One Dimmed plane is fleeing with a birthday candle! After it: through the cat flap",
+					"text_fr": "Un avion assombri s'enfuit avec une bougie d'anniversaire ! Poursuis-le : par la chatière",
+					"fail": "It got away... no, there it is. Again!",
+					"fail_fr": "Il s'est échappé... non, le voilà. Encore !",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c6_chase",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c6_thief",
+					"text": "Corner it by the pet bowls and calm it",
+					"text_fr": "Coince-le près des gamelles et calme-le",
+					"on_start": [
+						{
+							"do": "spawn_enemy",
+							"kind": "plane",
+							"marker": "kitchen.pet_corner",
+							"tag": "c6_thief",
+							"name": "Dimmed plane",
+							"health": 0.6
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_candle",
 							"scene": true
 						}
 					]

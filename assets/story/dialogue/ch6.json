@@ -568,5 +568,80 @@
 				"fr": "Coin brisé. ... C'était le plus beau jour de ma carrière. Ne dis pas aux autres que j'ai dit « plus beau »."
 			}
 		]
+	},
+	"c6_decoy": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Pip. I have been studying Dimmed toys. They go towards noise and warmth, in that order, at an average speed of two tiles per second.",
+				"fr": "Pip. J'ai étudié les jouets assombris. Ils vont vers le bruit et la chaleur, dans cet ordre, à une vitesse moyenne de deux carreaux par seconde."
+			},
+			{
+				"who": "seven",
+				"en": "If this kitchen sounds like a party first, they will come here first. And the real party gets more time. Kettle, toaster, radio, microwave. Sam's Saturday, compressed.",
+				"fr": "Si cette cuisine a l'air d'une fête en premier, ils viendront ici en premier. Et la vraie fête gagne du temps. Bouilloire, grille-pain, radio, micro-ondes. Le samedi de Sam, compressé."
+			},
+			{
+				"who": "gobble",
+				"en": "Can the decoy party have snacks?",
+				"fr": "La fausse fête peut avoir des en-cas ?"
+			}
+		]
+	},
+	"c6_decoy_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Whistle, pop, music, ding. Acoustically, this kitchen is now hosting forty people. I am almost proud of it.",
+				"fr": "Sifflet, pop, musique, ding. Acoustiquement, cette cuisine reçoit maintenant quarante personnes. J'en suis presque fier."
+			}
+		]
+	},
+	"c6_raid_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "Nobody touched the fridge. I was standing very close to it. For guarding reasons.",
+				"fr": "Personne n'a touché au frigo. J'étais tout près. Pour des raisons de garde."
+			}
+		]
+	},
+	"c6_chase": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "It's got a candle! The number eight! Through the cat flap, towards the kitchen!",
+				"fr": "Il a une bougie ! Le chiffre huit ! Par la chatière, vers la cuisine !"
+			},
+			{
+				"who": "bramble",
+				"en": "Not the eight. She's been saying 'I'll be eight' for a whole year. Get it back, Pip!",
+				"fr": "Pas le huit. Elle dit « j'aurai huit ans » depuis un an entier. Récupère-la, Pip !"
+			}
+		]
+	},
+	"c6_candle": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Got it. A wax number eight, a bit bent. ...It was trying to take it to Lumen. A candle is a little light.",
+				"fr": "Je l'ai. Un huit en cire, un peu tordu. ... Il essayait de l'emporter à Lumen. Une bougie, c'est une petite lumière."
+			},
+			{
+				"who": "bramble",
+				"en": "Mmm. Everything in this house is trying to get her some light. Even the ones she dimmed.",
+				"fr": "Mmm. Tout dans cette maison essaie de lui apporter de la lumière. Même ceux qu'elle a éteints."
+			},
+			{
+				"who": "pip",
+				"en": "Then tonight we bring her some. The right way.",
+				"fr": "Alors ce soir, on lui en apporte. De la bonne façon."
+			}
+		]
 	}
 }

@@ -6082,6 +6082,10 @@ func sc_ixbeats(dev: Node) -> void:
 		["c6_wedge", 6, func(o): return str(o.get("tag", "")) == "c6_wedge", 10.0, -1.0],
 		["c7_noa", 7, func(o): return str(o.get("target", "")) == "bedroom.night_light", 9.0, -1.0],
 		["c7_out", 7, func(o): return str(o.get("text", "")).begins_with("Her light"), 9.0, -1.0],
+		["c6_raid", 6, func(o): return str(o.get("type", "")) == "survive" and str(o.get("text", "")).begins_with("It worked"), 25.0, -1.0],
+		["c6_chase", 6, func(o): return str(o.get("tag", "")) == "c6_thief", 12.0, -1.0],
+		["c7_ambush", 7, func(o): return str(o.get("type", "")) == "survive" and str(o.get("text", "")).begins_with("Hold Noa"), 25.0, -1.0],
+		["c7_clash", 7, func(o): return str(o.get("kind", "")) == "monkey" and str(o.get("type", "")) == "goto", 10.0, -1.0],
 		["c7_end", 7, func(o): return str(o.get("target", "")) == "hallway.lantern", 115.0, 4.0],
 	]
 	var only := str(dev.args.get("beats", ""))

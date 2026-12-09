@@ -44,6 +44,12 @@
 				0,
 				6
 			]
+		},
+		{
+			"id": "clash",
+			"type": "monkey",
+			"name": "Clash",
+			"marker": "hallway.shoe_rack"
 		}
 	],
 	"stub_spots": [],
@@ -124,6 +130,20 @@
 				},
 				{
 					"type": "goto",
+					"marker": "hallway.cabinet_base",
+					"radius": 12,
+					"text": "Gather everyone at the foot of the hall cabinet",
+					"text_fr": "Rassemble tout le monde au pied du buffet",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_gather",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
 					"marker": "bedroom.door",
 					"radius": 10,
 					"text": "Before the climb: look in on Noa",
@@ -183,7 +203,73 @@
 					"marker": "hallway.from_bedroom",
 					"radius": 10,
 					"text": "Back to the hall",
-					"text_fr": "Retour au couloir"
+					"text_fr": "Retour au couloir",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_ambush",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "knight",
+					"toy": "wobble",
+					"checkpoint": "hallway.from_bedroom",
+					"text": "An ambush at Noa's door! Take Sir Wobblesworth's shield",
+					"text_fr": "Une embuscade à la porte de Noa ! Prends le bouclier de Sire Bancal",
+					"on_start": [
+						{
+							"do": "move_toy",
+							"toy": "wobble",
+							"marker": "hallway.from_bedroom"
+						}
+					]
+				},
+				{
+					"type": "survive",
+					"time": 30,
+					"marker": "hallway.from_bedroom",
+					"checkpoint": "hallway.from_bedroom",
+					"text": "Hold Noa's door: nothing wakes her tonight",
+					"text_fr": "Tiens la porte de Noa : rien ne la réveille ce soir",
+					"waves": [
+						{
+							"at": 1,
+							"kind": "teddy",
+							"marker": "hallway.patrol_1",
+							"tag": "c7_door",
+							"count": 2,
+							"name": "Dimmed teddy",
+							"health": 0.7
+						},
+						{
+							"at": 14,
+							"kind": "knight",
+							"marker": "hallway.patrol_2",
+							"tag": "c7_door",
+							"count": 1,
+							"name": "Dimmed knight",
+							"health": 0.8
+						}
+					],
+					"on_done": [
+						{
+							"do": "clear_enemies",
+							"tag": "c7_door"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_door_held",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back on foot",
+					"text_fr": "Retour à pied"
 				},
 				{
 					"type": "stealth",
@@ -249,12 +335,29 @@
 					]
 				},
 				{
-					"type": "goto",
-					"marker": "hallway.radiator_top",
-					"radius": 7,
+					"type": "possess",
+					"kind": "monkey",
+					"toy": "clash",
 					"checkpoint": "hallway.shoe_rack",
-					"text": "Climb: shoe rack, then up onto the radiator",
-					"text_fr": "Grimpe : le range-chaussures, puis le radiateur",
+					"text": "Clash is waiting by the radiator. Ride him: monkeys climb",
+					"text_fr": "Clash attend près du radiateur. Prends son contrôle : les singes grimpent",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c7_clash",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"kind": "monkey",
+					"marker": "hallway.radiator_top",
+					"radius": 8,
+					"checkpoint": "hallway.shoe_rack",
+					"save": true,
+					"text": "Climb the radiator pipe to the top",
+					"text_fr": "Grimpe le long du tuyau du radiateur jusqu'en haut",
 					"on_done": [
 						{
 							"do": "clear_enemies",
@@ -270,8 +373,7 @@
 							"toy": "skylark",
 							"marker": "hallway.radiator_top"
 						}
-					],
-					"save": true
+					]
 				},
 				{
 					"type": "possess",
@@ -613,6 +715,10 @@
 							"toy": "bramble"
 						},
 						{
+							"do": "remove_toy",
+							"toy": "clash"
+						},
+						{
 							"do": "teleport",
 							"marker": "bedroom.ixc_pip_desk"
 						},
@@ -736,6 +842,31 @@
 				"look": "hero",
 				"dur": 42.0,
 				"dialogue": "c7_epilogue"
+			}
+		]
+	},
+	"spots": [
+		{
+			"id": "hallway.radiator_climb",
+			"pos": [
+				-24,
+				0,
+				-26
+			],
+			"verb": "use",
+			"prompt": "Climb the radiator pipe",
+			"prompt_fr": "Grimper le long du tuyau",
+			"requires": [
+				"monkey"
+			],
+			"reach": 7.0
+		}
+	],
+	"on_interact": {
+		"hallway.radiator_climb": [
+			{
+				"do": "climb",
+				"marker": "hallway.radiator_top"
 			}
 		]
 	}
