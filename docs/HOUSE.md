@@ -176,7 +176,7 @@ shelves behind the doors and the open drawers as shortcuts.
   dips over the cabinet end of the hallway for 120 s: 5 loads (33 before), then checks locked doors and
   quitting to the menu mid-build.
 - **Exits mid-build** (match replaced, quit to menu, quit): `House._stop_worker` sets the build's cancel
-  flag and waits at most 3 s while pumping the RenderingServer (the worker's mesh read-backs need the
+  flag and waits (up to 20 s, `STOP_WAIT_MS`) while pumping the RenderingServer (the worker's mesh read-backs need the
   main thread); a build that does not stop is detached, never waited on. `HouseLight` stops it first
   (children leave the tree before the House) and waits for its LUT jobs with the same timeout: an
   outright wait there could hang at 0% CPU. Every `await` in the build checks the House is still in the

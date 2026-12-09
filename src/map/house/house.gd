@@ -26,6 +26,10 @@ const SWITCH_NEAR := 60.0      ## hub: a held neighbour is swapped for another o
 const SHUT_NEAR := 28.0        ## a room behind a shut door (crawl gap) is only wanted this close to the gap (3D)
 const SHUT_APPROACH := 64.0    ## ...or this close when walking at it along the floor (a build takes 2-4 s)
 const LOCKED_NEAR := 20.0      ## ...and behind a shut, locked one only right at the gap
+## Stopping a worker build: it only checks its cancel flag between pieces (a shell merge or a big prop takes
+## seconds on a saturated machine). Waiting pumps the RenderingServer, so it always progresses; a build
+## left running while the engine tears down crashed a release build (heap corruption) once at 2 fps.
+const STOP_WAIT_MS := 20000
 const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
 const THREADED := true         ## streamed rooms build their static part on a worker thread (--house_nothread: off)
 const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
@@ -163,7 +167,7 @@ func _on_object_changed(oid: String, s: Dictionary) -> void:
 
 func _exit_tree() -> void:
 	# a room still building on a worker thread must stop before the session caches go (Settings._exit_tree)
-	_stop_worker(3000)
+	_stop_worker(STOP_WAIT_MS)
 	ContactShadows.slice_setup = false
 	if Interact.has_signal("state_changed") and Interact.state_changed.is_connected(_on_object_changed):
 		Interact.state_changed.disconnect(_on_object_changed)
@@ -834,7 +838,7 @@ func _cancel_streamed_build() -> void:
 	events.append("%.2f cancel build %s" % [_now(), _building])
 	if _building_root and is_instance_valid(_building_root):
 		_building_root.set_meta("cancelled", true)
-	_stop_worker(3000)
+	_stop_worker(STOP_WAIT_MS)
 	_building = ""
 	_building_root = null
 

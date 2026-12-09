@@ -320,11 +320,11 @@ func _exit_tree() -> void:
 	# LUT task here could hang at 0% CPU: a queued LUT task may wait for a pool thread that the room build
 	# holds, and that build waits for the main thread (its RenderingServer read-backs).
 	if house and is_instance_valid(house):
-		house._stop_worker(3000)
+		house._stop_worker(House.STOP_WAIT_MS)
 	var t0 := Time.get_ticks_msec()
 	for key: String in _jobs.keys():
 		var task := int(_jobs[key].task)
-		while not WorkerThreadPool.is_task_completed(task) and Time.get_ticks_msec() - t0 < 3000:
+		while not WorkerThreadPool.is_task_completed(task) and Time.get_ticks_msec() - t0 < House.STOP_WAIT_MS:
 			RenderingServer.force_sync()
 			OS.delay_msec(1)
 		if WorkerThreadPool.is_task_completed(task):
