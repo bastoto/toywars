@@ -251,6 +251,26 @@
 			"id": "s_liv_basket",
 			"room": "living_room",
 			"container": "living_room.book_12"
+		},
+		{
+			"id": "s_kit_table1",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "s_kit_table2",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "s_kit_table3",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "s_liv_lamp",
+			"room": "living_room",
+			"container": "living_room.book_16"
 		}
 	],
 	"gear": [
@@ -470,6 +490,20 @@
 			"reward": true,
 			"note": "The best photo goes where only the brave look. - J.",
 			"note_fr": "La plus belle photo se met là où seuls les courageux regardent. - J."
+		},
+		{
+			"id": "g_kit_morning",
+			"room": "",
+			"reward": true,
+			"note": "Mornings are a machine of small kindnesses. Oil it every day. - J.",
+			"note_fr": "Les matins sont une machine de petites gentillesses. Huile-la tous les jours. - J."
+		},
+		{
+			"id": "g_bath_compass",
+			"room": "",
+			"reward": true,
+			"note": "Every crew needs someone who knows where home is. - J.",
+			"note_fr": "Chaque équipage a besoin de quelqu'un qui sait où est la maison. - J."
 		}
 	],
 	"sticker": [
@@ -663,6 +697,16 @@
 			"id": "k_bath_wand",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "k_kit_apron",
+			"room": "kitchen",
+			"container": "kitchen.cupboard_7"
+		},
+		{
+			"id": "k_liv_lightning",
+			"room": "living_room",
+			"container": "living_room.book_14"
 		}
 	]
 }
