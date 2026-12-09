@@ -49,3 +49,7 @@ static func _make(f0: float, timbre: String, harm: Array) -> AudioStreamWAV:
 	w.stereo = false
 	w.data = data
 	return w
+
+
+static func clear_cache() -> void:
+	_cache.clear()

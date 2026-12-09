@@ -35,10 +35,12 @@ static func chapter_count() -> int:
 	return n
 
 
-## A quest by id (searched in every chapter file, side quests included).
+## A quest by id. Ids start with their chapter ("c4_tune" -> ch4.json); side quests ("s_...") are in
+## side_quests.json. Only the files asked for are parsed (memory: docs/STORY.md §15).
 static func quest(id: String) -> Dictionary:
-	for i in range(1, chapter_count() + 1):
-		for q in chapter(i).get("quests", []):
+	var n := _chapter_of(id)
+	if n > 0:
+		for q in chapter(n).get("quests", []):
 			if str(q.get("id", "")) == id:
 				return q
 	var side: Variant = _json(DIR + "side_quests.json")
@@ -49,20 +51,24 @@ static func quest(id: String) -> Dictionary:
 	return {}
 
 
+static func _chapter_of(id: String) -> int:
+	if id.length() > 1 and id[0] == "c" and id.substr(1).get_slice("_", 0).is_valid_int():
+		return int(id.substr(1).get_slice("_", 0))
+	return 0
+
+
 static func side_quests() -> Array:
 	var side: Variant = _json(DIR + "side_quests.json")
 	return (side as Dictionary).get("quests", []) if side is Dictionary else []
 
 
+## A dialogue by id: "c3_..." in dialogue/ch3.json, everything else in dialogue/side.json.
 static func dialogue(id: String) -> Dictionary:
-	var d := DirAccess.open(DIR + "dialogue")
-	if d == null:
-		return {}
-	for f in d.get_files():
-		if f.ends_with(".json"):
-			var all: Variant = _json(DIR + "dialogue/" + f)
-			if all is Dictionary and (all as Dictionary).has(id):
-				return all[id]
+	var n := _chapter_of(id)
+	var f := "ch%d.json" % n if n > 0 else "side.json"
+	var all: Variant = _json(DIR + "dialogue/" + f)
+	if all is Dictionary and (all as Dictionary).has(id):
+		return all[id]
 	return {}
 
 
@@ -83,3 +89,12 @@ static func collectibles() -> Dictionary:
 
 static func clear_cache() -> void:
 	_cache.clear()
+
+
+## Chapter start: drop every parsed file except the ones this chapter uses (they parse again on demand).
+static func keep_only_chapter(n: int) -> void:
+	var keep := [DIR + "chapters/ch%d.json" % n, DIR + "dialogue/ch%d.json" % n, DIR + "side_quests.json",
+		DIR + "dialogue/side.json", DIR + "cast.json", DIR + "items.json", DIR + "collectibles.json"]
+	for k in _cache.keys():
+		if not (k in keep):
+			_cache.erase(k)

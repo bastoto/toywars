@@ -6,7 +6,7 @@
 	"subtitle_fr": "Chapitre 7 · Samedi soir",
 	"room": "hallway",
 	"time_of_day": "night",
-	"start": "hallway.by_living_room",
+	"start": "hallway.cabinet_front",
 	"hours": 1.5,
 	"toys": [
 		{
@@ -44,19 +44,6 @@
 				0,
 				6
 			]
-		},
-		{
-			"id": "brick",
-			"type": "tank",
-			"name": "Brick",
-			"name_fr": "Brique",
-			"marker": "hallway.east"
-		},
-		{
-			"id": "clash",
-			"type": "monkey",
-			"name": "Clash",
-			"marker": "hallway.cabinet_left"
 		}
 	],
 	"stub_spots": [
@@ -112,13 +99,46 @@
 					]
 				},
 				{
-					"type": "goto",
-					"marker": "hallway.hall_cabinet_top",
-					"radius": 14,
-					"text": "Get to the top of the hall cabinet (Skylark can fly you there)",
-					"text_fr": "Monte en haut de la commode du couloir (Alouette peut t'y emmener)",
-					"checkpoint": "hallway.by_living_room",
+					"type": "possess",
+					"kind": "plane",
+					"toy": "skylark",
+					"text": "Take off with Skylark",
+					"text_fr": "Décolle avec Alouette",
+					"checkpoint": "hallway.cabinet_front"
+				},
+				{
+					"type": "race",
+					"kind": "plane",
+					"time": 70,
+					"bonus": 6,
+					"radius": 10,
+					"checkpoints": [
+						"hallway.climb_1",
+						"hallway.climb_2",
+						"hallway.climb_3",
+						"hallway.climb_4",
+						"hallway.hall_cabinet_top"
+					],
+					"text": "Spiral up the hall on the draught, through Clash's hoops, to the top of the cabinet",
+					"text_fr": "Monte en spirale dans le couloir, à travers les cerceaux de Clash, jusqu'en haut de la commode",
+					"fail": "The draught dropped you. Try again!",
+					"fail_fr": "Le courant d'air t'a lâché. Recommence !",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c7_climb"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Jump out onto the cabinet top",
+					"text_fr": "Saute sur le dessus de la commode",
 					"on_done": [
+						{
+							"do": "teleport",
+							"marker": "hallway.hall_cabinet_top"
+						},
 						{
 							"do": "music",
 							"id": "story_lumen_boss"
@@ -129,6 +149,7 @@
 							"scene": true
 						}
 					],
+					"checkpoint": "hallway.hall_cabinet_top",
 					"save": true
 				},
 				{
@@ -141,27 +162,27 @@
 					"waves": [
 						{
 							"at": 1,
-							"kind": "ninja",
+							"kind": "teddy",
 							"marker": "hallway.patrol_3",
 							"tag": "final",
 							"count": 2,
-							"name": "Dimmed ninja"
+							"name": "Dimmed teddy"
 						},
 						{
-							"at": 18,
-							"kind": "robot",
+							"at": 16,
+							"kind": "plane",
 							"marker": "hallway.patrol_1",
 							"tag": "final",
-							"count": 2,
-							"name": "Dimmed robot"
+							"count": 1,
+							"name": "Dimmed plane"
 						},
 						{
-							"at": 32,
-							"kind": "pirate",
+							"at": 30,
+							"kind": "knight",
 							"marker": "hallway.patrol_2",
 							"tag": "final",
 							"count": 2,
-							"name": "Dimmed pirate"
+							"name": "Dimmed knight"
 						}
 					]
 				},

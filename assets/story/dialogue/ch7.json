@@ -1,40 +1,174 @@
 {
-	"c7_arrive": {"mode": "scene", "lines": [
-		{"who": "pip", "en": "The party's over. Paper plates, a deflated balloon, crumbs like boulders. Everyone's asleep.", "fr": "La fête est finie. Des assiettes en carton, un ballon dégonflé, des miettes grosses comme des rochers. Tout le monde dort."},
-		{"who": "bramble", "en": "Noa loved her projector. Stars all over her ceiling. She fell asleep in the middle of counting them.", "fr": "Noa a adoré son projecteur. Des étoiles plein le plafond. Elle s'est endormie en plein milieu de les compter."},
-		{"who": "pip", "en": "And up there, on the top shelf, a cold blue glow. She's waiting for us.", "fr": "Et là-haut, sur l'étagère du haut, une lueur bleue et froide. Elle nous attend."},
-		{"who": "wobble", "en": "Friends! We hold the ground. You take the sky. For the rug!", "fr": "Amis ! Nous tenons le sol. Toi, prends le ciel. Pour le tapis !"},
-		{"who": "skylark", "en": "Climb aboard, Pip. This time I know how to fly.", "fr": "Monte à bord, Pip. Cette fois, je sais voler."}
-	]},
-	"c7_face": {"mode": "scene", "lines": [
-		{"who": "lumen_named", "en": "You came. Of course you came. You were always the brave one. It's written on you.", "fr": "Tu es venu. Bien sûr que tu es venu. Tu as toujours été le courageux. C'est écrit sur toi."},
-		{"who": "pip", "en": "I'm not here to fight you, Lumen.", "fr": "Je ne suis pas là pour te combattre, Lumen."},
-		{"who": "lumen_named", "en": "Then you are here to watch me go dark. No. My little lights, come to me. All of you. NOW.", "fr": "Alors tu es là pour me regarder m'éteindre. Non. Mes petites lumières, venez à moi. Toutes. MAINTENANT."},
-		{"who": "bramble", "radio": true, "en": "Pip! They're coming from everywhere! We'll hold them, just stay up there!", "fr": "Pip ! Ils arrivent de partout ! On les retient, reste juste là-haut !"}
-	]},
-	"c7_shadow": {"mode": "radio", "lines": [
-		{"who": "lumen_named", "en": "If you will not give me your glow, I will send something that takes it.", "fr": "Si tu ne veux pas me donner ta lueur, j'enverrai quelque chose qui la prendra."}
-	]},
-	"c7_ready": {"mode": "scene", "lines": [
-		{"who": "lumen_named", "en": "Stop... I have nothing left to send. My spring... it's nearly... still.", "fr": "Arrête... Je n'ai plus rien à envoyer. Mon ressort... il est presque... immobile."},
-		{"who": "pip", "en": "I know. That's why I'm here. Grandpa Jules wrote: wind its key gently. A good spring is patient.", "fr": "Je sais. C'est pour ça que je suis là. Papi Jules l'a écrit : remonte sa clé doucement. Un bon ressort est patient."},
-		{"who": "lumen_named", "en": "You don't have enough left, little soldier. If you give it to me, you will be just plastic.", "fr": "Il ne t'en reste pas assez, petit soldat. Si tu me le donnes, tu ne seras plus que du plastique."},
-		{"who": "pip", "en": "You gave me your warmest glow once, and asked for nothing. My turn.", "fr": "Un jour, tu m'as donné ta lueur la plus chaude, sans rien demander. À mon tour."}
-	]},
-	"c7_wind": {"mode": "scene", "lines": [
-		{"who": "pip", "en": "Click... click... click...", "fr": "Clic... clic... clic..."},
-		{"who": "lumen_named", "en": "Oh. Oh, it's warm. I had forgotten what warm felt like from the inside.", "fr": "Oh. Oh, c'est chaud. J'avais oublié ce que ça faisait, la chaleur, de l'intérieur."},
-		{"who": "lumen_named", "en": "Every glow I took, I give back. Sleep well, little ones. Wake up as yourselves.", "fr": "Chaque lueur que j'ai prise, je la rends. Dormez bien, mes petits. Réveillez-vous tels que vous êtes."},
-		{"who": "bramble", "radio": true, "en": "Pip? Pip, the blue's gone! Everyone's warm again! Pip...? Over?", "fr": "Pip ? Pip, le bleu est parti ! Tout le monde a chaud de nouveau ! Pip... ? À toi ?"},
-		{"who": "lumen_named", "en": "He gave me everything he had, bear. He is resting now. Just plastic and a word.", "fr": "Il m'a donné tout ce qu'il avait, l'ours. Il se repose, maintenant. Rien qu'un peu de plastique et un mot."}
-	]},
-	"c7_epilogue": {"mode": "scene", "lines": [
-		{"who": "bramble", "en": "Sunday morning. Noa found the lantern on the shelf, glowing. She asked to keep it. By her bed. Next to the projector.", "fr": "Dimanche matin. Noa a trouvé la lanterne sur l'étagère, toute lumineuse. Elle a demandé à la garder. Près de son lit. À côté du projecteur."},
-		{"who": "bramble", "en": "Mum said yes. She cried a little. Then she told Noa about Grandpa Jules for a whole hour.", "fr": "Maman a dit oui. Elle a un peu pleuré. Et puis elle a parlé de Papi Jules à Noa pendant une heure entière."},
-		{"who": "bramble", "en": "Then Noa found you on the shelf, Pip. The marker on your base had faded. So she took her pen and wrote it again.", "fr": "Ensuite, Noa t'a trouvé sur l'étagère, Pip. Le feutre sur ton socle s'était effacé. Alors elle a pris son stylo et l'a écrit de nouveau."},
-		{"who": "bramble", "en": "B. R. A. V. E.", "fr": "B. R. A. V. E."},
-		{"who": "pip", "en": "...Kssh. Private Pip... reporting. Bramble? Is this thing on?", "fr": "... Kssh. Soldat Pip... au rapport. Bramble ? Ça marche, ce truc ?"},
-		{"who": "bramble", "en": "It's on, Pip. It's on. Over.", "fr": "Ça marche, Pip. Ça marche. À toi."},
-		{"who": "pip", "en": "Over and out. ...And not sorry.", "fr": "Terminé. ... Et pas désolé."}
-	]}
+	"c7_arrive": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The party's over. Paper plates, a deflated balloon, crumbs like boulders. Everyone's asleep.",
+				"fr": "La fête est finie. Des assiettes en carton, un ballon dégonflé, des miettes grosses comme des rochers. Tout le monde dort."
+			},
+			{
+				"who": "bramble",
+				"en": "Noa loved her projector. Stars all over her ceiling. She fell asleep in the middle of counting them.",
+				"fr": "Noa a adoré son projecteur. Des étoiles plein le plafond. Elle s'est endormie en plein milieu de les compter."
+			},
+			{
+				"who": "pip",
+				"en": "And up there, on the top shelf, a cold blue glow. She's waiting for us.",
+				"fr": "Et là-haut, sur l'étagère du haut, une lueur bleue et froide. Elle nous attend."
+			},
+			{
+				"who": "wobble",
+				"en": "Friends! We hold the ground. You take the sky. For the rug!",
+				"fr": "Amis ! Nous tenons le sol. Toi, prends le ciel. Pour le tapis !"
+			},
+			{
+				"who": "skylark",
+				"en": "Climb aboard, Pip. This time I know how to fly.",
+				"fr": "Monte à bord, Pip. Cette fois, je sais voler."
+			}
+		]
+	},
+	"c7_face": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "You came. Of course you came. You were always the brave one. It's written on you.",
+				"fr": "Tu es venu. Bien sûr que tu es venu. Tu as toujours été le courageux. C'est écrit sur toi."
+			},
+			{
+				"who": "pip",
+				"en": "I'm not here to fight you, Lumen.",
+				"fr": "Je ne suis pas là pour te combattre, Lumen."
+			},
+			{
+				"who": "lumen_named",
+				"en": "Then you are here to watch me go dark. No. My little lights, come to me. All of you. NOW.",
+				"fr": "Alors tu es là pour me regarder m'éteindre. Non. Mes petites lumières, venez à moi. Toutes. MAINTENANT."
+			},
+			{
+				"who": "bramble",
+				"radio": true,
+				"en": "Pip! They're coming from everywhere! We'll hold them, just stay up there!",
+				"fr": "Pip ! Ils arrivent de partout ! On les retient, reste juste là-haut !"
+			}
+		]
+	},
+	"c7_shadow": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "If you will not give me your glow, I will send something that takes it.",
+				"fr": "Si tu ne veux pas me donner ta lueur, j'enverrai quelque chose qui la prendra."
+			}
+		]
+	},
+	"c7_ready": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "Stop... I have nothing left to send. My spring... it's nearly... still.",
+				"fr": "Arrête... Je n'ai plus rien à envoyer. Mon ressort... il est presque... immobile."
+			},
+			{
+				"who": "pip",
+				"en": "I know. That's why I'm here. Grandpa Jules wrote: wind its key gently. A good spring is patient.",
+				"fr": "Je sais. C'est pour ça que je suis là. Papi Jules l'a écrit : remonte sa clé doucement. Un bon ressort est patient."
+			},
+			{
+				"who": "lumen_named",
+				"en": "You don't have enough left, little soldier. If you give it to me, you will be just plastic.",
+				"fr": "Il ne t'en reste pas assez, petit soldat. Si tu me le donnes, tu ne seras plus que du plastique."
+			},
+			{
+				"who": "pip",
+				"en": "You gave me your warmest glow once, and asked for nothing. My turn.",
+				"fr": "Un jour, tu m'as donné ta lueur la plus chaude, sans rien demander. À mon tour."
+			}
+		]
+	},
+	"c7_wind": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Click... click... click...",
+				"fr": "Clic... clic... clic..."
+			},
+			{
+				"who": "lumen_named",
+				"en": "Oh. Oh, it's warm. I had forgotten what warm felt like from the inside.",
+				"fr": "Oh. Oh, c'est chaud. J'avais oublié ce que ça faisait, la chaleur, de l'intérieur."
+			},
+			{
+				"who": "lumen_named",
+				"en": "Every glow I took, I give back. Sleep well, little ones. Wake up as yourselves.",
+				"fr": "Chaque lueur que j'ai prise, je la rends. Dormez bien, mes petits. Réveillez-vous tels que vous êtes."
+			},
+			{
+				"who": "bramble",
+				"radio": true,
+				"en": "Pip? Pip, the blue's gone! Everyone's warm again! Pip...? Over?",
+				"fr": "Pip ? Pip, le bleu est parti ! Tout le monde a chaud de nouveau ! Pip... ? À toi ?"
+			},
+			{
+				"who": "lumen_named",
+				"en": "He gave me everything he had, bear. He is resting now. Just plastic and a word.",
+				"fr": "Il m'a donné tout ce qu'il avait, l'ours. Il se repose, maintenant. Rien qu'un peu de plastique et un mot."
+			}
+		]
+	},
+	"c7_epilogue": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Sunday morning. Noa found the lantern on the shelf, glowing. She asked to keep it. By her bed. Next to the projector.",
+				"fr": "Dimanche matin. Noa a trouvé la lanterne sur l'étagère, toute lumineuse. Elle a demandé à la garder. Près de son lit. À côté du projecteur."
+			},
+			{
+				"who": "bramble",
+				"en": "Mum said yes. She cried a little. Then she told Noa about Grandpa Jules for a whole hour.",
+				"fr": "Maman a dit oui. Elle a un peu pleuré. Et puis elle a parlé de Papi Jules à Noa pendant une heure entière."
+			},
+			{
+				"who": "bramble",
+				"en": "Then Noa found you on the shelf, Pip. The marker on your base had faded. So she took her pen and wrote it again.",
+				"fr": "Ensuite, Noa t'a trouvé sur l'étagère, Pip. Le feutre sur ton socle s'était effacé. Alors elle a pris son stylo et l'a écrit de nouveau."
+			},
+			{
+				"who": "bramble",
+				"en": "B. R. A. V. E.",
+				"fr": "B. R. A. V. E."
+			},
+			{
+				"who": "pip",
+				"en": "...Kssh. Private Pip... reporting. Bramble? Is this thing on?",
+				"fr": "... Kssh. Soldat Pip... au rapport. Bramble ? Ça marche, ce truc ?"
+			},
+			{
+				"who": "bramble",
+				"en": "It's on, Pip. It's on. Over.",
+				"fr": "Ça marche, Pip. Ça marche. À toi."
+			},
+			{
+				"who": "pip",
+				"en": "Over and out. ...And not sorry.",
+				"fr": "Terminé. ... Et pas désolé."
+			}
+		]
+	},
+	"c7_climb": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "There's a draught from the hall ceiling. I can ride it up in circles. Follow the hoops Clash hung for us!",
+				"fr": "Il y a un courant d'air sous le plafond du couloir. Je peux monter en tournant dessus. Suis les cerceaux que Clash a accrochés pour nous !"
+			}
+		]
+	}
 }

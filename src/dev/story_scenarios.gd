@@ -344,6 +344,8 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 			for t in o.get("targets", []):
 				await _use(str(t))
 				await dev.wait(0.1)
+		"state":
+			_ia().call("set_state", str(o.target), {str(o.get("key", "open")): o.get("value", true)})
 		"talk", "cutscene", "wait", "chapter_end":
 			pass
 
@@ -593,3 +595,74 @@ func side(the_dev: Node) -> void:
 	dev.log_line("SIDE RESULT %d / %d" % [done, all.size()])
 	if done < all.size():
 		dev.exit_code = 6
+
+
+# --- budget: memory at each chapter start (story mode), against a story limit --------------------
+
+func budget(the_dev: Node) -> void:
+	dev = the_dev
+	var limit := float(dev.args.get("limit", "166"))
+	var chapters := str(dev.args.get("chapters", "1+2+3+4+5+6+7")).split("+")
+	var worst := 0.0
+	dev.log_line("STORY BUDGET boot static %.1f MB" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
+	for c in chapters:
+		var st := StoryState.new()
+		st.slot = SLOT
+		st.chapter = int(c)
+		var ch := StoryData.chapter(st.chapter)
+		st.room = str(ch.get("start", "hallway.spawn")).get_slice(".", 0)
+		st.marker = str(ch.get("start", "hallway.spawn"))
+		st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+		st.save()
+		StoryState.set_current(null)
+		StoryLaunch.start(SLOT, false)
+		await dev.wait(0.5)
+		await _attach()
+		# play the opening (title, dialogue, cutscene) and stand there a moment
+		var t := 0.0
+		while t < 12.0:
+			await dev.wait(0.5)
+			t += 0.5
+			if d.dialogue.is_blocking():
+				d.dialogue.dev_advance()
+			if d.cutscene and d.cutscene._i >= 0:
+				d.cutscene._end()
+		dev.ws_now()
+		var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+		var vid := Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0
+		worst = maxf(worst, mem)
+		dev.log_line("STORY BUDGET ch%s: static %.1f MB  ws %.0f MB  vid %.0f MB  nodes %d" % [c, mem, dev.ws_mb, vid, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+	var ok := worst <= limit
+	dev.log_line("STORY BUDGET RESULT: worst static %.1f MB / %.1f  %s" % [worst, limit, "PASS" if ok else "FAIL"])
+	if not ok:
+		dev.exit_code = 4
+
+
+# --- mem: what each story script / data file costs in static memory (loaded one by one, at boot) ---
+
+func mem(the_dev: Node) -> void:
+	dev = the_dev
+	var keep: Array = []
+	var paths: Array = []
+	for dir in ["res://src/story/", "res://src/story/ui/"]:
+		var da := DirAccess.open(dir)
+		for f in da.get_files():
+			if f.ends_with(".gd"):
+				paths.append(dir + f)
+	paths.sort()
+	var total := 0.0
+	for pth in paths:
+		var m0 := Performance.get_monitor(Performance.MEMORY_STATIC)
+		keep.append(load(pth))
+		var dm := (Performance.get_monitor(Performance.MEMORY_STATIC) - m0) / 1048576.0
+		total += dm
+		dev.log_line("STORY MEM %-48s %6.2f MB" % [pth, dm])
+	dev.log_line("STORY MEM scripts total %.2f MB" % total)
+	var m1 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	for i in range(1, StoryData.chapter_count() + 1):
+		StoryData.chapter(i)
+	var m2 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	StoryData.dialogue("c1_wake")
+	StoryData.dialogue("zzz_missing")
+	var m3 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	dev.log_line("STORY MEM all chapters %.2f MB, all dialogue %.2f MB" % [(m2 - m1) / 1048576.0, (m3 - m2) / 1048576.0])
