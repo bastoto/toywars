@@ -83,10 +83,10 @@
 						},
 						{
 							"do": "spawn_enemy",
-							"kind": "teddy",
+							"kind": "knight",
 							"marker": "hallway.patrol_1",
 							"tag": "patrol",
-							"name": "Dimmed teddy",
+							"name": "Dimmed knight",
 							"health": 1.0
 						},
 						{
@@ -99,10 +99,10 @@
 						},
 						{
 							"do": "spawn_enemy",
-							"kind": "teddy",
+							"kind": "dino",
 							"marker": "hallway.patrol_3",
 							"tag": "patrol",
-							"name": "Dimmed teddy",
+							"name": "Dimmed dino",
 							"health": 1.0
 						}
 					],

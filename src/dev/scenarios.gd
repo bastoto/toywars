@@ -6237,7 +6237,9 @@ func sc_ixdark(dev: Node) -> void:
 ## Story memory per chapter start (Low): kept free of the story test harness (it would add ~0.3 MB of
 ## compiled script that real play never loads), so story classes are only reached through load().
 func sc_story_budget(dev: Node) -> void:
-	var limit := float(dev.args.get("limit", "168"))
+	# story Low: work at <= 173 MB (warn above), fail above 175 (docs/STORY.md §15)
+	var limit := float(dev.args.get("limit", "175"))
+	var target := float(dev.args.get("target", "173"))
 	var chapters := str(dev.args.get("chapters", "1+2+3+4+5+6+7")).split("+")
 	var worst := 0.0
 	var data: Variant = load("res://src/story/story_data.gd")
@@ -6280,6 +6282,8 @@ func sc_story_budget(dev: Node) -> void:
 			Mats._cache.size(), MeshGen._cache.size(), RigSkin._cache.size(), Fx._burst_mats.size(), Fx._fx_mats.size(),
 			Fx._spark_meshes.size(), Particles._pm_cache.size(), Particles._chip_cache.size(), Corpse._shapes.size(), Sfx._streams.size()])
 	var ok := worst <= limit
+	if ok and worst > target:
+		dev.log_line("STORY BUDGET WARNING: worst static %.1f MB is above the %.1f MB working target" % [worst, target])
 	dev.log_line("STORY BUDGET RESULT: worst static %.1f MB / %.1f  %s" % [worst, limit, "PASS" if ok else "FAIL"])
 	if not ok:
 		dev.exit_code = 4

@@ -758,6 +758,13 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 
 ## 15. Memory (Low / Switch profile)
 
+**Limit (S7, lead decision):** story mode on Low: **fail above 175 MB static, work at 173 MB or less**
+(`story_budget` warns above 173). Why: `mem_budget.gd` already accepts 178 MB for `low_split4` (4-player
+split-screen on the Switch profile), so single-player story at 175 stays inside the envelope the project
+accepts; static memory is a small part of the Switch's ~3.2 GB; the old 168/170 was a content-growth guard.
+Measure with `-Engine "--fixed-fps 60" -Extra "--seed=1234"` (repeatable to about ±0.35 MB). The older
+sections below were written against 166-168.
+
 ### Cut for memory, restore later
 Kept out on Low so every chapter stays at 167 MB or less in a full session. Put them back once a release
 export (no debug compile data) gives the headroom:
@@ -850,8 +857,8 @@ Chapter 5 started fresh: 167.7 MB. The same chapter after chapters 1-4 in the sa
 The drift between a fresh process and a full session through chapter 5 is now **about 0.1 MB**: the
 rig refcount, the cache trims and `keep_side` already release what earlier chapters used. The earlier
 "3 MB" compared chapter 7 runs from different builds. So chapter 5 was heavy on its own: six rig kinds
-at its start (trooper, Hush, Bramble and three patrol kinds). Its patrols are now Dimmed teddies and a
-robot (teddy is already in the cast), two kinds fewer, about 1.2 MB less.
+at its start (trooper, Hush, Bramble and three patrol kinds). Its patrols were briefly Dimmed teddies and a
+robot; with the 175 MB limit (S7) the knight / robot / dino patrols are back: three silhouettes read better in the dark.
 
 The 167 target is **not met** in chapters 6 and 7 (0.6-0.9 MB over). About 3 MB of it is session drift
 (compiled scripts of every toy kind and object met so far: they stay loaded), and chapter 7 holds the
