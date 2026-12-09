@@ -5378,3 +5378,7 @@ func sc_ixclient(dev: Node) -> void:
 	await dev.shot("client_tap_running")
 	dev.camera_release(0)
 	dev.log_line("client done")
+
+
+func sc_story_side(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().side(dev)

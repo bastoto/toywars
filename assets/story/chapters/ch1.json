@@ -23,6 +23,13 @@
 			"name": "Dash",
 			"name_fr": "Dash",
 			"marker": "bedroom.dash"
+		},
+		{
+			"id": "clash",
+			"type": "monkey",
+			"name": "Clash",
+			"marker": "bedroom.arena",
+			"after": "c1_camp"
 		}
 	],
 	"setup": [

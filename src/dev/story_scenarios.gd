@@ -296,7 +296,13 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 			if c != "":
 				await _be("trooper")
 				_ia().call("set_locked", c, false, "")
-				_use(c)
+				for k in 3: # pull, open... until the item shows
+					if d.has_item(str(o.item)) or _ia().call("find", c + ".item") != null:
+						break
+					_use(c)
+					await dev.wait(1.2)
+				if _ia().call("find", c + ".item") != null:
+					_ia().call("server_try", p.pawn, c + ".item", "collect", true)
 			else:
 				d.state.inventory[str(o.item)] = 1
 		"deliver":
@@ -518,3 +524,59 @@ func race(the_dev: Node) -> void:
 			await dev.shot("race_%d" % (k / 40))
 	rc.state.move = Vector2.ZERO
 	dev.log_line("RACE %s in %.1f s (limit %s), race info %s" % ["DONE" if i >= cps.size() else "FAILED", (Time.get_ticks_msec() - t0) / 1000.0, o.time, d.race_info()])
+
+
+# --- side: every side quest, started in its chapter and solved objective by objective -----------
+
+func side(the_dev: Node) -> void:
+	dev = the_dev
+	var done := 0
+	var all := StoryData.side_quests()
+	for sq in all:
+		var st := StoryState.new()
+		st.slot = SLOT
+		st.chapter = int(sq.get("chapter", 1))
+		var c := StoryData.chapter(st.chapter)
+		st.room = str(sq.get("room", c.room))
+		st.marker = st.room + ".start"
+		st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+		# the chapter's main quests count as done (no scenes in the way), except the side quest's
+		for q in c.get("quests", []):
+			st.quests[str(q.id)] = {"status": "done", "obj": 99}
+		st.save()
+		StoryState.set_current(null)
+		StoryLaunch.start(SLOT, false)
+		await dev.wait(0.5)
+		await _attach()
+		await dev.wait(0.5)
+		if not d.state.quests.has(str(sq.id)):
+			d._start_quest(str(sq.id))
+		var key := ""
+		var t0 := 0.0
+		var ok := false
+		while t0 < 30.0:
+			await dev.wait(0.3)
+			t0 += 0.3
+			if d.dialogue.is_blocking():
+				d.dialogue.dev_advance()
+				continue
+			if str(d.state.quests.get(str(sq.id), {}).get("status", "")) == "done":
+				ok = true
+				break
+			var q: Dictionary = {}
+			for a in d.active:
+				if a.id == str(sq.id):
+					q = a
+			if q.is_empty():
+				continue
+			var o := d.current_objective(q)
+			if "%d" % q.i != key:
+				key = "%d" % q.i
+				dev.log_line("  %s #%s %s" % [sq.id, key, o.get("type", "")])
+			await _solve(q, o)
+		dev.log_line("SIDE %s %s" % [sq.id, "DONE" if ok else "STUCK"])
+		if ok:
+			done += 1
+	dev.log_line("SIDE RESULT %d / %d" % [done, all.size()])
+	if done < all.size():
+		dev.exit_code = 6

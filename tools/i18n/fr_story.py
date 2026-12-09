@@ -61,6 +61,9 @@ CODE = {
     "Needs a heavier toy": "Il faut un jouet plus lourd",
     "[E / Y]  ": "[E / Y]  ",
     "(protected)": "(protégé)",
+    "That toy is Dimmed: calm it down first": "Ce jouet est assombri : calme-le d'abord",
+    "This toy won't wake for you... yet": "Ce jouet ne se réveillera pas pour toi... pas encore",
+    "Only a trooper fits": "Seul un soldat peut passer",
 }
 
 

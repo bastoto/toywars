@@ -6,6 +6,18 @@ extends RefCounted
 ## (named toys at markers) and the start marker.
 
 
+## A chapter cast entry is in the room when it belongs there and its "after" quest (a befriended boss
+## stays in the room once calmed, also after a reload) is done.
+static func toy_present(t: Dictionary, room: String) -> bool:
+	if str(t.get("room", room)) != room:
+		return false
+	var after := str(t.get("after", ""))
+	if after == "":
+		return true
+	var st := StoryState.current()
+	return st != null and str(st.quests.get(after, {}).get("status", "")) == "done"
+
+
 ## Map dictionary for a story room (single-room fallback). chap = the chapter data, room = room key.
 static func map_for(room: String, chap: Dictionary, start_marker: String) -> Dictionary:
 	var m := MapLibrary.get_map(room).duplicate(true)
@@ -14,7 +26,7 @@ static func map_for(room: String, chap: Dictionary, start_marker: String) -> Dic
 	(m.room as Dictionary)["time_of_day"] = str(chap.get("time_of_day", "morning"))
 	var toys: Array = []
 	for t in chap.get("toys", []):
-		if str(t.get("room", room)) != room:
+		if not StoryRooms.toy_present(t, room):
 			continue
 		var xf := StoryMarkers.get_xform(str(t.get("marker", room + ".start")))
 		var pos := xf.origin + MapBuilder.v3(t.get("offset"), Vector3.ZERO)

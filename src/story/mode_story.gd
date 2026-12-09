@@ -31,6 +31,12 @@ func can_possess(p: Participant, toy: Pawn) -> bool:
 	return director.can_possess(toy)
 
 
+func possess_refused_text(_p: Participant, toy: Pawn) -> String:
+	if toy.has_meta("story_enemy"):
+		return "That toy is Dimmed: calm it down first"
+	return "This toy won't wake for you... yet"
+
+
 func tick(delta: float) -> void:
 	director.tick(delta)
 

@@ -32,6 +32,13 @@
 			"type": "racer",
 			"name": "Dash",
 			"marker": "kitchen.table_floor"
+		},
+		{
+			"id": "gobble",
+			"type": "dino",
+			"name": "Gobble",
+			"marker": "kitchen.pet_corner",
+			"after": "c2_dinner"
 		}
 	],
 	"setup": [

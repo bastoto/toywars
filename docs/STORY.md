@@ -433,12 +433,13 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 | 6 The Party Plan | living room | 2 h | partial (siege with 4 waves) | 10-15 min | smoke only |
 | 7 The Winding Key | living room (bookcase top stands in for the hall cabinet) | 1.5 h | partial (ascent, waves, shadow boss, climax, epilogue) | 10-15 min | smoke only |
 | **Main path** | | **13.5 h** | | **~1.7-2.3 h** | |
-| Side quests (§7) | all | 5-8 h | no (data format ready, none written yet) | 0 | no |
-| Collectibles (§8) | all | 2-4 h | partial (bedroom: 5 soldiers, 2 gears, 3 stickers) | ~10 min | ch1 |
+| Side quests (§7) | per room | 5-8 h | partial (10 written, one per friend, 2-4 objectives each) | ~40-60 min | data only (offered by room/chapter; not in the smoke) |
+| Collectibles (§8) | all | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | placement probed (`story_finds`: 0 problems), ch1 pickups played |
+| **Total today** | | **20-25 h** | | **~3-3.5 h** | |
 
 The gap between designed and built is mostly in three places:
 - the connected apartment (the hallway, travelling between rooms, revisits with new abilities);
-- side quests;
+- side quests (10 of about 24 planned are written, and they are short);
 - the many collectibles per room.
 
 There is also per-chapter padding by real exploration puzzles, which only works once the interact lane's

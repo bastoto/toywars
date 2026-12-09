@@ -37,7 +37,7 @@ const M := {
 	"kitchen.start": [48, 0, 50, 0],
 	"kitchen.door": [48, 0, 56, 0],
 	"kitchen.fridge_front": [50, 0, -34, 0],
-	"kitchen.fridge_shelf": [50, 0, -32, 180],
+	"kitchen.fridge_shelf": [50, 11.1, -51, 180],
 	"kitchen.counter": [-20, 33, -45, 0],
 	"kitchen.counter_kettle": [12, 33, -48, 90],
 	"kitchen.counter_west": [-62, 33, -46, 90],

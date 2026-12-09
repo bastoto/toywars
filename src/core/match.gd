@@ -501,7 +501,7 @@ func possess_prompt(p: Participant) -> String:
 		if toy and mode.can_possess(p, toy):
 			return "[%s] Take over the %s" % [key, toy.display_name]
 		elif toy:
-			return "Can't ride toys while carrying the flag!"
+			return mode.possess_refused_text(p, toy)
 	elif pawn.is_toy:
 		return ""
 	return ""

@@ -713,7 +713,7 @@ func _index_named_toys() -> void:
 	var i := 0
 	var room := str(house().call("room_of", Vector3.ZERO)) if house() else state.room
 	for t in chap.get("toys", []):
-		if str(t.get("room", room)) != room:
+		if not StoryRooms.toy_present(t, room):
 			continue
 		if t.has("id"):
 			_named[str(t.id)] = i
