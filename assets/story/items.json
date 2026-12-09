@@ -1,10 +1,38 @@
 {
-	"walkie": {"name": "Walkie-talkie", "name_fr": "Talkie-walkie"},
-	"button_eye": {"name": "Bramble's button eye", "name_fr": "L'œil-bouton de Bramble"},
-	"seven_key": {"name": "Seven's wind-up key", "name_fr": "La clé de remontage de Sept"},
-	"cocktail_lance": {"name": "A cocktail-stick lance", "name_fr": "Une lance en pique à cocktail"},
-	"letter": {"name": "Grandpa's letter", "name_fr": "La lettre de Papi"},
-	"brick_remote": {"name": "Brick's old remote", "name_fr": "La vieille télécommande de Brique"},
-	"pearl": {"name": "A bath pearl", "name_fr": "Une perle de bain"},
-	"winding_key": {"name": "The winding key", "name_fr": "La clé du remontoir"}
+	"walkie": {
+		"name": "Walkie-talkie",
+		"name_fr": "Talkie-walkie"
+	},
+	"button_eye": {
+		"name": "Bramble's button eye",
+		"name_fr": "L'œil-bouton de Bramble"
+	},
+	"seven_key": {
+		"name": "Seven's wind-up key",
+		"name_fr": "La clé de remontage de Sept"
+	},
+	"cocktail_lance": {
+		"name": "A cocktail-stick lance",
+		"name_fr": "Une lance en pique à cocktail"
+	},
+	"letter": {
+		"name": "Grandpa's letter",
+		"name_fr": "La lettre de Papi"
+	},
+	"brick_remote": {
+		"name": "Brick's old remote",
+		"name_fr": "La vieille télécommande de Brique"
+	},
+	"pearl": {
+		"name": "A bath pearl",
+		"name_fr": "Une perle de bain"
+	},
+	"winding_key": {
+		"name": "The winding key",
+		"name_fr": "La clé du remontoir"
+	},
+	"photo": {
+		"name": "Grandpa's photo",
+		"name_fr": "La photo de Papi"
+	}
 }

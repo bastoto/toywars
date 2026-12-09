@@ -1,0 +1,45 @@
+{
+	"c3_arrive": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "The bathroom. Everything smells of soap and the light is all gold.", "fr": "La salle de bain. Tout sent le savon et la lumière est toute dorée."},
+		{"who": "gobble", "en": "The bath is full. There are ducks. Big ducks. I'm not scared. I'm just standing behind Seven.", "fr": "La baignoire est pleine. Il y a des canards. De gros canards. Je n'ai pas peur. Je suis juste derrière Sept."},
+		{"who": "seven", "en": "Correction: Gobble is standing behind me AND trembling.", "fr": "Correction : Gobble est derrière moi ET il tremble."},
+		{"who": "bramble", "radio": true, "en": "Coco lives on the vanity. She's Noa's fanciest doll. She knows everything that happens in there.", "fr": "Coco vit sur le meuble du lavabo. C'est la poupée la plus chic de Noa. Elle sait tout ce qui se passe là-dedans."}
+	]},
+	"c3_coco": {"mode": "scene", "lines": [
+		{"who": "coco", "en": "Well, well. A soldier, a robot and a dinosaur walk into a bathroom. Is this a joke?", "fr": "Tiens, tiens. Un soldat, un robot et un dinosaure entrent dans une salle de bain. C'est une blague ?"},
+		{"who": "pip", "en": "Private Pip. We're looking for a music box. A lantern.", "fr": "Soldat Pip. On cherche une boîte à musique. Une lanterne."},
+		{"who": "coco", "en": "The lantern. It sang to the Captain last night and the Captain hasn't been himself since. Cold as a fish.", "fr": "La lanterne. Elle a chanté pour le Capitaine hier soir, et depuis, il n'est plus lui-même. Froid comme un poisson."},
+		{"who": "coco", "en": "You'll want to reach the bath. Lucky you: I jump twice. Borrow my legs, darling. Mind the shoes.", "fr": "Tu veux atteindre la baignoire. Coup de chance : je saute deux fois. Emprunte-moi mes jambes, mon chou. Attention aux chaussures."}
+	]},
+	"c3_coco_ride": {"mode": "radio", "lines": [
+		{"who": "coco", "en": "Jump, then jump again at the top. Elegance is all in the second jump.", "fr": "Saute, puis saute encore en haut. Toute l'élégance est dans le deuxième saut."}
+	]},
+	"c3_captain": {"mode": "scene", "lines": [
+		{"who": "corkbeard", "en": "AVAST! Who dares board the Great Bubbling Sea?", "fr": "HALTE-LÀ ! Qui ose aborder la Grande Mer Moussante ?"},
+		{"who": "corkbeard", "en": "The moon has promised me an endless tide. A sea that never drains. Never! Not even at bedtime!", "fr": "La lune m'a promis une marée sans fin. Une mer qui ne se vide jamais. Jamais ! Même pas à l'heure du coucher !"},
+		{"who": "coco", "en": "He's terrified of the plughole, poor thing. Always has been.", "fr": "Il a une peur bleue de la bonde, le pauvre. Depuis toujours."},
+		{"who": "pip", "en": "Then his sea is his armour. If the water goes, so does his courage... borrowed courage.", "fr": "Alors sa mer, c'est son armure. Si l'eau s'en va, son courage aussi... un courage emprunté."}
+	]},
+	"c3_drain": {"mode": "radio", "lines": [
+		{"who": "corkbeard", "en": "The tide! THE TIDE! What sorcery is this?!", "fr": "La marée ! LA MARÉE ! Quelle sorcellerie est-ce là ?!"}
+	]},
+	"c3_calm": {"mode": "scene", "lines": [
+		{"who": "corkbeard", "en": "Blimey. My head's full of fog. Did I... did I call that bath a sea?", "fr": "Sapristi. J'ai la tête pleine de brouillard. Est-ce que j'ai... appelé cette baignoire une mer ?"},
+		{"who": "corkbeard", "en": "The moon sang about tides that never end. It sounded like it had been drowning for a very long time.", "fr": "La lune chantait des marées qui ne finissent jamais. Elle avait l'air de se noyer depuis très, très longtemps."},
+		{"who": "pip", "en": "Drowning in what?", "fr": "Se noyer dans quoi ?"},
+		{"who": "corkbeard", "en": "In the dark, lad. It's afraid of the dark. Funny thing, for a light.", "fr": "Dans le noir, mon gars. Elle a peur du noir. Drôle de chose, pour une lumière."},
+		{"who": "corkbeard", "en": "My cork pistol is yours whenever you need a long shot. And now, by tradition: the flush. For luck.", "fr": "Mon pistolet à bouchon est à toi dès qu'il te faut un tir lointain. Et maintenant, la tradition : la chasse d'eau. Pour la chance."}
+	]},
+	"c3_flush": {"mode": "scene", "lines": [
+		{"who": "corkbeard", "en": "FWOOOSH! Ah. Nothing like it. Every great voyage starts with a flush.", "fr": "FLOUUUCH ! Ah. Rien de tel. Tout grand voyage commence par une chasse d'eau."},
+		{"who": "coco", "en": "That is NOT a tradition.", "fr": "Ce n'est PAS une tradition."},
+		{"who": "bramble", "radio": true, "en": "Pip... Noa's back from school. She's taking me downstairs to watch cartoons tomorrow. Come find me in the living room?", "fr": "Pip... Noa est rentrée de l'école. Demain, elle m'emmène regarder les dessins animés au salon. Tu viens me retrouver ?"},
+		{"who": "pip", "en": "Wouldn't miss it, Bramble. Over and out.", "fr": "Pour rien au monde, Bramble. Terminé."}
+	]},
+	"c3_tap": {"mode": "radio", "lines": [
+		{"who": "coco", "en": "Hot on the left, cold on the right. Unless Dad fitted it. Then it's a surprise.", "fr": "Chaud à gauche, froid à droite. Sauf si c'est Papa qui l'a installé. Là, c'est la surprise."}
+	]},
+	"c3_sink": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "A tap the size of a tower. Noa brushes her teeth here every morning. Two minutes. She counts.", "fr": "Un robinet grand comme une tour. Noa se brosse les dents ici tous les matins. Deux minutes. Elle compte."}
+	]}
+}

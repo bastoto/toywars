@@ -199,3 +199,179 @@ func ui(the_dev: Node) -> void:
 	j._set_tab(2)
 	await dev.wait(0.3)
 	await dev.shot("ui_05_journal_finds")
+
+
+# --- smoke: plays the whole main path by solving each objective (data check) -------------------
+
+func _attach() -> void:
+	while Game.match_node == null or not Game.match_node.is_node_ready() or StoryDirector.of_match() == null:
+		await dev.get_tree().process_frame
+	await dev.frames(10)
+	m = Game.match_node
+	m.config["stay_after_end"] = true
+	d = StoryDirector.of_match()
+	p = m.local_participants()[0]
+	rc = dev.script_controller(p)
+	for pp in m.participants:
+		if pp.trooper:
+			pp.trooper.invulnerable_time = 1.0e9
+
+
+func _toy_of_kind(kind: String, named := "") -> Pawn:
+	if named != "":
+		var t := d.named_toy(named)
+		if t:
+			return t
+	for n in m.get_tree().get_nodes_in_group("toys"):
+		var t2 := n as Pawn
+		if t2.kind == kind and t2.alive and not t2.has_meta("story_enemy") and t2.occupant == null:
+			return t2
+	return null
+
+
+func _be(kind: String, named := "") -> void:
+	if p.pawn and p.pawn.kind == kind and (named == "" or p.pawn == d.named_toy(named)):
+		return
+	if p.pawn and p.pawn.is_toy:
+		rc.state.possess = true
+		await dev.wait(0.5)
+	if kind == "trooper" or kind == "":
+		return
+	var t := _toy_of_kind(kind, named)
+	if t == null:
+		dev.log_line("SMOKE: no toy of kind %s (%s)" % [kind, named])
+		return
+	_tp(t.global_position + t.global_basis.x * (t.possess_radius * 0.6), 0.0)
+	await dev.wait(0.3)
+	rc.state.possess = true
+	await dev.wait(0.6)
+
+
+func _container_of(item: String) -> String:
+	for a in d.chap.get("setup", []):
+		if str(a.get("do", "")) == "contents" and str(a.get("item", "")) == item:
+			return str(a.id)
+	return ""
+
+
+func _solve(q: Dictionary, o: Dictionary) -> void:
+	var ty := str(o.get("type", ""))
+	match ty:
+		"goto", "stealth":
+			if o.has("kind"):
+				await _be(str(o.kind))
+			_tp(d.marker_pos(str(o.marker)), 0.0)
+		"interact":
+			await _be(str(o.get("kind", "trooper")) if o.has("kind") else ("" if p.pawn.is_toy and not str(o.target).contains("door") else "trooper"))
+			_use(str(o.target))
+		"collect", "have":
+			var c := _container_of(str(o.item))
+			if c != "":
+				await _be("trooper")
+				_ia().call("set_locked", c, false, "")
+				_use(c)
+			else:
+				d.state.inventory[str(o.item)] = 1
+		"deliver":
+			if not d.has_item(str(o.item)):
+				d.state.inventory[str(o.item)] = 1
+			var tg := d.named_toy(str(o.get("toy", "")))
+			_tp(tg.global_position + Vector3(2, 0, 0) if tg else d.marker_pos(str(o.get("marker", ""))), 0.0)
+		"possess":
+			await _be(str(o.get("kind", "")), str(o.get("toy", "")))
+		"unpossess":
+			await _be("trooper")
+		"defeat":
+			for e in d._enemies.get(str(o.tag), []).duplicate():
+				if is_instance_valid(e):
+					(e as Pawn).remove_meta("story_shield")
+					(e as Pawn).invulnerable_time = 0.0
+					(e as Pawn).take_damage((e as Pawn).health + 5.0, p.id)
+		"race", "timed":
+			await _be(str(o.get("kind", "racer")))
+			for cp in o.get("checkpoints", []):
+				_tp(d.marker_pos(str(cp)), 0.0)
+				await dev.wait(0.3)
+		"survive":
+			q.t = maxf(float(q.t), float(o.get("time", 30.0)) + 0.1)
+		"sequence":
+			for t in o.get("targets", []):
+				_use(str(t))
+				await dev.wait(0.1)
+		"talk", "cutscene", "wait", "chapter_end":
+			pass
+
+
+func smoke(the_dev: Node) -> void:
+	dev = the_dev
+	var slot := SLOT
+	StoryState.delete_slot(slot)
+	StoryState.set_current(null)
+	var first := int(dev.args.get("from", "1"))
+	if first > 1:
+		var st := StoryState.new()
+		st.slot = slot
+		st.chapter = first
+		var c := StoryData.chapter(first)
+		st.room = str(c.room)
+		st.marker = str(c.start)
+		st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+		st.save()
+		StoryLaunch.start(slot, false)
+	else:
+		StoryLaunch.start(slot, true, 1)
+	var chapters := StoryData.chapter_count()
+	var last_key := ""
+	var stuck := 0.0
+	var shots := {}
+	while true:
+		await _attach()
+		var ch := d.state.chapter
+		dev.log_line("SMOKE chapter %d '%s' room %s" % [ch, d.chap.get("title", ""), d.state.room])
+		while is_instance_valid(m) and Game.match_node == m:
+			await dev.wait(0.3)
+			if not is_instance_valid(d) or not is_instance_valid(m) or Game.match_node != m:
+				break
+			if d.dialogue and d.dialogue.is_playing() and d.dialogue.is_blocking():
+				if not shots.has(ch):
+					shots[ch] = true
+					await dev.shot("smoke_ch%d_dialogue" % ch)
+				d.dialogue.dev_advance()
+				continue
+			if d.cutscene and d.cutscene._i >= 0:
+				d.cutscene._end()
+				continue
+			if d._busy > 0:
+				continue
+			var t := d.tracked()
+			if t.is_empty():
+				continue
+			var o: Dictionary = t.obj
+			var key := "%d:%s:%d" % [ch, t.quest.id, t.quest.i]
+			if key != last_key:
+				last_key = key
+				stuck = 0.0
+				dev.log_line("  %s %s  %s" % [key, str(o.get("type", "")), str(o.get("text", ""))])
+				if str(o.get("type", "")) in ["defeat", "survive", "possess"] and not shots.has(key):
+					shots[key] = true
+					await dev.wait(0.6)
+					await dev.shot("smoke_%s" % key.replace(":", "_"))
+			stuck += 0.3
+			if stuck > 25.0:
+				dev.log_line("SMOKE STUCK at %s (%s)" % [key, JSON.stringify(o).left(200)])
+				dev.exit_code = 6
+				return
+			await _solve(t.quest, o)
+		await dev.wait(1.0)
+		if StoryState.current() == null:
+			break
+		if StoryState.current().flag("story_done"):
+			break
+		continue
+		if d.state.chapter >= chapters and d.state.flag("story_done"):
+			break
+		if Game.match_node == null:
+			await dev.wait(1.0)
+			if StoryState.current() and StoryState.current().flag("story_done"):
+				break
+	dev.log_line("SMOKE DONE: all %d chapters" % chapters)

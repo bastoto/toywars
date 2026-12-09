@@ -1,0 +1,32 @@
+{
+	"c6_arrive": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "Balloons on the ceiling. Paper chains. A cake in the fridge with eight candles waiting.", "fr": "Des ballons au plafond. Des guirlandes en papier. Un gâteau au frigo avec huit bougies qui attendent."},
+		{"who": "bramble", "en": "Dad's hanging a banner. It says HAPPY BIRTHDAY NAO. He's going to have to do it again.", "fr": "Papa accroche une banderole. Elle dit JOYEUX ANNIVERSAIRE NAO. Il va devoir la refaire."},
+		{"who": "pip", "en": "Lumen needs glow, and tonight this room will be full of it. Every toy Noa loves will be right here.", "fr": "Lumen a besoin de lueur, et ce soir, cette pièce en sera pleine. Tous les jouets que Noa aime seront ici."},
+		{"who": "bramble", "en": "Then we hold this room. All of us. Sir Wobblesworth's still asleep by the toy chest. He has a shield.", "fr": "Alors on tient cette pièce. Tous ensemble. Sire Bancal dort encore près du coffre à jouets. Il a un bouclier."}
+	]},
+	"c6_knight": {"mode": "scene", "lines": [
+		{"who": "wobble", "en": "Who goes there? Halt! I am Sir Wobblesworth, defender of the rug, terror of the... whoops.", "fr": "Qui va là ? Halte ! Je suis Sire Bancal, défenseur du tapis, terreur des... oups."},
+		{"who": "wobble", "en": "My base is a touch uneven. It gives me character.", "fr": "Mon socle est un poil bancal. Ça me donne du caractère."},
+		{"who": "pip", "en": "We need a shield against cold light, sir knight. The lantern's beams.", "fr": "Il nous faut un bouclier contre la lumière froide, sire chevalier. Les rayons de la lanterne."},
+		{"who": "wobble", "en": "A noble cause! My shield is polished tin. Nothing passes it. Except, once, a raisin.", "fr": "Noble cause ! Mon bouclier est en fer-blanc poli. Rien ne passe. Sauf, une fois, un raisin sec."}
+	]},
+	"c6_shield": {"mode": "radio", "lines": [
+		{"who": "wobble", "en": "Hold the guard button and face the danger. I shall do the wobbling.", "fr": "Maintiens le bouton de garde et fais face au danger. Je m'occupe de vaciller."}
+	]},
+	"c6_siege": {"mode": "scene", "lines": [
+		{"who": "lumen_named", "en": "So many little lights in one room. Thank you, soldier. You brought them all to me.", "fr": "Tant de petites lumières dans une seule pièce. Merci, soldat. Tu me les as toutes amenées."},
+		{"who": "pip", "en": "Not to you. To each other. Everyone, to the table!", "fr": "Pas à toi. Les uns aux autres. Tout le monde, à la table !"},
+		{"who": "brick", "en": "Finally. Someone who knows how to give orders.", "fr": "Enfin. Quelqu'un qui sait donner des ordres."},
+		{"who": "coco", "en": "If anyone touches the cake, I'm calling my lawyer. I don't have a lawyer. I'll get one.", "fr": "Si quelqu'un touche au gâteau, j'appelle mon avocat. Je n'en ai pas. J'en trouverai un."}
+	]},
+	"c6_plan": {"mode": "scene", "lines": [
+		{"who": "bramble", "en": "We held it. The cake's safe. Noa's going to have her party.", "fr": "On a tenu. Le gâteau est sauf. Noa aura sa fête."},
+		{"who": "pip", "en": "But Lumen won't stop. Every toy she dims, she only shines for a minute. Then she needs more.", "fr": "Mais Lumen ne s'arrêtera pas. Chaque jouet qu'elle assombrit ne la fait briller qu'une minute. Et il lui en faut encore."},
+		{"who": "skylark", "en": "So what do we do? We can't fight a lamp forever.", "fr": "Alors on fait quoi ? On ne peut pas se battre contre une lampe pour toujours."},
+		{"who": "pip", "en": "We don't fight it. Grandpa's letter said: wind its key gently. Her spring isn't broken. It's empty.", "fr": "On ne la combat pas. La lettre de Papi le disait : remonte sa clé doucement. Son ressort n'est pas cassé. Il est vide."},
+		{"who": "pip", "en": "Tonight, after the party, we climb to the top shelf. And I wind her up.", "fr": "Ce soir, après la fête, on grimpe tout en haut. Et je la remonte."},
+		{"who": "bramble", "en": "With what, Pip? Winding a key takes strength. Spark. You barely have any left.", "fr": "Avec quoi, Pip ? Remonter une clé, ça demande de la force. De la lueur. Il ne t'en reste presque plus."},
+		{"who": "pip", "en": "Then I'll use what's left.", "fr": "Alors j'utiliserai ce qu'il en reste."}
+	]}
+}

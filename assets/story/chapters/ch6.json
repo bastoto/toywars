@@ -1,0 +1,38 @@
+{
+	"chapter": 6,
+	"title": "The Party Plan", "title_fr": "Le plan de la fête",
+	"subtitle": "Chapter 6 · Saturday morning", "subtitle_fr": "Chapitre 6 · Samedi matin",
+	"room": "living_room", "time_of_day": "morning", "start": "living_room.start",
+	"hours": 2.0,
+	"toys": [
+		{"id": "wobble", "type": "knight", "name": "Sir Wobblesworth", "name_fr": "Sire Bancal", "marker": "living_room.toy_chest", "offset": [0, 0, -8]},
+		{"id": "bramble", "type": "teddy", "name": "Bramble", "marker": "living_room.start", "offset": [-10, 0, -4]},
+		{"id": "brick", "type": "tank", "name": "Brick", "name_fr": "Brique", "marker": "living_room.armchair", "offset": [-16, 0, -6]},
+		{"id": "skylark", "type": "plane", "name": "Skylark", "name_fr": "Alouette", "marker": "living_room.arena_n"},
+		{"id": "gobble", "type": "dino", "name": "Gobble", "marker": "living_room.arena_w", "offset": [6, 0, 0]},
+		{"id": "coco", "type": "doll", "name": "Coco", "marker": "living_room.arena_e", "offset": [-6, 0, 6]}
+	],
+	"first_quest": "c6_party",
+	"quests": [
+		{"id": "c6_party", "main": true, "title": "The Party Plan", "title_fr": "Le plan de la fête",
+			"desc": "Noa's birthday party is tonight. Lumen's Dimmed army is coming for the cake table.", "desc_fr": "La fête d'anniversaire de Noa a lieu ce soir. L'armée assombrie de Lumen vient pour la table du gâteau.",
+			"objectives": [
+				{"type": "talk", "dialogue": "c6_arrive"},
+				{"type": "goto", "marker": "living_room.toy_chest", "radius": 12, "text": "Wake Sir Wobblesworth by the toy chest", "text_fr": "Réveille Sire Bancal près du coffre à jouets",
+					"on_done": [{"do": "dialogue", "id": "c6_knight", "scene": true}, {"do": "unlock_toy", "kind": "knight", "name": "Sir Wobblesworth"}], "save": true},
+				{"type": "possess", "kind": "knight", "toy": "wobble", "text": "Take over Sir Wobblesworth", "text_fr": "Prends le contrôle de Sire Bancal", "on_done": [{"do": "dialogue", "id": "c6_shield"}]},
+				{"type": "goto", "marker": "living_room.cake_table", "radius": 16, "text": "Take position by the cake table", "text_fr": "Prends position près de la table du gâteau",
+					"on_done": [{"do": "mood", "mood": "cold"}, {"do": "dialogue", "id": "c6_siege", "scene": true}], "checkpoint": "living_room.coffee_table", "save": true},
+				{"type": "survive", "time": 75, "marker": "living_room.cake_table", "text": "Hold the cake table!", "text_fr": "Tiens la table du gâteau !",
+					"waves": [
+						{"at": 1, "kind": "racer", "marker": "living_room.arena_e", "tag": "siege", "count": 2, "name": "Dimmed racer"},
+						{"at": 15, "kind": "monkey", "marker": "living_room.arena_w", "tag": "siege", "count": 2, "name": "Dimmed monkey"},
+						{"at": 32, "kind": "ninja", "marker": "living_room.arena_n", "tag": "siege", "count": 2, "name": "Dimmed ninja"},
+						{"at": 50, "kind": "dino", "marker": "living_room.arena_e", "tag": "siege", "count": 1, "name": "Big Dimmed dino", "health": 2.0}
+					]},
+				{"type": "defeat", "tag": "siege", "text": "Calm the last Dimmed toys", "text_fr": "Calme les derniers jouets assombris",
+					"on_done": [{"do": "mood", "mood": "normal"}, {"do": "dialogue", "id": "c6_plan", "scene": true}], "save": true},
+				{"type": "chapter_end", "on_done": [{"do": "chapter_end"}]}
+			]}
+	]
+}

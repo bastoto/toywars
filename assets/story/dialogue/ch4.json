@@ -1,0 +1,69 @@
+{
+	"c4_arrive": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "The living room. The sofa is a mountain range. The rug is a whole country.", "fr": "Le salon. Le canapé est une chaîne de montagnes. Le tapis, un pays entier."},
+		{"who": "bramble", "en": "PIP! Over here! On the coffee table! I'm not on the radio, I'm right here!", "fr": "PIP ! Par ici ! Sur la table basse ! Je ne suis pas à la radio, je suis là, en vrai !"},
+		{"who": "bramble", "en": "Noa put me here to watch cartoons with her. Then she went to her dance class. And the TV went off.", "fr": "Noa m'a posé ici pour regarder les dessins animés avec elle. Puis elle est partie à la danse. Et la télé s'est éteinte."},
+		{"who": "pip", "en": "Then let's turn it back on. Together.", "fr": "Alors rallumons-la. Ensemble."}
+	]},
+	"c4_tv": {"mode": "scene", "lines": [
+		{"who": "bramble", "en": "It's on! It's 'Sunny and Cloud'! Noa loves this one. Sunny always bounces back.", "fr": "Elle marche ! C'est « Soleil et Nuage » ! Noa adore celui-là. Soleil rebondit toujours."},
+		{"who": "pip", "en": "Bramble... earlier, on the radio, the voice came through the airwaves. What if it's on TV too?", "fr": "Bramble... tout à l'heure, la voix passait par la radio. Et si elle passait aussi à la télé ?"},
+		{"who": "bramble", "en": "Then we change the channel. Carefully. With my big feet.", "fr": "Alors on change de chaîne. Doucement. Avec mes grands pieds."}
+	]},
+	"c4_strange": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "Channel five. A moon... and stars... and that tune again.", "fr": "Chaîne cinq. Une lune... des étoiles... et encore cet air."},
+		{"who": "bramble", "en": "I know that tune. Noa plays it on the piano. Badly. Her music sheet is still on the stand.", "fr": "Je connais cet air. Noa le joue au piano. Pas très bien. Sa partition est encore sur le pupitre."},
+		{"who": "bramble", "en": "And there's a photo on top of the bookcase. Mum put it up there. It's of the moon lamp, I'm sure of it.", "fr": "Et il y a une photo en haut de la bibliothèque. C'est Maman qui l'a mise là-haut. C'est la lampe-lune, j'en suis sûr."},
+		{"who": "pip", "en": "The bookcase is the size of a cliff. I'd need wings.", "fr": "La bibliothèque est grande comme une falaise. Il me faudrait des ailes."},
+		{"who": "bramble", "en": "And Brick won't talk to anyone until he gets his remote back. He's been sulking by the armchair for two years.", "fr": "Et Brique ne parle à personne tant qu'il n'a pas récupéré sa télécommande. Ça fait deux ans qu'il boude près du fauteuil."}
+	]},
+	"c4_skylark": {"mode": "scene", "lines": [
+		{"who": "skylark", "en": "Wings? Did someone say wings? Oh, please let it be me.", "fr": "Des ailes ? Quelqu'un a dit des ailes ? Oh, pourvu que ce soit moi."},
+		{"who": "skylark", "en": "I've never flown. Not really. Noa holds me up and goes 'nyeeeow'. I've always wanted to do it myself.", "fr": "Je n'ai jamais volé. Pas vraiment. Noa me tient en l'air et fait « nyiiiaou ». J'ai toujours rêvé de le faire toute seule."},
+		{"who": "pip", "en": "Then let's do it together, Skylark. Full throttle, nose up.", "fr": "Alors faisons-le ensemble, Alouette. Plein gaz, le nez en l'air."}
+	]},
+	"c4_photo": {"mode": "scene", "lines": [
+		{"who": "skylark", "en": "I FLEW! I actually flew! Everything is so small from up here!", "fr": "J'AI VOLÉ ! J'ai vraiment volé ! Tout est si petit, vu d'ici !"},
+		{"who": "pip", "en": "A photo in a frame. An old man at a workbench, holding a brass lantern shaped like a moon.", "fr": "Une photo dans un cadre. Un vieux monsieur à son établi, qui tient une lanterne en laiton en forme de lune."},
+		{"who": "pip", "en": "On the back: 'Jules and his last lantern. For Inès, so the dark is less dark.'", "fr": "Au dos : « Jules et sa dernière lanterne. Pour Inès, pour que le noir soit moins noir. »"},
+		{"who": "pip", "en": "Inès. That's Noa's mum. So the lantern was hers first.", "fr": "Inès. C'est la maman de Noa. Alors la lanterne était d'abord à elle."}
+	]},
+	"c4_under_sofa": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "Dust bunnies, a crayon, two raisins... and a remote with a tank sticker on it!", "fr": "Des moutons de poussière, un crayon, deux raisins secs... et une télécommande avec un autocollant de char dessus !"}
+	]},
+	"c4_brick": {"mode": "scene", "lines": [
+		{"who": "brick", "en": "...That's my remote. Where did you find it?", "fr": "... C'est ma télécommande. Où tu l'as trouvée ?"},
+		{"who": "pip", "en": "Under the sofa. With the raisins.", "fr": "Sous le canapé. Avec les raisins secs."},
+		{"who": "brick", "en": "Two years. Two years nobody played with me because of a lost remote. I thought they'd forgotten me.", "fr": "Deux ans. Deux ans que personne ne joue avec moi à cause d'une télécommande perdue. Je croyais qu'on m'avait oublié."},
+		{"who": "brick", "en": "Hmph. Fine. You can drive. Mind the treads. And the cannon. And my feelings.", "fr": "Hmpf. Bon. Tu peux conduire. Attention aux chenilles. Et au canon. Et à mes sentiments."}
+	]},
+	"c4_tune": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "One, three, two, five, four... The bench clicked open!", "fr": "Un, trois, deux, cinq, quatre... Le banc s'est ouvert avec un clic !"}
+	]},
+	"c4_letter": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "A letter. Old paper, careful handwriting. It's addressed to Noa.", "fr": "Une lettre. Du vieux papier, une écriture soignée. Elle est adressée à Noa."},
+		{"who": "jules", "en": "My dear Noa. I made this lantern for your mother when she was scared of the dark, and now it is yours.", "fr": "Ma chère Noa. J'ai fabriqué cette lanterne pour ta maman quand elle avait peur du noir, et maintenant, elle est à toi."},
+		{"who": "jules", "en": "Here is its secret: on stormy nights, it gives a little of its light to whatever a child holds tight.", "fr": "Voici son secret : les soirs d'orage, elle donne un peu de sa lumière à ce qu'un enfant serre très fort."},
+		{"who": "jules", "en": "Wind its key gently. A good spring is patient. And it will keep you company long after I am gone. Grandpa.", "fr": "Remonte sa clé doucement. Un bon ressort est patient. Et elle te tiendra compagnie bien après mon départ. Papi."},
+		{"who": "pip", "en": "Whatever a child holds tight... The night of the storm, Noa was holding me.", "fr": "Ce qu'un enfant serre très fort... La nuit de l'orage, Noa me tenait, moi."},
+		{"who": "pip", "en": "The lantern didn't just pass by. It made me.", "fr": "La lanterne n'est pas juste passée. C'est elle qui m'a fait."}
+	]},
+	"c4_lumen": {"mode": "scene", "lines": [
+		{"who": "lumen_named", "en": "Yes, little soldier. I made you. I gave you my warmest glow, and you were brave with it. I was proud.", "fr": "Oui, petit soldat. C'est moi qui t'ai fait. Je t'ai donné ma lueur la plus chaude, et tu en as été digne. J'étais fière."},
+		{"who": "lumen_named", "en": "But a spring runs down. Mine is nearly empty. And on Saturday, they give Noa a new light. A projector. With stars.", "fr": "Mais un ressort se détend. Le mien est presque vide. Et samedi, on offre à Noa une nouvelle lumière. Un projecteur. Avec des étoiles."},
+		{"who": "lumen_named", "en": "I am already in the box, Pip. On the top shelf. Do you know how dark it is in a box?", "fr": "Je suis déjà dans la boîte, Pip. Tout en haut. Tu sais à quel point il fait noir dans une boîte ?"},
+		{"who": "pip", "en": "So you take everyone else's light? That's not fair! They're my friends!", "fr": "Alors tu prends la lumière des autres ? Ce n'est pas juste ! Ce sont mes amis !"},
+		{"who": "lumen_named", "en": "And what do you think you are doing, each time you leave a toy? You leave a little of yourself behind. You are running down too.", "fr": "Et toi, que crois-tu faire, chaque fois que tu quittes un jouet ? Tu laisses un peu de toi derrière. Toi aussi, tu t'épuises."},
+		{"who": "lumen_named", "en": "I am sorry, bear. You have so much warmth. I need it more.", "fr": "Je suis désolée, l'ours. Tu as tant de chaleur. J'en ai plus besoin que toi."},
+		{"who": "bramble", "en": "Pip...? It's cold... Pip...", "fr": "Pip... ? Il fait froid... Pip..."}
+	]},
+	"c4_alone": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "Bramble? BRAMBLE!", "fr": "Bramble ? BRAMBLE !"},
+		{"who": "pip", "en": "...She took him. And she's right. I can feel it. Every time I jump out of a toy, I'm a little lighter. A little less... me.", "fr": "... Elle l'a emporté. Et elle a raison. Je le sens. Chaque fois que je sors d'un jouet, je suis un peu plus léger. Un peu moins... moi."},
+		{"who": "pip", "en": "Bramble to Pip. Come in, Bramble. ...Over.", "fr": "Pip à Bramble. Réponds, Bramble. ... À toi."},
+		{"who": "pip", "en": "...Over.", "fr": "... À toi."}
+	]},
+	"c4_clock": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "The mantel clock ticks like a heartbeat. Grandpa's work, I bet. Everything he made keeps going.", "fr": "La pendule de la cheminée bat comme un cœur. Le travail de Papi, je parie. Tout ce qu'il fabriquait continue de tourner."}
+	]}
+}

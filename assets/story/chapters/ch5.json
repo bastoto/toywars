@@ -1,0 +1,42 @@
+{
+	"chapter": 5,
+	"title": "Lights Out", "title_fr": "Extinction des feux",
+	"subtitle": "Chapter 5 · Friday night", "subtitle_fr": "Chapitre 5 · Vendredi soir",
+	"room": "bathroom", "time_of_day": "night", "start": "bathroom.start",
+	"hours": 2.0,
+	"toys": [
+		{"id": "hush", "type": "ninja", "name": "Hush", "name_fr": "Chut", "marker": "bathroom.start", "offset": [-6, 0, -6]},
+		{"id": "bramble", "type": "teddy", "name": "Bramble", "marker": "bathroom.washer", "offset": [0, 0, -2]}
+	],
+	"stub_spots": [
+		{"id": "bathroom.washing_machine", "marker": "bathroom.washer_front", "verb": "open", "prompt": "Open the washing machine", "prompt_fr": "Ouvrir le lave-linge", "reach": 7.0},
+		{"id": "bathroom.light_switch", "pos": [46, 4, 44], "verb": "toggle", "prompt": "Flip the light switch", "prompt_fr": "Appuyer sur l'interrupteur", "reach": 5.0}
+	],
+	"on_interact": {
+		"bathroom.light_switch": [{"do": "dialogue", "id": "c5_switch", "once": true}]
+	},
+	"first_quest": "c5_night",
+	"quests": [
+		{"id": "c5_night", "main": true, "title": "Lights Out", "title_fr": "Extinction des feux",
+			"desc": "Bramble is somewhere in the laundry. The Dimmed toys patrol in the dark.", "desc_fr": "Bramble est quelque part dans le linge sale. Les jouets assombris patrouillent dans le noir.",
+			"objectives": [
+				{"type": "talk", "dialogue": "c5_arrive", "on_done": [{"do": "unlock_toy", "kind": "ninja", "name": "Hush"}]},
+				{"type": "possess", "kind": "ninja", "toy": "hush", "text": "Take over Hush, the ninja", "text_fr": "Prends le contrôle de Chut, le ninja",
+					"on_done": [{"do": "dialogue", "id": "c5_hush"},
+						{"do": "spawn_enemy", "kind": "knight", "marker": "bathroom.patrol_1", "tag": "patrol", "name": "Dimmed knight", "health": 1.0},
+						{"do": "spawn_enemy", "kind": "robot", "marker": "bathroom.patrol_2", "tag": "patrol", "name": "Dimmed robot", "health": 1.0},
+						{"do": "spawn_enemy", "kind": "dino", "marker": "bathroom.corner_ne", "tag": "patrol", "name": "Dimmed dino", "health": 1.0}], "save": true},
+				{"type": "stealth", "tag": "patrol", "detect": 14, "marker": "bathroom.washer_front", "radius": 8, "checkpoint": "bathroom.start",
+					"text": "Sneak to the washing machine without being seen", "text_fr": "Faufile-toi jusqu'au lave-linge sans te faire voir",
+					"fail": "Spotted! Back to the shadows.", "fail_fr": "Repéré ! Retour dans l'ombre."},
+				{"type": "interact", "target": "bathroom.washing_machine", "marker": "bathroom.washer_front", "text": "Open the washing machine", "text_fr": "Ouvre le lave-linge", "checkpoint": "bathroom.washer_front",
+					"on_done": [{"do": "dialogue", "id": "c5_found", "scene": true}, {"do": "unlock_toy", "kind": "teddy", "name": "Bramble"}]},
+				{"type": "unpossess", "text": "Hop out of Hush", "text_fr": "Sors de Chut"},
+				{"type": "possess", "kind": "teddy", "toy": "bramble", "text": "Give Bramble your spark", "text_fr": "Donne ta lueur à Bramble",
+					"on_done": [{"do": "dialogue", "id": "c5_rekindle", "scene": true}], "save": true},
+				{"type": "defeat", "tag": "patrol", "text": "They heard us! Fight your way out", "text_fr": "Ils nous ont entendus ! Fraie-toi un chemin",
+					"on_done": [{"do": "dialogue", "id": "c5_end", "scene": true}], "save": true},
+				{"type": "chapter_end", "on_done": [{"do": "chapter_end"}]}
+			]}
+	]
+}

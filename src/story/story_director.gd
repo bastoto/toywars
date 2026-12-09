@@ -334,7 +334,32 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 		"race", "timed":
 			return _tick_race(q, o, delta)
 		"survive":
+			_tick_waves(q, o)
 			return q.t >= float(o.get("time", 30.0))
+		"sequence":
+			var want: Array = o.get("targets", [])
+			for e in _events:
+				var got := str(e[0])
+				if not (got in want):
+					continue
+				if got == str(want[int(q.n)]):
+					q.n = int(q.n) + 1
+					if int(q.n) >= want.size():
+						return true
+				else:
+					q.n = 1 if got == str(want[0]) else 0
+					if bool(o.get("buzz", true)):
+						Sfx.play_ui("ui_back", -8.0, false)
+			return false
+		"stealth":
+			if pw == null:
+				return false
+			if _spotted(pw, str(o.get("tag", "")), float(o.get("detect", 16.0))):
+				toast_msg(str(o.get("fail", "Spotted! Back to the shadows.")), "fail")
+				Sfx.play_ui("flag_drop", -4.0, false)
+				house().call("teleport", pw, _checkpoint)
+				return false
+			return _near(pw, str(o.get("marker", "")), float(o.get("radius", 6.0)))
 		"wait":
 			return q.t >= float(o.get("time", 1.0))
 		"talk", "cutscene":
@@ -345,6 +370,31 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 			return house().call("room_of", pw.global_position) == str(o.get("room", "")) if pw else false
 		"chapter_end":
 			return true
+	return false
+
+
+## Survive objectives may bring waves: [{at: s, kind, marker, count, tag}].
+func _tick_waves(q: Dictionary, o: Dictionary) -> void:
+	var waves: Array = o.get("waves", [])
+	while int(q.n) < waves.size() and float(q.t) >= float(waves[int(q.n)].get("at", 0.0)):
+		var w: Dictionary = (waves[int(q.n)] as Dictionary).duplicate()
+		w["do"] = "spawn_enemy"
+		StoryEnemies.spawn(self, w)
+		q.n = int(q.n) + 1
+
+
+## A Dimmed toy of this tag (any if "") close by that is hunting the hero = spotted.
+func _spotted(pw: Pawn, tag: String, r: float) -> bool:
+	for t in _enemies:
+		if tag != "" and t != tag:
+			continue
+		for e in _enemies[t]:
+			var en := e as Pawn
+			if not is_instance_valid(en) or en.global_position.distance_to(pw.global_position) > r:
+				continue
+			var p := en.participant
+			if p and p.controller is BotController and (p.controller as BotController)._target == pw:
+				return true
 	return false
 
 
@@ -633,6 +683,9 @@ func can_possess(toy: Pawn) -> bool:
 
 func _tick_enemies() -> void:
 	for tag in _enemies:
+		for e in _enemies[tag]:
+			if is_instance_valid(e) and (e as Pawn).has_meta("story_shield"):
+				(e as Pawn).invulnerable_time = 1.0
 		var list: Array = _enemies[tag]
 		for e in list.duplicate():
 			if not is_instance_valid(e) or not (e as Pawn).alive or not (e as Pawn).has_meta("story_enemy"):
@@ -712,6 +765,10 @@ func _run_action(a: Dictionary) -> void:
 			busy_begin()
 			get_tree().create_timer(3.2).timeout.connect(busy_end)
 		"start_quest":
+			# requires: quests that must all be done first (parallel quests joining into one)
+			for r in a.get("requires", []):
+				if str(state.quests.get(str(r), {}).get("status", "")) != "done":
+					return
 			_start_quest(str(a.get("id", "")))
 		"unlock_toy":
 			var k := str(a.get("kind", ""))
@@ -764,6 +821,40 @@ func _run_action(a: Dictionary) -> void:
 				m.eject(p2.pawn)
 		"chapter_end":
 			_chapter_end(a)
+		"move_toy":
+			var t := named_toy(str(a.get("toy", "")))
+			if t:
+				var xf: Transform3D = house().call("marker", str(a.get("marker", "")))
+				t.global_transform = Transform3D(xf.basis, xf.origin + Vector3.UP * 0.3)
+				t.velocity = Vector3.ZERO
+				t.reset_physics_interpolation()
+				Fx.burst(t.global_position + Vector3.UP * 2.0, Color(1, 0.9, 0.6), 1.0)
+		"remove_toy":
+			var t2 := named_toy(str(a.get("toy", "")))
+			if t2:
+				if t2.occupant:
+					m.eject(t2)
+				Fx.burst(t2.global_position + Vector3.UP * 2.0, StoryEnemies.DIMMED, 2.0)
+				_named.erase(str(a.get("toy", "")))
+				for sp in m.toy_spawners:
+					if sp.toy == t2:
+						sp.toy = null
+						sp.timer = 1.0e9
+				t2.queue_free()
+		"launch":
+			# the toaster (story fallback while the interact stub has no physics behind it)
+			var pw := hero_pawn()
+			if pw and (StoryApi.is_stub_interact() or bool(a.get("always", false))):
+				pw.velocity = Vector3(0, float(a.get("vy", 34.0)), 0)
+				pw.global_position.y += 0.3
+		"unshield":
+			for e in _enemies.get(str(a.get("tag", "")), []):
+				if is_instance_valid(e):
+					(e as Pawn).invulnerable_time = 0.0
+					(e as Pawn).remove_meta("story_shield")
+			toast_msg(str(a.get("text", "")), "info")
+		"lantern":
+			StoryLantern.place(self, str(a.get("marker", "")), str(a.get("glow", "cold")))
 		"":
 			pass
 		_:

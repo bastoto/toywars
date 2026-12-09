@@ -1,0 +1,72 @@
+{
+	"chapter": 2,
+	"title": "The Long Hall", "title_fr": "Le long couloir",
+	"subtitle": "Chapter 2 · Tuesday afternoon", "subtitle_fr": "Chapitre 2 · Mardi après-midi",
+	"room": "kitchen", "time_of_day": "afternoon", "start": "kitchen.start",
+	"hours": 2.0,
+	"toys": [
+		{"id": "clash", "type": "monkey", "name": "Clash", "marker": "kitchen.start", "offset": [-6, 0, -2]},
+		{"id": "seven", "type": "robot", "name": "Seven", "name_fr": "Sept", "marker": "kitchen.fridge_shelf"},
+		{"id": "dash", "type": "racer", "name": "Dash", "marker": "kitchen.table_floor"}
+	],
+	"setup": [
+		{"do": "contents", "id": "kitchen.drawer_2", "item": "seven_key"},
+		{"do": "lock", "id": "kitchen.oven", "reason": "Nothing to see in there... yet.", "reason_fr": "Rien à voir là-dedans... pour l'instant."}
+	],
+	"stub_spots": [
+		{"id": "kitchen.fridge", "marker": "kitchen.fridge_front", "offset": [-6, 2, 0], "verb": "open", "prompt": "Open the fridge", "prompt_fr": "Ouvrir le frigo", "reach": 7.0},
+		{"id": "kitchen.kettle", "pos": [19, 34, -50], "verb": "toggle", "prompt": "Switch on the kettle", "prompt_fr": "Allumer la bouilloire", "reach": 5.0},
+		{"id": "kitchen.toaster", "pos": [-39.5, 34, -50], "verb": "push", "prompt": "Push the toaster lever", "prompt_fr": "Baisser le levier du grille-pain", "reach": 5.0},
+		{"id": "kitchen.microwave", "pos": [5, 34, -50], "verb": "use", "prompt": "Use the microwave", "prompt_fr": "Utiliser le micro-ondes", "reach": 4.5},
+		{"id": "kitchen.tap", "pos": [-20, 34, -50], "verb": "toggle", "prompt": "Turn the tap", "prompt_fr": "Tourner le robinet", "reach": 5.0},
+		{"id": "kitchen.radio", "pos": [-70, 34, -50], "verb": "toggle", "prompt": "Turn on the radio", "prompt_fr": "Allumer la radio", "reach": 5.0},
+		{"id": "kitchen.oven", "marker": "kitchen.oven", "offset": [0, 2, 0], "verb": "toggle", "prompt": "Switch on the oven light", "prompt_fr": "Allumer la lumière du four", "reach": 7.0},
+		{"id": "kitchen.drawer_2", "pos": [-60, 20, -38], "verb": "open", "prompt": "Open the drawer", "prompt_fr": "Ouvrir le tiroir", "reach": 6.0}
+	],
+	"on_interact": {
+		"kitchen.toaster": [{"do": "launch", "vy": 34}, {"do": "dialogue", "id": "c2_toaster"}],
+		"kitchen.microwave": [{"do": "dialogue", "id": "c2_microwave"}],
+		"kitchen.tap": [{"do": "dialogue", "id": "c2_tap", "once": true}]
+	},
+	"cutscenes": {
+		"c2_fridge": [{"from": "kitchen.cam_fridge", "to": [40, 14, -16], "look": "kitchen.fridge_front", "dur": 2.5}],
+		"c2_gobble": [{"from": [-10, 30, 10], "to": [-25, 14, 20], "look": "kitchen.pet_corner", "dur": 2.8}]
+	},
+	"first_quest": "c2_hall",
+	"quests": [
+		{"id": "c2_hall", "main": true, "title": "The Long Hall", "title_fr": "Le long couloir",
+			"desc": "Beyond the bedroom door: a hallway as long as a motorway, and a kitchen left ajar.", "desc_fr": "Derrière la porte de la chambre : un couloir long comme une autoroute, et une cuisine entrouverte.",
+			"objectives": [
+				{"type": "talk", "dialogue": "c2_arrive"},
+				{"type": "talk", "dialogue": "c2_clash", "on_done": [{"do": "unlock_toy", "kind": "monkey", "name": "Clash"}]},
+				{"type": "goto", "marker": "kitchen.fridge_front", "radius": 10, "text": "Follow the ticking to the fridge", "text_fr": "Suis le tic-tac jusqu'au frigo"}
+			],
+			"on_done": [{"do": "start_quest", "id": "c2_seven"}]},
+		{"id": "c2_seven", "main": true, "title": "Frozen Stiff", "title_fr": "Gelé comme un glaçon",
+			"desc": "A wind-up robot is stuck in the fridge, frozen stiff.", "desc_fr": "Un robot mécanique est coincé dans le frigo, gelé comme un glaçon.",
+			"objectives": [
+				{"type": "interact", "target": "kitchen.fridge", "marker": "kitchen.fridge_front", "text": "Open the fridge", "text_fr": "Ouvre le frigo",
+					"on_done": [{"do": "cutscene", "id": "c2_fridge"}, {"do": "dialogue", "id": "c2_frozen", "scene": true}, {"do": "move_toy", "toy": "seven", "marker": "kitchen.counter_kettle"}], "save": true},
+				{"type": "goto", "marker": "kitchen.counter_kettle", "radius": 9, "text": "Get up on the counter (the race track ramp is on the left)", "text_fr": "Monte sur le plan de travail (la rampe du circuit est à gauche)", "checkpoint": "kitchen.start"},
+				{"type": "interact", "target": "kitchen.kettle", "marker": "kitchen.counter_kettle", "text": "Switch on the kettle to thaw Seven", "text_fr": "Allume la bouilloire pour décongeler Sept", "checkpoint": "kitchen.counter_kettle",
+					"on_done": [{"do": "wait", "time": 1.5}, {"do": "dialogue", "id": "c2_thaw", "scene": true}, {"do": "unlock_toy", "kind": "robot", "name": "Seven"}]},
+				{"type": "possess", "kind": "robot", "toy": "seven", "text": "Take over Seven", "text_fr": "Prends le contrôle de Sept", "on_done": [{"do": "dialogue", "id": "c2_seven_ride"}], "save": true},
+				{"type": "goto", "marker": "kitchen.counter_west", "radius": 9, "text": "Hover over the sink to the radio (hold jump)", "text_fr": "Survole l'évier jusqu'à la radio (maintiens saut)"},
+				{"type": "interact", "target": "kitchen.radio", "marker": "kitchen.counter_west", "text": "Turn on the radio", "text_fr": "Allume la radio",
+					"on_done": [{"do": "mood", "mood": "cold"}, {"do": "dialogue", "id": "c2_broadcast", "scene": true},
+						{"do": "spawn_enemy", "kind": "dino", "marker": "kitchen.pet_corner", "tag": "gobble", "boss": "Gobble, Dimmed", "boss_fr": "Gobble, assombri", "name": "Gobble", "health": 2.2, "shielded": true},
+						{"do": "cutscene", "id": "c2_gobble"}, {"do": "dialogue", "id": "c2_gobble", "scene": true}, {"do": "unlock", "id": "kitchen.oven"}], "save": true}
+			],
+			"on_done": [{"do": "start_quest", "id": "c2_dinner"}]},
+		{"id": "c2_dinner", "main": true, "title": "Dinner Time", "title_fr": "À table !",
+			"desc": "Gobble the wind-up dinosaur has gone cold. Its spark hides somewhere in the dark of its belly.", "desc_fr": "Gobble, le dinosaure mécanique, est devenu tout froid. Sa lueur se cache quelque part dans le noir de son ventre.",
+			"objectives": [
+				{"type": "interact", "target": "kitchen.oven", "marker": "kitchen.oven", "text": "Switch on the oven light to see where Gobble's cold spark is", "text_fr": "Allume la lumière du four pour voir où est la lueur froide de Gobble",
+					"on_done": [{"do": "unshield", "tag": "gobble", "text": "There! The light shows it. Now, calm him down!", "text_fr": "Là ! La lumière la montre. Maintenant, calme-le !"}]},
+				{"type": "defeat", "tag": "gobble", "marker": "kitchen.pet_corner", "text": "Calm Gobble down", "text_fr": "Calme Gobble",
+					"on_done": [{"do": "mood", "mood": "normal"}, {"do": "dialogue", "id": "c2_gobble_calm", "scene": true}, {"do": "unlock_toy", "kind": "dino", "name": "Gobble"}], "save": true},
+				{"type": "talk", "dialogue": "c2_end"},
+				{"type": "chapter_end", "on_done": [{"do": "chapter_end"}]}
+			]}
+	]
+}

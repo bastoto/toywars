@@ -42,6 +42,8 @@ static func spawn(d: StoryDirector, a: Dictionary) -> void:
 		var hp: float = float(a.get("health", 1.0)) * (BOSS_HP[clampi(d.state.difficulty, 0, 2)] if a.has("boss") else 1.0)
 		toy.max_health *= hp
 		toy.health = toy.max_health
+		if bool(a.get("shielded", false)):
+			toy.set_meta("story_shield", true)   # immune until a story action ("unshield") opens it
 		# a hidden trooper "inside" (the match's possession bookkeeping expects one)
 		var tr := Trooper.new()
 		tr.tint_color = DIMMED

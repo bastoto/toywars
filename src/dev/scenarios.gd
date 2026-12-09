@@ -4839,3 +4839,7 @@ func sc_story_ch1(dev: Node) -> void:
 
 func sc_story_ui(dev: Node) -> void:
 	await load("res://src/dev/story_scenarios.gd").new().ui(dev)
+
+
+func sc_story_smoke(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().smoke(dev)

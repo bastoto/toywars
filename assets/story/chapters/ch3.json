@@ -1,0 +1,50 @@
+{
+	"chapter": 3,
+	"title": "High Tide", "title_fr": "Marée haute",
+	"subtitle": "Chapter 3 · Wednesday, golden hour", "subtitle_fr": "Chapitre 3 · Mercredi, à l'heure dorée",
+	"room": "bathroom", "time_of_day": "golden", "start": "bathroom.start",
+	"hours": 2.0,
+	"toys": [
+		{"id": "coco", "type": "doll", "name": "Coco", "marker": "bathroom.vanity_top"},
+		{"id": "gobble", "type": "dino", "name": "Gobble", "marker": "bathroom.start", "offset": [-8, 0, -4]},
+		{"id": "seven", "type": "robot", "name": "Seven", "name_fr": "Sept", "marker": "bathroom.start", "offset": [8, 0, -4]}
+	],
+	"setup": [
+		{"do": "contents", "id": "bathroom.mirror_cabinet", "item": "pearl"}
+	],
+	"stub_spots": [
+		{"id": "bathroom.plug", "marker": "bathroom.plug", "verb": "pull", "prompt": "Pull the plug chain", "prompt_fr": "Tirer la chaîne de la bonde", "reach": 6.0},
+		{"id": "bathroom.tap_bath", "marker": "bathroom.taps", "offset": [0, 0, 4], "verb": "toggle", "prompt": "Turn the bath tap", "prompt_fr": "Tourner le robinet de la baignoire", "reach": 4.0},
+		{"id": "bathroom.toilet", "marker": "bathroom.toilet", "offset": [2, 2, 0], "verb": "press", "prompt": "Flush the toilet", "prompt_fr": "Tirer la chasse", "reach": 8.0},
+		{"id": "bathroom.tap_sink", "pos": [-47, 31, 14], "verb": "toggle", "prompt": "Turn the tap", "prompt_fr": "Tourner le robinet", "reach": 4.0},
+		{"id": "bathroom.mirror_cabinet", "pos": [-52, 34, 4], "verb": "open", "prompt": "Open the mirror cabinet", "prompt_fr": "Ouvrir l'armoire à pharmacie", "reach": 5.0}
+	],
+	"on_interact": {
+		"bathroom.tap_bath": [{"do": "dialogue", "id": "c3_tap"}],
+		"bathroom.tap_sink": [{"do": "dialogue", "id": "c3_sink", "once": true}]
+	},
+	"cutscenes": {
+		"c3_captain": [{"from": [20, 40, 10], "to": [0, 30, -6], "look": "bathroom.tub_island", "dur": 3.0}]
+	},
+	"first_quest": "c3_tide",
+	"quests": [
+		{"id": "c3_tide", "main": true, "title": "High Tide", "title_fr": "Marée haute",
+			"desc": "The music box led to the bathroom, where a captain rules the bath.", "desc_fr": "La boîte à musique mène à la salle de bain, où un capitaine règne sur la baignoire.",
+			"objectives": [
+				{"type": "talk", "dialogue": "c3_arrive"},
+				{"type": "goto", "marker": "bathroom.vanity_top", "radius": 9, "text": "Climb to the top of the vanity (the teal towel is a ramp)", "text_fr": "Grimpe sur le meuble du lavabo (la serviette turquoise fait une rampe)",
+					"on_done": [{"do": "dialogue", "id": "c3_coco", "scene": true}, {"do": "unlock_toy", "kind": "doll", "name": "Coco"}], "save": true},
+				{"type": "possess", "kind": "doll", "toy": "coco", "text": "Take over Coco", "text_fr": "Prends le contrôle de Coco", "on_done": [{"do": "dialogue", "id": "c3_coco_ride"}]},
+				{"type": "goto", "marker": "bathroom.tub_rim", "radius": 9, "text": "Double-jump onto the rim of the bath", "text_fr": "Fais un double saut jusqu'au bord de la baignoire", "checkpoint": "bathroom.vanity_top",
+					"on_done": [{"do": "mood", "mood": "cold"}, {"do": "cutscene", "id": "c3_captain"}, {"do": "dialogue", "id": "c3_captain", "scene": true},
+						{"do": "spawn_enemy", "kind": "pirate", "marker": "bathroom.tub_island", "tag": "corkbeard", "boss": "Captain Corkbeard, Dimmed", "boss_fr": "Capitaine Barbe-Bouchon, assombri", "name": "Corkbeard", "health": 2.4, "shielded": true}], "save": true},
+				{"type": "interact", "target": "bathroom.plug", "marker": "bathroom.plug", "text": "Pull the plug chain: drain the captain's sea!", "text_fr": "Tire la chaîne de la bonde : vide la mer du capitaine !", "checkpoint": "bathroom.tub_rim",
+					"on_done": [{"do": "dialogue", "id": "c3_drain"}, {"do": "unshield", "tag": "corkbeard", "text": "His sea is gone. He's just a cork pirate now!", "text_fr": "Sa mer a disparu. Ce n'est plus qu'un pirate en bouchon !"}]},
+				{"type": "defeat", "tag": "corkbeard", "marker": "bathroom.tub_center", "text": "Calm Captain Corkbeard down", "text_fr": "Calme le capitaine Barbe-Bouchon",
+					"on_done": [{"do": "mood", "mood": "normal"}, {"do": "dialogue", "id": "c3_calm", "scene": true}, {"do": "unlock_toy", "kind": "pirate", "name": "Captain Corkbeard"}], "save": true},
+				{"type": "interact", "target": "bathroom.toilet", "marker": "bathroom.toilet", "text": "Flush the toilet (the captain insists: it's for luck)", "text_fr": "Tire la chasse (le capitaine insiste : ça porte bonheur)",
+					"on_done": [{"do": "dialogue", "id": "c3_flush", "scene": true}]},
+				{"type": "chapter_end", "on_done": [{"do": "chapter_end"}]}
+			]}
+	]
+}

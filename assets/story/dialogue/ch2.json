@@ -1,0 +1,68 @@
+{
+	"c2_arrive": {"mode": "scene", "lines": [
+		{"who": "pip", "en": "The hallway. It goes on forever. Like a motorway made of carpet.", "fr": "Le couloir. Il n'en finit pas. Comme une autoroute en moquette."},
+		{"who": "pip", "en": "Five doors. A coat stand like a tree. And a huge cabinet, with a box on top marked STORAGE.", "fr": "Cinq portes. Un porte-manteau comme un arbre. Et une immense commode, avec une boîte dessus marquée RANGEMENT."},
+		{"who": "pip", "en": "The music box was playing up there, I'm sure of it. Way too high for me.", "fr": "La boîte à musique jouait là-haut, j'en suis sûr. Beaucoup trop haut pour moi."},
+		{"who": "bramble", "radio": true, "en": "Kssh... Pip? The kitchen door is the one that's open. Noa's snacks live there. So do the noises.", "fr": "Kssh... Pip ? La porte de la cuisine, c'est celle qui est ouverte. Les goûters de Noa habitent là. Et les bruits aussi."}
+	]},
+	"c2_clash": {"mode": "scene", "lines": [
+		{"who": "clash", "en": "Psst. Little soldier. Wait. It's me. Clash.", "fr": "Psst. Petit soldat. Attends. C'est moi. Clash."},
+		{"who": "clash", "en": "I'm sorry I clashed at you. And at the bear. I wasn't... me. It was so cold.", "fr": "Pardon d'avoir tapé sur toi. Et sur l'ours. Ce n'était pas... moi. Il faisait si froid."},
+		{"who": "pip", "en": "You're warm now. That's what counts.", "fr": "Tu es tout chaud, maintenant. C'est ce qui compte."},
+		{"who": "clash", "en": "Something of you stayed in me, I think. A little warm crumb. I can hold on to things now. Curtains, cords, towels. Want to try?", "fr": "Il est resté un peu de toi en moi, je crois. Une petite miette chaude. Je peux m'accrocher aux choses, maintenant. Rideaux, câbles, serviettes. Tu veux essayer ?"}
+	]},
+	"c2_frozen": {"mode": "scene", "lines": [
+		{"who": "seven", "en": "Tick. Tick... tick. Greetings. I am Unit Seven. I am... experiencing a temperature problem.", "fr": "Tic. Tic... tic. Bonjour. Je suis l'Unité Sept. Je rencontre... un problème de température."},
+		{"who": "pip", "en": "How long have you been in there?", "fr": "Depuis combien de temps tu es là-dedans ?"},
+		{"who": "seven", "en": "Since Saturday. Théo put me next to the yoghurts. I have counted them. Fourteen.", "fr": "Depuis samedi. Théo m'a posé à côté des yaourts. Je les ai comptés. Quatorze."},
+		{"who": "pip", "en": "The microwave! We could warm you up in the microwave!", "fr": "Le micro-ondes ! On pourrait te réchauffer au micro-ondes !"},
+		{"who": "bramble", "radio": true, "en": "NO. Pip. Rule number one of the kitchen: never, ever microwave a robot.", "fr": "NON. Pip. Règle numéro un de la cuisine : on ne met jamais, jamais un robot au micro-ondes."},
+		{"who": "bramble", "radio": true, "en": "The kettle. Dad makes tea all the time. A little warm steam is all he needs.", "fr": "La bouilloire. Papa se fait du thé tout le temps. Un peu de vapeur tiède, c'est tout ce qu'il lui faut."},
+		{"who": "clash", "en": "I'll carry him up to the counter. Monkey arms! Clash!", "fr": "Je le monte sur le plan de travail. Bras de singe ! Clash !"}
+	]},
+	"c2_thaw": {"mode": "scene", "lines": [
+		{"who": "seven", "en": "Tick-tick-tick-tick. Temperature: acceptable. Joints: operational. Mood: grateful.", "fr": "Tic-tic-tic-tic. Température : acceptable. Articulations : opérationnelles. Humeur : reconnaissante."},
+		{"who": "seven", "en": "I detect a warm signal inside my chest. It was not there before. Is that you?", "fr": "Je détecte un signal chaud dans ma poitrine. Il n'y était pas avant. C'est toi ?"},
+		{"who": "pip", "en": "Just a crumb of it. Lend me your legs, Seven? I need to get to the radio.", "fr": "Juste une miette. Tu me prêtes tes jambes, Sept ? Je dois aller jusqu'à la radio."},
+		{"who": "seven", "en": "My legs are short. But my hover jets are excellent. Hold jump.", "fr": "Mes jambes sont courtes. Mais mes réacteurs sont excellents. Maintiens saut."}
+	]},
+	"c2_seven_ride": {"mode": "radio", "lines": [
+		{"who": "seven", "en": "Warning: the sink contains bubbles. Bubbles are not a floor. Hover over them.", "fr": "Attention : l'évier contient des bulles. Les bulles ne sont pas un sol. Survole-les."}
+	]},
+	"c2_broadcast": {"mode": "scene", "lines": [
+		{"who": "radio", "en": "...and now, the weather: sunny, with a chance of... kssshhh...", "fr": "... et maintenant, la météo : ensoleillé, avec un risque de... kssshhh..."},
+		{"who": "lumen", "en": "This is the night speaking.", "fr": "Ici la nuit qui vous parle."},
+		{"who": "lumen", "en": "For forty years I kept the dark away from this family. Two little girls slept because I was there.", "fr": "Pendant quarante ans, j'ai tenu le noir loin de cette famille. Deux petites filles ont dormi parce que j'étais là."},
+		{"who": "lumen", "en": "Do you know what they do with a light they no longer need, little soldier? They put it in a box.", "fr": "Tu sais ce qu'on fait d'une lumière dont on n'a plus besoin, petit soldat ? On la met dans une boîte."},
+		{"who": "lumen", "en": "I will not go into the box. I only need a little glow. From everyone. Just enough.", "fr": "Je n'irai pas dans la boîte. Il me faut juste un peu de lueur. De tout le monde. Juste assez."},
+		{"who": "pip", "en": "Who are you?! Come down and face me!", "fr": "Qui es-tu ?! Descends et montre-toi !"},
+		{"who": "radio", "en": "...kssh... and that was the weather.", "fr": "... kssh... c'était la météo."}
+	]},
+	"c2_gobble": {"mode": "scene", "lines": [
+		{"who": "gobble", "en": "GRAAAH. Hungry. Cold. Hungry AND cold.", "fr": "GRAAAH. Faim. Froid. Faim ET froid."},
+		{"who": "seven", "en": "That is Gobble, the wind-up dinosaur. He lives in the dog bed. He is usually shy.", "fr": "C'est Gobble, le dinosaure mécanique. Il vit dans le panier du chien. D'habitude, il est timide."},
+		{"who": "bramble", "radio": true, "en": "His spark's hiding in the dark, Pip. You can't hit what you can't see. Get some light on him!", "fr": "Sa lueur se cache dans le noir, Pip. On ne peut pas toucher ce qu'on ne voit pas. Mets-lui de la lumière !"},
+		{"who": "pip", "en": "The oven light. Mum always says it shows everything, even the burnt bits.", "fr": "La lumière du four. Maman dit toujours qu'elle montre tout, même les bouts brûlés."}
+	]},
+	"c2_gobble_calm": {"mode": "scene", "lines": [
+		{"who": "gobble", "en": "...Oh. Oh no. Did I roar at everybody? I'm so sorry. I don't even like roaring.", "fr": "... Oh. Oh non. J'ai rugi sur tout le monde ? Je suis désolé. Je n'aime même pas rugir."},
+		{"who": "gobble", "en": "The lantern called me. It sounded so lonely. I wanted to help it. Then I was cold.", "fr": "La lanterne m'a appelé. Elle avait l'air si seule. Je voulais l'aider. Et après, j'avais froid."},
+		{"who": "pip", "en": "A lantern...", "fr": "Une lanterne..."},
+		{"who": "gobble", "en": "If you need a big roar, though... I can do one. For a friend. A quiet one first.", "fr": "Mais si tu as besoin d'un gros rugissement... je peux en faire un. Pour un ami. Un petit d'abord."}
+	]},
+	"c2_end": {"mode": "scene", "lines": [
+		{"who": "bramble", "radio": true, "en": "Pip! I heard all of it. The radio, the voice... It's the lantern from Noa's room. The little moon. It's gone from the socket.", "fr": "Pip ! J'ai tout entendu. La radio, la voix... C'est la lanterne de la chambre de Noa. La petite lune. Elle n'est plus dans la prise."},
+		{"who": "pip", "en": "The warm light, the night of the storm... it came from a lantern too.", "fr": "La lumière chaude, la nuit de l'orage... elle venait d'une lanterne, elle aussi."},
+		{"who": "bramble", "radio": true, "en": "Then it can't be all bad. Can it?", "fr": "Alors elle ne peut pas être complètement méchante. Si ?"},
+		{"who": "pip", "en": "Tomorrow we find out. The music went towards the bathroom. Over and out.", "fr": "Demain, on saura. La musique est partie vers la salle de bain. Terminé."}
+	]},
+	"c2_toaster": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "WHOOOA! ...Note to self: the toaster is not a lift.", "fr": "OUAAAH ! ... Note pour plus tard : le grille-pain n'est pas un ascenseur."}
+	]},
+	"c2_microwave": {"mode": "radio", "lines": [
+		{"who": "pip", "en": "Hum... ding! One lonely pea inside. Warm, at least.", "fr": "Mmmh... ding ! Un petit pois tout seul à l'intérieur. Chaud, au moins."}
+	]},
+	"c2_tap": {"mode": "radio", "lines": [
+		{"who": "seven", "en": "Water detected. I do not swim. I sink, efficiently.", "fr": "Eau détectée. Je ne nage pas. Je coule, efficacement."}
+	]}
+}
