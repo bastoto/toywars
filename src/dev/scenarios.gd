@@ -5912,3 +5912,7 @@ func sc_story_mem(dev: Node) -> void:
 	var m4 := Performance.get_monitor(Performance.MEMORY_STATIC)
 	keep.append(load("res://src/dev/story_scenarios.gd"))
 	dev.log_line("STORY MEM test harness (story_scenarios.gd) %.2f MB" % ((Performance.get_monitor(Performance.MEMORY_STATIC) - m4) / 1048576.0))
+
+
+func sc_monprobe(dev: Node) -> void:
+	await _house().sc_monprobe(dev)

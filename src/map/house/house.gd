@@ -415,8 +415,8 @@ func _warm_for_threads() -> void:
 		if da == null:
 			continue
 		for f in da.get_files():
-			var n := f.trim_suffix(".remap")   # (exported builds list "x.gd.remap")
-			if n.ends_with(".gd"):
+			var n := f.trim_suffix(".remap").trim_suffix("c")   # (exported builds list "x.gd.remap" / "x.gdc")
+			if n.ends_with(".gd") and ResourceLoader.exists(dir + n):
 				load(dir + n)
 	for path in ["res://src/interact/interact_item.gd", "res://src/interact/interact_fx.gd", "res://src/map/book_prop.gd"]:
 		if ResourceLoader.exists(path):

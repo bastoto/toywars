@@ -760,3 +760,14 @@ func sc_house_passages(dev: Node) -> void:
 	dev.log_line("house_passages RESULT: %s" % ("PASS" if bad[0] == 0 and int(max_rooms[0]) <= 2 else "FAIL"))
 	for e in h.events:
 		dev.log_line("  stream " + e)
+
+
+## Which Performance monitors a build reports (release templates drop some): prints them one by one.
+func sc_monprobe(dev: Node) -> void:
+	for pair in [["MEMORY_STATIC", Performance.MEMORY_STATIC], ["MEMORY_STATIC_MAX", Performance.MEMORY_STATIC_MAX], ["VIDEO_MEM", Performance.RENDER_VIDEO_MEM_USED],
+			["TEX", Performance.RENDER_TEXTURE_MEM_USED], ["BUF", Performance.RENDER_BUFFER_MEM_USED], ["OBJECTS", Performance.OBJECT_COUNT],
+			["NODES", Performance.OBJECT_NODE_COUNT], ["ORPHANS", Performance.OBJECT_ORPHAN_NODE_COUNT], ["DRAWS", Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME],
+			["PIPE_MESH", Performance.PIPELINE_COMPILATIONS_MESH], ["TIME_PROCESS", Performance.TIME_PROCESS]]:
+		print("[monprobe] %s = %s" % [pair[0], str(Performance.get_monitor(pair[1]))])
+	dev.log_line("monprobe ws_now=%.0f" % dev.ws_now())
+	dev.log_line("snapshot: " + str(dev.snapshot()))
