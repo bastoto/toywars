@@ -50,8 +50,9 @@ line the opening, a threshold saddle crosses it. The door leaf hangs on the **ha
 
 **Hallway** (`hallway.gd`, theme `hallway`): dusty lavender paint over slate-navy panelling, tinted
 herringbone parquet (the living room's texture set: no new texture), long red runner, radiator, tall
-teal hall cabinet with the cardboard **STORAGE** box on top, coat stand with a coat and scarf, shoe
-rack, kids' drawings and a poster, key board, three dome lamps. No window: the mood is lit by the
+teal hall cabinet with the cardboard **STORAGE** box on top (two drawers, two doors over two shelves),
+the craft-stick spiral staircase beside it (the walkable way up), coat stand with a coat and scarf and a
+kid's yellow raincoat dropped at its foot, shoe rack, kids' drawings and a poster, key board, three dome lamps. No window: the mood is lit by the
 ceiling lamps (`Lighting.THEMES.hallway`, `room.ceiling_lamps`), its ambience is room tone + radiator
 pipes + clock, reverb `[0.35, 0.55, 0.16]`.
 
@@ -69,14 +70,22 @@ pipes + clock, reverb `[0.35, 0.55, 0.16]`.
 | `preload_room(id)` / `release_room(id)` | pins (counted); pinned rooms come on top of the memory cap |
 
 Extras: `marker_names(room_id := "")`, `nav_ready_for(ids)`, `start_room()` (match config
-`house_start`, default the hallway), `stats` (per-room load timings), `events` (streaming log).
+`house_start`, default the hallway), `stats` (per-room load timings), `events` (streaming log),
+`debug_state()` (one line for the dev heartbeat).
+
+**Time of day per visit.** A room shows `room.time_of_day`, else the match's `config.time_of_day`
+(`Lighting.TIMES`: morning, afternoon, golden, night). `config.house_times = {room_id: time}` sets rooms
+for the whole visit at match start. `set_time_of_day(t, room_id := "")` changes it live: `""` = the
+whole flat (rooms with their own time keep it), else one room. The shared sun, sky, ambient, exposure
+and grade ease to the new mood at once (`HouseLight.refresh_moods`); a loaded room's own lamps, fills
+and ambience bed follow when it is built again (its next visit). `time_of_day(room_id)` reads it.
 
 **Markers** (75). The story bible's list (`docs/STORY.md` §13), exact names, at its suggested positions
 (the same values the story falls back to on the single-room maps):
 - every room: `start` (default spawn of a save / chapter), `spawn`, `door`;
 - `bedroom`: desk_top, desk_edge, floor_desk, bookshelf, bed, camp, arena, door, cam_window;
 - `hallway`: from_bedroom, from_kitchen, from_bathroom, from_living (arrivals, facing into the hallway),
-  cabinet_base, cabinet_top, phone;
+  cabinet_base, cabinet_top, phone (+ stairs_base, stairs_top, radiator_valve, coat_pocket);
 - `kitchen`: fridge_front, counter, pet_corner, cat_flap (+ vent);
 - `bathroom`: tub_rim, tub_center, washer (+ vent);
 - `living_room`: tv_front, piano, bookcase_top, under_sofa, cake_table (+ cat_flap).
@@ -101,13 +110,28 @@ All lockable with `Interact.set_locked(id, true, reason)` (verbs refused, reason
 | `kitchen.cat_flap` | `{passes}` | Smoked flap in a white surround in the kitchen / living-room wall (world x 103, beside the bookcase): it swings away from whatever goes through and clacks back; `passes` counts the trips. Locked: red latch tab, solid. No prompt. |
 | `bathroom.vent` | `{open}` | Floor vent on the bathroom's east wall; a 22-unit galvanised duct to the kitchen's west wall (behind the pet bowls; the far grille hangs off one screw). Verb push: the grille pops out and drops flat (open for good). The nav link through the duct is on only once it is open. |
 | `hallway.light_switch` | `{on}` | The interact lane's pull-cord wall switch (`bedroom.gd` `switch_cord`), on the south wall west of the living-room door: verb toggle switches the hallway's three ceiling lamps (the domes stay lit decor). Real CC0 click (interact lane's `switch_click`). |
+| `hallway.cabinet_1`, `cabinet_2` | `{open}` | The hall cabinet's two drawers (west, east), y 4–12: open, they slide out 9 units and a toy can stand in them (a step); containers (`set_contents`); shutting one flings out whoever stands in it (the interact lane's `DrawerInteract`). |
+| `hallway.cabinet_3`, `cabinet_4` | `{open}` | Its two tall doors (hinged west / east, creak): behind them two shelves (tops y 32 and 50) toys can stand on; containers (item on the lower shelf). |
+| `hallway.radiator_valve` | `{on}` | Red thermostatic head on the radiator's east end; verb use turns it half a turn with a real valve squeak. Flavour for the warm nap spot (story side quest). |
+| `hallway.coat_pocket` | `{open}` | Patch pocket of the kid's raincoat lying at the coat stand's foot (the grown-ups' coat hangs out of reach). Open: the flap lifts with a cloth rustle; container. |
+| `hallway.shoe_rack` | `{open}` | The red trainer at the east end of the rack's bottom shelf: open, it tips onto its side (shoe thud) and shows what was hidden in it; container. |
 | `hallway.phone` | `{waiting, plays}` | Answering machine on the new hall table (blinking red light while a message waits). Verb press: beep, the tape turns. Story: set `{waiting: true}`, play its line on `interacted("hallway.phone", "press", actor)`. |
 
 Recommended story use (bible §13): bedroom door `{open: false, crawl: false}` + locked during ch.1, then
 `{crawl: true}` at its end; bathroom door `{open: false, crawl: false}` + locked until ch.3, then
 `{crawl: true}` and unlocked; kitchen and living-room doors `{open: true}`; lock the cat flap / vent until
 ch.5 if needed. Sounds are real CC0 recordings (`tools/sfx/build_house_sfx.py`, `docs/CREDITS.md`).
-Test: `shot.ps1 -Scenario house_objects` (verbs, locks, what fits through each passage, nav).
+Test: `shot.ps1 -Scenario house_objects` (verbs, locks, what fits through each passage, nav) and
+`house_hall` (the hallway's cabinet / valve / pocket / rack, the staircase walk, time of day).
+
+**The way up the hall cabinet** (ch.7 ascent; the trooper jumps 1.7 and steps up 0.75): a kids' craft
+staircase, jumbo lolly sticks glued in a spiral into a wrapping-paper tube between the cabinet and the
+radiator (`HallwayRoom._stairs`). 107 steps of 0.65, 16 a turn (10.5 units of head room), the first one
+facing the open hallway (`hallway.stairs_base`), the last one at the cabinet's top edge pointing west
+(`hallway.stairs_top`). Static, one body, one mesh (a surface per colour); its trimesh collider exists
+only while a pawn or prop is within reach of the tube (Area3D; it costs ~1 MB static on Low). A scripted trooper walks it to
+the top in about 40 s without jumping (`house_hall`). Flying, hovering and double-jumping toys have the
+shelves behind the doors and the open drawers as shortcuts.
 
 ## Streaming
 
@@ -128,7 +152,11 @@ Test: `shot.ps1 -Scenario house_objects` (verbs, locks, what fits through each p
   layer, adds it in one go, batches it with `WorldBatch.apply_sliced` (yields every 6 ms), spawns its
   toys a few per frame and bakes its
   contact maps one surface per physics frame (`ContactShadows.slice_setup`). `--house_nothread` = the
-  old main-thread sliced build. The start of a match and teleports still build at once (loading card).
+  old main-thread sliced build. The start of a match builds at once (loading card). `teleport` builds
+  only the marker's own room at once, and only when it is not loaded (it prints `[house] teleport to
+  ...: blocking build`: hide it behind a fade); its neighbour streams in afterwards. `teleport_async`
+  (await it) never blocks: the pawn waits, frozen, while the room streams in, then moves. A teleport into
+  the room that is being streamed cancels that build first.
 - **Lock-step passages (cat flap, vent):** they never count as a way out. Each has a House-owned dark
   tunnel (floor, walls, ceiling: the player stands on something whichever side is loaded) and a veil
   at each end, closed while that end's room is not loaded. Once the player is inside, the room it came
@@ -139,17 +167,38 @@ Test: `shot.ps1 -Scenario house_objects` (verbs, locks, what fits through each p
   does not start the swap. `house_passages` checks it (most rooms in memory at once: 2).
 - **Freeing a room** happens a piece at a time (props one by one, then the shell's parts, ≤ 4 ms a
   frame); a teleport frees what the new spot does not need before building (never three rooms).
+- **No ping-pong (run 5):** a streamed-in neighbour stays at least 10 s (`MIN_DWELL`) unless the player
+  is right at another door (36); a held neighbour is only swapped for a door within 60 units
+  (`SWITCH_NEAR`) that is 30 better. Door distances are 3D to the opening: a **shut** door is only its
+  crawl gap, so its room is wanted within 28 units of the gap (`SHUT_NEAR`) and let go past 44 after
+  its dwell; behind a **shut, locked** door only within 20 (`LOCKED_NEAR`): a story chapter with locked
+  rooms runs with the hallway alone (+ an open room near the player). `house_circle` flies loops and
+  dips over the cabinet end of the hallway for 120 s: 5 loads (33 before), then checks locked doors and
+  quitting to the menu mid-build.
+- **Exits mid-build** (match replaced, quit to menu, quit): `House._stop_worker` sets the build's cancel
+  flag and waits (up to 20 s, `STOP_WAIT_MS`) while pumping the RenderingServer (the worker's mesh read-backs need the
+  main thread); a build that does not stop is detached, never waited on. `HouseLight` stops it first
+  (children leave the tree before the House) and waits for its LUT jobs with the same timeout: an
+  outright wait there could hang at 0% CPU. Every `await` in the build checks the House is still in the
+  tree (`_gone`). `house_rematch` replaces 8 matches mid-build.
 - **Veils fade** (0.4 s, `Mats.fx` alpha: no new shader variant) as soon as both sides are loaded.
-- **Prefetch:** from the hallway a room starts loading when its door is within 96 units; a held room is
-  let go as soon as the player walks away from its door towards another one.
+- **Prefetch:** from the hallway a room behind an open door starts loading when its door is within 96
+  units; a held room is let go when the player walks away from its door towards another door that is
+  within 60 units (and after its dwell).
 - **Choosing the neighbour:** doors ahead of the player's walking direction count 30 units closer, and a
   held neighbour stays while its door is within 36 units or no other door is 30 units better.
 - **Per-room render layers** (`Layers.vis_room`, bits 2–8): a room's geometry is on its own layer and
   its lights (fill, bounce, lamps, practicals — none shadowed) only light that layer plus pawns, so no
   light leaks through the walls. Movable props stay on layer 1 (they may travel). Cameras see all.
-- **Reflection probes:** the project has 4 atlas slots; the window-less hallway has no probe and a room
-  only gets one while fewer than 3 loaded rooms have one (probes are never hidden while rendering:
-  that crashed the renderer).
+- **Reflection probes:** the project has 4 atlas slots (`reflection_count`); the window-less hallway has
+  no probe and a room only gets one while fewer than `reflection_count - 1` (3) live probes exist under
+  the House, counting rooms still being freed. A room's probe is freed the frame it starts unloading,
+  before the piecewise free (a 5th live probe is a FATAL engine error: the ch.7 ending on High once).
+- **One root per room:** `_build` refuses a room that is loaded, a blocking build cancels the streamed
+  build of the same room, and a second root that ever finishes is dropped. (On main a teleport into a
+  room that was streaming built it twice; the first root stayed in the tree for good: +1300 nodes and
+  +0.6-1 GB working set in ch.7, and the extra probe behind the ending crash.) `house_cycle` walks
+  hallway <-> every room n laps and logs ws / static / VRAM per lap.
 - **Unloaded rooms** remember their physics props (room-local transform, or gone if broken) and their
   toys (unoccupied toys are freed and come back where they were left; toys driven elsewhere stay).
   Pawns standing in an unloaded room are frozen and hidden. Interactable state lives in `Interact`.
@@ -247,16 +296,15 @@ load steps (first sight of new materials: pipeline compilation, to look at in C)
 | `shot.ps1 -Scenario house_diff -Headless` | the four rooms' shells vs main's builder (`shots/old_map_builder.gd`): must be IDENTICAL |
 | `shot.ps1 -Scenario house_prof -Headless` | shell / decor / merge build time per room, cold and warm |
 | `shot.ps1 -Scenario house_interact [-Low]` | interact-lane objects used in the apartment, state across unload / reload |
+| `shot.ps1 -Scenario house_hall` | hallway objects (cabinet drawers / doors, valve, pocket, rack), the staircase walk to the cabinet top, time of day live |
 
 The scenario code is in `src/dev/house_scenarios.gd`; the `# --- house ---` block of `scenarios.gd`
 only forwards to it.
 
 ## Next
 
-- Hallway objects through Interact: hall-cabinet doors and drawers as a climbing route to the STORAGE
-  box (ch.7; the trooper jumps only 1.7 units, so the route needs steps or ramps), radiator valve, coat
-  stand, shoe rack. The hall table and `hallway.phone` are done.
-- Polish: veil fade (today it lifts off screen), time of day per visit, optional laundry nook (a washing
-  machine for `bathroom.washer`), the one-off 0.4–0.5 s pipeline-compile frame.
+- Polish: veil fade (today it lifts off screen), a loaded room's own lamps following a live time-of-day
+  change (today: on its next build), the one-off 0.4–0.5 s pipeline-compile frame. The laundry nook is
+  dropped (the washing machine stands in the bathroom).
 - Baked room scenes were not used: the interact lane's objects keep their setup in plain script
   variables, which a PackedScene does not save; the threaded build gives the same main-thread win.

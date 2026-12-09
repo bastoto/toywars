@@ -149,7 +149,7 @@ static func doors(recs: Dictionary) -> Array:
 	for d: Dictionary in DOORS:
 		var r: Dictionary = recs[d.room]
 		list.append({"kind": "door", "a": HUB, "a_wall": d.hall_wall, "a_at": d.at, "b": d.room, "b_wall": "s",
-			"b_at": MapBuilder.door_of(r.room).x, "w": 30.0, "h": 72.0, "gap": MapBuilder.WALL_T * 2.0})
+			"b_at": MapBuilder.door_of(r.room).x, "w": 30.0, "h": 72.0, "gap": MapBuilder.WALL_T * 2.0, "door_id": HUB + "." + str(d.id)})
 	list.append_array(PASSAGES)
 	for d: Dictionary in list:
 		var ra: Dictionary = recs[d.a]
@@ -162,5 +162,5 @@ static func doors(recs: Dictionary) -> Array:
 		if absf(pa.distance_to(pb) - float(d.gap)) > 0.5 or (pb - pa).normalized().dot(n) < 0.99:
 			push_error("apartment: %s %s-%s does not line up (%s, %s)" % [d.kind, d.a, d.b, pa, pb])
 		out.append({"a": d.a, "b": d.b, "kind": d.kind, "pos": (pa + pb) * 0.5, "normal": n, "tangent": Vector3.UP.cross(n).normalized(),
-			"w": float(d.w), "h": float(d.h), "depth": float(d.gap)})
+			"w": float(d.w), "h": float(d.h), "depth": float(d.gap), "door_id": str(d.get("door_id", ""))})
 	return out

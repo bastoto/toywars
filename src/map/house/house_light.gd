@@ -287,6 +287,16 @@ func prepare(g: Dictionary) -> void:
 	_jobs[key] = job
 
 
+## The time of day changed (House.set_time_of_day): new target moods for every room. The sun, sky, ambient
+## and exposure ease to them (EASE); the colour grade follows once its LUT is generated on a worker.
+func refresh_moods() -> void:
+	for id: String in house.recs:
+		params[id] = _params_of(id)
+	for id: String in house.rooms_loaded:
+		prepare(params[id].grade)
+		prepare_room(id)
+
+
 ## Prepares the in-between grades of a room and its neighbours (called when a room loads).
 func prepare_room(id: String) -> void:
 	for d: Dictionary in house.doors:
@@ -306,8 +316,21 @@ func _poll_jobs() -> void:
 
 
 func _exit_tree() -> void:
+	# children leave the tree before their parent: stop the House's room build first. Waiting outright on a
+	# LUT task here could hang at 0% CPU: a queued LUT task may wait for a pool thread that the room build
+	# holds, and that build waits for the main thread (its RenderingServer read-backs).
+	if house and is_instance_valid(house):
+		house._stop_worker(House.STOP_WAIT_MS)
+	var t0 := Time.get_ticks_msec()
 	for key: String in _jobs.keys():
-		WorkerThreadPool.wait_for_task_completion(int(_jobs[key].task))
+		var task := int(_jobs[key].task)
+		while not WorkerThreadPool.is_task_completed(task) and Time.get_ticks_msec() - t0 < House.STOP_WAIT_MS:
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
+		if WorkerThreadPool.is_task_completed(task):
+			WorkerThreadPool.wait_for_task_completion(task)
+		else:
+			push_warning("HouseLight: a LUT job did not finish: detached")   # (pure image work: safe to leave)
 	_jobs.clear()
 
 

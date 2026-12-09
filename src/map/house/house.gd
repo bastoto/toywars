@@ -21,6 +21,15 @@ const UNLOAD_FAR := 120.0      ## hub: free it again past this distance (hystere
 const HYSTERESIS := 30.0       ## a held neighbour gives way when another door is this much closer...
 const HOLD_NEAR := 36.0        ## ...and never while its own door is this close
 const AHEAD_BONUS := 30.0      ## a door ahead of the player counts this much closer
+const MIN_DWELL := 10.0        ## a streamed-in neighbour stays at least this long (s): no load / free ping-pong
+const SWITCH_NEAR := 60.0      ## hub: a held neighbour is swapped for another only once that door is this close
+const SHUT_NEAR := 28.0        ## a room behind a shut door (crawl gap) is only wanted this close to the gap (3D)
+const SHUT_APPROACH := 64.0    ## ...or this close when walking at it along the floor (a build takes 2-4 s)
+const LOCKED_NEAR := 20.0      ## ...and behind a shut, locked one only right at the gap
+## Stopping a worker build: it only checks its cancel flag between pieces (a shell merge or a big prop takes
+## seconds on a saturated machine). Waiting pumps the RenderingServer, so it always progresses; a build
+## left running while the engine tears down crashed a release build (heap corruption) once at 2 fps.
+const STOP_WAIT_MS := 20000
 const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
 const THREADED := true         ## streamed rooms build their static part on a worker thread (--house_nothread: off)
 const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
@@ -47,6 +56,8 @@ var _spawners := {}            ## id -> Array of toy spawners {type, xform, toy,
 var _where := {}               ## participant id -> room id
 var _gates: Array = []         ## per door: {body, cs, veil, closed}
 var _nav := {}                 ## id -> NavigationRegion3D
+var _building_root: Node3D = null   ## the root of the build in flight (cancel mark)
+var _loaded_at := {}           ## id -> _now() when it finished loading (MIN_DWELL)
 var _unload_wait := {}         ## id -> seconds waited for its doors to leave the screen
 var _freeze_t := 0.0
 var _edge_margin_before := -1.0
@@ -94,6 +105,12 @@ static func create(m: Dictionary, parent: Node3D) -> Dictionary:
 func _setup() -> void:
 	recs = Apartment.rooms()
 	doors = Apartment.doors(recs)
+	# per-room time of day for this visit (config.house_times {room: time}), else config.time_of_day
+	var times: Variant = Game.match_node.config.get("house_times", {}) if Game.match_node else {}
+	if times is Dictionary:
+		for id: String in times:
+			if recs.has(id) and str(times[id]) in Lighting.TIMES:
+				(recs[id].room as Dictionary)["time_of_day"] = str(times[id])
 	_nav_cache.clear()   # door poses (story state) and room content may differ from the last match
 	for d: Dictionary in doors:
 		if d.kind == "door":
@@ -149,27 +166,8 @@ func _on_object_changed(oid: String, s: Dictionary) -> void:
 
 
 func _exit_tree() -> void:
-	# a room still building on a worker thread must finish before the session caches go (Settings._exit_tree)
-	if _task >= 0:
-		# never block on the worker outright: its mesh read-backs are synchronous RenderingServer calls that
-		# the main thread services (single-safe thread model). Ask it to stop, and pump the server meanwhile.
-		if _task_job:
-			_task_job["cancel"] = true
-		if _task_sem:
-			for i in 1024:   # let the worker run to its end without waiting for frames
-				_task_sem.post()
-		var t0 := Time.get_ticks_msec()
-		while not WorkerThreadPool.is_task_completed(_task) and Time.get_ticks_msec() - t0 < 5000:
-			RenderingServer.force_sync()
-			OS.delay_msec(1)
-		if WorkerThreadPool.is_task_completed(_task):
-			WorkerThreadPool.wait_for_task_completion(_task)
-		else:
-			push_warning("House: a room build was still running at exit")
-		_task = -1
-		if _pending_root and is_instance_valid(_pending_root):
-			_pending_root.queue_free()   # (never added to the tree: the awaiting build dies with this node)
-		_pending_root = null
+	# a room still building on a worker thread must stop before the session caches go (Settings._exit_tree)
+	_stop_worker(STOP_WAIT_MS)
 	ContactShadows.slice_setup = false
 	if Interact.has_signal("state_changed") and Interact.state_changed.is_connected(_on_object_changed):
 		Interact.state_changed.disconnect(_on_object_changed)
@@ -178,6 +176,41 @@ func _exit_tree() -> void:
 		WorldBatch.trim_mesh_cache()
 	if _edge_margin_before >= 0.0 and is_inside_tree():
 		NavigationServer3D.map_set_edge_connection_margin(get_world_3d().navigation_map, _edge_margin_before)
+
+
+## Time of day from now on (story: evening falls during a chapter, one room visited at night).
+## room_id "" = the whole flat (the match's config.time_of_day; rooms with their own time keep it), else
+## that room only. The shared sun, sky and grade ease to it right away; a loaded room's own lamps, fills and
+## ambience bed follow when it is built again (its next visit). Times: Lighting.TIMES.
+func set_time_of_day(t: String, room_id := "") -> void:
+	if not t in Lighting.TIMES:
+		push_warning("House.set_time_of_day: unknown time '%s' (%s)" % [t, Lighting.TIMES])
+		return
+	if room_id == "":
+		if Game.match_node:
+			Game.match_node.config["time_of_day"] = t
+	elif recs.has(room_id):
+		(recs[room_id].room as Dictionary)["time_of_day"] = t
+	else:
+		push_warning("House.set_time_of_day: unknown room '%s'" % room_id)
+		return
+	events.append("time %s %s" % [room_id if room_id != "" else "all", t])
+	if light:
+		light.refresh_moods()
+	var here := room_of(view_position())
+	if recs.has(here):
+		Lighting.current = Lighting.mood_of(recs[here].room)
+
+
+## One line for the dev heartbeat: the worker build in flight, what is building, what is loaded.
+func debug_state() -> String:
+	var running := _task >= 0 and not WorkerThreadPool.is_task_completed(_task)
+	return "house task=%d%s building=%s loaded=%s" % [_task, " (running)" if running else "", _building if _building != "" else "-", ",".join(rooms_loaded.keys())]
+
+
+## Time of day a room shows (its own, else the match's).
+func time_of_day(room_id: String) -> String:
+	return Lighting.time_of_day(recs[room_id].room) if recs.has(room_id) else Lighting.time_of_day({})
 
 
 ## The room the match starts in: config.house_start, else the map's start (the hallway).
@@ -259,19 +292,51 @@ func teleport(pawn: Node3D, marker_name: String) -> void:
 	var xf := marker(marker_name)
 	var id := marker_name.get_slice(".", 0)
 	focus = xf.origin
-	var want_now := _desired()
-	if not want_now.has(id) and recs.has(id):
-		want_now.append(id)
-	# free what the new spot does not need first (a teleport is behind a fade): never three rooms at once
-	for old: String in rooms_loaded.keys():
-		if not want_now.has(old) and _building != old:
-			_unload(old)
-	for want in want_now:
-		if not rooms_loaded.has(want):
-			_build(want, false)
-	if not rooms_loaded.has(id) and recs.has(id):
+	# only the marker's own room is built at once, and only when it is not there yet (one blocking build:
+	# behind the loading card or a fade). Its neighbour streams in afterwards (sliced / threaded), and
+	# rooms already loaded stay unless the target room needs their place.
+	if recs.has(id) and not rooms_loaded.has(id):
+		if _building == id:
+			_cancel_streamed_build()
+		var keep := _desired()   # (focus is the marker now: the target room and its neighbour)
+		for pass_ in 2:   # make room for the target: rooms the new spot does not want go first
+			for old: String in rooms_loaded.keys():
+				if rooms_loaded.size() < MAX_ROOMS:
+					break
+				if _pins.has(old) or (pass_ == 0 and keep.has(old)):
+					continue
+				_unload(old)
+		events.append("%.2f teleport %s: blocking build of %s" % [_now(), marker_name, id])
+		print("[house] teleport to %s: %s is not loaded, blocking build (hide it behind a fade, or use teleport_async)" % [marker_name, id])
 		_build(id, false)
 	_open_ready_gates(true)
+	_place(pawn, xf)
+
+
+## Teleport without a blocking build (gameplay: checkpoints, set pieces that cannot hide behind a fade):
+## the pawn waits where it is (frozen) while the marker's room streams in on the worker, then moves.
+func teleport_async(pawn: Node3D, marker_name: String) -> void:
+	var xf := marker(marker_name)
+	var id := marker_name.get_slice(".", 0)
+	if recs.has(id) and not rooms_loaded.has(id):
+		preload_room(id)
+		_queue.erase(id)
+		_queue.push_front(id)
+		var t := 0.0
+		while not rooms_loaded.has(id) and t < 20.0 and is_inside_tree():
+			if pawn != null and is_instance_valid(pawn) and pawn is CharacterBody3D:
+				(pawn as CharacterBody3D).velocity = Vector3.ZERO
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		release_room(id)
+		if not is_inside_tree():
+			return
+	focus = xf.origin
+	_open_ready_gates(true)
+	_place(pawn, xf)
+
+
+func _place(pawn: Node3D, xf: Transform3D) -> void:
 	if pawn != null and is_instance_valid(pawn):
 		pawn.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin + Vector3.UP * 0.2)
 		if pawn is RigidBody3D:
@@ -360,9 +425,22 @@ func _desired() -> Array:
 		if other == "" or d.kind != "door":
 			continue   # (passages are lock-step: their far room loads only once the player is inside)
 		var to := Vector2(d.pos.x - focus.x, d.pos.z - focus.z)
-		var dist := to.length()
+		# distance to the opening in 3D: a shut door is only its crawl gap at the floor, so a toy flying or
+		# climbing high in the hallway is not "at" it (the ch.7 flight made rooms load / free in a loop)
+		var dy := maxf(0.0, absf(focus.y - float(d.pos.y)) - (_door_reach_h(d)))
+		var dist := sqrt(to.length_squared() + dy * dy)
 		# doors ahead of the player count as closer (walking past one door towards another must not flip)
-		var ahead := clampf(heading.dot(to / maxf(dist, 0.01)), 0.0, 1.0) if heading.length() > 0.2 else 0.0
+		var ahead := clampf(heading.dot(to / maxf(to.length(), 0.01)), 0.0, 1.0) if heading.length() > 0.2 else 0.0
+		# a shut door: its room is only wanted near the crawl gap (or walking at it along the floor), not
+		# prefetched across the hallway or by a toy flying past; behind a shut, locked one only right at the
+		# gap (story chapters keep their memory to the hallway alone). Once loaded it is let go again past
+		# the limit + 16, after its dwell.
+		if _door_reach_h(d) < 10.0:
+			var lim := LOCKED_NEAR if _door_barred(d) else (SHUT_APPROACH if dy < 6.0 and ahead > 0.6 else SHUT_NEAR)
+			var is_held := rooms_loaded.has(other) or _building == other
+			var fresh := _now() - float(_loaded_at.get(other, -INF)) < MIN_DWELL
+			if (not is_held and dist > lim) or (is_held and dist > maxf(lim, SHUT_NEAR) + 16.0 and not fresh and _building != other):
+				continue
 		var score := dist - AHEAD_BONUS * ahead
 		if score < best_s:
 			best_s = score
@@ -374,9 +452,16 @@ func _desired() -> Array:
 			held = other
 	var pick := best
 	var pick_d := best_d
-	# a held room is let go early once the player walks away from its door (prefetch the one ahead)
-	var leaving := held != "" and held_d > 12.0 and heading.length() > 0.5 and held_s > held_d - 1.0 and best != held and best_s < best_d - 5.0
-	if held != "" and not leaving and held_d < UNLOAD_FAR and (held_s < best_s + HYSTERESIS or held_d < HOLD_NEAR):
+	# a held room is let go early once the player walks away from its door (prefetch the one ahead), but
+	# only for a door that is really near (SWITCH_NEAR: circling or hovering mid-hallway never flips) and
+	# never before it has been loaded MIN_DWELL seconds
+	# (the dwell never holds against a door the player is right at: that room is needed now)
+	var dwell := held != "" and _now() - float(_loaded_at.get(held, -INF)) < MIN_DWELL and best_d > HOLD_NEAR
+	var leaving := held != "" and not dwell and held_d > 12.0 and heading.length() > 0.5 and held_s > held_d - 1.0 and best != held 		and best_s < best_d - 5.0 and best_d < SWITCH_NEAR
+	# (right at another door, 22, while the held one is past HOLD_NEAR: that room is needed, whatever the
+	# heading says)
+	var swap := best != held and not dwell and held_d > HOLD_NEAR and ((best_d < SWITCH_NEAR and best_s < held_s - HYSTERESIS) or best_d < REVEAL_NEAR)
+	if held != "" and not leaving and not swap and held_d < UNLOAD_FAR:
 		pick = held
 		pick_d = held_d
 	if pick != "" and (cur != Apartment.HUB or pick_d < LOAD_NEAR or pick == held):
@@ -385,6 +470,23 @@ func _desired() -> Array:
 		if not want.has(id):
 			want.append(id)
 	return want
+
+
+## How high above the floor a door's opening reaches for streaming: the whole opening when it is open (or
+## a still, ajar leaf without Interact objects), the crawl gap when it is shut.
+func _door_reach_h(d: Dictionary) -> float:
+	var did := str(d.get("door_id", ""))
+	if did == "" or not Interact.build_objects():
+		return float(d.get("h", 72.0))
+	return float(d.get("h", 72.0)) if bool(Interact.get_state(did).get("open", true)) else 4.0
+
+
+## A door that is shut and locked (Interact): story chapters keep rooms closed this way.
+func _door_barred(d: Dictionary) -> bool:
+	var did := str(d.get("door_id", ""))
+	if did == "" or not Interact.build_objects() or not Interact.has_method("is_locked") or not Interact.is_locked(did):
+		return false
+	return not bool(Interact.get_state(did).get("open", false))
 
 
 func _process(dt: float) -> void:
@@ -397,6 +499,8 @@ func _process(dt: float) -> void:
 	mv.y = 0.0
 	if mv.length() > 0.02 and mv.length() < 20.0:
 		_heading = _heading.lerp(mv.normalized(), minf(dt * 4.0, 1.0))
+	else:
+		_heading = _heading.lerp(Vector3.ZERO, minf(dt * 1.5, 1.0))   # standing still (or teleported): no stale "ahead"
 	var want := _desired()
 	for id: String in want:
 		if not rooms_loaded.has(id) and _building != id and not _queue.has(id):
@@ -407,6 +511,13 @@ func _process(dt: float) -> void:
 	for q in _queue.duplicate():
 		if not want.has(q):
 			_queue.erase(q)
+	# a streamed build nobody wants any more (the player turned to another door) is dropped at its next
+	# step instead of finishing first: the wanted room starts seconds earlier. Never blocks.
+	if _building != "" and not want.has(_building) and not _queue.is_empty() and _building_root 			and is_instance_valid(_building_root) and not _building_root.has_meta("abandoned"):
+		events.append("%.2f abandon build %s (want %s)" % [_now(), _building, str(_queue)])
+		_building_root.set_meta("abandoned", true)
+		if _task_job:
+			_task_job["cancel"] = true
 	var room_for := want.size() if _in_passage else maxi(MAX_ROOMS, want.size())   # lock-step: one room at a time
 	if _building == "" and not _queue.is_empty() and rooms_loaded.size() < room_for:
 		_build(_queue.pop_front(), true)
@@ -436,12 +547,22 @@ func _warm_for_threads() -> void:
 			load(path)
 
 
+## Live reflection probes anywhere under the House: loaded rooms, rooms still being freed piece by piece,
+## a build in flight. The atlas has `reflection_count` slots (4); one more probe than that is a fatal
+## engine error (ch.7 ending on High), so a room only gets a probe while this stays under _probe_cap().
 func _probe_count() -> int:
 	var n := 0
-	for id: String in rooms_loaded:
-		if (rooms_loaded[id] as Node).get_node_or_null("ReflectionProbe") != null:
+	for pr in find_children("*", "ReflectionProbe", true, false):
+		if not pr.is_queued_for_deletion():
 			n += 1
 	return n
+
+
+## Probes the House may keep: the atlas slots minus one (headroom for a probe outside the House), at most
+## MAX_PROBES.
+static func _probe_cap() -> int:
+	var slots := int(ProjectSettings.get_setting("rendering/reflections/reflection_atlas/reflection_count", 4))
+	return clampi(slots - 1, 0, MAX_PROBES)
 
 
 func _physics_process(dt: float) -> void:
@@ -476,6 +597,10 @@ func _now() -> float:
 ## Builds a room under its own root, placed by its transform. sliced = spread over frames (streaming);
 ## otherwise at once (match start, teleports).
 func _build(id: String, sliced: bool) -> void:
+	if rooms_loaded.has(id):
+		return   # (never two roots for one room: the second one leaked, drawn and never freed)
+	if _building == id and not sliced:
+		_cancel_streamed_build()   # a blocking build of the room that is streaming: drop the streamed one
 	var rec: Dictionary = recs[id]
 	_building = id
 	var t0 := Time.get_ticks_usec()
@@ -491,6 +616,7 @@ func _build(id: String, sliced: bool) -> void:
 	root.name = "Room_" + id
 	root.transform = rec.xform
 	root.set_meta("room_id", id)   # interactables take their id prefix from it (docs/INTERACTION.md)
+	_building_root = root
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(m.get("name", "room"))   # same as MapBuilder.build: the same props as the single-room map
 	var steps := {}
@@ -508,7 +634,13 @@ func _build(id: String, sliced: bool) -> void:
 		_task_sem = job.sem
 		_task_job = job
 		_pending_root = root
-		while not WorkerThreadPool.is_task_completed(task):
+		while true:
+			# the match is ending: _exit_tree already waited for the task (its id is gone: don't poll it)
+			# and frees _pending_root
+			if not is_inside_tree() or _task != task:
+				return
+			if WorkerThreadPool.is_task_completed(task):
+				break
 			if job.sem:
 				(job.sem as Semaphore).post()   # --house_throttle: one piece of work per frame
 			await get_tree().process_frame
@@ -516,20 +648,24 @@ func _build(id: String, sliced: bool) -> void:
 		WorkerThreadPool.wait_for_task_completion(task)
 		_task = -1
 		_pending_root = null
+		if _gone(root):
+			return   # (abandoned: the player went elsewhere while it built)
 		steps.merge(job.get("steps", {}))
 		steps["thread_ms"] = (Time.get_ticks_usec() - mark) / 1000.0
 		sl.t = Time.get_ticks_usec()
 	else:
 		var job := {"sliced": sliced, "sl": sl}
 		await _build_static(id, root, rng, mood, phys, job)
+		if _gone(root):
+			return
 		steps.merge(job.get("steps", {}))
 	mark = Time.get_ticks_usec()
 	Lighting.build(room, size, root, true)
 	# the project keeps 4 reflection probe slots (memory): the window-less hallway has none, and a room only
 	# gets one while fewer than MAX_PROBES loaded rooms have one
 	var probe := root.get_node_or_null("ReflectionProbe")
-	if probe and (not MapBuilder.has_window(room) or _probe_count() >= MAX_PROBES):
-		probe.free()
+	if probe and (not MapBuilder.has_window(room) or _probe_count() >= _probe_cap()):
+		probe.free()   # (the root is not in the tree yet: free at once)
 	steps["light"] = (Time.get_ticks_usec() - mark) / 1000.0
 	var props := root.get_node("Props") as Node3D
 	mark = Time.get_ticks_usec()
@@ -540,6 +676,8 @@ func _build(id: String, sliced: bool) -> void:
 	steps["relayer"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	mark = Time.get_ticks_usec()
 	add_child(root)
 	var mobile := root.find_child("Mobile", true, false) as Node3D   # the bedroom's space mobile turns (needs the tree)
@@ -553,12 +691,18 @@ func _build(id: String, sliced: bool) -> void:
 	steps["enter"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	mark = Time.get_ticks_usec()
 	WorldBatch.batch_layer = bit
 	if sliced:
 		await _slice(sl, true)   # (closes the frame's measured stretch before the batch pass)
+		if _gone(root):
+			return
 		mark = Time.get_ticks_usec()
 		var wb: WorldBatch = await WorldBatch.apply_sliced(root, BUILD_SLICE_MS)
+		if _gone(root):
+			return
 		if wb:
 			sl.max = maxf(float(sl.max), wb.worst_slice_ms)
 			steps["batch_worst"] = wb.worst_slice_ms
@@ -569,8 +713,20 @@ func _build(id: String, sliced: bool) -> void:
 	steps["batch"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	_register_props(id, phys)
+	if rooms_loaded.has(id) and rooms_loaded[id] != root:
+		# another build of this room finished first (should not happen any more: teleports cancel the
+		# streamed build): keep that one, drop this one entirely
+		push_warning("House: %s was built twice: dropping the second root" % id)
+		events.append("%.2f duplicate build %s dropped" % [_now(), id])
+		_building = "" if _building == id else _building
+		_dispose(root)
+		return
 	rooms_loaded[id] = root
+	_loaded_at[id] = _now()
+	_building_root = null
 	_building = ""
 	sl.work += (Time.get_ticks_usec() - sl.t) / 1000.0
 	sl.max = maxf(sl.max, (Time.get_ticks_usec() - sl.t) / 1000.0)
@@ -609,6 +765,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	steps["shell"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	if sem:
 		sem.wait()
 	mark = Time.get_ticks_usec()
@@ -617,6 +775,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	steps["merge"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+		if _gone(root):
+			return
 	var props := Node3D.new()
 	props.name = "Props"
 	root.add_child(props)
@@ -639,6 +799,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 			steps["prop_max_type"] = str(p.get("type"))
 		if sliced:
 			await _slice(sl, false)
+			if _gone(root):
+				return
 		if sem:
 			sem.wait()
 		if job.get("cancel", false):
@@ -649,6 +811,71 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	job["done"] = true
 
 
+## Stops the worker-thread build, if any: asks it to stop (cancel flag, throttle semaphore) and waits at most
+## timeout_ms. Never blocks outright: the worker's mesh read-backs are synchronous RenderingServer calls the
+## main thread services (single-safe thread model), so the wait pumps the server. A build that does not
+## stop in time is detached: its half-built root is left alone (a small leak beats freeing nodes a worker
+## still touches). Every exit path (match replaced, quit to menu, quit) goes through here.
+func _stop_worker(timeout_ms: int) -> bool:
+	if _task < 0:
+		return true
+	var task := _task
+	if _task_job:
+		_task_job["cancel"] = true
+	if _task_sem:
+		for i in 1024:   # let the worker run to its end without waiting for frames
+			_task_sem.post()
+	var t0 := Time.get_ticks_msec()
+	while not WorkerThreadPool.is_task_completed(task) and Time.get_ticks_msec() - t0 < timeout_ms:
+		RenderingServer.force_sync()
+		OS.delay_msec(1)
+	var done := WorkerThreadPool.is_task_completed(task)
+	if done:
+		WorkerThreadPool.wait_for_task_completion(task)
+		if _pending_root and is_instance_valid(_pending_root) and not _pending_root.is_inside_tree():
+			_pending_root.queue_free()   # (never added to the tree: the awaiting build sees _task changed)
+	else:
+		push_warning("House: a room build did not stop within %d ms: detached" % timeout_ms)
+	print("[house] worker build stopped in %d ms (%s)" % [Time.get_ticks_msec() - t0, "done" if done else "detached"])
+	_task = -1
+	_task_job = {}
+	_task_sem = null
+	_pending_root = null
+	return done
+
+
+## Drops the streamed build in flight (teleport into the room being built): the worker stops, a sliced
+## build sees the cancel mark on its root at its next step and frees it.
+func _cancel_streamed_build() -> void:
+	if _building == "":
+		return
+	events.append("%.2f cancel build %s" % [_now(), _building])
+	if _building_root and is_instance_valid(_building_root):
+		_building_root.set_meta("cancelled", true)
+	_stop_worker(STOP_WAIT_MS)
+	_building = ""
+	_building_root = null
+
+
+## A streamed build resumed after the House left the tree (a story match replaced quickly, quit): drop
+## the half-built room (never added to the tree) and stop. Every await in _build is followed by this.
+func _gone(root: Variant) -> bool:   # (untyped: root may already be freed)
+	var cancelled := is_instance_valid(root) and (root as Node).has_meta("cancelled")
+	var abandoned := is_instance_valid(root) and (root as Node).has_meta("abandoned")
+	if is_inside_tree() and not is_queued_for_deletion() and is_instance_valid(root) and not cancelled and not abandoned:
+		return false
+	if abandoned:
+		events.append("%.2f dropped build %s" % [_now(), str((root as Node).get_meta("room_id", "?"))])
+	if is_instance_valid(root):
+		if (root as Node).is_inside_tree():
+			(root as Node).queue_free()
+		else:
+			(root as Node).free()
+	if not cancelled:
+		_building = ""   # (a cancelled build already gave its slot to the next one)
+	return true
+
+
 ## Yields to the next frame when this frame's build work is over budget (always when force).
 func _slice(sl: Dictionary, force: bool) -> void:
 	var ms := (Time.get_ticks_usec() - int(sl.t)) / 1000.0
@@ -656,6 +883,8 @@ func _slice(sl: Dictionary, force: bool) -> void:
 		return
 	sl.max = maxf(float(sl.max), ms)
 	sl.work = float(sl.work) + ms
+	if not is_inside_tree():
+		return   # (the House left the tree mid-build: the caller sees _gone)
 	await get_tree().process_frame
 	sl.t = Time.get_ticks_usec()
 	sl.frames = int(sl.frames) + 1
@@ -701,6 +930,8 @@ func _unload(id: String) -> void:
 	_save_props(id)
 	_despawn_toys(id)
 	rooms_loaded.erase(id)
+	# its reflection probe goes first, this frame, not with the piecewise free: an atlas slot must be free
+	# before the next room's probe arrives
 	_dispose(root)
 	events.append("%.2f unloaded %s" % [_now(), id])
 	print("[house] %s unloaded" % id)
@@ -710,6 +941,10 @@ func _unload(id: String) -> void:
 ## Frees a room a piece at a time (props one by one, then the shell's parts): freeing ~2000 nodes in one
 ## frame cost ~100 ms. The room is behind closed veils and out of reach meanwhile.
 func _dispose(root: Node3D) -> void:
+	# its reflection probe goes first, this frame, not with the piecewise free: an atlas slot must be free
+	# before the next room's probe arrives (5 live probes in a 4-slot atlas is a fatal engine error)
+	for pr in root.find_children("*", "ReflectionProbe", true, false):
+		pr.queue_free()
 	root.name = root.name + "_freeing"
 	root.process_mode = Node.PROCESS_MODE_DISABLED   # (contact shadows, batch watchers: nothing updates any more)
 	var pieces: Array[Node] = []
@@ -721,7 +956,7 @@ func _dispose(root: Node3D) -> void:
 	for n in pieces:
 		if is_instance_valid(n):
 			n.free()
-		if (Time.get_ticks_usec() - t0) / 1000.0 > 4.0:
+		if (Time.get_ticks_usec() - t0) / 1000.0 > 4.0 and is_inside_tree():
 			await get_tree().process_frame
 			t0 = Time.get_ticks_usec()
 			if not is_instance_valid(root):
@@ -803,6 +1038,8 @@ func _spawn_toys(id: String, sliced := false) -> void:
 	var t0 := Time.get_ticks_usec()
 	for sp: Dictionary in _spawners[id]:
 		if sliced and (Time.get_ticks_usec() - t0) / 1000.0 > BUILD_SLICE_MS:   # a toy rig is heavy: a few per frame
+			if not is_inside_tree():
+				return
 			await get_tree().process_frame
 			t0 = Time.get_ticks_usec()
 			if not rooms_loaded.has(id) or not is_inside_tree():
