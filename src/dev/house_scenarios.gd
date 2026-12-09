@@ -11,13 +11,14 @@ class HouseFrameProbe extends Node:
 	var spikes: Array[String] = []
 	var house: Node
 	var mute := 0   ## frames to leave out (a screenshot reads the GPU back: a test artefact, not the game)
+	var mute_until := 0   ## ...and everything until this time (usec): the PNG is encoded on the main thread
 	var _last := 0
 	var _pipes := -1.0
 	func _process(_dt: float) -> void:
 		var now := Time.get_ticks_usec()
 		var pipes := Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_MESH) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_CANVAS) 			+ Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SURFACE) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_DRAW) + Performance.get_monitor(Performance.PIPELINE_COMPILATIONS_SPECIALIZATION)
-		if mute > 0:
-			mute -= 1
+		if mute > 0 or now < mute_until:
+			mute = maxi(mute - 1, 0)
 			_last = now
 			_pipes = pipes
 			return
@@ -99,6 +100,7 @@ func _house_shot(dev: Node, name: String) -> void:
 		await dev.shot(name)
 		if _probe and is_instance_valid(_probe):
 			_probe.set("mute", 3)
+			_probe.set("mute_until", Time.get_ticks_usec() + 300000)
 
 
 ## Room-local point -> world.
