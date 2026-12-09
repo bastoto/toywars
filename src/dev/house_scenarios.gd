@@ -257,7 +257,7 @@ func _house_navcheck(dev: Node, m: Match) -> void:
 	var floor_marks: Array = []
 	for name in h.marker_names():
 		var xf := h.marker(name)
-		if xf.origin.y < 1.0:
+		if xf.origin.y < 1.0 and not name.contains("under_"):   # (under_sofa: a crawl hideout, not on the nav)
 			floor_marks.append(name)
 	var from := h.marker("hallway.spawn").origin
 	var bad := 0

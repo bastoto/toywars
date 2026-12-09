@@ -21,6 +21,8 @@ const UNLOAD_FAR := 100.0      ## hub: free it again past this distance (hystere
 const HYSTERESIS := 30.0       ## a held neighbour gives way when another door is this much closer...
 const HOLD_NEAR := 36.0        ## ...and never while its own door is this close
 const AHEAD_BONUS := 30.0      ## a door ahead of the player counts this much closer
+const PASSAGE_NEAR := 30.0     ## the cat flap / vent count as the way out only within this distance...
+const PASSAGE_PENALTY := 60.0  ## ...else they rank this much further (kitchen + living room is the heaviest pair)
 const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
 const THREADED := true         ## streamed rooms build their static part on a worker thread (--house_nothread: off)
 const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
@@ -312,6 +314,8 @@ func _desired() -> Array:
 		# doors ahead of the player count as closer (walking past one door towards another must not flip)
 		var ahead := clampf(heading.dot(to / maxf(dist, 0.01)), 0.0, 1.0) if heading.length() > 0.2 else 0.0
 		var score := dist - AHEAD_BONUS * ahead
+		if d.kind != "door" and dist > PASSAGE_NEAR:
+			score += PASSAGE_PENALTY   # the cat flap / vent only win when the player is right at them
 		if score < best_s:
 			best_s = score
 			best_d = dist

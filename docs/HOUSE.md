@@ -126,6 +126,8 @@ Test: `shot.ps1 -Scenario house_objects` (verbs, locks, what fits through each p
   layer, adds it in one go, batches it with `WorldBatch.apply_sliced` (yields every 6 ms) and bakes its
   contact maps one surface per physics frame (`ContactShadows.slice_setup`). `--house_nothread` = the
   old main-thread sliced build. The start of a match and teleports still build at once (loading card).
+- **Cat flap / vent as the way out:** they count only within 30 units of the player (else they rank
+  60 units further): living room + kitchen is the heaviest pair and does not fit Low (table below).
 - **Choosing the neighbour:** doors ahead of the player's walking direction count 30 units closer, and a
   held neighbour stays while its door is within 36 units or no other door is 30 units better.
 - **Per-room render layers** (`Layers.vis_room`, bits 2–8): a room's geometry is on its own layer and
@@ -173,21 +175,26 @@ bed plays at its weight.
 |---|---|---|
 | living room + hallway (worst room) | PASS 1276 / 170 / 777 MB, 2497, 901 | PASS 918 / 162 / 260 MB (limit 265), 2559, 436 |
 | hallway + bathroom | PASS | PASS |
+| living room + hallway, after the threaded builds and the house objects (2026-12-09) | PASS 1337 / 185 / 793 MB, 2548, 910 | PASS 950 / 168 / 253 MB, 2608, 400 |
+| **living room + kitchen** (both sides of the cat flap) | — | **FAIL**: static 176 / 170, nodes 3641 / 3200 (43 toys) |
 | hallway + 3 rooms (old policy) | FAIL: static 201, VRAM 840, nodes 4981 | FAIL: ws 1042, VRAM 299, nodes 5816 |
 | all five rooms | FAIL: static 212, VRAM 868, nodes 7254 | — |
 
-**Load times** (`apartment` scenario: walkthrough + a 40 u/s sweep; streamed loads are sliced):
+**Load times** (`apartment` scenario: walkthrough of every room and doorway + a 40 u/s sweep).
+Before = milestone A (main-thread sliced builds); after = threaded builds (this run, 2026-12-09).
 
-| | High | Low (`-Low`) |
-|---|---|---|
-| match start (hallway + one room, blocking, behind the loading card) | 1.1–3.2 s | 1.6–3.0 s |
-| streamed room, cached shells (reload) | 0.4–0.9 s over 18–37 frames, worst frame 50–90 ms | 0.8–2.1 s over 19–31 frames, worst frame 58–190 ms |
-| streamed room, first visit | up to 1.5 s, worst frame ~300 ms (bedroom) | up to 2.7 s, worst frame ~500 ms |
-| walkthrough frame times | median 6.3 ms, p99 40 ms | median 6.1 ms, p99 82 ms |
+| | High before | High after | Low before | Low after |
+|---|---|---|---|---|
+| streamed room, worst main-thread frame (reload) | 50–90 ms (busy machine: 0.5–1.2 s) | **43–53 ms** | 58–190 ms | **41–62 ms** |
+| streamed room, worst frame, first visit | ~300 ms | **52 ms** (bedroom) | ~500 ms | **47 ms** (bedroom) |
+| streamed room, wall time until usable | 0.4–0.9 s | 1.0–2.2 s (on a worker thread) | 0.8–2.1 s | 1.4–3.4 s |
+| walkthrough frame time, p99 | 40–50 ms | **21 ms** | 82 ms | **20 ms** |
+| fast sweep, p99 | 71–963 ms | 77 ms | 108 ms | 56 ms |
+| match start (hallway + one room, loading card) | 1.1–3.2 s | 1.0 s | 1.6–3.0 s | 1.3 s |
 
-Where the worst frames come from (cached, High): shell mesh merge 50–75 ms (GPU readbacks), one batch
-group ≤ 75 ms, the biggest props (bookcase, piano, castle, counter) 40–80 ms. Switch will be slower:
-these must come down in milestone C (see "Next").
+The remaining 40–60 ms frames are the main-thread part of a load: one WorldBatch group, adding the room
+to the tree (~10–20 ms) and the lights. A single frame of 0.4–0.5 s still shows once per run, outside the
+load steps (first sight of new materials: pipeline compilation, to look at in C).
 
 ## Scenarios
 
@@ -203,11 +210,12 @@ these must come down in milestone C (see "Next").
 The scenario code is in `src/dev/house_scenarios.gd`; the `# --- house ---` block of `scenarios.gd`
 only forwards to it.
 
-## Next (milestones B, C)
+## Next
 
-- B: cat flap (kitchen ↔ living room), vent route with a pop-open grille, extra rooms from the story
-  bible, time-of-day states per visit.
-- C: hitches. The remaining spikes are indivisible GDScript builds and GPU readbacks; candidates:
-  baked room scenes per quality (threaded `ResourceLoader` loads), or building rooms on a worker thread
-  once `MeshGen` / `Mats` caches are thread-safe; keep CPU copies of generated arrays so `MeshMerge`
-  does not read meshes back from the GPU. Polish the veil reveal (fade) and the sun swing.
+- Hallway objects through Interact: hall-cabinet doors and drawers as a climbing route to the STORAGE
+  box (ch.7; the trooper jumps only 1.7 units, so the route needs steps or ramps), radiator valve, coat
+  stand, shoe rack. The hall table and `hallway.phone` are done.
+- Polish: veil fade (today it lifts off screen), time of day per visit, optional laundry nook (a washing
+  machine for `bathroom.washer`), the one-off 0.4–0.5 s pipeline-compile frame.
+- Baked room scenes were not used: the interact lane's objects keep their setup in plain script
+  variables, which a PackedScene does not save; the threaded build gives the same main-thread win.
