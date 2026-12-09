@@ -281,12 +281,38 @@ static func _stairs(shell: Node3D) -> void:
 		(tools[k] as SurfaceTool).commit(mm)
 		mm.surface_set_material(k, mats[k])
 	MeshGen.inst(mm, null, Vector3.ZERO, b).name = "Sticks"
-	var cs := CollisionShape3D.new()
-	var sh := ConcavePolygonShape3D.new()
-	sh.set_faces(faces)
-	sh.backface_collision = true   # one-sided tops: solid from either side, whatever the winding
-	cs.shape = sh
-	b.add_child(cs)
+	# the collider exists only while a pawn or a prop is near the staircase: the trimesh costs ~1 MB of
+	# static memory (measured, Low), and most of the time nobody is on it. An Area3D around the tube
+	# (radius STAIR_R + 4, full height) adds it on the first body in and frees it when the last one leaves.
+	var zone := Area3D.new()
+	zone.name = "StairsZone"
+	zone.collision_layer = 0
+	zone.collision_mask = Layers.PAWNS | Layers.PROPS
+	zone.monitorable = false
+	var zs := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = STAIR_R + 4.0
+	cyl.height = top + 8.0
+	zs.shape = cyl
+	zs.position = Vector3(0, (top + 8.0) * 0.5 - 2.0, 0)
+	zone.add_child(zs)
+	b.add_child(zone)
+	var col_on := func(_body: Node) -> void:
+		if b.get_node_or_null("SticksCol") == null:
+			var cs := CollisionShape3D.new()
+			cs.name = "SticksCol"
+			var sh := ConcavePolygonShape3D.new()
+			sh.set_faces(faces)
+			sh.backface_collision = true   # one-sided tops: solid from either side, whatever the winding
+			cs.shape = sh
+			b.add_child.call_deferred(cs)   # (signals fire while the physics server flushes)
+	var col_off := func(_body: Node) -> void:
+		var cs := b.get_node_or_null("SticksCol")
+		if cs and zone.get_overlapping_bodies().filter(func(o: Node) -> bool: return o != _body).is_empty():
+			cs.name = "SticksColGone"
+			cs.queue_free()
+	zone.body_entered.connect(col_on)
+	zone.body_exited.connect(col_off)
 
 
 ## A jumbo craft stick (rounded ends, flat) into `st`: length along x, width along z, placed by xf.
