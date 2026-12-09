@@ -70,6 +70,10 @@ if (-not $Headless) {
 $proc = Start-Process -FilePath $godot -ArgumentList $argList -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 $null = $proc.Handle   # keep the handle so ExitCode is available after exit
 if (-not $Headless) { Exit-GameSlot $proc.Id }
+# --fixed-fps runs on game time (1/60 s a frame whatever the real frame time): the scenario's own
+# --timeout counts game seconds, so on a busy PC the wall clock runs longer. Give those runs 3x before killing.
+$wall = $Timeout + 30
+if ($Engine -match '--fixed-fps') { $wall = $Timeout * 3 + 30 }
 $start = Get-Date
 $peak = 0
 $peakPriv = 0
@@ -85,7 +89,7 @@ while (-not $proc.HasExited) {
     if ($priv -gt $peakPriv) { $peakPriv = $priv }
     "$([int]((Get-Date) - $start).TotalSeconds)s $mb MB (private $priv MB)" | Add-Content (Join-Path $out "ram_curve.txt")
     if ($mb -gt $MaxMemMB) { $killed = "KILLED: memory $mb MB > $MaxMemMB MB"; Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; break }
-    if (((Get-Date) - $start).TotalSeconds -gt $Timeout + 30) { $killed = "KILLED: wall-clock timeout"; Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; break }
+    if (((Get-Date) - $start).TotalSeconds -gt $wall) { $killed = "KILLED: wall-clock timeout"; Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; break }
 }
 $proc.WaitForExit(5000) | Out-Null
 Get-Content $stdout, $stderr -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^\s*$' } | Select-Object -Last 80
