@@ -8,6 +8,12 @@
 	"title_fr": "Contre-la-montre : chambre",
 	"desc": "Dash wants a real record. Six hoops, thirty seconds.",
 	"desc_fr": "Dash veut un vrai record. Six cerceaux, trente secondes.",
+	"start": "bedroom.dash",
+	"medals": {
+		"gold": 16,
+		"silver": 22,
+		"bronze": 30
+	},
 	"objectives": [
 		{
 			"type": "possess",

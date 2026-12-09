@@ -1,0 +1,85 @@
+{
+	"id": "s_curtain_living",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"title": "The Golden Window",
+	"title_fr": "La fenêtre dorée",
+	"desc": "The living-room curtains go all the way up to the big window. Clash knows the way.",
+	"desc_fr": "Les rideaux du salon montent jusqu'à la grande fenêtre. Clash connaît le chemin.",
+	"spots": [
+		{
+			"id": "living_room.curtain_climb",
+			"marker": "living_room.window_sill",
+			"offset": [
+				30,
+				-33.6,
+				8
+			],
+			"verb": "use",
+			"prompt": "Climb the curtain",
+			"prompt_fr": "Grimper au rideau",
+			"requires": [
+				"monkey"
+			],
+			"reach": 8.0
+		}
+	],
+	"on_interact": {
+		"living_room.curtain_climb": [
+			{
+				"do": "climb",
+				"marker": "living_room.window_sill"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "monkey",
+			"text": "Ride Clash",
+			"text_fr": "Prends le contrôle de Clash"
+		},
+		{
+			"type": "goto",
+			"kind": "monkey",
+			"marker": "living_room.window_sill",
+			"radius": 10,
+			"text": "Climb the curtain to the big window",
+			"text_fr": "Grimpe au rideau jusqu'à la grande fenêtre",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_curtain_living_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_curtain_living"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_curtain_living_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "From up here the whole street is gold. Somewhere out there, Grandpa's workshop used to be.",
+					"fr": "D'ici, toute la rue est dorée. Quelque part là-bas, il y avait l'atelier de Papi."
+				},
+				{
+					"who": "clash",
+					"en": "Do you think he can see us? From wherever he is?",
+					"fr": "Tu crois qu'il nous voit ? D'où il est ?"
+				},
+				{
+					"who": "pip",
+					"en": "I think he left enough of himself in this house to count.",
+					"fr": "Je crois qu'il a laissé assez de lui dans cette maison pour que ça compte."
+				}
+			]
+		}
+	}
+}

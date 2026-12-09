@@ -81,11 +81,27 @@ static func dialogue(id: String) -> Dictionary:
 	var shared: Variant = _json(DIR + "dialogue/side.json")
 	if shared is Dictionary and (shared as Dictionary).has(id):
 		return shared[id]
+	# a side quest's own lines ("s_sky_shelf_done" lives in side/s_sky_shelf.json): try the id's prefixes
+	# first, so only that one file is parsed; scan every file only as a last resort
+	var parts := id.split("_")
+	for k in range(parts.size() - 1, 0, -1):
+		var qid := "_".join(parts.slice(0, k))
+		if FileAccess.file_exists(DIR + "side/%s.json" % qid):
+			var dd: Dictionary = quest(qid).get("dialogue", {})
+			if dd.has(id):
+				return dd[id]
 	for q in side_quests():
 		var dd: Dictionary = (q as Dictionary).get("dialogue", {})
 		if dd.has(id):
 			return dd[id]
 	return {}
+
+
+## Memory: forget every parsed side quest file except these ids (the running ones). They parse again on demand.
+static func keep_side(ids: Array) -> void:
+	for k in _cache.keys():
+		if str(k).begins_with(DIR + "side/") and not (str(k).get_file().get_basename() in ids):
+			_cache.erase(k)
 
 
 static func cast(who: String) -> Dictionary:

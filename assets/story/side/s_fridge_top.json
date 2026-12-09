@@ -1,0 +1,103 @@
+{
+	"id": "s_fridge_top",
+	"chapter": 3,
+	"until": 5,
+	"room": "kitchen",
+	"auto": "chapter",
+	"title": "On Top of the Cold",
+	"title_fr": "Au-dessus du froid",
+	"desc": "Seven wants to stand on top of the fridge he was frozen in. Hover jets required.",
+	"desc_fr": "Sept veut se tenir au-dessus du frigo où il a été gelé. Réacteurs obligatoires.",
+	"toys": [
+		{
+			"id": "seven_kit",
+			"type": "robot",
+			"name": "Seven",
+			"name_fr": "Sept",
+			"marker": "kitchen.start",
+			"offset": [
+				-10,
+				0,
+				0
+			]
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "robot",
+			"toy": "seven_kit",
+			"text": "Ride Seven",
+			"text_fr": "Prends le contrôle de Sept"
+		},
+		{
+			"type": "goto",
+			"kind": "robot",
+			"marker": "kitchen.fridge_top",
+			"radius": 9,
+			"text": "Fire Seven's jets up the side of the fridge",
+			"text_fr": "Allume les réacteurs de Sept le long du frigo",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_fridge_top_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_fridge_top"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_fridge_top_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Location: top of the refrigerator. Temperature: warm. Fear level: low.",
+					"fr": "Position : sur le réfrigérateur. Température : douce. Niveau de peur : faible."
+				},
+				{
+					"who": "seven",
+					"en": "I was frozen below this exact spot for four days. Now I am standing on it. I do not have a word for this.",
+					"fr": "J'ai été gelé juste en dessous pendant quatre jours. Maintenant, je me tiens dessus. Je n'ai pas de mot pour ça."
+				},
+				{
+					"who": "pip",
+					"en": "Humans call it 'getting over it'.",
+					"fr": "Les humains appellent ça « passer à autre chose »."
+				}
+			]
+		}
+	},
+	"spots": [
+		{
+			"id": "kitchen.fridge_hover",
+			"marker": "kitchen.fridge_front",
+			"offset": [
+				0,
+				0,
+				-4
+			],
+			"verb": "use",
+			"prompt": "Hover up the side of the fridge",
+			"prompt_fr": "Monter en vol stationnaire le long du frigo",
+			"requires": [
+				"robot"
+			],
+			"reach": 9.0
+		}
+	],
+	"on_interact": {
+		"kitchen.fridge_hover": [
+			{
+				"do": "climb",
+				"marker": "kitchen.fridge_top",
+				"time": 2.2,
+				"sfx": "robot_overheat"
+			}
+		]
+	}
+}
