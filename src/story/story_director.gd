@@ -1291,6 +1291,34 @@ func settle_house() -> void:
 			return
 
 
+## Before the story's match goes (THE END, back to the menu / post-game): free the cast and the enemies
+## (their rig caches go with the last pawn of each kind), drop parsed story data, voices and sounds, and
+## on Low the part meshes nothing holds any more, so the next scene builds on a lighter base.
+func release_story() -> void:
+	for k in _named.keys():
+		var t := named_toy(str(k))
+		if t and t.occupant == null:
+			m.toy_spawners.erase(_named[k])
+			t.queue_free()
+	_named.clear()
+	for tag in _enemies.keys():
+		for e in _enemies[tag]:
+			if is_instance_valid(e):
+				(e as Node).queue_free()
+	_enemies.clear()
+	for pk in _pickups:
+		if is_instance_valid(pk):
+			(pk as Node).queue_free()
+	_pickups.clear()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	StoryData.clear_cache()
+	StoryVoice.clear_cache()
+	Sfx._streams.clear()
+	if Settings.quality == 0:
+		WorldBatch.trim_mesh_cache()
+
+
 func _chapter_end(a: Dictionary) -> void:
 	ending = true # StoryHud hides the gameplay HUD for the rest of the chapter
 	busy_begin()
@@ -1306,6 +1334,7 @@ func _chapter_end(a: Dictionary) -> void:
 	if last:
 		state.flags["story_done"] = true
 		save_now()
+		await release_story()
 		Game.go_to_menu()
 		return
 	state.chapter = next
