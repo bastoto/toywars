@@ -13,6 +13,10 @@ extends PhysicsProp
 ##
 ## Canonical book frame (`frame`, in prop space): origin at the spine centre, +X spine -> fore-edge
 ## (book_w), +Y along the spine (book_h), +Z through the thickness (front cover at +book_t/2).
+##
+## Interaction (src/interact/objects/book.gd): drive_open() poses the leaves (covers flat, pages
+## fanned, flipping through) and holds them while the book is open; the hinge simulation resumes when
+## it is closed again.
 
 var book_w := 10.0
 var book_h := 10.0
@@ -43,6 +47,8 @@ var _floor_y := -1.0e9
 var _floor_t := 0.0
 var _t := 0.0
 var _seed := 0.0
+var _driven := false                   ## leaves posed by drive_open (no hinge simulation)
+var _drive_tween: Tween
 
 
 ## Called by the prop catalogue after the static meshes are added.
@@ -71,7 +77,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	if editor_mode or broken or delta <= 0.0:
+	if editor_mode or broken or delta <= 0.0 or _driven:
 		return
 	if not _active and Game.is_authority() and sleeping:
 		return
@@ -130,6 +136,63 @@ func _physics_process(delta: float) -> void:
 
 func _can_idle() -> bool:
 	return not _active
+
+
+## Opens (covers out flat to both sides, pages fanned, the sheets flipping through one after another) or
+## closes the book on its spine. Cosmetic: every peer calls it from the book's interact state.
+func drive_open(open: bool, instant := false) -> void:
+	if _rig == null:
+		_build_rig()
+	_show_rig(true)
+	_active = false
+	_driven = true
+	if _drive_tween:
+		_drive_tween.kill()
+	var n := _leaves.size()
+	var start := _ang.duplicate()
+	var target := PackedFloat32Array()
+	target.resize(n)
+	if open:
+		target[0] = -(PI * 0.5 - 0.07)
+		target[1] = PI * 0.5 - 0.07
+		# the pages settle almost flat on both sides (a slight fan), clear of the middle
+		for i in range(2, n):
+			var k := i - 2
+			target[i] = (1.0 if k % 2 == 1 else -1.0) * (PI * 0.5 - 0.16 - 0.1 * (k / 2))
+	if instant:
+		_ang = target
+		_vel.fill(0.0)
+		_pose_leaves()
+		if not open:
+			_driven = false
+			_show_rig(false)
+		return
+	var dur := 1.1 if open else 0.45
+	_drive_tween = create_tween()
+	_drive_tween.tween_method(func(k: float) -> void:
+		for i in n:
+			var a := start[i]
+			var b := target[i]
+			var u := k
+			if open and i >= 2:
+				# pages flip one after another: from the back cover's side over to their place
+				var d := 0.25 + 0.18 * (i - 2)
+				u = clampf((k * dur - d) / 0.4, 0.0, 1.0)
+				a = target[0] + 0.05
+			elif open:
+				u = clampf(k * dur / 0.45, 0.0, 1.0)
+			_ang[i] = lerpf(a, b, 1.0 - pow(1.0 - u, 3.0))
+		_pose_leaves(), 0.0, 1.0, dur)
+	if not open:
+		_drive_tween.tween_callback(func() -> void:
+			_driven = false
+			_vel.fill(0.0)
+			_show_rig(false))
+
+
+func _pose_leaves() -> void:
+	for i in _leaves.size():
+		_leaves[i].rotation = Vector3(0.0, -_ang[i], 0.0)
 
 
 func _activate() -> void:

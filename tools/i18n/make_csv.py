@@ -598,6 +598,8 @@ FR.update({
     "One Minute Left! (sting)": "Plus qu'une minute ! (jingle)",
 })
 
+import fr_interact; FR.update(fr_interact.FR)  # interact lane
+
 here = os.path.dirname(os.path.abspath(__file__))
 out = os.path.join(here, "..", "..", "assets", "i18n", "strings.csv")
 os.makedirs(os.path.dirname(out), exist_ok=True)

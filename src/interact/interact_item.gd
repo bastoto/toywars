@@ -86,7 +86,13 @@ func _build() -> void:
 	elif k.contains("coin"):
 		var c2 := MeshGen.rcyl(0.4, 0.1, 0.03, gold, Vector3(0, 0.5, 0), vis, 22)
 		c2.rotation.x = PI * 0.5
-	elif k.contains("letter") or k.contains("note") or k.contains("photo") or k.contains("map"):
+	elif k.contains("photo"):
+		var frame := MeshGen.rbox(Vector3(1.2, 0.05, 1.0), 0.02, Mats.toy(Color(0.95, 0.92, 0.84), 0.6, "matte"), Vector3(0, 0.1, 0), vis)
+		frame.rotation = Vector3(0.12, 0.3, 0.05)
+		var pic := MeshGen.rbox(Vector3(0.95, 0.06, 0.62), 0.02, Mats.toy(Color(0.35, 0.62, 0.85), 0.5, "matte"), Vector3(0, 0.12, -0.04), frame)
+		MeshGen.rbox(Vector3(0.95, 0.07, 0.22), 0.02, Mats.toy(Color(0.4, 0.7, 0.35), 0.5, "matte"), Vector3(0, 0.0, 0.2), pic)
+		MeshGen.sphere(0.1, Mats.toy(Color(1.0, 0.85, 0.3), 0.5, "matte"), Vector3(0.28, 0.04, -0.12), pic, 8)
+	elif k.contains("letter") or k.contains("note") or k.contains("map"):
 		var paper := Mats.toy(Color(0.93, 0.9, 0.8), 0.8, "matte")
 		var sheet := MeshGen.rbox(Vector3(1.1, 0.04, 0.8), 0.02, paper, Vector3(0, 0.1, 0), vis)
 		sheet.rotation = Vector3(0.1, 0.3, 0.05)
@@ -98,6 +104,7 @@ func _build() -> void:
 	else:
 		var st := MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, 0.55, 0.24), 0.16, 0.05, "item_star"), Mats.toy(Color(1.0, 0.8, 0.2), 0.25, "gloss"), Vector3(0, 0.6, 0), vis)
 		st.rotation.x = 0.0
+	vis.scale = Vector3.ONE * 1.5 # readable at toy scale (a trooper is 1.8 tall)
 	for c in vis.get_children():
 		if c is MeshInstance3D:
 			highlight_meshes.append(c)
