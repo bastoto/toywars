@@ -72,6 +72,12 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         on_done=[say("c6_brick")]),
     {"type": "talk", "dialogue": "c6_skylark"},
     {"type": "talk", "dialogue": "c6_gobble"},
+    dict(type="goto", marker="kitchen.door", radius=12, **T(
+        "Bramble's worried about the cake. Through the hall to the kitchen", "Bramble s'inquiète pour le gâteau. Par le couloir, jusqu'à la cuisine")),
+    dict(type="interact", target="kitchen.fridge", verb="open", **T(
+        "Check on the cake in the fridge", "Va voir le gâteau dans le frigo"),
+        on_done=[say("c6_cake")]),
+    dict(type="goto", marker="living_room.door", radius=12, **T("Back to the living room: the party's there", "Retour au salon : la fête, c'est là-bas")),
     dict(type="state", target="living_room.radio", key="on", op="==", value=True, **T(
         "Inès's list says: music from ten o'clock. Switch on the radio", "La liste d'Inès dit : musique à partir de dix heures. Allume la radio"),
         on_done=[say("c6_music")]),
@@ -132,6 +138,12 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
 c6["quests"] = [morning]
 
 d6.update({
+    "c6_cake": {"mode": "scene", "lines": [
+        L("pip", "There it is. Chocolate, three layers, eight candles waiting in a row. And a sticky note on the foil.", "Le voilà. Chocolat, trois étages, huit bougies qui attendent en rang. Et un post-it sur le papier alu."),
+        L("pip", "'SAM: this is NOT a snack. Love, Inès.' And under it, in different handwriting: 'Just one candle? - S.' And under that: 'NO.'", "« SAM : ce n'est PAS un goûter. Bisous, Inès. » Et en dessous, d'une autre écriture : « Juste une bougie ? - S. » Et encore en dessous : « NON. »"),
+        L("bramble", "Bramble to Pip. That's them. That's this whole family, on one sticky note. Over.", "Bramble à Pip. C'est eux. C'est toute cette famille, sur un seul post-it. Terminé."),
+        L("gobble", "I could guard the fridge. From the inside. It's very important cake work.", "Je pourrais garder le frigo. De l'intérieur. C'est du travail de gâteau très important."),
+        L("pip", "Nice try, Gobble. Shut the door. The cake's safe in here; the table's what they'll go for tonight.", "Bien essayé, Gobble. Ferme la porte. Le gâteau est à l'abri ici ; c'est la table qu'ils viseront ce soir.")]},
     "c6_music": {"mode": "scene", "lines": [
         L("coco", "Finally, a soundtrack. A party without music is just a lot of people standing near a cake.", "Enfin, une bande-son. Une fête sans musique, c'est juste plein de gens debout près d'un gâteau."),
         L("brick", "In my day, parties had marching bands.", "De mon temps, les fêtes avaient des fanfares."),
@@ -200,6 +212,10 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
         on_start=[{"do": "music", "id": "story_night_patrol"},
                   {"do": "spawn_enemy", "kind": "teddy", "marker": "hallway.patrol_1", "tag": "c7_watch", "name": "Dimmed teddy", "health": 1.0},
                   {"do": "spawn_enemy", "kind": "knight", "marker": "hallway.patrol_2", "tag": "c7_watch", "name": "Dimmed knight", "health": 1.0}]),
+    dict(type="defeat", tag="c7_guard", checkpoint="hallway.shoe_rack", **T(
+        "A Dimmed plane circles the radiator. Calm it before you climb", "Un avion assombri tourne autour du radiateur. Calme-le avant de grimper"),
+        on_start=[{"do": "spawn_enemy", "kind": "plane", "marker": "hallway.radiator_top", "tag": "c7_guard", "name": "Dimmed plane", "health": 0.7}, say("c7_guard", False)],
+        on_done=[say("c7_guard_done", False)]),
     dict(type="goto", marker="hallway.radiator_top", radius=7, checkpoint="hallway.shoe_rack", **T(
         "Climb: shoe rack, then up onto the radiator", "Grimpe : le range-chaussures, puis le radiateur"),
         on_done=[{"do": "clear_enemies", "tag": "c7_watch"}, say("c7_radiator", False), {"do": "move_toy", "toy": "skylark", "marker": "hallway.radiator_top"}], save=True),
@@ -244,10 +260,10 @@ c7["cutscenes"] = {
     # hallway-local: Lumen on the STORAGE box at (-59, 83, -24.5), Pip below on the cabinet top (-47, 70); the
     # hall is 160 x 92 x 64. Shot lengths fit the lines (the box types ~42 chars/s, then holds 1.4 s + 0.045 s/char)
     "c7_warm": [
-        {"room": "hallway", "from": [-42, 88, 6], "to": [-46, 89, 0], "look": "hallway.ixc_lumen_wind", "dur": 30.0, "dialogue": "c7_wind"},
+        {"room": "hallway", "from": [-70, 90.5, -29], "to": [-67, 90.5, -29.5], "look": [-59, 87, -24.5], "dur": 30.0, "dialogue": "c7_wind"},
     ],
     "c7_wake": [
-        {"room": "hallway", "from": [-46, 89, 0], "to": [-50, 92, -6], "look": "hallway.ixc_lumen_wind", "dur": 9.0, "dialogue": "c7_wake_1"},
+        {"room": "hallway", "from": [-67, 90.5, -29.5], "to": [-66, 91, -30], "look": [-59, 87, -24.5], "dur": 9.0, "dialogue": "c7_wake_1"},
         {"room": "hallway", "from": [-10, 16, 14], "to": [-24, 12, 10], "look": "hallway.runner_rug", "dur": 11.0, "dialogue": "c7_wake_2"},
     ],
     # bedroom-local: the lantern home at (-28, 0, 47) by the head of the bed; Noa's desk at (38, 28, -43)
@@ -258,6 +274,11 @@ c7["cutscenes"] = {
 }
 
 d7.update({
+    "c7_guard": {"mode": "radio", "lines": [
+        L("skylark", "That's... that's a plane like me. Dimmed. Circling the radiator like it's guarding a nest.", "C'est... c'est un avion comme moi. Assombri. Il tourne autour du radiateur comme s'il gardait un nid."),
+        L("pip", "Then I'll be gentle. Wake it, don't break it.", "Alors je serai doux. Le réveiller, pas le casser.")]},
+    "c7_guard_done": {"mode": "radio", "lines": [
+        L("skylark", "It's asleep. It'll wake up as itself tomorrow. ...Like me, once.", "Il dort. Il se réveillera lui-même demain. ... Comme moi, une fois.")]},
     "c7_goodbye": {"mode": "scene", "lines": [
         L("bramble", "I can't climb that, Pip. Too heavy. Too sleepy. I'll hold the bottom. That's what I'm good at.", "Je ne peux pas grimper ça, Pip. Trop lourd. Trop endormi. Je tiens le bas. C'est ce que je fais de mieux."),
         L("pip", "Bramble... if my spark runs out up there...", "Bramble... si ma lueur s'éteint là-haut..."),

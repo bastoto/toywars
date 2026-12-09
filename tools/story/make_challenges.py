@@ -286,7 +286,7 @@ markers.setdefault("hallway", {})["ixc_lumen_wind"] = [-59.0, 83.0, -24.5, -90.0
 # (bedroom.night_light, on the wall at (-60, 9, 54.8)), facing into the room
 # ch.6 siege: where Pip stands (and respawns) to defend the cake table, on the floor in front of it, facing the TV side
 markers.setdefault("living_room", {})["ixc_siege"] = [26.0, 0.0, 12.0, -90.0]
-markers.setdefault("bedroom", {})["ixc_lantern_home"] = [-53.0, 19.5, 30.0, -30.0]   # on Noa's bed, by the pillow
+markers.setdefault("bedroom", {})["ixc_lantern_home"] = [-53.0, 19.5, 30.0, 143.0]   # on Noa's bed, by the pillow
 markers["bedroom"]["ixc_pip_desk"] = [30.0, 28.6, -33.0, 180.0]   # Pip on the front of Noa's desk, facing the room
 course("hallway", "c7climb", [(-22, 32, -12), (8, 44, 4), (-20, 56, 12), (-40, 64, -4)])
 
