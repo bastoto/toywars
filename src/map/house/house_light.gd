@@ -287,6 +287,16 @@ func prepare(g: Dictionary) -> void:
 	_jobs[key] = job
 
 
+## The time of day changed (House.set_time_of_day): new target moods for every room. The sun, sky, ambient
+## and exposure ease to them (EASE); the colour grade follows once its LUT is generated on a worker.
+func refresh_moods() -> void:
+	for id: String in house.recs:
+		params[id] = _params_of(id)
+	for id: String in house.rooms_loaded:
+		prepare(params[id].grade)
+		prepare_room(id)
+
+
 ## Prepares the in-between grades of a room and its neighbours (called when a room loads).
 func prepare_room(id: String) -> void:
 	for d: Dictionary in house.doors:

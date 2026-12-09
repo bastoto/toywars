@@ -94,6 +94,12 @@ static func create(m: Dictionary, parent: Node3D) -> Dictionary:
 func _setup() -> void:
 	recs = Apartment.rooms()
 	doors = Apartment.doors(recs)
+	# per-room time of day for this visit (config.house_times {room: time}), else config.time_of_day
+	var times: Variant = Game.match_node.config.get("house_times", {}) if Game.match_node else {}
+	if times is Dictionary:
+		for id: String in times:
+			if recs.has(id) and str(times[id]) in Lighting.TIMES:
+				(recs[id].room as Dictionary)["time_of_day"] = str(times[id])
 	_nav_cache.clear()   # door poses (story state) and room content may differ from the last match
 	for d: Dictionary in doors:
 		if d.kind == "door":
@@ -181,6 +187,41 @@ func _exit_tree() -> void:
 
 
 ## The room the match starts in: config.house_start, else the map's start (the hallway).
+## Time of day from now on (story: evening falls during a chapter, one room visited at night).
+## room_id "" = the whole flat (the match's config.time_of_day; rooms with their own time keep it), else
+## that room only. The shared sun, sky and grade ease to it right away; a loaded room's own lamps, fills and
+## ambience bed follow when it is built again (its next visit). Times: Lighting.TIMES.
+func set_time_of_day(t: String, room_id := "") -> void:
+	if not t in Lighting.TIMES:
+		push_warning("House.set_time_of_day: unknown time '%s' (%s)" % [t, Lighting.TIMES])
+		return
+	if room_id == "":
+		if Game.match_node:
+			Game.match_node.config["time_of_day"] = t
+	elif recs.has(room_id):
+		(recs[room_id].room as Dictionary)["time_of_day"] = t
+	else:
+		push_warning("House.set_time_of_day: unknown room '%s'" % room_id)
+		return
+	events.append("time %s %s" % [room_id if room_id != "" else "all", t])
+	if light:
+		light.refresh_moods()
+	var here := room_of(view_position())
+	if recs.has(here):
+		Lighting.current = Lighting.mood_of(recs[here].room)
+
+
+## One line for the dev heartbeat: the worker build in flight, what is building, what is loaded.
+func debug_state() -> String:
+	var running := _task >= 0 and not WorkerThreadPool.is_task_completed(_task)
+	return "house task=%d%s building=%s loaded=%s" % [_task, " (running)" if running else "", _building if _building != "" else "-", ",".join(rooms_loaded.keys())]
+
+
+## Time of day a room shows (its own, else the match's).
+func time_of_day(room_id: String) -> String:
+	return Lighting.time_of_day(recs[room_id].room) if recs.has(room_id) else Lighting.time_of_day({})
+
+
 func start_room() -> String:
 	var s := str(map.get("start", Apartment.HUB))
 	if Game.match_node != null:
