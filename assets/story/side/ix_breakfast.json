@@ -1,0 +1,98 @@
+{
+	"id": "ix_breakfast",
+	"chapter": 3,
+	"room": "kitchen",
+	"auto": "chapter",
+	"title": "Breakfast Rush",
+	"title_fr": "Le petit-déjeuner express",
+	"desc": "Seven spent three days in the fridge door watching Sam make breakfast. He has the routine memorised, to the second.",
+	"desc_fr": "Sept a passé trois jours dans la porte du frigo à regarder Sam préparer le petit-déjeuner. Il connaît la routine par cœur, à la seconde près.",
+	"objectives": [
+		{
+			"type": "sequence",
+			"targets": [
+				"kitchen.kettle",
+				"kitchen.toaster"
+			],
+			"text": "Sam's routine: the kettle first, then the toaster",
+			"text_fr": "La routine de Sam : d'abord la bouilloire, puis le grille-pain",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_breakfast_step"
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "kitchen.microwave",
+			"key": "running",
+			"op": "==",
+			"value": true,
+			"text": "Then the porridge: close the microwave and start it",
+			"text_fr": "Puis le porridge : ferme le micro-ondes et lance-le"
+		},
+		{
+			"type": "state",
+			"target": "kitchen.microwave",
+			"key": "running",
+			"op": "==",
+			"value": false,
+			"text": "Wait for the ding",
+			"text_fr": "Attends le ding",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_breakfast_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_ix_breakfast"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_breakfast_step": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Correct. Kettle, then toaster. Sam then says a word I am not allowed to repeat, because the toast is already burnt.",
+					"fr": "Correct. Bouilloire, puis grille-pain. Sam dit ensuite un mot que je n'ai pas le droit de répéter, parce que le pain est déjà brûlé."
+				}
+			]
+		},
+		"ix_breakfast_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Ding. Seven forty-two. Routine complete. That is exactly how it sounds every morning.",
+					"fr": "Ding. Sept heures quarante-deux. Routine terminée. C'est exactement le bruit de chaque matin."
+				},
+				{
+					"who": "gobble",
+					"en": "...Is there toast left? Only if nobody wants it. I don't want it. Unless nobody wants it.",
+					"fr": "... Il reste du pain grillé ? Seulement si personne n'en veut. Moi je n'en veux pas. Sauf si personne n'en veut."
+				},
+				{
+					"who": "seven",
+					"en": "Gobble, you may have the crumbs. Pip: when I was frozen I could not move, but I could hear this kitchen wake up. It was the reason I kept counting.",
+					"fr": "Gobble, tu peux avoir les miettes. Pip : quand j'étais gelé, je ne pouvais pas bouger, mais j'entendais cette cuisine se réveiller. C'est pour ça que je continuais à compter."
+				},
+				{
+					"who": "pip",
+					"en": "Then it's a good routine. Same time tomorrow, soldiers!",
+					"fr": "Alors c'est une bonne routine. Même heure demain, soldats !"
+				},
+				{
+					"who": "seven",
+					"en": "This fell out of the toaster with the crumbs. It is not bread. I checked twice.",
+					"fr": "Ça est tombé du grille-pain avec les miettes. Ce n'est pas du pain. J'ai vérifié deux fois."
+				}
+			]
+		}
+	}
+}

@@ -57,7 +57,10 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 		InteractFx.stop_loop(_hum, 0.2)
 		_hum = null
 	if was and not run and not instant and not bool(s.get("open", false)):
-		InteractFx.sound(end_snd, focus_global())
+		if Interact.is_versus() and hum == "microwave_hum":
+			InteractFx.loud(end_snd, focus_global()) # versus: a ding across the room (a distraction)
+		else:
+			InteractFx.sound(end_snd, focus_global())
 
 
 func _spin_axis() -> Vector3:
@@ -278,4 +281,7 @@ static func make_washer(b: Node3D, lid: String) -> Node3D:
 		if wm.start_run():
 			Interact.emit_interacted(wm.id, "use", actor)
 	btn.finish()
+	# a free-standing block on the floor: spawn points under it move out (Interact.clear_spawns)
+	b.add_to_group("ix_spawn_block")
+	b.set_meta("ix_block", Vector2(W * 0.5, D * 0.5))
 	return wm

@@ -5332,6 +5332,9 @@ func sc_ixhost(dev: Node) -> void:
 	await _ix_use(dev, me, "kitchen.tap")
 	await dev.wait(0.5)
 	_ix_check(dev, "host: tap on", bool(Interact.get_state("kitchen.tap").get("on", false)))
+	# milestone C: the host shuts the kitchen curtains (the client's room must go dark)
+	await dev.wait(2.0)
+	Interact.set_state("kitchen.curtains", {"open": false})
 	# a refused request: the client asks for the toaster from across the room (out of reach)
 	await dev.wait(12.0)
 	_ix_check(dev, "host: far-away toaster request refused", int(Interact.get_state("kitchen.toaster").get("pops", 0)) == 0 and not bool(Interact.get_state("kitchen.toaster").get("down", false)))
@@ -5390,6 +5393,24 @@ func sc_ixclient(dev: Node) -> void:
 	dev.camera_at(0, sink + Vector3(9, 6, 12), sink + Vector3(0, 3, -2))
 	await dev.wait(0.3)
 	await dev.shot("client_tap_running")
+	# milestone C: left running, the tap overflows into a puddle (replicated state, local puddle node)
+	t = 0.0
+	while t < 12.0 and not bool(Interact.get_state("kitchen.tap").get("puddle", false)):
+		await dev.wait(0.25)
+		t += 0.25
+	var pud = tap.get_node_or_null("Puddle")
+	_ix_check(dev, "client: the overflow puddle appears (%.1fs)" % t, pud != null and bool(Interact.get_state("kitchen.tap").get("puddle", false)))
+	# the host shut the curtains: no sun here either
+	t = 0.0
+	while t < 12.0 and bool(Interact.get_state("kitchen.curtains").get("open", true)):
+		await dev.wait(0.25)
+		t += 0.25
+	await dev.wait(0.5)
+	var sun = m.world_root.find_child("Sun", true, false)
+	_ix_check(dev, "client: curtains shut by the host cut the sun", sun != null and not sun.visible)
+	dev.camera_at(0, Vector3(50, 40, 50), Vector3(-20, 10, -20))
+	await dev.wait(0.4)
+	await dev.shot("client_dark")
 	dev.camera_release(0)
 	dev.log_line("client done")
 
@@ -5452,13 +5473,45 @@ func sc_house_passages(dev: Node) -> void:
 # the state change, and shoots a close view at toy level.
 
 func _ixb_cam(dev: Node, n, name: String, dist := 14.0, up := 5.0) -> void:
-	var f = n.focus_global()
+	var f: Vector3 = n.focus_global()
+	# candidate directions: the prop's front (props face +Z), turned a bit either way, toward the room middle
+	var fronts: Array = []
+	var par = n.get_parent()
+	if par is Node3D:
+		var z: Vector3 = (par as Node3D).global_basis.z
+		z.y = 0.0
+		if z.length() > 0.1:
+			fronts.append(z.normalized())
 	var c: Vector3 = Game.match_node.world_root.global_position
-	var fwd: Vector3 = Vector3(c.x - f.x, 0.0, c.z - f.z)
-	if fwd.length() < 0.1:
-		fwd = Vector3(0, 0, 1)
-	fwd = fwd.normalized()
-	dev.camera_at(0, f + fwd * dist + fwd.cross(Vector3.UP) * dist * 0.35 + Vector3.UP * up, f)
+	var tc := Vector3(c.x - f.x, 0.0, c.z - f.z)
+	if tc.length() > 0.1:
+		fronts.append(tc.normalized())
+	if fronts.is_empty():
+		fronts.append(Vector3(0, 0, 1))
+	var cands: Array = []
+	for fw in fronts:
+		for a in [0.35, -0.35, 0.0, 0.8, -0.8]:
+			cands.append((fw as Vector3).rotated(Vector3.UP, a))
+	# keep the one with the clearest line of sight (furniture in between pushes the camera closer)
+	var space := Game.match_node.get_world_3d().direct_space_state
+	var best_pos := f + (cands[0] as Vector3) * dist + Vector3.UP * up
+	var best_d := -1.0 # (all blocked: the first candidate at full distance)
+	for d in cands:
+		var want: Vector3 = f + (d as Vector3) * dist + Vector3.UP * up
+		# from a little way out (the object's own parts and the shelf it sits on don't count)
+		var q := PhysicsRayQueryParameters3D.create(f + (d as Vector3) * 3.0 + Vector3.UP * 1.5, want)
+		q.collision_mask = Layers.SOLID | Layers.PAWNS | Layers.DEBRIS
+		var hit := space.intersect_ray(q)
+		var free: float = dist if hit.is_empty() else (hit.position - f).length() - 2.0
+		if free < 6.0:
+			continue
+		if free > best_d + 0.5:
+			best_d = free
+			best_pos = f + ((want - f).normalized()) * maxf(free, 4.0)
+		if free >= dist - 0.1:
+			break
+	dev.log_line("cam %s: free %.1f of %.1f" % [name, best_d, dist])
+	dev.camera_at(0, best_pos, f)
 	await dev.wait(0.35)
 	await dev.shot(name)
 
@@ -5531,6 +5584,33 @@ func _ixb_bedroom(dev: Node, m, p) -> void:
 	await _ixb_try(dev, p, "bedroom.book_2", "open")
 	await dev.wait(1.4)
 	await _ixb_cam(dev, Interact.find("bedroom.book_2"), "bed_book_open", 12.0, 7.0)
+	# milestone C: curtains + light switch = a dark room
+	_ix_check(dev, "bedroom.curtains registered", Interact.find("bedroom.curtains") != null)
+	var cf: Vector3 = Interact.find("bedroom.curtains").focus_global()
+	cf.x = float(Interact.find("bedroom.curtains").win_x)
+	dev.camera_at(0, Vector3(cf.x - 10.0, 30.0, cf.z + 75.0), Vector3(cf.x, 34.0, cf.z))
+	await dev.wait(0.3)
+	await dev.shot("bed_curtains_open")
+	_ix_check(dev, "curtains close", await _ixb_try(dev, p, "bedroom.curtains") and not bool(Interact.get_state("bedroom.curtains").get("open", true)))
+	await dev.wait(1.0)
+	var sun = m.world_root.find_child("Sun", true, false)
+	_ix_check(dev, "curtains shut cut the sun", sun == null or not sun.visible)
+	dev.camera_at(0, Vector3(cf.x - 10.0, 30.0, cf.z + 75.0), Vector3(cf.x, 34.0, cf.z))
+	await dev.wait(0.3)
+	await dev.shot("bed_curtains_shut")
+	if bool(Interact.get_state("bedroom.light_switch").get("on", false)):
+		await _ixb_try(dev, p, "bedroom.light_switch")
+	if bool(Interact.get_state("bedroom.desk_lamp").get("on", false)):
+		await _ixb_try(dev, p, "bedroom.desk_lamp")
+	await dev.wait(3.0)
+	dev.camera_at(0, Vector3(40, 40, 40), Vector3(-20, 10, -20))
+	await dev.wait(0.3)
+	var cn = Interact.find("bedroom.curtains")
+	dev.log_line("curtains state %s cloth0 %s vis %s" % [Interact.get_state("bedroom.curtains"), cn.cloths[0].transform.origin, cn.cloths[0].is_visible_in_tree()])
+	await dev.shot("bed_dark")
+	await _ixb_try(dev, p, "bedroom.curtains")
+	await dev.wait(0.9)
+	_ix_check(dev, "curtains open again: sun back", sun == null or sun.visible)
 	dev.camera_release(0)
 
 
@@ -5586,6 +5666,23 @@ func _ixb_bathroom(dev: Node, m, p) -> void:
 	_ix_check(dev, "toilet flushes", await _ixb_try(dev, p, "bathroom.toilet"))
 	await dev.wait(0.3)
 	await _ixb_cam(dev, Interact.find("bathroom.toilet"), "bath_toilet", 26.0, 10.0)
+	_ix_check(dev, "toilet lid lifts", await _ixb_try(dev, p, "bathroom.toilet_lid", "open"))
+	await dev.wait(0.7)
+	await _ixb_try(dev, p, "bathroom.toilet")
+	await dev.wait(0.3)
+	await _ixb_cam(dev, Interact.find("bathroom.toilet_lid"), "bath_toilet_lid", 24.0, 12.0)
+	_ix_check(dev, "toilet roll unrolls", await _ixb_try(dev, p, "bathroom.toilet_roll", "pull"))
+	await dev.wait(0.9)
+	await _ixb_cam(dev, Interact.find("bathroom.toilet_roll"), "bath_toilet_roll", 16.0, 2.0)
+	var wm = Interact.find("bathroom.washing_machine")
+	var blocked := 0
+	if wm:
+		var inv: Transform3D = wm.get_parent().global_transform.affine_inverse()
+		for sp in m.info.get("spawns", []):
+			var lp: Vector3 = inv * (sp.xform as Transform3D).origin
+			if absf(lp.x) < 11.0 and absf(lp.z) < 11.0:
+				blocked += 1
+	_ix_check(dev, "no spawn under the washing machine (%d)" % blocked, blocked == 0)
 	await _ixb_try(dev, p, "bathroom.washing_machine", "open")
 	await dev.wait(0.8)
 	await _ixb_cam(dev, Interact.find("bathroom.washing_machine"), "bath_washer_open", 26.0, 6.0)
@@ -5620,6 +5717,8 @@ func _ixb_living(dev: Node, m, p) -> void:
 	await dev.wait(0.5)
 	await _ixb_cam(dev, Interact.find("living_room.fireplace"), "liv_fire_out", 50.0, 14.0)
 	await _ixb_try(dev, p, "living_room.fireplace")
+	await dev.wait(0.6)
+	await _ixb_cam(dev, Interact.find("living_room.fireplace"), "liv_fire_lit", 50.0, 14.0)
 	await _ixb_try(dev, p, "living_room.radio")
 	await _ixb_try(dev, p, "living_room.clock")
 	var upper := "living_room.book_40" if Settings.quality >= 1 else "living_room.book_12" # Low: only the bottom shelf is real
@@ -5627,6 +5726,107 @@ func _ixb_living(dev: Node, m, p) -> void:
 	await dev.wait(1.3)
 	await _ixb_cam(dev, Interact.find(upper), "liv_upper_book", 20.0, 8.0)
 	dev.camera_release(0)
+
+
+# --- interact milestone C: versus fun with objects on (shot.ps1 -Scenario ixversus) ---
+# Kitchen: toaster launch pad along the aim, tap overflow puddle + skid, kettle whistle / microwave ding
+# (loud), light switch + curtains dark; living room: TV full volume masks footsteps.
+
+func sc_ixversus(dev: Node) -> void:
+	var m = await dev.start_match({"mode": "tdm", "bots": 0, "map": "kitchen", "interactables": true})
+	var p = m.local_participants()[0]
+	var rc = dev.script_controller(p)
+	p.trooper.invulnerable_time = 9999.0
+	await dev.wait(0.5)
+	_ix_check(dev, "versus flag", Interact.is_versus())
+	# toaster launch pad: stand on it looking +X, push the lever, fly along +X
+	var ts = Interact.find("kitchen.toaster")
+	var top: Vector3 = ts.global_transform * Vector3(0, 8.4, 0)
+	p.trooper.global_position = top
+	p.trooper.velocity = Vector3.ZERO
+	rc.set_aim(-PI * 0.5, 0.0) # looking toward +X
+	await dev.wait(0.4)
+	var x0: float = p.trooper.global_position.x
+	await _ixb_try(dev, p, "kitchen.toaster", "push")
+	await dev.wait(3.6)
+	_ix_check(dev, "toaster launches along the aim (dx %.1f)" % (p.trooper.global_position.x - x0), p.trooper.global_position.x - x0 > 8.0)
+	await dev.wait(2.0)
+	# tap overflow: a puddle in front of the sink after ~7 s, a runner skids
+	await _ixb_try(dev, p, "kitchen.tap", "toggle")
+	await dev.wait(8.0)
+	_ix_check(dev, "tap overflows into a puddle", bool(Interact.get_state("kitchen.tap").get("puddle", false)))
+	var tap = Interact.find("kitchen.tap")
+	var pud = tap.get_node_or_null("Puddle")
+	_ix_check(dev, "puddle node", pud != null)
+	if pud:
+		await dev.wait(2.6)
+		dev.camera_at(0, pud.global_position + Vector3(0, 24, 30), pud.global_position)
+		await dev.wait(0.3)
+		await dev.shot("ixv_puddle")
+		var pp: Vector3 = pud.global_position
+		var toc: Vector3 = Vector3(-pp.x, 0, -pp.z).normalized()
+		var vmax := [0.0]
+		# run in from the room side, then along the counter both ways (props may block one way)
+		for dir in [toc, toc.cross(Vector3.UP), -toc.cross(Vector3.UP)]:
+			var start: Vector3 = pp + dir * 20.0 + Vector3.UP
+			_teleport(p.pawn, start)
+			rc.set_aim(atan2(dir.x, dir.z), 0.0)
+			rc.state.move = Vector2(0, 1)
+			for k in 110:
+				await dev.wait(0.02)
+				vmax[0] = maxf(vmax[0], Vector3(p.trooper.velocity.x, 0, p.trooper.velocity.z).length())
+			rc.state.move = Vector2.ZERO
+			dev.log_line("puddle run max speed %.1f  from %s to %s (puddle %s)" % [vmax[0], start, p.pawn.global_position, pp])
+			if vmax[0] > 14.0:
+				break
+			await dev.wait(1.5)
+		rc.state.move = Vector2.ZERO
+		_ix_check(dev, "skid in the puddle (max speed %.1f)" % vmax[0], vmax[0] > 14.0)
+	await _ixb_try(dev, p, "kitchen.tap", "toggle")
+	# kettle: boils, clicks off by itself with a whistle (done counter)
+	await _ixb_try(dev, p, "kitchen.kettle")
+	await dev.wait(9.6)
+	_ix_check(dev, "kettle boiled (whistle)", int(Interact.get_state("kitchen.kettle").get("done", 0)) >= 1)
+	# dark kitchen: curtains shut + light off
+	if Interact.find("kitchen.curtains"):
+		await _ixb_try(dev, p, "kitchen.curtains")
+		if bool(Interact.get_state("kitchen.light_switch").get("on", false)):
+			await _ixb_try(dev, p, "kitchen.light_switch")
+		await dev.wait(1.0)
+		dev.camera_at(0, Vector3(50, 40, 50), Vector3(-20, 10, -20))
+		await dev.wait(0.3)
+		await dev.shot("ixv_kitchen_dark")
+	m = await dev.start_match({"mode": "tdm", "bots": 0, "map": "living_room", "interactables": true})
+	p = m.local_participants()[0]
+	dev.script_controller(p)
+	await dev.wait(0.5)
+	var tv = Interact.find("living_room.tv")
+	Interact.set_state("living_room.tv", {"on": true, "volume": 3})
+	await dev.wait(0.3)
+	_ix_check(dev, "TV at full volume masks footsteps near it", Interact.masks_step(tv.global_position + Vector3(20, 0, 0)))
+	_ix_check(dev, "...but not across the room", not Interact.masks_step(tv.global_position + Vector3(-150, 0, 0)))
+	Interact.set_state("living_room.tv", {"volume": 1})
+	await dev.wait(0.2)
+	_ix_check(dev, "normal volume: no mask", not Interact.masks_step(tv.global_position))
+	dev.log_line("ixversus done")
+
+
+## Darkness: curtains shut, then the light switch on (shots: base, dark, lamp). --map=kitchen etc.
+func sc_ixdark(dev: Node) -> void:
+	var room := str(dev.args.get("map", "bedroom"))
+	var m = await dev.start_match({"mode": "tdm", "bots": 0, "map": room, "interactables": true})
+	var p = m.local_participants()[0]
+	dev.script_controller(p)
+	await dev.wait(0.5)
+	dev.camera_at(0, Vector3(40, 40, 40), Vector3(-20, 10, -20))
+	await dev.wait(0.5)
+	await dev.shot("d0_base")
+	Interact.set_state(room + ".curtains", {"open": false})
+	await dev.wait(2.0)
+	await dev.shot("d1_dark")
+	Interact.set_state(room + ".light_switch", {"on": true})
+	await dev.wait(1.5)
+	await dev.shot("d2_lamp")
 
 
 ## Story memory per chapter start (Low): kept free of the story test harness (it would add ~0.3 MB of

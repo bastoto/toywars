@@ -211,10 +211,63 @@ func begin_match(config: Dictionary) -> void:
 	_target_cache.clear()
 	_holds.clear()
 	_hl_on.clear()
+	_masks.clear()
 	_enabled = bool(config.get("interactables", str(config.get("mode", "")) == "story"))
 	if not _enabled:
 		_release()
 	auto_close = str(config.get("mode", "")) != "story"
+
+
+## Versus with objects on (the opt-in): the fun extras (launch pads, puddles, loud distractions).
+func is_versus() -> bool:
+	return _enabled and auto_close
+
+
+# --- sound masks: a TV at full volume drowns the footsteps around it (Sfx.play_at asks masks_step) ---
+var _masks := {}
+
+
+func set_mask(key: String, pos: Vector3, radius: float) -> void:
+	_masks[key] = [pos, radius * radius]
+
+
+func clear_mask(key: String) -> void:
+	_masks.erase(key)
+
+
+func masks_step(pos: Vector3) -> bool:
+	for k in _masks:
+		var z: Array = _masks[k]
+		if pos.distance_squared_to(z[0]) < float(z[1]):
+			return true
+	return false
+
+
+## After the room is built (server): spawn points under a floor-standing object that only exists with
+## objects on (the bathroom washing machine) move out, towards the middle of the room, until clear.
+func clear_spawns(info: Dictionary) -> void:
+	if not _enabled or not is_inside_tree():
+		return
+	for n in get_tree().get_nodes_in_group("ix_spawn_block"):
+		var blk := n as Node3D
+		if blk == null or not blk.is_inside_tree():
+			continue
+		var half: Vector2 = blk.get_meta("ix_block", Vector2(8, 8)) + Vector2(3.0, 3.0)
+		var inv := blk.global_transform.affine_inverse()
+		for sp in info.get("spawns", []):
+			var xf: Transform3D = sp.xform
+			var lp := inv * xf.origin
+			if absf(lp.x) > half.x or absf(lp.z) > half.y:
+				continue
+			var dir := Vector3(-blk.global_position.x, 0, -blk.global_position.z).normalized()
+			if dir == Vector3.ZERO:
+				dir = Vector3.BACK
+			for k in 60:
+				xf.origin += dir
+				lp = inv * xf.origin
+				if absf(lp.x) > half.x or absf(lp.z) > half.y:
+					break
+			sp.xform = xf
 
 
 ## Objects off: drop what earlier matches with objects loaded (their sounds, the highlight material).
@@ -235,7 +288,8 @@ const IX_SOUNDS := ["fridge_open", "fridge_close", "fridge_alarm", "fridge_hum",
 	"tv_static", "tv_ch1", "tv_ch2", "tv_ch3", "tv_ch4", "book_slide", "book_thud", "book_open", "book_close",
 	"page_flip", "chest_open", "chest_close", "curtain_pull", "switch_click", "clock_wind", "bath_run",
 	"toilet_flush", "toilet_lid", "plug_pull", "washer_spin", "item_collect", "piano_1", "piano_2", "piano_3",
-	"piano_4", "piano_5", "piano_6", "piano_7", "piano_8"]
+	"piano_4", "piano_5", "piano_6", "piano_7", "piano_8", "fire_ignite", "fire_out", "puddle_slip",
+	"paper_unroll", "kettle_whistle"]
 
 
 func register(n) -> void:
