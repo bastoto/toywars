@@ -1,5 +1,5 @@
 {
- "_doc": "Soundtrack spec for tools/music/build.py. src = chosen ACE-Step take in G:/Mon Drive/Reels/music. kind: loop | sting. role: menu | lobby | credits | match | hurry | results | sting. Optional: loop_bars [a,b], min_bars, end_bar, start_bar, xfade_beats, lufs, cut [s,e], fade_out.",
+ "_doc": "Soundtrack spec for tools/music/build.py. src = chosen ACE-Step take in G:/Mon Drive/Reels/music. kind: loop | sting. role: menu | lobby | credits | match | hurry | results | sting | story (story mode only, played by id). Optional: loop_bars [a,b], min_bars, end_bar, start_bar, xfade_beats, lufs, cut [s,e], fade_out.",
  "tracks": [
   {
    "id": "menu_main",
@@ -432,6 +432,46 @@
    ],
    "fade_out": 0.3,
    "title": "One Minute Left! (sting)"
+  },
+  {
+   "id": "story_lumen_tune",
+   "src": "toybox_story_lumen_tune_v2.mp3",
+   "kind": "loop",
+   "bpm": 90,
+   "role": "story",
+   "title": "Lumen's Tune"
+  },
+  {
+   "id": "story_lumen_boss",
+   "src": "toybox_story_lumen_boss_v1.mp3",
+   "kind": "loop",
+   "bpm": 140,
+   "role": "story",
+   "title": "Lumen (final battle)"
+  },
+  {
+   "id": "story_reveal",
+   "src": "toybox_story_reveal_v2.mp3",
+   "kind": "loop",
+   "bpm": 69.17,
+   "role": "story",
+   "title": "The Reveal"
+  },
+  {
+   "id": "story_night_patrol",
+   "src": "toybox_story_night_patrol_v2.mp3",
+   "kind": "loop",
+   "bpm": 100,
+   "role": "story",
+   "title": "Night Patrol"
+  },
+  {
+   "id": "story_brave",
+   "src": "toybox_story_brave_v1.mp3",
+   "kind": "loop",
+   "bpm": 91,
+   "role": "story",
+   "title": "BRAVE (ending)"
   }
  ]
 }
