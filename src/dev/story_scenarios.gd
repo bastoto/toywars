@@ -650,6 +650,9 @@ func side(the_dev: Node) -> void:
 	var done := 0
 	var all := StoryData.side_quests()
 	var only := str(dev.args.get("only", ""))
+	if only == "":
+		# challenges (medal courses) are checked by the interact lane's ixchk; the solver skips them
+		all = all.filter(func(q: Dictionary) -> bool: return not bool(q.get("challenge", false)))
 	for sq in all:
 		if only != "" and not (str(sq.id) in only.split("+")):
 			continue
