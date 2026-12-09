@@ -308,3 +308,27 @@ Two memory fixes found on the way: `Interactable` and `InteractItem` named each 
 Godot keep about 5 MB of parse data as soon as any object loaded; the item is now loaded by path. And a radio
 used to load a whole music track (about 2 MB); it now plays the soundtrack bed that is already streaming.
 (The High rows and the bathroom row were measured before the cycle fix: upper bounds.)
+
+## Measured (milestone C)
+
+| Check | Result |
+|---|---|
+| `interact` | 38 / 38 PASS |
+| `interactb` High / `-Low` | 54 / 54, 53 / 53 PASS (Low has no upper-shelf book) |
+| `ixversus` | 9 / 9 PASS (toaster dx 8.7 along the aim, puddle skid 22 u/s, kettle whistle, TV mask near / not far) |
+| `ixdark` (mean screen brightness) | bedroom 147 -> 25 dark -> 46 lamp; kitchen 99 -> 25 -> 35 |
+| `nettest_interact.ps1` | 11 / 11 PASS (client: fridge request, tap, overflow puddle in 3.8 s, host's curtains cut its sun) |
+| `nettest.ps1 -Port 24708` | joined in 0.8 s, moved 9.6 units, bots playing |
+| `bots --mode=ctf,--interactables=1,--ix_open=1` x 4 rooms | 4 / 4 exit 0, no script errors |
+| story lane's `story_side` solver (throwaway merge of the story branch, deleted after) | ix_bedtime, ix_breakfast, ix_cold_storage, ix_whirlpool: DONE |
+
+| `budget` run | mem (static) | ws | vid | draws | nodes | result |
+|---|---|---|---|---|---|---|
+| `-Low`, bedroom, objects off | 163.7 / 170 | 957 | 237 | 658 | 2941 | PASS |
+| `-Low`, bedroom, objects on, worst case | 164.3 / 170 | 952 | 233 | 719 | 3062 / 3200 | PASS |
+| `-Low`, kitchen, objects on, worst case | 163.1 / 170 | 938 | 238 | 750 / 800 | 2428 | PASS |
+| `-Low`, living room, objects off | 163.6 / 170 | | | | 2630 | PASS |
+| `-Low`, living room, objects on, worst case (two runs) | 167.8, 165.4 / 170 | 945 | 247 | 705 | 2837 | PASS |
+| `-Low`, bathroom, objects on, worst case | 153.1 / 170 | 869 | 224 | 478 | 1699 | PASS |
+| High, bedroom, objects off | 181.9 / 195 | 1379 | 750 | 2128 | 3281 | PASS |
+| High, living room, objects on, worst case | 181.4 / 195 | 1407 | 777 | 1197 | 3049 | PASS |
