@@ -132,6 +132,19 @@ func _set_warmth(p: float) -> void:
 	light.visible = _shown and p > 0.01
 	light.light_color = COLD.lerp(WARM, p)
 	light.light_energy = 0.4 + 3.2 * p
+	# Lumen's own moon, stars and light follow the spring while it is being wound (the story sets the final
+	# warm glow when the winding is done)
+	if p > 0.01 and not bool(state.get("wound", false)):
+		var lu := get_parent().get_parent() if get_parent() else null
+		if lu:
+			var c := COLD.lerp(WARM, p)
+			var mm = lu.get("_moon_mat")
+			if mm is StandardMaterial3D:
+				(mm as StandardMaterial3D).emission = c
+				(mm as StandardMaterial3D).emission_energy_multiplier = 2.2 + 1.6 * p
+			var ll = lu.get("_light")
+			if ll is OmniLight3D:
+				(ll as OmniLight3D).light_color = c
 
 
 func _lumen_here() -> bool:

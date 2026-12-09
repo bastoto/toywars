@@ -201,6 +201,34 @@
 					"dialogue": "c6_gobble"
 				},
 				{
+					"type": "goto",
+					"marker": "kitchen.door",
+					"radius": 12,
+					"text": "Bramble's worried about the cake. Through the hall to the kitchen",
+					"text_fr": "Bramble s'inquiète pour le gâteau. Par le couloir, jusqu'à la cuisine"
+				},
+				{
+					"type": "interact",
+					"target": "kitchen.fridge",
+					"verb": "open",
+					"text": "Check on the cake in the fridge",
+					"text_fr": "Va voir le gâteau dans le frigo",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_cake",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.door",
+					"radius": 12,
+					"text": "Back to the living room: the party's there",
+					"text_fr": "Retour au salon : la fête, c'est là-bas"
+				},
+				{
 					"type": "state",
 					"target": "living_room.radio",
 					"key": "on",

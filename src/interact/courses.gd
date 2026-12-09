@@ -47,7 +47,7 @@ const MARKERS := {
 		"ixc_tunnel_5": [24, 0.5, -46],
 		"ixc_tunnel_6": [60, 0.5, 0],
 		"ixc_tunnel_7": [20, 0.5, 30],
-		"ixc_lantern_home": [-53, 19.5, 30, -30],
+		"ixc_lantern_home": [-53, 19.5, 30, 143],
 		"ixc_pip_desk": [30, 28.6, -33, 180],
 	},
 	"hallway": {
