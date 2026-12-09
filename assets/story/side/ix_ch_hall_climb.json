@@ -1,0 +1,78 @@
+{
+	"id": "ix_ch_hall_climb",
+	"chapter": 2,
+	"room": "hallway",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 25,
+		"silver": 34,
+		"bronze": 48,
+		"unit": "seconds"
+	},
+	"title": "The Cabinet Ascent",
+	"title_fr": "L'ascension du buffet",
+	"desc": "Shoe rack, radiator, the top of the hall cabinet and the STORAGE box. Lumen's shelf, climbed for fun.",
+	"desc_fr": "Le range-chaussures, le radiateur, le haut du buffet de l'entrée et la boîte RANGEMENT. L'étagère de Lumen, escaladée pour le plaisir.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_hall_climb_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "monkey",
+			"text": "Ride Clash",
+			"text_fr": "Prends le contrôle de Clash"
+		},
+		{
+			"type": "race",
+			"time": 63,
+			"radius": 7,
+			"checkpoints": [
+				"hallway.shoe_rack",
+				"hallway.radiator_top",
+				"hallway.hall_cabinet_top",
+				"hallway.storage_box"
+			],
+			"text": "Climb: shoe rack, radiator, cabinet top, the STORAGE box",
+			"text_fr": "Grimpe : range-chaussures, radiateur, haut du buffet, la boîte RANGEMENT",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_hall_climb_done",
+					"scene": true
+				}
+			],
+			"kind": "monkey"
+		}
+	],
+	"dialogue": {
+		"ix_ch_hall_climb_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "The big climb. I came down this cabinet the night Lumen dimmed me. Going up it on purpose feels better.",
+					"fr": "La grande escalade. Je suis descendu de ce buffet la nuit où Lumen m'a éteint. Le monter exprès, ça fait du bien."
+				}
+			]
+		},
+		"ix_ch_hall_climb_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "Top of the world! Well, top of the hallway. Same thing, from down there.",
+					"fr": "Le toit du monde ! Enfin, le haut du couloir. C'est pareil, vu d'en bas."
+				}
+			]
+		}
+	},
+	"after": "c2_hall"
+}
