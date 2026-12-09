@@ -1024,3 +1024,43 @@ func sc_house_circle(dev: Node) -> void:
 	while Game.match_node != null and Time.get_ticks_msec() - q0 < 20000:
 		await get_tree().process_frame
 	dev.log_line("%s back at the menu in %d ms" % ["PASS" if Game.match_node == null else "FAIL", Time.get_ticks_msec() - q0])
+
+
+## Load / unload cycles (shot.ps1 -Scenario house_cycle [-Extra "--n=4,--mode=stream|teleport"]): the player
+## goes hallway -> each room -> hallway, n times; working set, private bytes, VRAM and static after each lap.
+## A leak outside Godot's tracked memory shows as ws/private growing lap after lap while static stays flat.
+func sc_house_cycle(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
+		"time_limit": 9999.0, "score_limit": 99999})
+	var h: House = m.house
+	var p := m.local_participants()[0]
+	dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	var n := int(dev.args.get("n", "4"))
+	var mode := str(dev.args.get("mode", "teleport"))
+	await dev.wait(3.0)
+	var lap_line := func(lap: int) -> void:
+		dev.ws_refresh()
+		await dev.wait(1.5)
+		var loads := 0
+		for id in h.stats:
+			loads += int(h.stats[id].loads)
+		dev.log_line("CYCLE lap %d: ws=%.0f MB static=%.1f MB vid=%.0f MB buf=%.0f MB objs=%d res=%d loads=%d rooms %s" % [lap, dev.ws_mb,
+			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT),
+			Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), loads, ",".join(h.rooms_loaded.keys())])
+	await lap_line.call(0)
+	for lap in n:
+		for room in ["bedroom", "kitchen", "bathroom", "living_room"]:
+			if mode == "teleport":
+				h.teleport(p.pawn, room + ".start")
+			else:
+				await h.teleport_async(p.pawn, room + ".start")
+			await dev.wait(4.0)
+			while h._building != "":
+				await dev.wait(0.5)
+			h.teleport(p.pawn, "hallway.start")
+			await dev.wait(3.0)
+			while h._building != "":
+				await dev.wait(0.5)
+		await lap_line.call(lap + 1)

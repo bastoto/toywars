@@ -5518,6 +5518,10 @@ func sc_house_rematch(dev: Node) -> void:
 func sc_house_circle(dev: Node) -> void:
 	await _house().sc_house_circle(dev)
 
+
+func sc_house_cycle(dev: Node) -> void:
+	await _house().sc_house_cycle(dev)
+
 # --- interact milestone B: every room, every object (shot.ps1 -Scenario interactb [-Extra "--rooms=bedroom+kitchen"]) ---
 # Drives each object through Interact.server_try with the trooper (or a heavy toy) standing next to it, checks
 # the state change, and shoots a close view at toy level.

@@ -579,6 +579,10 @@ func _now() -> float:
 ## Builds a room under its own root, placed by its transform. sliced = spread over frames (streaming);
 ## otherwise at once (match start, teleports).
 func _build(id: String, sliced: bool) -> void:
+	if rooms_loaded.has(id):
+		return   # (never two roots for one room: the second one leaked, drawn and never freed)
+	if _building == id and not sliced:
+		_cancel_streamed_build()   # a blocking build of the room that is streaming: drop the streamed one
 	var rec: Dictionary = recs[id]
 	_building = id
 	var t0 := Time.get_ticks_usec()
@@ -694,6 +698,14 @@ func _build(id: String, sliced: bool) -> void:
 		if _gone(root):
 			return
 	_register_props(id, phys)
+	if rooms_loaded.has(id) and rooms_loaded[id] != root:
+		# another build of this room finished first (should not happen any more: teleports cancel the
+		# streamed build): keep that one, drop this one entirely
+		push_warning("House: %s was built twice: dropping the second root" % id)
+		events.append("%.2f duplicate build %s dropped" % [_now(), id])
+		_building = "" if _building == id else _building
+		_dispose(root)
+		return
 	rooms_loaded[id] = root
 	_loaded_at[id] = _now()
 	_building_root = null
