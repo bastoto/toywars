@@ -2147,11 +2147,19 @@ func sc_churn(dev: Node) -> void:
 
 
 ## Memory budget check (PASS/FAIL per metric, exit code 4 on FAIL). See src/dev/mem_budget.gd.
+## Budget runs gate on static/VRAM/nodes/draws, so they start from a fixed seed (bots, toy spawns,
+## possession choices, particles' CPU side). --seed=0 = random. tools/shot.ps1 passes --seed=1234 itself.
+func _bench_seed(dev: Node) -> int:
+	var v := int(dev.args.get("seed", "1234"))
+	seed(v if v != 0 else randi())
+	dev.log_line("bench seed: %s" % (str(v) if v != 0 else "random"))
+	return v
+
+
 func sc_budget(dev: Node) -> void:
 	var players := int(dev.args.get("players", "1"))
 	var dur := float(dev.args.get("dur", "40"))
-	# fixed seed by default (bots, toy spawns, possession choices, particles' CPU side): --seed=0 = random
-	seed(int(dev.args.get("seed", "1234")) if int(dev.args.get("seed", "1234")) != 0 else randi())
+	_bench_seed(dev)
 	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6, "locals": _locals(players), "time_limit": dur + 120.0, "score_limit": 99999,
 		"seed": int(dev.args.get("seed", "1234"))})
 	for p in m.local_participants():
@@ -2239,6 +2247,24 @@ func _ui_menu() -> MainMenu:
 	return get_tree().current_scene as MainMenu
 
 
+## The menu's top screen, or null when the menu is gone (a pad press landed in a match).
+func _ui_top() -> Control:
+	var m := _ui_menu()
+	return m.top() if m else null
+
+
+## Back to the main menu's Home if a blind pad sequence left it (release exports crashed on the null menu).
+func _ui_ensure_menu(dev: Node, why: String) -> void:
+	if _ui_menu() != null:
+		return
+	dev.log_line("ui: menu left during %s (scene=%s): back to the menu" % [why, get_tree().current_scene.name if get_tree().current_scene else "none"])
+	get_tree().change_scene_to_file("res://src/ui/main_menu.tscn")
+	await dev.wait(3.0)
+	if _ui_menu():
+		_ui_menu().show_panel("home")
+		await dev.wait(0.5)
+
+
 func sc_ui_menus(dev: Node) -> void:
 	_ui_reset(dev)
 	Settings.title_seen = false
@@ -2278,19 +2304,22 @@ func sc_ui_menus(dev: Node) -> void:
 	await _ui_pad(dev, JOY_BUTTON_A, 0)
 	await dev.wait(0.5)
 	await dev.shot("ui_05_lobby")
-	var lobby := _ui_menu().top() as LocalLobby
+	var lobby := _ui_top() as LocalLobby
 	dev.log_line("lobby slots: %s" % [lobby.slots if lobby else "none"])
-	await _ui_pad(dev, JOY_BUTTON_A, 1)
-	await dev.wait(0.3)
-	await dev.shot("ui_05b_lobby_ready")
-	await _ui_pad(dev, JOY_BUTTON_A, 0)
-	await dev.wait(0.7)
-	dev.log_line("after all ready: top=%s" % _ui_menu().top().get_script().get_global_name())
-	await dev.shot("ui_06_local_setup")
-	await _ui_pad(dev, JOY_BUTTON_B)
-	await dev.wait(0.4)
-	await _ui_key(dev, KEY_ESCAPE)   # the keyboard isn't in the lobby: Esc leaves it
-	await dev.wait(0.5)
+	if lobby:
+		await _ui_pad(dev, JOY_BUTTON_A, 1)
+		await dev.wait(0.3)
+		await dev.shot("ui_05b_lobby_ready")
+		await _ui_pad(dev, JOY_BUTTON_A, 0)
+		await dev.wait(0.7)
+		var t6 := _ui_top()
+		dev.log_line("after all ready: top=%s" % (t6.get_script().get_global_name() if t6 and t6.get_script() else str(t6)))
+		await dev.shot("ui_06_local_setup")
+		await _ui_pad(dev, JOY_BUTTON_B)
+		await dev.wait(0.4)
+		await _ui_key(dev, KEY_ESCAPE)   # the keyboard isn't in the lobby: Esc leaves it
+		await dev.wait(0.5)
+	await _ui_ensure_menu(dev, "the local lobby")
 	Settings.last_input_pad = true
 	# Online: a fake LAN server answers the browser
 	var fake := LanDiscovery.new()
@@ -2303,7 +2332,7 @@ func sc_ui_menus(dev: Node) -> void:
 	_ui_focus(dev)
 	await dev.shot("ui_07_online")
 	# join a closed port: connection card, then the error
-	var om := _ui_menu().top() as OnlineMenu
+	var om := _ui_top() as OnlineMenu
 	if om:
 		om.call("_join", "127.0.0.1:24611")
 		await dev.wait(0.4)
@@ -2328,6 +2357,7 @@ func sc_ui_menus(dev: Node) -> void:
 	await _ui_pad(dev, JOY_BUTTON_B)
 	await dev.wait(0.5)
 	# Settings, every tab with RB
+	await _ui_ensure_menu(dev, "the online menu")
 	_ui_menu()._open_settings()
 	await dev.wait(0.8)
 	var tabs := ["display", "graphics", "audio", "controls", "gameplay", "accessibility", "language"]
@@ -2340,7 +2370,7 @@ func sc_ui_menus(dev: Node) -> void:
 		_ui_focus(dev)
 		await dev.shot("ui_s%d_%s" % [i + 1, tabs[i]])
 	# rebinding: Controls tab, first binding row (Move forward) -> capture -> press K
-	var sm := _ui_menu().top() as SettingsMenu
+	var sm := _ui_top() as SettingsMenu
 	for k in 3:
 		await _ui_pad(dev, JOY_BUTTON_LEFT_SHOULDER)
 	await dev.wait(0.4)
@@ -2384,6 +2414,7 @@ func sc_ui_menus(dev: Node) -> void:
 	await dev.wait(0.6)
 	_ui_focus(dev)
 	# credits + quit confirmation
+	await _ui_ensure_menu(dev, "settings")
 	_ui_menu()._open_credits()
 	await dev.wait(2.5)
 	await dev.shot("ui_12_credits")
@@ -5982,6 +6013,7 @@ func sc_ixdark(dev: Node) -> void:
 ## Story memory per chapter start (Low): kept free of the story test harness (it would add ~0.3 MB of
 ## compiled script that real play never loads), so story classes are only reached through load().
 func sc_story_budget(dev: Node) -> void:
+	_bench_seed(dev)
 	var limit := float(dev.args.get("limit", "168"))
 	var chapters := str(dev.args.get("chapters", "1+2+3+4+5+6+7")).split("+")
 	var worst := 0.0

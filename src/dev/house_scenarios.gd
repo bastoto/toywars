@@ -626,6 +626,7 @@ func _teleport_to(pawn: Node3D, pos: Vector3) -> void:
 ## chapter's named toys): the player stands at --at marker (default kitchen.cat_flap: kitchen + living
 ## room loaded). shot.ps1 -Scenario house_story_budget [-Low] [-Extra "--ch=2,--at=kitchen.cat_flap"]
 func sc_house_story_budget(dev: Node) -> void:
+	sc.call("_bench_seed", dev)
 	var slot := 2
 	StoryState.delete_slot(slot)
 	StoryState.set_current(null)
