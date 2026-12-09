@@ -47,6 +47,8 @@ var _nav := {}                 ## id -> NavigationRegion3D
 var _unload_wait := {}         ## id -> seconds waited for its doors to leave the screen
 var _freeze_t := 0.0
 var _edge_margin_before := -1.0
+var _vent_link: NavigationLink3D
+var _rebake_serial := 0
 static var _nav_cache := {}    ## id -> NavigationMesh (baked once per session, kept while rooms unload)
 
 
@@ -82,6 +84,7 @@ static func create(m: Dictionary, parent: Node3D) -> Dictionary:
 func _setup() -> void:
 	recs = Apartment.rooms()
 	doors = Apartment.doors(recs)
+	_nav_cache.clear()   # door poses (story state) and room content may differ from the last match
 	for i in doors.size():
 		_gates.append(_make_gate(doors[i]))
 	var nm := get_world_3d().navigation_map
@@ -89,12 +92,44 @@ func _setup() -> void:
 	# rooms bake their own nav meshes; their edges meet in the middle of each 8-deep doorway, 1.5 apart
 	# once eroded by the agent radius: a wider margin stitches them
 	NavigationServer3D.map_set_edge_connection_margin(nm, 2.0)
+	# the vent duct crosses the void between two rooms (no room's nav covers it): a link through it
+	for d: Dictionary in doors:
+		if d.kind == "vent":
+			var link := NavigationLink3D.new()
+			link.name = "NavLink_vent"
+			link.bidirectional = true
+			link.start_position = (d.pos as Vector3) - (d.normal as Vector3) * (float(d.depth) * 0.5 + 3.0)
+			link.end_position = (d.pos as Vector3) + (d.normal as Vector3) * (float(d.depth) * 0.5 + 3.0)
+			link.enabled = bool(Interact.get_state("bathroom.vent").get("open", false))   # only once the grille popped
+			add_child(link)
+			_vent_link = link
+	# doors are objects: when one moves, the hallway's nav is baked again (a shut door blocks paths)
+	if Interact.has_signal("state_changed"):
+		Interact.state_changed.connect(_on_object_changed)
 	# rooms come back as the player walks: their part meshes stay cached (shell rebuilds ~10x faster)
 	# (not on Low: the cached part meshes cost ~10-15 MB of the tight Low VRAM budget)
 	WorldBatch.keep_mesh_cache = Settings.quality >= 1 and not ("--house_trim" in OS.get_cmdline_user_args())
 
 
+func _on_object_changed(oid: String, s: Dictionary) -> void:
+	if oid == "bathroom.vent" and _vent_link:
+		_vent_link.enabled = bool(s.get("open", false))
+		return
+	if not oid.begins_with("hallway.door_"):
+		return
+	_nav_cache.erase(Apartment.HUB)
+	# once the leaf has finished moving (debounced: several doors may change at once)
+	_rebake_serial += 1
+	var serial := _rebake_serial
+	get_tree().create_timer(1.2).timeout.connect(func() -> void:
+		if serial == _rebake_serial and is_inside_tree() and rooms_loaded.has(Apartment.HUB):
+			_nav_for(Apartment.HUB, rooms_loaded[Apartment.HUB], true)
+			events.append("%.2f nav hallway rebake (%s)" % [_now(), oid]))
+
+
 func _exit_tree() -> void:
+	if Interact.has_signal("state_changed") and Interact.state_changed.is_connected(_on_object_changed):
+		Interact.state_changed.disconnect(_on_object_changed)
 	if WorldBatch.keep_mesh_cache:
 		WorldBatch.keep_mesh_cache = false
 		WorldBatch.trim_mesh_cache()
@@ -713,10 +748,10 @@ func _on_screen(g: Dictionary) -> bool:
 ## Each room bakes its own nav mesh the first time it loads (parse here, bake on a worker thread); the
 ## region stays when the room unloads, so paths always span every visited room. Regions meet in the
 ## middle of each doorway (edge connection margin set in _setup).
-func _nav_for(id: String, root: Node3D) -> void:
-	if _nav.has(id):
+func _nav_for(id: String, root: Node3D, force := false) -> void:
+	if _nav.has(id) and not force:
 		return
-	if _nav_cache.has(id):
+	if _nav_cache.has(id) and not force:
 		_add_region(id, _nav_cache[id])
 		return
 	var t0 := Time.get_ticks_usec()
@@ -749,7 +784,10 @@ func _nav_for(id: String, root: Node3D) -> void:
 	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
 		_nav_cache[id] = nm
 		if is_inside_tree():
-			_add_region(id, nm)
+			if force and _nav.has(id):   # a door moved: swap the region's mesh
+				(_nav[id] as NavigationRegion3D).navigation_mesh = nm
+			else:
+				_add_region(id, nm)
 		events.append("%.2f nav %s: parse %.0f ms (main thread), bake %d ms (thread), %d polys" % [_now(), id, parse_ms, Time.get_ticks_msec() - t1, nm.get_polygon_count()]))
 
 

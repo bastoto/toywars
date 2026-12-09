@@ -11,6 +11,8 @@ const PAINT := "#8a7896"       ## dusty lavender above the chair rail
 const WAINSCOT := "#47506e"    ## slate-navy panelling below it
 const CABINET := Vector3(-56, 0, -24.5)   ## hall cabinet (front faces +z), 30 wide, 70 tall, 14 deep
 const CAB_SIZE := Vector3(30, 70, 14)
+const TABLE := Vector3(36, 0, 26)          ## hall table with the landline phone (against the south wall)
+const TABLE_H := 24.0
 
 
 ## The hallway map data (a room of the apartment; Apartment adds the openings and the markers).
@@ -38,7 +40,16 @@ static func map() -> Dictionary:
 			{"team": -1, "pos": [20, 0, 10], "rot": -90},
 			{"team": -1, "pos": [40, 0, -12], "rot": -90},
 		],
+		# story bible §13 names first (start, arrivals facing into the hallway, cabinet, phone), then extras
 		"markers": {
+			"start": Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), Vector3(0, 0, 0)),
+			"from_bedroom": Transform3D(Basis(Vector3.UP, deg_to_rad(-90.0)), Vector3(-68, 0, -8)),
+			"from_kitchen": Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), Vector3(68, 0, -8)),
+			"from_bathroom": Transform3D(Basis(Vector3.UP, deg_to_rad(180.0)), Vector3(36, 0, -20)),
+			"from_living": Transform3D(Basis(Vector3.UP, deg_to_rad(0.0)), Vector3(-40, 0, 20)),
+			"cabinet_base": Transform3D(Basis(Vector3.UP, deg_to_rad(0.0)), Vector3(CABINET.x, 0, CABINET.z + CAB_SIZE.z * 0.5 + 6.0)),
+			"cabinet_top": Vector3(CABINET.x + 9.0, CAB_SIZE.y, CABINET.z),
+			"phone": Transform3D(Basis(Vector3.UP, deg_to_rad(180.0)), TABLE + Vector3(0, TABLE_H, 0)),
 			"spawn": Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), Vector3(0, 0, 0)),
 			"hall_cabinet_top": Vector3(CABINET.x + 8.0, CAB_SIZE.y, CABINET.z),
 			"storage_box": Vector3(CABINET.x - 3.0, CAB_SIZE.y + 13.0, CABINET.z),
@@ -75,6 +86,7 @@ static func decor(_room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	_cabinet(shell)
 	_coat_stand(shell, Vector3(58, 0, 21))
 	_shoe_rack(shell, Vector3(0, 0, hd - 6.0))
+	_hall_table(shell)
 	var brass := RoomMats.brass()
 	for lx in [-56.0, 0.0, 56.0]:
 		var dome := MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(6.5, 0), Vector2(6.6, 0.4), Vector2(5.8, 2.2), Vector2(3.8, 3.2), Vector2(0, 3.6)]), 28, "hall_dome"),
@@ -175,3 +187,33 @@ static func _shoe_rack(shell: Node3D, at: Vector3) -> void:
 				shoe.rotation.y = s * 0.04
 				MeshGen.rbox(Vector3(2.7, 0.6, 7.8), 0.25, Mats.toy(Color(0.95, 0.94, 0.9), 0.6, "matte"), Vector3(x + s, row[0] + 0.3, 0.4), b)
 	PropCatalog.box_col(b, Vector3(40, 9.4, 10), Vector3(0, 4.7, 0))
+
+
+## Small hall table (against the south wall) with the landline: hallway.phone (phone.gd) when objects are on.
+static func _hall_table(shell: Node3D) -> void:
+	var b := StaticBody3D.new()
+	b.name = "HallTable"
+	b.collision_layer = Layers.WORLD
+	b.collision_mask = 0
+	b.position = TABLE
+	shell.add_child(b)
+	var wood := PropCatalog.wood(Color(0.62, 0.42, 0.28))
+	var w := 18.0
+	var d := 9.0
+	MeshGen.rbox(Vector3(w, 1.2, d), 0.4, wood, Vector3(0, TABLE_H - 0.6, 0), b)
+	MeshGen.rbox(Vector3(w - 2.0, 3.0, d - 1.5), 0.3, wood, Vector3(0, TABLE_H - 2.6, -0.2), b)
+	MeshGen.sphere(0.45, RoomMats.brass(), Vector3(0, TABLE_H - 2.6, d * 0.5 - 0.8), b, 8)
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			MeshGen.rcyl(0.55, TABLE_H - 1.2, 0.2, wood, Vector3(sx * (w * 0.5 - 1.2), (TABLE_H - 1.2) * 0.5, sz * (d * 0.5 - 1.0)), b, 10)
+	PropCatalog.box_col(b, Vector3(w, 1.2, d), Vector3(0, TABLE_H - 0.6, 0))
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			PropCatalog.cyl_collider(b, 0.55, TABLE_H - 1.2, Vector3(sx * (w * 0.5 - 1.2), (TABLE_H - 1.2) * 0.5, sz * (d * 0.5 - 1.0)))
+	var top := Vector3(1.0, TABLE_H, 0)
+	if Interact.build_objects():
+		var ph: Node3D = load("res://src/map/house/phone.gd").make(b, top)
+		ph.rotation.y = PI   # faces the hallway (-z)
+	else:
+		MeshGen.rbox(Vector3(9.0, 1.6, 6.0), 0.5, Mats.toy(Color(0.16, 0.17, 0.2), 0.4, "satin"), top + Vector3(0, 0.8, 0), b)
+	PropCatalog.box_col(b, Vector3(10, 2.0, 7), top + Vector3(0, 1.0, 0))
