@@ -97,6 +97,52 @@ names: they load on first use.
 States of the registry persist while an object's room is unloaded; the object reads them when it is
 built. `lx` (where a pulled book landed) and `xf` (the open pose) are transforms packed as 12 floats.
 
+## Objects added in milestone C
+
+| Id | Verbs | State | Normal use | Funny use |
+|---|---|---|---|---|
+| `<room>.curtains` (every single room with a window) | pull | `{open}` (default true) | A pull cord with a wooden acorn beside the window draws both curtains across the glass, or back. | Shut, the sunlight is cut (see Darkness). |
+| `bathroom.toilet_lid` | open, close | `{open}` | The lid lifts on its back hinge and leans on the tank. | Flushing with the lid up splashes twice as much. |
+| `bathroom.toilet_roll` | pull | `{presses}` | The roll spins and a strip of paper unrolls to the floor, tears and is tidied away. | A white flag (side quest). |
+
+The curtains are built by one hook line in `MapBuilder._room` (the house lane's shell): when objects are on,
+the shell's two cloths and tie-backs are handed to `curtains.gd`. The piano bench now lifts only at its -X end,
+so the songbook ramp lies on the fixed part of the seat. The fireplace plays real `fire_ignite` / `fire_out`
+recordings. With objects on, the bathroom washing machine moves the spawn points it would cover
+(`Interact.clear_spawns(info)`, one hook line in `Match._ready`).
+
+**Darkness** (`room_light.gd`, every peer, from the replicated states): curtains shut hide the sun, window fill,
+sun bounce, shafts, dust motes and the interior reflection probe. If the light switch is off too, the room goes
+dark: ambient, SDFGI and SSIL drop, exposure dips, and a dim cool fill (`IxDarkFill`) keeps silhouettes
+readable (mean screen brightness about 25 instead of 100-150). Shut with the switch on, the ceiling lamp lights
+the room. Environment changes apply only on single-room maps (in the house every room shares one).
+
+## Versus fun (objects on, opt-in)
+
+All server-authoritative; the effects reach clients through the replicated states (or a replicated sound).
+Bots ignore objects (they still walk the baked nav mesh; doors and drawers close themselves).
+
+| Object | What it does in versus |
+|---|---|
+| Toaster | A launch pad: stand on top, push the lever, and the pop flings you along your aim (26 u/s horizontal, 46 up). |
+| Light switch + curtains | Shut the curtains and switch the light off: the room goes dark for an ambush. |
+| TV | At full volume it drowns every footstep within 55 units of it (`Interact.masks_step`, a hook line in `Sfx.play_at`, step category). |
+| Taps (`kitchen.tap`, `bathroom.tap_sink`) | Left running for 7 s, the basin overflows: a puddle spreads on the floor in front (`{puddle}` on the tap). Whoever runs into it skids on along their run with a squelch. It dries 25 s after the tap is shut. |
+| Kettle, microwave | Timed distractions: the kettle whistles when it clicks off (9 s), the microwave dings at the end of its run, loud across the room, with an expanding ring at the source. |
+
+## Side quests (story, `assets/story/side/ix_*.json`)
+
+Object-centric side quests in the story lane's per-file format (STORY.md 14). French beside every string.
+
+| Id | Chapter, room | Objects | Character moment | Reward |
+|---|---|---|---|---|
+| `ix_bedtime` | 1, bedroom (after `c1_camp`) | curtains, desk lamp, light switch | Bramble, on the walkie, walks Pip through Noa's bedtime; the moon socket is empty, so she counts to a hundred now. | `sticker:k_ix_bedtime` |
+| `ix_cold_storage` | 2, kitchen (after `c2_seven`) | freezer (holds the sticker) | Seven's tally marks in the frost, the 412 peas, Gobble's apology. | `sticker:k_ix_freezer` (in the freezer) |
+| `ix_breakfast` | 3, kitchen | kettle then toaster (sequence), microwave run, the ding | Seven knows Sam's routine to the second; the kitchen waking up kept him counting. | `gear:g_ix_breakfast` |
+| `ix_whirlpool` | 3, bathroom (after `c3_tide`) | toilet lid, flush, toilet roll | Corkbeard's "Great Whirlpool": he admits he invented the legend when he lost his hat. | `gear:g_ix_whirlpool` |
+
+Contract request: the four reward ids need entries in `assets/story/collectibles.json` (`"reward": true`).
+
 ## API (contract, plus a few extras)
 
 Everything in `STORY_CONTRACTS.md` section 1 exists with the exact names and signatures:
@@ -204,6 +250,9 @@ object first plays them, and `begin_match` with objects off drops them again.
 | `shot.ps1 -Scenario interact [-Extra "--only=fridge+tap+toaster+drawer+tv+book"]` | Every object through the real request path: targeting from toy level, prompt + highlight shots, open / use / funny use, item reveal and collect, lock reasons, physical remote presses, export / import round trip. Prints PASS / FAIL lines, exit code 3 on a FAIL. |
 | `tools/nettest_interact.ps1` | Online host + client (above). |
 | `shot.ps1 -Scenario bots -Extra "--map=<room>,--mode=ctf,--interactables=1,--ix_open=1"` | Bots with every door and drawer open. |
+| `shot.ps1 -Scenario interactb [-Low] [-Extra "--rooms=bedroom+kitchen"]` | Every room's objects through `server_try`, with close shots framed from the prop's front (occlusion-aware). |
+| `shot.ps1 -Scenario ixversus` | Versus fun: toaster launch along the aim, tap overflow puddle and skid, kettle whistle, TV footstep mask. |
+| `shot.ps1 -Scenario ixdark [-Extra "--map=kitchen"]` | Darkness: shots with curtains open, shut, shut with the light on. |
 
 ## Measured (milestone A, 1280x720, RTX 3060, machine shared with other test games)
 
@@ -259,3 +308,27 @@ Two memory fixes found on the way: `Interactable` and `InteractItem` named each 
 Godot keep about 5 MB of parse data as soon as any object loaded; the item is now loaded by path. And a radio
 used to load a whole music track (about 2 MB); it now plays the soundtrack bed that is already streaming.
 (The High rows and the bathroom row were measured before the cycle fix: upper bounds.)
+
+## Measured (milestone C)
+
+| Check | Result |
+|---|---|
+| `interact` | 38 / 38 PASS |
+| `interactb` High / `-Low` | 54 / 54, 53 / 53 PASS (Low has no upper-shelf book) |
+| `ixversus` | 9 / 9 PASS (toaster dx 8.7 along the aim, puddle skid 22 u/s, kettle whistle, TV mask near / not far) |
+| `ixdark` (mean screen brightness) | bedroom 147 -> 25 dark -> 46 lamp; kitchen 99 -> 25 -> 35 |
+| `nettest_interact.ps1` | 11 / 11 PASS (client: fridge request, tap, overflow puddle in 3.8 s, host's curtains cut its sun) |
+| `nettest.ps1 -Port 24708` | joined in 0.8 s, moved 9.6 units, bots playing |
+| `bots --mode=ctf,--interactables=1,--ix_open=1` x 4 rooms | 4 / 4 exit 0, no script errors |
+| story lane's `story_side` solver (throwaway merge of the story branch, deleted after) | ix_bedtime, ix_breakfast, ix_cold_storage, ix_whirlpool: DONE |
+
+| `budget` run | mem (static) | ws | vid | draws | nodes | result |
+|---|---|---|---|---|---|---|
+| `-Low`, bedroom, objects off | 163.7 / 170 | 957 | 237 | 658 | 2941 | PASS |
+| `-Low`, bedroom, objects on, worst case | 164.3 / 170 | 952 | 233 | 719 | 3062 / 3200 | PASS |
+| `-Low`, kitchen, objects on, worst case | 163.1 / 170 | 938 | 238 | 750 / 800 | 2428 | PASS |
+| `-Low`, living room, objects off | 163.6 / 170 | | | | 2630 | PASS |
+| `-Low`, living room, objects on, worst case (two runs) | 167.8, 165.4 / 170 | 945 | 247 | 705 | 2837 | PASS |
+| `-Low`, bathroom, objects on, worst case | 153.1 / 170 | 869 | 224 | 478 | 1699 | PASS |
+| High, bedroom, objects off | 181.9 / 195 | 1379 | 750 | 2128 | 3281 | PASS |
+| High, living room, objects on, worst case | 181.4 / 195 | 1407 | 777 | 1197 | 3049 | PASS |

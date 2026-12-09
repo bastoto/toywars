@@ -1,0 +1,122 @@
+{
+	"id": "ix_bedtime",
+	"chapter": 1,
+	"room": "bedroom",
+	"auto": "chapter",
+	"after": "c1_camp",
+	"title": "Lights Out",
+	"title_fr": "Extinction des feux",
+	"desc": "Bramble knows Noa's bedtime by heart. He has never seen it from the outside.",
+	"desc_fr": "Bramble connaît le coucher de Noa par cœur. Il ne l'a jamais vu de l'extérieur.",
+	"objectives": [
+		{
+			"type": "state",
+			"target": "bedroom.curtains",
+			"key": "open",
+			"op": "==",
+			"value": false,
+			"text": "Draw the curtains (the cord beside the window)",
+			"text_fr": "Tire les rideaux (le cordon à côté de la fenêtre)",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_bedtime_curtains"
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "bedroom.desk_lamp",
+			"key": "on",
+			"op": "==",
+			"value": false,
+			"text": "Switch off the desk lamp",
+			"text_fr": "Éteins la lampe du bureau",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_bedtime_lamp"
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "bedroom.light_switch",
+			"key": "on",
+			"op": "==",
+			"value": false,
+			"text": "Ceiling light off too: pull the cord by the door",
+			"text_fr": "Le plafonnier aussi : tire le cordon près de la porte"
+		},
+		{
+			"type": "goto",
+			"toy": "bramble",
+			"radius": 10,
+			"text": "Report back to Bramble at the toy chest",
+			"text_fr": "Va faire ton rapport à Bramble, au coffre à jouets",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_bedtime_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_ix_bedtime"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_bedtime_curtains": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Bramble to Pip. Curtains first, that's right. Noa always says goodnight to the tree outside. Out loud. Over.",
+					"fr": "Bramble à Pip. Les rideaux d'abord, c'est ça. Noa dit toujours bonne nuit à l'arbre dehors. À voix haute. Terminé."
+				}
+			]
+		},
+		"ix_bedtime_lamp": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Then the desk lamp. She switches it off and on again three times. To check it still works for tomorrow. Over.",
+					"fr": "Ensuite la lampe du bureau. Elle l'éteint et la rallume trois fois. Pour vérifier qu'elle marchera encore demain. Terminé."
+				}
+			]
+		},
+		"ix_bedtime_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Private Pip, reporting! Curtains drawn, lamps out. The room is... very dark, actually.",
+					"fr": "Soldat Pip, au rapport ! Rideaux tirés, lampes éteintes. La chambre est... très sombre, en fait."
+				},
+				{
+					"who": "bramble",
+					"en": "Mmm. That's the part I always see. Right after the dark, she'd reach for the little moon by the bed and click it on.",
+					"fr": "Mmm. C'est la partie que je vois toujours. Juste après le noir, elle tendait la main vers la petite lune près du lit et l'allumait."
+				},
+				{
+					"who": "bramble",
+					"en": "Then she'd count to ten with her eyes open. Brave as anything. As long as the moon was on.",
+					"fr": "Puis elle comptait jusqu'à dix, les yeux ouverts. Courageuse comme tout. Tant que la lune était allumée."
+				},
+				{
+					"who": "pip",
+					"en": "And now the socket's empty.",
+					"fr": "Et maintenant, la prise est vide."
+				},
+				{
+					"who": "bramble",
+					"en": "Now she counts to a hundred. I hear her. ...Here, Noa stuck this on the lamp. A moon with a face. Keep it safe for her, Pip.",
+					"fr": "Maintenant, elle compte jusqu'à cent. Je l'entends. ... Tiens, Noa avait collé ça sur la lampe. Une lune avec un visage. Garde-la pour elle, Pip."
+				}
+			]
+		}
+	}
+}

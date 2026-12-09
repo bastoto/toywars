@@ -1,0 +1,66 @@
+{
+	"id": "ix_cold_storage",
+	"chapter": 2,
+	"room": "kitchen",
+	"auto": "chapter",
+	"after": "c2_seven",
+	"title": "Cold Storage",
+	"title_fr": "Chambre froide",
+	"desc": "Seven left something in the freezer while he was stuck in the fridge. He would rather you saw it than told you about it.",
+	"desc_fr": "Sept a laissé quelque chose dans le congélateur quand il était coincé dans le frigo. Il préfère que tu le voies plutôt que d'en parler.",
+	"on_start": [
+		{
+			"do": "contents",
+			"id": "kitchen.freezer",
+			"item": "sticker:k_ix_freezer"
+		}
+	],
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "kitchen.freezer",
+			"verb": "open",
+			"text": "Open the freezer drawer under the fridge",
+			"text_fr": "Ouvre le tiroir du congélateur sous le frigo",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_cold_storage_open",
+					"scene": true
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_cold_storage_open": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "There are scratches in the frost. Little lines. Hundreds of them.",
+					"fr": "Il y a des rayures dans le givre. Des petits traits. Des centaines."
+				},
+				{
+					"who": "seven",
+					"en": "Tally marks. One per hour. I was frozen on the shelf above, but my arm reached the vent. Seventy-one marks.",
+					"fr": "Des bâtons. Un par heure. J'étais gelé sur l'étagère du dessus, mais mon bras atteignait la grille. Soixante et onze bâtons."
+				},
+				{
+					"who": "seven",
+					"en": "I also counted the peas. Four hundred and twelve. The next day, four hundred and eleven.",
+					"fr": "J'ai aussi compté les petits pois. Quatre cent douze. Le lendemain, quatre cent onze."
+				},
+				{
+					"who": "gobble",
+					"en": "...It was a very cold pea. I'm sorry.",
+					"fr": "... C'était un petit pois très froid. Pardon."
+				},
+				{
+					"who": "seven",
+					"en": "Apology accepted. Pip, Noa hid a sticker behind the ice tray. A penguin. I looked at it for seventy-one hours. Please take it somewhere warm.",
+					"fr": "Excuses acceptées. Pip, Noa a caché un autocollant derrière le bac à glaçons. Un pingouin. Je l'ai regardé pendant soixante et onze heures. S'il te plaît, emmène-le au chaud."
+				}
+			]
+		}
+	}
+}

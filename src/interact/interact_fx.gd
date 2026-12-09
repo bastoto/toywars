@@ -98,6 +98,49 @@ static func dust(pos: Vector3, color := Color(0.82, 0.76, 0.66), amount := 10, s
 
 
 ## A little steam / smoke puff (toast pop, kettle).
+## A loud household alarm (versus distraction: the microwave ding, the kettle whistle): heard across the
+## room, with an expanding ring so everyone sees where the noise came from.
+static func loud(name: String, pos: Vector3, vol_db := 4.0) -> void:
+	Sfx.play_at(name, pos, vol_db, -1.0, -1.0, false, 140.0)
+	ring(pos)
+
+
+static var _ring_mesh: TorusMesh
+static var _ring_mat: StandardMaterial3D
+
+
+static func ring(pos: Vector3, color := Color(1.0, 0.85, 0.4)) -> void:
+	var m := Game.match_node
+	if m == null or DisplayServer.get_name() == "headless":
+		return
+	if _ring_mesh == null:
+		_ring_mesh = TorusMesh.new()
+		_ring_mesh.inner_radius = 0.92
+		_ring_mesh.outer_radius = 1.0
+		_ring_mesh.rings = 32
+		_ring_mesh.ring_segments = 4
+		_ring_mat = StandardMaterial3D.new()
+		_ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		_ring_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		_ring_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		_ring_mat.no_depth_test = true
+		_ring_mat.albedo_color = color
+	for k in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _ring_mesh
+		var mat := _ring_mat.duplicate() as StandardMaterial3D
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		m.fx_root.add_child(mi)
+		mi.global_position = pos
+		mi.scale = Vector3.ONE * 2.0
+		var t := mi.create_tween().set_parallel()
+		t.tween_interval(0.25 * k)
+		t.chain().tween_property(mi, "scale", Vector3.ONE * 34.0, 1.1).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_property(mat, "albedo_color:a", 0.0, 1.1)
+		t.chain().tween_callback(mi.queue_free)
+
+
 static func puff(pos: Vector3, size := 0.8, dark := 0.15, amount := 6) -> void:
 	Particles.smoke(pos, size, amount, 1.6, dark)
 

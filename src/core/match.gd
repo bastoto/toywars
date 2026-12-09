@@ -60,6 +60,7 @@ func _ready() -> void:
 	else:
 		map_data = MapLibrary.get_map(str(map_cfg))
 	info = MapBuilder.build(map_data, world_root)
+	Interact.clear_spawns(info) # interact lane hook: spawns under objects-on-only furniture move out
 	house = info.get("house") # (house lane hook: the apartment streams its rooms and owns their nav meshes)
 	for pp in info.get("props", []):
 		props_by_id[(pp as PhysicsProp).prop_id] = pp

@@ -176,6 +176,19 @@ static func _toilet(b: Node3D) -> void:
 	var lid := MeshGen.inst(MeshGen.extrude(lid_poly, 1.1, 0.45, "toilet_lid"), Mats.toy(Color(0.97, 0.97, 0.96), 0.22, "gloss"), Vector3(0, 15.6, 2.4), b)
 	lid.rotation.x = -PI * 0.5
 	lid.scale = Vector3(0.97, 0.97, 1.0)
+	var lid_h: Node3D = null
+	if Interact.build_objects():
+		# bathroom.toilet_lid: hinged at the back, lifts up against the tank (the seat stays down)
+		lid_h = load(IX + "hinge.gd").make(b, "toilet_lid", "Toilet lid", Vector3(0, 16.2, -5.0), Vector3.RIGHT, -1.45, {"open": "Lift the lid", "close": "Close the lid"})
+		lid_h.snd_open = "toilet_lid"
+		lid_h.snd_close = "toilet_lid"
+		lid_h.reach = 10.0
+		lid_h.target_radius = 3.0
+		b.remove_child(lid)
+		lid_h.leaf.add_child(lid)
+		lid.position -= lid_h.position
+		lid_h.grab = Vector3(0, 0.2, 14.6)
+		lid_h.finish()
 	MeshGen.rbox(Vector3(7.0, 1.4, 1.6), 0.5, p, Vector3(0, 15.2, -5.6), b)
 	PropCatalog.box_col(b, Vector3(11.6, 16.1, 16.4), Vector3(0, 8.05, 2.4))
 	# tank, lid, flush button
@@ -196,7 +209,9 @@ static func _toilet(b: Node3D) -> void:
 		fl.dip = Vector3.ZERO
 		fl.turn = Vector3(0, 0, -0.6)
 		fl.effect = func(n: Node3D) -> void:
-			InteractFx.splash_burst(n.get_parent().global_transform * Vector3(0, 14.0, 2.4))
+			# lid up: the swirl splashes out of the bowl
+			var up := bool(Interact.get_state(n.id.get_slice(".", 0) + ".toilet_lid").get("open", false))
+			InteractFx.splash_burst(n.get_parent().global_transform * Vector3(0, 14.0 + (2.0 if up else 0.0), 2.4), 40 if up else 18)
 		fl.server_effect = func(n: Node3D, _a: Pawn) -> void:
 			for pw in n.pawns_in_box(n.get_parent(), Vector3(0, 17.5, 2.4), Vector3(6.5, 2.0, 8.5)):
 				pw.velocity.y = maxf(pw.velocity.y, 7.0)
@@ -211,8 +226,45 @@ static func _toilet(b: Node3D) -> void:
 	arm.rotation.x = PI * 0.5
 	var roll := MeshGen.inst(_roll_mesh(), _paper(1), sp + Vector3(0, 13.0 - 1.9, 3.0), b)
 	roll.rotation.x = PI * 0.5
+	if Interact.build_objects():
+		_tp_holder(b, roll, sp)
 	MeshGen.inst(_roll_mesh(), _paper(0), sp + Vector3(0, 17.3, 0), b)
 	PropCatalog.cyl_collider(b, 2.4, 21.0, sp + Vector3(0, 10.5, 0))
+
+
+## bathroom.toilet_roll (verb pull): the roll spins and a long strip of paper unrolls to the floor,
+## then tears off and is tidied away a few seconds later.
+static func _tp_holder(b: Node3D, roll: MeshInstance3D, sp: Vector3) -> void:
+	var p: Node3D = load(IX + "press.gd").make(b, "toilet_roll", "Toilet roll", sp + Vector3(0, 11.1, 3.0), "pull", "Pull the paper")
+	p.snd = "paper_unroll"
+	p.cooldown = 1.2
+	p.reach = 8.0
+	p.target_radius = 2.4
+	p.dip = Vector3.ZERO
+	p.turn = Vector3(0, 0, -2.4)
+	p.cap = Node3D.new()
+	p.add_child(p.cap)
+	b.remove_child(roll)
+	p.cap.add_child(roll)
+	roll.position = Vector3.ZERO
+	p.finish()
+	# the strip: pivot at the front of the roll, a unit box scaled down to the floor
+	var strip := Node3D.new()
+	strip.name = "Strip"
+	strip.position = Vector3(2.0, 0, 0)
+	strip.visible = false
+	p.add_child(strip)
+	var mi := MeshGen.rbox(Vector3(0.08, 1.0, 3.4), 0.02, _paper(1), Vector3(0, -0.5, 0), strip)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	p.effect = func(n: Node3D) -> void:
+		var st: Node3D = n.get_node("Strip")
+		st.visible = true
+		st.scale = Vector3(1, 0.05, 1)
+		var t := st.create_tween()
+		t.tween_property(st, "scale", Vector3(1, 10.8, 1), 0.55).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		t.tween_interval(6.0)
+		t.tween_property(st, "scale", Vector3(1, 0.05, 1), 0.4)
+		t.tween_callback(func() -> void: st.visible = false)
 
 
 ## Vanity cabinet + basin (top at 30) with a mirror, a light bar and a soft practical light.

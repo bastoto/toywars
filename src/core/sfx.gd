@@ -372,6 +372,8 @@ static func play_at(name: String, pos: Vector3, vol_db := 0.0, pitch_jitter := -
 		return
 	setup_bus()
 	var pf := profile(name)
+	if pf.cat == "step" and Interact.masks_step(pos):
+		return # interact lane hook: a TV at full volume drowns the footsteps around it
 	var rg := range_for(power if power > 0.0 else float(pf.power))
 	if max_dist > 0.0:
 		rg.y = max_dist

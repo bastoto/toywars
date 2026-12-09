@@ -25,6 +25,7 @@ var off_phrase := "Turn off"
 var practical_kind := ""            ## the room's practical light of this kind follows it (Lighting "Practical_<kind>")
 var music_path := ""                ## a radio: "current" = the soundtrack bed playing now, in sync (no extra
 									## memory); else a res:// track (loaded on first use)
+var done_snd := ""                  ## played when auto_off switches it off (the kettle whistle)
 var auto_off := 0.0                 ## > 0: switches itself off after this many seconds (the kettle clicks off)
 var _music: AudioStreamPlayer3D
 var _loop: AudioStreamPlayer3D
@@ -94,13 +95,20 @@ func perform(verb: String, actor: Pawn) -> bool:
 	if v and auto_off > 0.0:
 		get_tree().create_timer(auto_off).timeout.connect(func() -> void:
 			if is_instance_valid(self) and _on():
-				Interact.set_state(id, {state_key: false}))
+				# switched itself off: done (the kettle has boiled: it whistles)
+				Interact.set_state(id, {state_key: false, "done": int(state.get("done", 0)) + 1}))
 	return true
 
 
 func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 	var on := bool(s.get(state_key, default_on))
 	var was := bool(old.get(state_key, default_on))
+	if not instant and int(s.get("done", 0)) > int(old.get("done", 0)) and done_snd != "":
+		# a loud finish (versus: heard across the room, with a ring: a distraction)
+		if Interact.is_versus():
+			InteractFx.loud(done_snd, focus_global())
+		else:
+			InteractFx.sound(done_snd, focus_global(), -4.0)
 	if not instant and on == was and not old.is_empty():
 		return
 	for n in on_nodes:
@@ -119,6 +127,7 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 			create_tween().tween_property(knob, "transform", to, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if room_light:
 		_set_room_light(on)
+		load("res://src/interact/objects/room_light.gd").refresh(self)
 	if practical_kind != "":
 		_set_practical(on)
 	if on and loop_name != "" and _loop == null and is_inside_tree():

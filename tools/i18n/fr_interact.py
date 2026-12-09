@@ -83,4 +83,12 @@ FR = {
     "Lift the cushion": "Soulever le coussin",
     "Put the cushion back": "Remettre le coussin",
     "Cushion": "Coussin",
+    # milestone C
+    "Close the curtains": "Fermer les rideaux",
+    "Open the curtains": "Ouvrir les rideaux",
+    "Pull the curtain cord": "Tirer le cordon des rideaux",
+    "Curtains": "Rideaux",
+    "Toilet lid": "Abattant des toilettes",
+    "Toilet roll": "Rouleau de papier toilette",
+    "Pull the paper": "Tirer le papier",
 }
