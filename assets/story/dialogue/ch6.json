@@ -778,5 +778,150 @@
 				"fr": "Sire Pip. Mmm. Ça te va bien. Terminé."
 			}
 		]
+	},
+	"c6_roar": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "Pip. Being a present was nice. But I want to know what it's like to be brave. Just once. Before tonight.",
+				"fr": "Pip. Être un cadeau, c'était bien. Mais je veux savoir ce que ça fait d'être courageux. Une seule fois. Avant ce soir."
+			},
+			{
+				"who": "pip",
+				"en": "Then we'll do it together. You roar. I'll aim.",
+				"fr": "Alors on le fait ensemble. Toi, tu rugis. Moi, je vise."
+			},
+			{
+				"who": "gobble",
+				"en": "My roar squeaks at the end. Noa says it's because I'm a baby dinosaur. I'm forty-one centimetres.",
+				"fr": "Mon rugissement couine à la fin. Noa dit que c'est parce que je suis un bébé dinosaure. Je mesure quarante et un centimètres."
+			}
+		]
+	},
+	"c6_roar_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "They fell! They fell because of ME! ...And the squeak. Mostly me, a bit the squeak.",
+				"fr": "Ils sont tombés ! Ils sont tombés à cause de MOI ! ... Et du couinement. Surtout moi, un peu le couinement."
+			},
+			{
+				"who": "bramble",
+				"en": "That's how brave sounds the first time, Gobble. A bit squeaky. Mmm.",
+				"fr": "C'est le bruit du courage, la première fois, Gobble. Un peu couinant. Mmm."
+			}
+		]
+	},
+	"c6_chest": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "Lid shut. Théo's rattle, his ring, the sock he chews: all in. I sat on it. I'm good at sitting on things. It's a skill.",
+				"fr": "Couvercle fermé. Le hochet de Théo, son anneau, la chaussette qu'il mâchouille : tout est dedans. Je me suis assis dessus. Je suis doué pour m'asseoir sur les choses. C'est un talent."
+			}
+		]
+	},
+	"c6_tidy": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Inès comes down every night after a party. She doesn't clean. She just walks round in her socks and looks at the mess, and smiles.",
+				"fr": "Inès descend tous les soirs après une fête. Elle ne range pas. Elle fait juste le tour en chaussettes, elle regarde le bazar, et elle sourit."
+			},
+			{
+				"who": "pip",
+				"en": "Then we leave her the good mess. We just switch off what would wake the baby.",
+				"fr": "Alors on lui laisse le bon bazar. On éteint juste ce qui réveillerait le bébé."
+			},
+			{
+				"who": "brick",
+				"en": "The video's still on. On a loop. That's Sam: he watched it four times and fell asleep at the fifth.",
+				"fr": "La vidéo tourne encore. En boucle. Ça, c'est Sam : il l'a regardée quatre fois et s'est endormi à la cinquième."
+			}
+		]
+	},
+	"c6_tidy_drawing": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "There. The drawing, straight. The moon in the corner, the yellow one. She'll see it with her cereal.",
+				"fr": "Voilà. Le dessin, bien droit. La lune dans le coin, la jaune. Elle la verra avec ses céréales."
+			},
+			{
+				"who": "wobble",
+				"en": "A knight approves. A battlefield must be left with its banners standing.",
+				"fr": "Un chevalier approuve. Un champ de bataille doit être laissé bannières debout."
+			}
+		]
+	},
+	"c6_tidy_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A paper crown, taped back together. Eight candles, a bit bent. Forty-three crumbs. And a bit of everyone's fingerprints in the icing.",
+				"fr": "Une couronne en papier, recollée au scotch. Huit bougies, un peu tordues. Quarante-trois miettes. Et un peu des empreintes de tout le monde dans le glaçage."
+			},
+			{
+				"who": "bramble",
+				"en": "That's a good party, Pip. You can count a good party in crumbs. Grandpa said that. Mmm.",
+				"fr": "Ça, c'est une bonne fête, Pip. Une bonne fête, ça se compte en miettes. Papi disait ça. Mmm."
+			}
+		]
+	},
+	"c6_shift": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Somebody has to watch the door tonight. Old tanks don't sleep much. Get in, Private. You can sit on the hatch.",
+				"fr": "Il faut quelqu'un pour surveiller la porte cette nuit. Les vieux chars ne dorment pas beaucoup. Monte, soldat. Tu peux t'asseoir sur la trappe."
+			},
+			{
+				"who": "pip",
+				"en": "Brick... why do you always take the night?",
+				"fr": "Brique... pourquoi tu prends toujours la nuit ?"
+			},
+			{
+				"who": "brick",
+				"en": "Jules. Grandpa. He was a night guard at the station for thirty years. He'd tell me: 'Somebody stays up, so everybody else can sleep.' I liked that job.",
+				"fr": "Jules. Papi. Il a été gardien de nuit à la gare pendant trente ans. Il me disait : « Quelqu'un veille, pour que tout le monde puisse dormir. » J'aimais bien ce travail."
+			}
+		]
+	},
+	"c6_shift_mid": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "A knight behind them! It's walking like Wobble, all clanky. Somebody dimmed a knight!",
+				"fr": "Un chevalier derrière eux ! Il marche comme Bancal, tout cliquetant. Quelqu'un a assombri un chevalier !"
+			},
+			{
+				"who": "wobble",
+				"en": "Then he deserves a proper fight. Hit him on the shield, Brick: he will understand.",
+				"fr": "Alors il mérite un vrai combat. Frappe sur le bouclier, Brique : il comprendra."
+			}
+		]
+	},
+	"c6_shift_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Door held. They'll try again tonight, upstairs. Not here. Not on my watch.",
+				"fr": "Porte tenue. Ils réessaieront cette nuit, en haut. Pas ici. Pas pendant ma garde."
+			},
+			{
+				"who": "brick",
+				"en": "Go and sit by the fire, Private. I'll wake you when it's time. ...Sir Private. Sir Pip. Whatever you are now.",
+				"fr": "Va t'asseoir près du feu, soldat. Je te réveillerai quand ce sera l'heure. ... Sire soldat. Sire Pip. Enfin, ce que tu es maintenant."
+			}
+		]
 	}
 }

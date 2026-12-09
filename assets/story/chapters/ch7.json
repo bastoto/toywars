@@ -246,6 +246,34 @@
 					]
 				},
 				{
+					"type": "interact",
+					"target": "bedroom.book_2",
+					"verb": "pull",
+					"text": "A book sticks out of Noa's shelf, read to bits. Pull it out",
+					"text_fr": "Un livre dépasse de l'étagère de Noa, lu et relu. Tire-le",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_book",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "bedroom.bed",
+					"radius": 16,
+					"text": "Say goodnight to Noa. Quietly",
+					"text_fr": "Dis bonne nuit à Noa. Tout doucement",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_goodnight",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "goto",
 					"marker": "hallway.from_bedroom",
 					"radius": 10,
@@ -317,6 +345,58 @@
 					"type": "unpossess",
 					"text": "Back on foot",
 					"text_fr": "Retour à pied"
+				},
+				{
+					"type": "state",
+					"target": "hallway.radiator_valve",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"marker": "hallway.radiator_valve",
+					"text": "Clash will climb the radiator pipe. Turn the valve: the Dimmed hate warm metal",
+					"text_fr": "Clash va grimper le long du tuyau du radiateur. Tourne la vanne : les assombris détestent le métal chaud",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c7_search",
+							"scene": true
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_valve",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "hallway.coat_pocket",
+					"verb": "open",
+					"text": "Something glints in the pocket of the coat on the floor",
+					"text_fr": "Quelque chose brille dans la poche du manteau par terre",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_pocket",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "hallway.cabinet_1",
+					"verb": "open",
+					"text": "The cabinet's bottom drawer: the one nobody opens",
+					"text_fr": "Le tiroir du bas du buffet : celui que personne n'ouvre",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_receipt",
+							"scene": true
+						}
+					]
 				},
 				{
 					"type": "stealth",
@@ -770,6 +850,61 @@
 					],
 					"checkpoint": "hallway.cabinet_top",
 					"marker": "hallway.ixc_lumen_wind"
+				},
+				{
+					"type": "possess",
+					"kind": "plane",
+					"toy": "skylark",
+					"checkpoint": "hallway.cabinet_top",
+					"text": "Lumen wants to see the hall in her own warm light. Fly Skylark down through it",
+					"text_fr": "Lumen veut voir le couloir dans sa propre lumière chaude. Descends-y avec Alouette",
+					"on_start": [
+						{
+							"do": "move_toy",
+							"toy": "skylark",
+							"marker": "hallway.cabinet_top"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_tour",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "race",
+					"kind": "plane",
+					"time": 70,
+					"bonus": 6,
+					"radius": 10,
+					"checkpoints": [
+						"hallway.ixc_c7climb_4",
+						"hallway.ixc_c7climb_3",
+						"hallway.ixc_c7climb_2",
+						"hallway.ixc_c7climb_1",
+						"hallway.from_bedroom"
+					],
+					"text": "Spiral down the hall, back through Clash's hoops, to Noa's door",
+					"text_fr": "Descends en spirale dans le couloir, à travers les cerceaux de Clash, jusqu'à la porte de Noa",
+					"fail": "Too fast for her to see! Again, gently.",
+					"fail_fr": "Trop vite pour qu'elle voie ! Encore, doucement.",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_tour_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"checkpoint": "hallway.from_bedroom",
+					"text": "Land by Noa's door",
+					"text_fr": "Atterris près de la porte de Noa"
+				},
+				{
+					"type": "talk",
+					"dialogue": "c7_mem3"
 				},
 				{
 					"type": "cutscene",

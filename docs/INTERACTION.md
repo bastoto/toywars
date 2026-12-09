@@ -621,3 +621,17 @@ was tried and dropped: with the bedroom pinned, the hallway's neighbour also str
 at 180 MB.
 
 Minutes on a first play (estimates): **ch.6 about 100 min, ch.7 about 72 min**.
+
+### Milestone L
+
+| Chapter | Beat | Gameplay | Moment |
+|---|---|---|---|
+| 6 | Gobble's first roar | ride Gobble, roar down two Dimmed planes and a teddy popping the last balloons; sit the toy-chest lid shut (heavy toys only) | "that's how brave sounds the first time: a bit squeaky" |
+| 6 | The good mess | TV off with the remote, Noa's drawing straightened, a last look at the cake table | Inès walks round in her socks after every party and smiles at the mess; "you can count a good party in crumbs" |
+| 6 | Brick's night shift | ride Brick at the hall door, hold 35 s against teddies and a Dimmed knight | Grandpa Jules was a station night guard: "somebody stays up, so everybody else can sleep" |
+| 7 | The moon book | pull the taped-up book from Noa's shelf, say goodnight at her bed | "The Moon Who Was Afraid of the Dark", INÈS then NOA inside; the last page is torn out |
+| 7 | The hall, searched | turn the radiator valve (warm pipe for Clash), search the raincoat pocket, open the cabinet's bottom drawer | Lumen's spare key in Noa's pocket; Jules's repair card: "1987, 1995, 2009. Not for the bin" |
+| 7 | Lumen's first warm look | after the winding, fly Skylark down the hall through the hoops, in her light (race) | "they are all looking at me, and none of them are afraid"; then Inès's letter: "please look after the next one" |
+
+Minutes on a first play (estimates): **ch.6 about 118 min, ch.7 about 89 min**: both chapters are at their
+designed length (120 / 90) within the estimate's margin.

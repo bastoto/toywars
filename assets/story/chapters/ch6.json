@@ -953,6 +953,83 @@
 					]
 				},
 				{
+					"type": "possess",
+					"kind": "dino",
+					"toy": "gobble",
+					"text": "Gobble wants to practise being brave. Ride him",
+					"text_fr": "Gobble veut s'entraîner à être courageux. Prends son contrôle",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c6_roar",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c6_poppers",
+					"text": "Two Dimmed planes are popping the last balloons. Roar them down",
+					"text_fr": "Deux avions assombris éclatent les derniers ballons. Fais-les tomber d'un rugissement",
+					"on_start": [
+						{
+							"do": "spawn_enemy",
+							"kind": "plane",
+							"marker": "living_room.arena_n",
+							"tag": "c6_poppers",
+							"count": 2,
+							"name": "Dimmed plane",
+							"health": 0.6
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "teddy",
+							"marker": "living_room.arena_w",
+							"tag": "c6_poppers",
+							"name": "Dimmed teddy",
+							"health": 0.6
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_roar_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "state",
+					"target": "living_room.toy_chest",
+					"key": "open",
+					"op": "==",
+					"value": false,
+					"marker": "living_room.toy_chest",
+					"text": "Théo's toys are everywhere. Gobble is heavy enough: shut the toy chest lid",
+					"text_fr": "Les jouets de Théo traînent partout. Gobble est assez lourd : referme le couvercle du coffre",
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "living_room.toy_chest",
+							"patch": {
+								"open": true
+							}
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_chest",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop off Gobble",
+					"text_fr": "Descends de Gobble"
+				},
+				{
 					"type": "goto",
 					"marker": "kitchen.door",
 					"radius": 12,
@@ -986,6 +1063,132 @@
 							"scene": true
 						}
 					]
+				},
+				{
+					"type": "state",
+					"target": "living_room.tv",
+					"key": "on",
+					"op": "==",
+					"value": false,
+					"marker": "living_room.remote",
+					"text": "Tidy up before the grown-ups come down. The TV first",
+					"text_fr": "Range avant que les grands descendent. La télé d'abord",
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "living_room.tv",
+							"patch": {
+								"on": true
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c6_tidy",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.coffee_table",
+					"radius": 14,
+					"text": "Noa's drawing: straighten it under the plate, so it's the first thing she sees",
+					"text_fr": "Le dessin de Noa : remets-le droit sous l'assiette, pour que ce soit la première chose qu'elle voie",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_tidy_drawing",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.cake_table",
+					"radius": 14,
+					"text": "Last look at the cake table. Every crumb where it fell",
+					"text_fr": "Un dernier coup d'œil à la table du gâteau. Chaque miette là où elle est tombée",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_tidy_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "tank",
+					"toy": "brick",
+					"checkpoint": "living_room.door",
+					"text": "Brick volunteers for the night shift at the hall door. Ride with him",
+					"text_fr": "Brique se porte volontaire pour la garde de nuit à la porte du couloir. Monte avec lui",
+					"on_start": [
+						{
+							"do": "move_toy",
+							"toy": "brick",
+							"marker": "living_room.door"
+						},
+						{
+							"do": "dialogue",
+							"id": "c6_shift",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "survive",
+					"time": 35,
+					"marker": "living_room.door",
+					"checkpoint": "living_room.door",
+					"text": "Under the door: blue light. Hold the doorway",
+					"text_fr": "Sous la porte : de la lumière bleue. Tiens le seuil",
+					"waves": [
+						{
+							"at": 1,
+							"kind": "teddy",
+							"marker": "living_room.cat_flap",
+							"tag": "c6_shift",
+							"count": 2,
+							"name": "Dimmed teddy",
+							"health": 0.7
+						},
+						{
+							"at": 16,
+							"do": [
+								{
+									"do": "dialogue",
+									"id": "c6_shift_mid",
+									"scene": false
+								}
+							]
+						},
+						{
+							"at": 18,
+							"kind": "knight",
+							"marker": "living_room.cat_flap",
+							"tag": "c6_shift",
+							"count": 1,
+							"name": "Dimmed knight",
+							"health": 0.8
+						}
+					],
+					"on_done": [
+						{
+							"do": "clear_enemies",
+							"tag": "c6_shift"
+						},
+						{
+							"do": "dialogue",
+							"id": "c6_shift_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Leave Brick on watch",
+					"text_fr": "Laisse Brique de garde"
 				},
 				{
 					"type": "goto",
