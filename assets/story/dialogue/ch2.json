@@ -460,5 +460,45 @@
 				"fr": "Alors c'est comme ça qu'on le trouve. Et peut-être qu'on lui parle."
 			}
 		]
+	},
+	"c2_phone_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Red light. Blinking. Pattern: one message, not yet heard.",
+				"fr": "Lumière rouge. Clignote. Motif : un message, pas encore écouté."
+			},
+			{
+				"who": "pip",
+				"en": "Messages are how the humans tell each other the week. If something's coming, it's on there.",
+				"fr": "Les messages, c'est comme ça que les humains se racontent la semaine. Si quelque chose arrive, c'est là-dedans."
+			}
+		]
+	},
+	"c2_phone_msg": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "grandma",
+				"en": "Hello, darlings, it's Mum. Saturday, six o'clock, for Noa's party. I'm bringing the cake.",
+				"fr": "Bonjour, mes chéris, c'est Maman. Samedi, dix-huit heures, pour la fête de Noa. J'apporte le gâteau."
+			},
+			{
+				"who": "grandma",
+				"en": "And... Jules's lantern. It's in the storage box in the hall, I think. He'd want her to have it. Finished or not.",
+				"fr": "Et... la veilleuse de Jules. Elle est dans la boîte de rangement du couloir, je crois. Il voudrait qu'elle l'ait. Finie ou pas."
+			},
+			{
+				"who": "seven",
+				"en": "Jules. The grandfather. The lantern is... Lumen.",
+				"fr": "Jules. Le grand-père. La veilleuse, c'est... Lumen."
+			},
+			{
+				"who": "pip",
+				"en": "Saturday. We've got until Saturday.",
+				"fr": "Samedi. On a jusqu'à samedi."
+			}
+		]
 	}
 }

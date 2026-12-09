@@ -678,6 +678,59 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c4_channels"
+				}
+			]
+		},
+		{
+			"id": "c4_channels",
+			"main": true,
+			"title": "Channel Four",
+			"title_fr": "La chaîne quatre",
+			"desc": "Bramble remembers the fox cartoon Noa watched with Grandpa. Find it, keep it quiet: Dad is napping.",
+			"desc_fr": "Bramble se souvient du dessin animé du renard que Noa regardait avec Papi. Trouve-le, sans bruit : Papa fait la sieste.",
+			"objectives": [
+				{
+					"type": "state",
+					"text": "The TV must be on (Bramble can stomp the remote's power button)",
+					"text_fr": "La télé doit être allumée (Bramble peut écraser le bouton de la télécommande)",
+					"target": "living_room.tv",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"marker": "living_room.coffee_table"
+				},
+				{
+					"type": "state",
+					"text": "Channel up until the fox cartoon (channel 4)",
+					"text_fr": "Chaîne suivante jusqu'au dessin animé du renard (chaîne 4)",
+					"target": "living_room.tv",
+					"key": "channel",
+					"op": "==",
+					"value": 4,
+					"marker": "living_room.coffee_table"
+				},
+				{
+					"type": "state",
+					"text": "Turn the volume right down",
+					"text_fr": "Baisse le son au minimum",
+					"target": "living_room.tv",
+					"key": "volume",
+					"op": "<=",
+					"value": 0,
+					"marker": "living_room.coffee_table",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_channels_fox",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c4_tune"
 				}
 			]

@@ -536,6 +536,68 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c2_phone"
+				}
+			]
+		},
+		{
+			"id": "c2_phone",
+			"main": true,
+			"title": "The Blinking Light",
+			"title_fr": "La lumière qui clignote",
+			"desc": "A red light blinks on the hall table: the answering machine has a message. It's too high to reach on foot.",
+			"desc_fr": "Une lumière rouge clignote sur la table du couloir : le répondeur a un message. C'est trop haut pour y monter à pied.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c2_phone_intro"
+				},
+				{
+					"type": "possess",
+					"text": "Seven's jets can reach it: ride Seven",
+					"text_fr": "Les réacteurs de Sept peuvent l'atteindre : prends Sept",
+					"kind": "robot"
+				},
+				{
+					"type": "goto",
+					"text": "Hover up to the hall table",
+					"text_fr": "Monte en vol stationnaire sur la table du couloir",
+					"marker": "hallway.phone",
+					"kind": "robot",
+					"radius": 10
+				},
+				{
+					"type": "interact",
+					"text": "Press PLAY on the answering machine",
+					"text_fr": "Appuie sur LECTURE sur le répondeur",
+					"target": "hallway.phone",
+					"marker": "hallway.phone",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c2_phone_msg",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back on foot",
+					"text_fr": "Repasse à pied"
+				},
+				{
+					"type": "goto",
+					"text": "Back to the kitchen before Gobble wakes",
+					"text_fr": "Retour à la cuisine avant que Gobble se réveille",
+					"marker": "kitchen.door",
+					"radius": 10
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c2_dinner"
 				}
 			]

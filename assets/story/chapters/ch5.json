@@ -337,7 +337,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c5_moon"
+					"id": "c5_vigil"
 				}
 			]
 		},
@@ -415,6 +415,62 @@
 							"id": "rooms"
 						}
 					]
+				}
+			]
+		},
+		{
+			"id": "c5_vigil",
+			"main": true,
+			"title": "Embers",
+			"title_fr": "Les braises",
+			"desc": "Bramble is back but cold from the drum. The living room still has embers in the hearth.",
+			"desc_fr": "Bramble est revenu mais il a froid à cause du tambour. Il reste des braises dans la cheminée du salon.",
+			"objectives": [
+				{
+					"type": "interact",
+					"text": "Wake the embers in the fireplace",
+					"text_fr": "Ranime les braises dans la cheminée",
+					"target": "living_room.fireplace",
+					"marker": "living_room.hearth"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Bramble to the warmth",
+					"text_fr": "Emmène Bramble près de la chaleur",
+					"kind": "teddy"
+				},
+				{
+					"type": "goto",
+					"text": "Sit Bramble by the hearth",
+					"text_fr": "Assieds Bramble près de l'âtre",
+					"marker": "living_room.hearth",
+					"kind": "teddy",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_vigil_talk",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Let him rest",
+					"text_fr": "Laisse-le se reposer"
+				},
+				{
+					"type": "interact",
+					"text": "Wind the mantel clock: someone keeps time tonight",
+					"text_fr": "Remonte la pendule : quelqu'un garde l'heure cette nuit",
+					"target": "living_room.clock",
+					"marker": "living_room.hearth"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c5_moon"
 				}
 			]
 		}

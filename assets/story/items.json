@@ -46,5 +46,9 @@
 	"battery": {
 		"name": "A battery",
 		"name_fr": "Une pile"
+	},
+	"odd_sock": {
+		"name": "A stripy sock",
+		"name_fr": "Une chaussette à rayures"
 	}
 }
