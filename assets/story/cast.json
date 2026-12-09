@@ -134,5 +134,13 @@
 		"pitch": 300,
 		"timbre": "buzzy",
 		"look": "pip"
+	},
+	"grandma": {
+		"name": "Grandma (answering machine)",
+		"name_fr": "Mamie (répondeur)",
+		"color": "#d98fb0",
+		"pitch": 380,
+		"timbre": "soft",
+		"look": "radio"
 	}
 }

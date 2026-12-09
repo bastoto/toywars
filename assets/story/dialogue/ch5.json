@@ -288,5 +288,25 @@
 				"fr": "Alors on ne le combat peut-être pas. On finit peut-être le travail."
 			}
 		]
+	},
+	"c5_vigil_talk": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "In the drum it was dark and loud and I thought: Pip will come. Not maybe. Will.",
+				"fr": "Dans le tambour, il faisait noir et bruyant, et je me suis dit : Pip va venir. Pas peut-être. Va venir."
+			},
+			{
+				"who": "pip",
+				"en": "I was scared the whole way.",
+				"fr": "J'ai eu peur tout le long."
+			},
+			{
+				"who": "bramble",
+				"en": "I know. That's why it counts.",
+				"fr": "Je sais. C'est pour ça que ça compte."
+			}
+		]
 	}
 }

@@ -523,5 +523,70 @@
 				"fr": "C'en est une. Maintenant : la porte."
 			}
 		]
+	},
+	"c1_drill_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "sarge",
+				"en": "Nobody leaves this room untrained. Lights, line-up, a runner, a salute. Ten minutes. Move!",
+				"fr": "Personne ne quitte cette chambre sans entraînement. Lumière, rassemblement, un messager, un salut. Dix minutes. Exécution !"
+			},
+			{
+				"who": "pip",
+				"en": "Sir, the door is right there.",
+				"fr": "Chef, la porte est juste là."
+			},
+			{
+				"who": "sarge",
+				"en": "And it'll still be there in ten minutes, Private.",
+				"fr": "Et elle y sera encore dans dix minutes, soldat."
+			}
+		]
+	},
+	"c1_drill_fallin": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "sarge",
+				"en": "Straight lines! Bramble, you're not in the platoon, stop saluting with both paws.",
+				"fr": "Des lignes droites ! Bramble, tu n'es pas du peloton, arrête de saluer avec les deux pattes."
+			}
+		]
+	},
+	"c1_drill_time": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "sarge",
+				"en": "Not bad for a monster truck. Not good. Not bad.",
+				"fr": "Pas mal pour un monster truck. Pas bien. Pas mal."
+			},
+			{
+				"who": "dash",
+				"en": "NOT BAD! He said NOT BAD!",
+				"fr": "PAS MAL ! Il a dit PAS MAL !"
+			}
+		]
+	},
+	"c1_drill_salute": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "sarge",
+				"en": "Every night that socket held a moon. The girl talked to it. It listened.",
+				"fr": "Chaque nuit, cette prise tenait une lune. La petite lui parlait. Elle écoutait."
+			},
+			{
+				"who": "sarge",
+				"en": "Whatever it became, it was one of us once. We salute it.",
+				"fr": "Quoi qu'elle soit devenue, elle a été des nôtres. On la salue."
+			},
+			{
+				"who": "pip",
+				"en": "...Yes, sir.",
+				"fr": "... Oui, chef."
+			}
+		]
 	}
 }
