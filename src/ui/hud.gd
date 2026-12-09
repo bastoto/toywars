@@ -474,7 +474,7 @@ func _process(delta: float) -> void:
 		_trooper_bar.visible = in_toy and trooper != null and is_instance_valid(trooper)
 		if _trooper_bar.visible:
 			_trooper_bar.value = trooper.health_ratio()
-		_ammo_label.text = p.call("ammo_text") if p.has_method("ammo_text") else ""
+		_ammo_label.text = GameText.hud_phrases(p.call("ammo_text")) if p.has_method("ammo_text") else "" # (story lane: translated readouts)
 		_ammo_card.visible = _ammo_label.text != "" and not over
 		if _last_health >= 0.0 and p.health < _last_health - 0.5:
 			_damage_flash = clampf((_last_health - p.health) / 40.0, 0.25, 0.7)

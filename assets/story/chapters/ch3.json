@@ -6,7 +6,7 @@
 	"subtitle_fr": "Chapitre 3 · Mercredi, à l'heure dorée",
 	"room": "bathroom",
 	"time_of_day": "golden",
-	"start": "bathroom.start",
+	"start": "hallway.mid",
 	"hours": 2.0,
 	"toys": [
 		{
@@ -48,6 +48,34 @@
 		}
 	],
 	"setup": [
+		{
+			"do": "lock",
+			"id": "hallway.door_living_room",
+			"reason": "Shut. Dad is on a video call in there. Not now!",
+			"reason_fr": "Fermée. Papa est en visio là-dedans. Pas maintenant !"
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_bathroom"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_bathroom",
+			"patch": {
+				"open": true
+			}
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_kitchen"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_kitchen",
+			"patch": {
+				"open": true
+			}
+		},
 		{
 			"do": "contents",
 			"id": "bathroom.mirror_cabinet",
@@ -157,6 +185,14 @@
 			"desc": "The music box led to the bathroom, where a captain rules the bath.",
 			"desc_fr": "La boîte à musique mène à la salle de bain, où un capitaine règne sur la baignoire.",
 			"objectives": [
+				{
+					"type": "goto",
+					"marker": "bathroom.door",
+					"radius": 9,
+					"text": "The bathroom door is open at last: go in",
+					"text_fr": "La porte de la salle de bain est enfin ouverte : entre",
+					"checkpoint": "hallway.mid"
+				},
 				{
 					"type": "talk",
 					"dialogue": "c3_arrive"

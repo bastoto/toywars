@@ -156,3 +156,27 @@ static func glyph_code(action: String, device: int) -> String:
 static func fmt_time(t: float) -> String:
 	var s := maxi(int(ceil(t)), 0)
 	return "%d:%02d" % [s / 60, s % 60]
+
+
+## Toy ability readouts ("PILLOW BAZOOKA   [Q] SLAM READY", "ROCKETS 40%   NITRO 80%"): every known
+## phrase goes through tr() (longest first), numbers and key glyphs stay. Story lane: French in fr_story.py.
+const HUD_PHRASES := ["PILLOW BAZOOKA", "SLAM READY", "ROCKETS READY", "BOMB READY", "CANNON READY", "ROAR READY",
+	"DASH READY", "HIGH-KICK READY", "GUARD BROKEN!", "OVERHEATED!", "RE-CORKING...", "RELOADING", "CORK PISTOL",
+	"GLAM BLASTER", "x2 JUMP", "RE-CORK", "HIGH-KICK", "HANDBAG", "CUTLASS", "CYMBALS", "ROCKETS", "CANNON", "SHIELD",
+	"SWORD", "STARS", "CORKS", "BOOST", "HOVER", "LASER", "NITRO", "BOMB", "SLAM", "DASH", "BITE", "ROAR"]
+
+
+static func hud_phrases(s: String) -> String:
+	if s == "" or TranslationServer.get_locale().begins_with("en"):
+		return s
+	var out := s
+	var marks := {}
+	for i in HUD_PHRASES.size():
+		var ph: String = HUD_PHRASES[i]
+		if out.contains(ph):
+			var tok := "{%d}" % i
+			out = out.replace(ph, tok)
+			marks[tok] = TranslationServer.translate(ph)
+	for tok in marks:
+		out = out.replace(tok, marks[tok])
+	return out

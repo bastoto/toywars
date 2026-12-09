@@ -60,6 +60,14 @@ func _talk(tag: String, max_t := 30.0) -> void:
 			return
 
 
+## Marker (+ room-local offset): loads the marker's room first.
+func _tpm(marker: String, off := Vector3.ZERO, yaw := 0.0) -> void:
+	d.teleport_to(p.pawn, marker)
+	if off != Vector3.ZERO:
+		_tp(p.pawn.global_position + d.room_xform(marker.get_slice(".", 0)).basis * off, yaw)
+	await dev.wait(0.2)
+
+
 func _tp(pos: Vector3, yaw := 0.0) -> void:
 	var pw := p.pawn
 	pw.global_position = pos + Vector3.UP * 0.3
@@ -73,8 +81,10 @@ func _use(id: String) -> void:
 	var n: Node = _ia().call("find", id)
 	if n:
 		ok = _ia().call("server_try", p.pawn, id, str(n.call("primary_verb")), true)
-	else:
-		ok = d.hotspots.use(id, "", p.pawn)
+		# a revealed item is taken right away
+		await dev.wait(0.6)
+		if _ia().call("find", id + ".item") != null:
+			_ia().call("server_try", p.pawn, id + ".item", "collect", true)
 	dev.log_line("use %s -> %s  (obj %s)" % [id, ok, _obj()])
 
 
@@ -97,25 +107,25 @@ func ch1(the_dev: Node) -> void:
 	_tp(w + Vector3(3, 0, 0), PI * 0.5)
 	await dev.wait(0.5)
 	await dev.shot("c1_03_walkie_prompt")
-	_use("bedroom.walkie_talkie")
+	await _use("bedroom.walkie_talkie")
 	await _talk("c1_04_radio")
 	dev.log_line("after radio: %s" % _obj())
 	await dev.wait(1.0)
 	await dev.shot("c1_05_objective_down")
-	_tp(d.marker_pos("bedroom.floor_desk"), PI * 0.5)
+	await _tpm("bedroom.floor_desk")
 	await dev.wait(0.8)
 	dev.log_line("after floor: %s" % _obj())
-	_tp(d.marker_pos("bedroom.bed") + Vector3(6, 0, 0), PI * 0.5)
+	await _tpm("bedroom.bed", Vector3(6, 0, 0))
 	await dev.wait(0.5)
 	await _talk("c1_06_bramble")
 	dev.log_line("after bramble: %s" % _obj())
 	# books
-	_tp(Vector3(54, 0, 14), -PI * 0.5)
+	_tp(d.local_to_world("bedroom", Vector3(54, 0, 14)), -PI * 0.5)
 	await dev.wait(0.6)
 	await dev.shot("c1_07_books")
-	_use("bedroom.book_2")
+	await _use("bedroom.book_2")
 	await dev.wait(0.5)
-	_use("bedroom.book_3")
+	await _use("bedroom.book_3")
 	await dev.wait(1.0)
 	await dev.shot("c1_08_eye_found")
 	dev.log_line("inventory %s obj %s" % [d.state.inventory, _obj()])
@@ -133,16 +143,16 @@ func ch1(the_dev: Node) -> void:
 	await dev.shot("c1_10_bramble_possessed")
 	dev.log_line("after possess: %s" % _obj())
 	# toy chest as Bramble
-	_tp(d.marker_pos("bedroom.camp") + Vector3(0, 0, -4), PI)
+	await _tpm("bedroom.camp", Vector3(0, 0, -4))
 	await dev.wait(0.8)
 	await dev.shot("c1_11_chest")
-	_use("bedroom.toy_chest")
+	await _use("bedroom.toy_chest")
 	await _talk("c1_12_camp")
 	dev.log_line("after chest: %s" % _obj())
 	# bring some lost soldiers home (still riding Bramble): base camp fills up
 	for c in StoryData.collectibles().get("soldier", []):
 		if str(c.get("room", "")) == "bedroom" and c.has("pos") and float(c.pos[1]) < 30.0:
-			_tp(MapBuilder.v3(c.pos), 0.0)
+			_tp(d.local_to_world("bedroom", MapBuilder.v3(c.pos)), 0.0)
 			await dev.wait(0.4)
 	dev.log_line("soldiers %s" % [d.state.collectibles.get("soldier", [])])
 	var camp := d.marker_pos("bedroom.camp")
@@ -180,20 +190,20 @@ func ch1(the_dev: Node) -> void:
 	await dev.wait(1.0)
 	await dev.shot("c1_17_dash")
 	dev.log_line("after dash: %s race %s" % [_obj(), d.race_info()])
-	for cp in ["bedroom.race_1", "bedroom.race_2", "bedroom.race_3", "bedroom.race_4"]:
-		_tp(d.marker_pos(cp), 0.0)
+	for cp in ["bedroom.race_1", "bedroom.race_2", "bedroom.race_3", "bedroom.race_4", "bedroom.race_5"]:
+		await _tpm(cp)
 		await dev.wait(0.5)
 		if cp == "bedroom.race_2":
 			await dev.shot("c1_18_race")
-	_tp(d.marker_pos("bedroom.door") + Vector3(0, 0, -2), 0.0)
+	await _tpm("bedroom.door", Vector3(0, 0, -2))
 	await dev.wait(0.5)
 	await _talk("c1_19_door")
 	dev.log_line("after race: %s" % _obj())
 	await _possess()
 	await dev.wait(0.6)
-	_tp(d.marker_pos("bedroom.door") + Vector3(0, 0, -3), 0.0)
+	await _tpm("bedroom.door", Vector3(0, 0, -3))
 	await dev.wait(0.5)
-	_use("bedroom.door")
+	await _use("hallway.door_bedroom")
 	await dev.wait(1.5)
 	await dev.shot("c1_20_end")
 	dev.log_line("save: %s" % JSON.stringify(StoryState.load_slot(SLOT).to_dict()).left(600))
@@ -287,10 +297,10 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 		"goto", "stealth":
 			if o.has("kind"):
 				await _be(str(o.kind))
-			_tp(d.marker_pos(str(o.marker)), 0.0)
+			await _tpm(str(o.marker))
 		"interact":
 			await _be(str(o.get("kind", "trooper")) if o.has("kind") else ("" if p.pawn.is_toy and not str(o.target).contains("door") else "trooper"))
-			_use(str(o.target))
+			await _use(str(o.target))
 		"collect", "have":
 			var c := _container_of(str(o.item))
 			if c != "":
@@ -299,7 +309,7 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 				for k in 3: # pull, open... until the item shows
 					if d.has_item(str(o.item)) or _ia().call("find", c + ".item") != null:
 						break
-					_use(c)
+					await _use(c)
 					await dev.wait(1.2)
 				if _ia().call("find", c + ".item") != null:
 					_ia().call("server_try", p.pawn, c + ".item", "collect", true)
@@ -309,7 +319,10 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 			if not d.has_item(str(o.item)):
 				d.state.inventory[str(o.item)] = 1
 			var tg := d.named_toy(str(o.get("toy", "")))
-			_tp(tg.global_position + Vector3(2, 0, 0) if tg else d.marker_pos(str(o.get("marker", ""))), 0.0)
+			if tg:
+				_tp(tg.global_position + Vector3(2, 0, 0), 0.0)
+			else:
+				await _tpm(str(o.get("marker", "")))
 		"possess":
 			await _be(str(o.get("kind", "")), str(o.get("toy", "")))
 		"unpossess":
@@ -323,13 +336,13 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 		"race", "timed":
 			await _be(str(o.get("kind", "racer")))
 			for cp in o.get("checkpoints", []):
-				_tp(d.marker_pos(str(cp)), 0.0)
+				await _tpm(str(cp))
 				await dev.wait(0.3)
 		"survive":
 			q.t = maxf(float(q.t), float(o.get("time", 30.0)) + 0.1)
 		"sequence":
 			for t in o.get("targets", []):
-				_use(str(t))
+				await _use(str(t))
 				await dev.wait(0.1)
 		"talk", "cutscene", "wait", "chapter_end":
 			pass
@@ -440,14 +453,14 @@ func _probe(pos: Vector3) -> String:
 
 func finds(the_dev: Node) -> void:
 	dev = the_dev
-	var rooms := {"bedroom": 1, "kitchen": 2, "bathroom": 3, "living_room": 4}
+	var rooms := {"bedroom": 1, "kitchen": 2, "bathroom": 3, "living_room": 4, "hallway": 2}
 	var bad := 0
 	for room in rooms:
 		var st := StoryState.new()
 		st.slot = SLOT
 		st.chapter = rooms[room]
 		st.room = room
-		st.marker = room + ".start"
+		st.marker = room + ".spawn"
 		st.save()
 		StoryState.set_current(null)
 		StoryLaunch.start(SLOT, false)
@@ -461,7 +474,7 @@ func finds(the_dev: Node) -> void:
 				if str(c.get("room", "")) != room or not c.has("pos"):
 					continue
 				n += 1
-				var r := _probe(MapBuilder.v3(c.pos))
+				var r := _probe(d.local_to_world(room, MapBuilder.v3(c.pos)))
 				if r != "":
 					bad += 1
 					dev.log_line("FIND %s %s %s: %s" % [room, cat, c.id, r])
@@ -469,7 +482,7 @@ func finds(the_dev: Node) -> void:
 			if not str(mk).begins_with(room + ".") or str(mk).contains("cam") or str(mk).contains("ring_"):
 				continue
 			n += 1
-			var r2 := _probe(StoryMarkers.get_xform(mk).origin)
+			var r2 := _probe(d.marker_pos(mk))
 			if r2 != "":
 				bad += 1
 				dev.log_line("MARKER %s: %s" % [mk, r2])

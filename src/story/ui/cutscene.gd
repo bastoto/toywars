@@ -27,13 +27,14 @@ func play(shots: Array) -> void:
 	_next()
 
 
-func _resolve(v: Variant) -> Vector3:
+## A shot point: "hero", a marker name, or [x, y, z] in the shot's room ("room", default the chapter's).
+func _resolve(v: Variant, room := "") -> Vector3:
 	if v is String:
 		if v == "hero":
 			var pw := director.hero_pawn()
 			return pw.global_position + Vector3.UP * 1.2 if pw else Vector3.ZERO
 		return director.marker_pos(v)
-	return MapBuilder.v3(v, Vector3.ZERO)
+	return director.local_to_world(room if room != "" else str(director.chap.get("room", "")), MapBuilder.v3(v, Vector3.ZERO))
 
 
 func _next() -> void:
@@ -63,10 +64,11 @@ func _process(delta: float) -> void:
 	_t += delta
 	var k := clampf(_t / maxf(_dur, 0.01), 0.0, 1.0)
 	k = k * k * (3.0 - 2.0 * k)
-	var a := _resolve(s.get("from", s.get("to", [0, 30, 30])))
-	var b := _resolve(s.get("to", s.get("from", [0, 30, 30])))
+	var rm := str(s.get("room", ""))
+	var a := _resolve(s.get("from", s.get("to", [0, 30, 30])), rm)
+	var b := _resolve(s.get("to", s.get("from", [0, 30, 30])), rm)
 	var p := a.lerp(b, k)
-	var look := _resolve(s.get("look", "hero"))
+	var look := _resolve(s.get("look", "hero"), rm)
 	if p.distance_to(look) > 0.01:
 		view.rig.override_xform = Transform3D(Basis.looking_at(look - p, Vector3.UP), p)
 	var down := Input.is_physical_key_pressed(KEY_BACKSPACE) or Input.is_physical_key_pressed(KEY_TAB)

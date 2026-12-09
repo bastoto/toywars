@@ -192,11 +192,6 @@ func _update_count(t: Dictionary) -> void:
 
 func _update_prompt() -> void:
 	var txt := ""
-	if director.hotspots and participant and participant.pawn and is_instance_valid(participant.pawn):
-		var f: Dictionary = director.hotspots.focus(participant.pawn)
-		if not f.is_empty():
-			var key := "E" if not Settings.last_input_pad else "X"
-			txt = tr(str(f.reason)) if str(f.reason) != "" else "[%s]  %s" % [key, tr(str(f.prompt))]
 	if director.dialogue and director.dialogue.is_blocking():
 		txt = ""
 	var up := director.dialogue != null and director.dialogue.is_playing()
@@ -268,7 +263,25 @@ func _diamond(ci: CanvasItem, c: Vector2, r: float, col: Color) -> void:
 	ci.draw_colored_polygon(PackedVector2Array([c + Vector2(0, -r), c + Vector2(r * 0.75, 0), c + Vector2(0, r), c + Vector2(-r * 0.75, 0)]), col)
 
 
+var _merge := {}       ## kind -> [panel, label, tween]: one updating toast per kind for rapid finds
+
+
 func _add_toast(text: String, kind: String) -> void:
+	if kind == "collect" and _merge.has(kind) and is_instance_valid(_merge[kind][0]):
+		# several finds in a row: the same toast updates instead of stacking
+		var mp: PanelContainer = _merge[kind][0]
+		(_merge[kind][1] as Label).text = tr(text)
+		var old_tw: Tween = _merge[kind][2]
+		if old_tw:
+			old_tw.kill()
+		mp.modulate.a = 1.0
+		MenuButtons.pop(mp, 0.06)
+		var tw2 := mp.create_tween()
+		tw2.tween_interval(3.6)
+		tw2.tween_property(mp, "modulate:a", 0.0, 0.5)
+		tw2.tween_callback(mp.queue_free)
+		_merge[kind][2] = tw2
+		return
 	var col: Color = {"quest": UiTheme.YELLOW, "side": UiTheme.TEAL, "done": UiTheme.GREEN, "item": UiTheme.ORANGE,
 		"collect": UiTheme.PINK, "unlock": UiTheme.BLUE, "fail": UiTheme.RED}.get(kind, UiTheme.LILAC)
 	var head: String = {"quest": "New quest", "side": "Side quest", "done": "Quest complete", "unlock": "Possession unlocked"}.get(kind, "")
@@ -292,6 +305,8 @@ func _add_toast(text: String, kind: String) -> void:
 	tw.tween_interval(3.6)
 	tw.tween_property(pc, "modulate:a", 0.0, 0.5)
 	tw.tween_callback(pc.queue_free)
+	if kind == "collect":
+		_merge[kind] = [pc, l, tw]
 	while _toasts.get_child_count() > 4:
 		_toasts.get_child(0).free()
 

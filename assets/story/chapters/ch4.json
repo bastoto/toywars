@@ -6,7 +6,7 @@
 	"subtitle_fr": "Chapitre 4 · Jeudi après-midi",
 	"room": "living_room",
 	"time_of_day": "afternoon",
-	"start": "living_room.start",
+	"start": "hallway.mid",
 	"hours": 2.5,
 	"toys": [
 		{
@@ -60,6 +60,39 @@
 		}
 	],
 	"setup": [
+		{
+			"do": "unlock",
+			"id": "hallway.door_living_room"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_living_room",
+			"patch": {
+				"open": true
+			}
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_bathroom"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_bathroom",
+			"patch": {
+				"open": true
+			}
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_kitchen"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_kitchen",
+			"patch": {
+				"open": true
+			}
+		},
 		{
 			"do": "lock",
 			"id": "living_room.piano_bench",
@@ -291,6 +324,14 @@
 			"desc_fr": "Noa a laissé Bramble devant la télé. Les boutons de la télécommande sont aussi gros que Pip.",
 			"objectives": [
 				{
+					"type": "goto",
+					"marker": "living_room.door",
+					"radius": 10,
+					"text": "Dad's call is over: go into the living room",
+					"text_fr": "L'appel de Papa est fini : entre dans le salon",
+					"checkpoint": "hallway.mid"
+				},
+				{
 					"type": "talk",
 					"dialogue": "c4_arrive"
 				},
@@ -516,12 +557,22 @@
 				},
 				{
 					"type": "talk",
-					"dialogue": "c4_letter"
+					"dialogue": "c4_letter",
+					"on_start": [
+						{
+							"do": "music",
+							"id": "story_reveal"
+						}
+					]
 				},
 				{
 					"type": "wait",
 					"time": 0.5,
 					"on_done": [
+						{
+							"do": "music",
+							"id": "story_lumen_tune"
+						},
 						{
 							"do": "mood",
 							"mood": "cold"
@@ -568,6 +619,12 @@
 							"title": "Chapter complete",
 							"subtitle": "The walkie-talkie is silent.",
 							"subtitle_fr": "Le talkie-walkie se tait."
+						}
+					],
+					"on_start": [
+						{
+							"do": "music",
+							"id": "rooms"
 						}
 					]
 				}
