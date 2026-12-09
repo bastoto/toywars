@@ -1,0 +1,82 @@
+{
+	"id": "ix_ch_kit_counter",
+	"chapter": 2,
+	"room": "kitchen",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 19,
+		"silver": 26,
+		"bronze": 37,
+		"unit": "seconds"
+	},
+	"title": "Counter Run",
+	"title_fr": "La course du plan de travail",
+	"desc": "Up the tray ramp, the whole length of the counter, down the track and a lap under the table.",
+	"desc_fr": "La rampe du plateau, tout le plan de travail, la descente par la piste et un tour sous la table.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_kit_counter_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "racer",
+			"text": "Ride Dash",
+			"text_fr": "Prends le contrôle de Dash"
+		},
+		{
+			"type": "race",
+			"time": 49,
+			"radius": 8,
+			"checkpoints": [
+				"kitchen.ixc_counter_1",
+				"kitchen.ixc_counter_2",
+				"kitchen.ixc_counter_3",
+				"kitchen.ixc_counter_4",
+				"kitchen.ixc_counter_5",
+				"kitchen.ixc_counter_6",
+				"kitchen.ixc_counter_7",
+				"kitchen.ixc_counter_8"
+			],
+			"text": "Up the ramp, along the counter, down the track, under the table",
+			"text_fr": "La rampe, le plan de travail, la piste, sous la table",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_kit_counter_done",
+					"scene": true
+				}
+			],
+			"kind": "racer"
+		}
+	],
+	"dialogue": {
+		"ix_ch_kit_counter_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Counter run! Seventeen seconds is my record. Sixteen if Sam isn't cooking. Fifteen if the toaster is off. GO!",
+					"fr": "La course du plan de travail ! Dix-sept secondes, c'est mon record. Seize si Sam ne cuisine pas. Quinze si le grille-pain est éteint. PARTEZ !"
+				}
+			]
+		},
+		"ix_ch_kit_counter_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Did you see that? Did you SEE that? Again. Again! Okay, after a little cooling down.",
+					"fr": "T'as vu ça ? T'as VU ça ? Encore. Encore ! Bon, après une petite pause pour refroidir."
+				}
+			]
+		}
+	},
+	"after": "c2_hall"
+}

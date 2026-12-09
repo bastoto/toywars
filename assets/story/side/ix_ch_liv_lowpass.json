@@ -1,0 +1,82 @@
+{
+	"id": "ix_ch_liv_lowpass",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 28,
+		"silver": 38,
+		"bronze": 54,
+		"unit": "seconds"
+	},
+	"title": "Low Pass",
+	"title_fr": "Rase-mottes",
+	"desc": "Skim the coffee table, round the lamp, over the sofa and the bookcase, past the piano and the big plant.",
+	"desc_fr": "Au ras de la table basse, autour du lampadaire, au-dessus du canapé et de la bibliothèque, devant le piano et la grande plante.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_liv_lowpass_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "plane",
+			"text": "Ride Skylark",
+			"text_fr": "Prends le contrôle d'Alouette"
+		},
+		{
+			"type": "race",
+			"time": 71,
+			"radius": 7,
+			"checkpoints": [
+				"living_room.ixc_lowpass_1",
+				"living_room.ixc_lowpass_2",
+				"living_room.ixc_lowpass_3",
+				"living_room.ixc_lowpass_4",
+				"living_room.ixc_lowpass_5",
+				"living_room.ixc_lowpass_6",
+				"living_room.ixc_lowpass_7",
+				"living_room.ixc_lowpass_8"
+			],
+			"text": "Skim the coffee table, then the grand tour",
+			"text_fr": "Rase la table basse, puis le grand tour",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_lowpass_done",
+					"scene": true
+				}
+			],
+			"kind": "plane"
+		}
+	],
+	"dialogue": {
+		"ix_ch_liv_lowpass_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Pilots call it a low pass. I call it: over the coffee table without touching the remote. Hold on to your helmet.",
+					"fr": "Les pilotes appellent ça un rase-mottes. Moi j'appelle ça : frôler la table basse sans toucher la télécommande. Tiens bien ton casque."
+				}
+			]
+		},
+		"ix_ch_liv_lowpass_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Not a scratch on the remote! Brick, did you see? ...He saw. He's pretending he didn't.",
+					"fr": "Pas une rayure sur la télécommande ! Brique, tu as vu ? ... Il a vu. Il fait semblant que non."
+				}
+			]
+		}
+	},
+	"after": "c4_skylark"
+}

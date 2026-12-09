@@ -1,0 +1,79 @@
+{
+	"id": "ix_ch_hall_rings",
+	"chapter": 7,
+	"room": "hallway",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 15,
+		"silver": 21,
+		"bronze": 29,
+		"unit": "seconds"
+	},
+	"title": "Night Flight",
+	"title_fr": "Vol de nuit",
+	"desc": "The last night before the battle. Skylark wants one lap of the hall: coat stand, phone, radiator, cabinet top.",
+	"desc_fr": "La dernière nuit avant la bataille. Alouette veut un tour du couloir : portemanteau, téléphone, radiateur, haut du buffet.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_hall_rings_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "plane",
+			"text": "Ride Skylark",
+			"text_fr": "Prends le contrôle d'Alouette"
+		},
+		{
+			"type": "race",
+			"time": 38,
+			"radius": 8,
+			"checkpoints": [
+				"hallway.runner_rug",
+				"hallway.coat_stand",
+				"hallway.phone",
+				"hallway.radiator_top",
+				"hallway.hall_cabinet_top",
+				"hallway.from_living"
+			],
+			"text": "Fly the hall: coat stand, phone, radiator, cabinet top",
+			"text_fr": "Vole dans le couloir : portemanteau, téléphone, radiateur, haut du buffet",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_hall_rings_done",
+					"scene": true
+				}
+			],
+			"kind": "plane"
+		}
+	],
+	"dialogue": {
+		"ix_ch_hall_rings_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "I've never flown outside. But tonight the hall is the sky. One lap, Pip. For luck.",
+					"fr": "Je n'ai jamais volé dehors. Mais ce soir, le couloir, c'est le ciel. Un tour, Pip. Pour la chance."
+				}
+			]
+		},
+		"ix_ch_hall_rings_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Clear skies all the way to the cabinet. Whatever happens tomorrow: I flew tonight.",
+					"fr": "Grand beau jusqu'au buffet. Quoi qu'il arrive demain : ce soir, j'ai volé."
+				}
+			]
+		}
+	}
+}
