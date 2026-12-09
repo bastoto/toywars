@@ -66,6 +66,10 @@ func setup(match_node: Match, game_mode: GameMode) -> void:
 	state = st
 	StoryData.keep_only_chapter(state.chapter)   # memory: only this chapter's quests and dialogue stay parsed
 	StoryVoice.clear_cache()
+	# a long session must not keep everything it met: sounds of earlier chapters, orphan part meshes
+	Sfx._streams.clear()
+	if Settings.quality == 0:
+		WorldBatch.trim_mesh_cache.call_deferred()
 	chap = StoryData.chapter(state.chapter)
 	_checkpoint = state.marker if state.marker != "" else str(chap.get("start", state.room + ".start"))
 
@@ -397,7 +401,13 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 	var pw := hero_pawn()
 	match str(o.get("type", "")):
 		"goto":
+			if pw != null and o.has("kind") and pw.kind != str(o.kind):
+				return false
+			if pw != null and o.has("toy"):
+				return _near_toy(pw, str(o.toy), float(o.get("radius", 8.0)))
 			return pw != null and _near(pw, str(o.get("marker", "")), float(o.get("radius", 5.0)))
+		"collected":
+			return (state.collectibles.get(str(o.get("cat", "soldier")), []) as Array).size() >= int(o.get("count", 1))
 		"interact":
 			for e in _events:
 				if _matches_id(str(e[0]), str(o.get("target", ""))) and (not o.has("verb") or str(e[1]) == str(o.verb)):
@@ -592,6 +602,11 @@ func objective_target(o: Dictionary) -> Variant:
 			return (list[0] as Pawn).global_position + Vector3.UP * 3.0
 	if o.has("marker") and str(o.marker) != "":
 		return marker_pos(str(o.marker))
+	if o.has("target"):
+		# the object itself (real Interactable or placeholder), wherever its room put it
+		var n: Variant = ia().call("find", str(o.target))
+		if n is Node3D and is_instance_valid(n):
+			return (n as Node3D).global_position + Vector3.UP * 1.5
 	return null
 
 

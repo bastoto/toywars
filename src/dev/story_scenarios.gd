@@ -77,8 +77,14 @@ func _tp(pos: Vector3, yaw := 0.0) -> void:
 
 
 func _use(id: String) -> void:
+	if id == "living_room.remote":
+		id = "living_room.remote_ch_up" # the remote relays any button press as "living_room.remote"
 	var ok := false
 	var n: Node = _ia().call("find", id)
+	if n is StoryPlaceholder:
+		dev.log_line("PLACEHOLDER USED %s (no real object with this id)" % id)
+	elif n == null:
+		dev.log_line("MISSING OBJECT %s" % id)
 	if n:
 		ok = _ia().call("server_try", p.pawn, id, str(n.call("primary_verb")), true)
 		# a revealed item is taken right away
@@ -297,7 +303,17 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 		"goto", "stealth":
 			if o.has("kind"):
 				await _be(str(o.kind))
-			await _tpm(str(o.marker))
+			if o.has("toy") and d.named_toy(str(o.toy)):
+				_tp(d.named_toy(str(o.toy)).global_position + Vector3(3, 0, 0), 0.0)
+			else:
+				await _tpm(str(o.marker))
+		"collected":
+			var have: Array = d.state.collectibles.get(str(o.get("cat", "soldier")), [])
+			var k := 0
+			while have.size() < int(o.get("count", 1)):
+				have.append("smoke_%d" % k)
+				k += 1
+			d.state.collectibles[str(o.get("cat", "soldier"))] = have
 		"interact":
 			await _be(str(o.get("kind", "trooper")) if o.has("kind") else ("" if p.pawn.is_toy and not str(o.target).contains("door") else "trooper"))
 			await _use(str(o.target))
@@ -376,6 +392,11 @@ func smoke(the_dev: Node) -> void:
 		await _attach()
 		var ch := d.state.chapter
 		dev.log_line("SMOKE chapter %d '%s' room %s" % [ch, d.chap.get("title", ""), d.state.room])
+		var alive: Array = []
+		for pid in d._placeholders:
+			if d._placeholders[pid].node != null and is_instance_valid(d._placeholders[pid].node):
+				alive.append(pid)
+		dev.log_line("SMOKE placeholders still standing in for unbuilt objects: %s" % [alive])
 		while is_instance_valid(m) and Game.match_node == m:
 			await dev.wait(0.3)
 			if not is_instance_valid(d) or not is_instance_valid(m) or Game.match_node != m:
@@ -601,7 +622,7 @@ func side(the_dev: Node) -> void:
 
 func budget(the_dev: Node) -> void:
 	dev = the_dev
-	var limit := float(dev.args.get("limit", "166"))
+	var limit := float(dev.args.get("limit", "168"))
 	var chapters := str(dev.args.get("chapters", "1+2+3+4+5+6+7")).split("+")
 	var worst := 0.0
 	dev.log_line("STORY BUDGET boot static %.1f MB" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))

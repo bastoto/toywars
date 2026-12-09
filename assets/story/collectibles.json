@@ -288,6 +288,20 @@
 			"container": "living_room.book_1",
 			"note": "Courage is not the absence of fear. It is a small light you carry anyway. - J.",
 			"note_fr": "Le courage, ce n'est pas l'absence de peur. C'est une petite lumière qu'on emporte quand même. - J."
+		},
+		{
+			"id": "g_duct_stash",
+			"room": "",
+			"reward": true,
+			"note": "Small things kept safe are how big things are remembered. - J.",
+			"note_fr": "Les petites choses qu'on garde précieusement, c'est comme ça qu'on se souvient des grandes. - J."
+		},
+		{
+			"id": "g_old_tape",
+			"room": "",
+			"reward": true,
+			"note": "A voice on a tape outlives the hand that pressed record. - J.",
+			"note_fr": "Une voix sur une cassette survit à la main qui a appuyé sur enregistrer. - J."
 		}
 	],
 	"sticker": [
@@ -391,6 +405,11 @@
 				0.1,
 				24
 			]
+		},
+		{
+			"id": "k_flap",
+			"room": "",
+			"reward": true
 		}
 	]
 }

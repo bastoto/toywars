@@ -57,6 +57,17 @@
 				0,
 				-6
 			]
+		},
+		{
+			"id": "coco",
+			"type": "doll",
+			"name": "Coco",
+			"marker": "living_room.cake_table",
+			"offset": [
+				8,
+				0,
+				6
+			]
 		}
 	],
 	"setup": [
@@ -117,134 +128,6 @@
 			"do": "contents",
 			"id": "living_room.book_6",
 			"item": "photo"
-		}
-	],
-	"stub_spots": [
-		{
-			"id": "living_room.remote",
-			"marker": "living_room.remote",
-			"verb": "press",
-			"prompt": "Press the big button on the remote",
-			"prompt_fr": "Appuyer sur le gros bouton de la télécommande",
-			"requires": [
-				"teddy",
-				"tank",
-				"dino"
-			],
-			"reach": 6.0
-		},
-		{
-			"id": "living_room.tv",
-			"marker": "living_room.tv_front",
-			"offset": [
-				10,
-				2,
-				0
-			],
-			"verb": "toggle",
-			"prompt": "Look at the TV",
-			"prompt_fr": "Regarder la télé",
-			"reach": 9.0
-		},
-		{
-			"id": "living_room.piano_key_1",
-			"pos": [
-				60,
-				28,
-				-64
-			],
-			"verb": "press",
-			"prompt": "Press key 1",
-			"prompt_fr": "Appuyer sur la touche 1",
-			"reach": 2.6
-		},
-		{
-			"id": "living_room.piano_key_2",
-			"pos": [
-				64,
-				28,
-				-64
-			],
-			"verb": "press",
-			"prompt": "Press key 2",
-			"prompt_fr": "Appuyer sur la touche 2",
-			"reach": 2.6
-		},
-		{
-			"id": "living_room.piano_key_3",
-			"pos": [
-				68,
-				28,
-				-64
-			],
-			"verb": "press",
-			"prompt": "Press key 3",
-			"prompt_fr": "Appuyer sur la touche 3",
-			"reach": 2.6
-		},
-		{
-			"id": "living_room.piano_key_4",
-			"pos": [
-				72,
-				28,
-				-64
-			],
-			"verb": "press",
-			"prompt": "Press key 4",
-			"prompt_fr": "Appuyer sur la touche 4",
-			"reach": 2.6
-		},
-		{
-			"id": "living_room.piano_key_5",
-			"pos": [
-				76,
-				28,
-				-64
-			],
-			"verb": "press",
-			"prompt": "Press key 5",
-			"prompt_fr": "Appuyer sur la touche 5",
-			"reach": 2.6
-		},
-		{
-			"id": "living_room.piano_bench",
-			"marker": "living_room.piano_bench",
-			"verb": "open",
-			"prompt": "Open the piano bench",
-			"prompt_fr": "Ouvrir le banc du piano",
-			"reach": 7.0
-		},
-		{
-			"id": "living_room.sofa_cushion_1",
-			"marker": "living_room.under_sofa",
-			"verb": "push",
-			"prompt": "Crawl under the sofa",
-			"prompt_fr": "Ramper sous le canapé",
-			"requires": [
-				"trooper"
-			],
-			"reach": 6.0
-		},
-		{
-			"id": "living_room.clock",
-			"marker": "living_room.mantel",
-			"verb": "read",
-			"prompt": "Read the clock",
-			"prompt_fr": "Lire l'heure",
-			"reach": 6.0
-		},
-		{
-			"id": "living_room.remote_power",
-			"marker": "living_room.remote",
-			"verb": "press",
-			"prompt": "Press the power button",
-			"prompt_fr": "Appuyer sur le bouton marche",
-			"requires": [
-				"teddy",
-				"tank",
-				"dino"
-			],
-			"reach": 6.0
 		}
 	],
 	"on_interact": {

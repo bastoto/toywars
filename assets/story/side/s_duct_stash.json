@@ -1,0 +1,47 @@
+{
+	"id": "s_duct_stash",
+	"chapter": 5,
+	"room": "",
+	"auto": "chapter",
+	"title": "Hush's Stash",
+	"title_fr": "La cachette de Chut",
+	"desc": "Hush pointed at the duct twice. Ninjas keep things in ducts.",
+	"desc_fr": "Chut a montré le conduit deux fois. Les ninjas cachent des choses dans les conduits.",
+	"objectives": [
+		{
+			"type": "goto",
+			"kind": "ninja",
+			"marker": "kitchen.vent",
+			"radius": 7,
+			"text": "As Hush, slip into the open vent",
+			"text_fr": "Avec Chut, glisse-toi dans la grille ouverte",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_duct_done"
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_duct_stash"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_duct_done": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "hush",
+					"en": "...",
+					"fr": "..."
+				},
+				{
+					"who": "pip",
+					"en": "A brass gear, wrapped in a sock. You kept it safe all this time? Thank you, Hush.",
+					"fr": "Un engrenage en laiton, enveloppé dans une chaussette. Tu l'as gardé en sécurité tout ce temps ? Merci, Chut."
+				}
+			]
+		}
+	}
+}

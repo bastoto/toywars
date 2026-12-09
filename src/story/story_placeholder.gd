@@ -21,6 +21,7 @@ static func make(sp: Dictionary, pos: Vector3, yaw: float) -> StoryPlaceholder:
 	n.label = str(sp.get("prompt", "Use"))
 	n.phrases = {n.verb: str(sp.get("prompt", "Use"))}
 	n.reach = float(sp.get("reach", 5.0))
+	n.hold_time = float(sp.get("hold", 0.0))
 	n.requires = sp.get("requires", [])
 	n.requires_text = "Only a trooper fits" if n.requires == ["trooper"] else "Needs a heavier toy"
 	n.look = str(sp.get("look", ""))

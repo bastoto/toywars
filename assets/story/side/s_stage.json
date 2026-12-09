@@ -1,6 +1,6 @@
 {
 	"id": "s_stage",
-	"chapter": 6,
+	"chapter": 4,
 	"room": "living_room",
 	"auto": "chapter",
 	"title": "Coco's Comeback",
@@ -66,5 +66,6 @@
 				}
 			]
 		}
-	}
+	},
+	"after": "c4_tune"
 }

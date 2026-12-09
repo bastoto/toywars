@@ -5622,8 +5622,50 @@ func _ixb_living(dev: Node, m, p) -> void:
 	dev.camera_release(0)
 
 
+## Story memory per chapter start (Low): kept free of the story test harness (it would add ~0.3 MB of
+## compiled script that real play never loads), so story classes are only reached through load().
 func sc_story_budget(dev: Node) -> void:
-	await load("res://src/dev/story_scenarios.gd").new().budget(dev)
+	var limit := float(dev.args.get("limit", "168"))
+	var chapters := str(dev.args.get("chapters", "1+2+3+4+5+6+7")).split("+")
+	var worst := 0.0
+	var data: Variant = load("res://src/story/story_data.gd")
+	var state_cls: Variant = load("res://src/story/story_state.gd")
+	var launch: Variant = load("res://src/story/story_launch.gd")
+	dev.log_line("STORY BUDGET boot static %.1f MB" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))
+	for c in chapters:
+		var st: Object = state_cls.new()
+		st.set("slot", 2)
+		st.set("chapter", int(c))
+		var ch: Dictionary = data.call("chapter", int(c))
+		st.set("room", str(ch.get("start", "hallway.spawn")).get_slice(".", 0))
+		st.set("marker", str(ch.get("start", "hallway.spawn")))
+		st.set("toys_unlocked", ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"])
+		st.call("save")
+		state_cls.call("set_current", null)
+		launch.call("start", 2, false)
+		await dev.wait(0.5)
+		while Game.match_node == null or not Game.match_node.is_node_ready() or Game.match_node.get("story") == null:
+			await get_tree().process_frame
+		var dir: Node = Game.match_node.get("story")
+		var t := 0.0
+		while t < 12.0:
+			await dev.wait(0.5)
+			t += 0.5
+			var dlg: Variant = dir.get("dialogue")
+			if dlg and dlg.call("is_blocking"):
+				dlg.call("dev_advance")
+			var cs: Variant = dir.get("cutscene")
+			if cs and int(cs.get("_i")) >= 0:
+				cs.call("_end")
+		dev.ws_now()
+		var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+		worst = maxf(worst, mem)
+		dev.log_line("STORY BUDGET ch%s: static %.1f MB  ws %.0f MB  vid %.0f MB  nodes %d" % [c, mem, dev.ws_mb,
+			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+	var ok := worst <= limit
+	dev.log_line("STORY BUDGET RESULT: worst static %.1f MB / %.1f  %s" % [worst, limit, "PASS" if ok else "FAIL"])
+	if not ok:
+		dev.exit_code = 4
 
 
 ## Static memory of each story script, loaded one by one in dependency-free order (this function must

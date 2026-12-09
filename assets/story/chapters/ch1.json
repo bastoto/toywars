@@ -34,6 +34,14 @@
 	],
 	"setup": [
 		{
+			"do": "set_state",
+			"id": "hallway.door_bedroom",
+			"patch": {
+				"open": false,
+				"crawl": false
+			}
+		},
+		{
 			"do": "contents",
 			"id": "bedroom.book_3",
 			"item": "button_eye"
@@ -43,127 +51,6 @@
 			"id": "hallway.door_bedroom",
 			"reason": "Shut tight. The draught from the window keeps it closed.",
 			"reason_fr": "Fermée. Le courant d'air de la fenêtre la garde close."
-		}
-	],
-	"stub_spots": [
-		{
-			"id": "bedroom.walkie_talkie",
-			"marker": "bedroom.desk_walkie",
-			"verb": "pick_up",
-			"prompt": "Pick up the walkie-talkie",
-			"prompt_fr": "Ramasser le talkie-walkie",
-			"reach": 4.0,
-			"look": "walkie",
-			"rot": -20
-		},
-		{
-			"id": "bedroom.book_1",
-			"pos": [
-				58,
-				3,
-				-2
-			],
-			"verb": "pull",
-			"prompt": "Pull out the book",
-			"prompt_fr": "Sortir le livre",
-			"reach": 4.0
-		},
-		{
-			"id": "bedroom.book_2",
-			"pos": [
-				58,
-				3,
-				6
-			],
-			"verb": "pull",
-			"prompt": "Pull out the book",
-			"prompt_fr": "Sortir le livre",
-			"reach": 4.0
-		},
-		{
-			"id": "bedroom.book_3",
-			"pos": [
-				58,
-				3,
-				14
-			],
-			"verb": "pull",
-			"prompt": "Pull out the book",
-			"prompt_fr": "Sortir le livre",
-			"reach": 4.0
-		},
-		{
-			"id": "bedroom.book_4",
-			"pos": [
-				58,
-				3,
-				22
-			],
-			"verb": "pull",
-			"prompt": "Pull out the book",
-			"prompt_fr": "Sortir le livre",
-			"reach": 4.0
-		},
-		{
-			"id": "bedroom.toy_chest",
-			"pos": [
-				-8,
-				4,
-				34
-			],
-			"verb": "open",
-			"prompt": "Lift the toy chest lid",
-			"prompt_fr": "Soulever le couvercle du coffre",
-			"requires": [
-				"teddy",
-				"tank",
-				"robot",
-				"dino"
-			],
-			"reach": 8.0
-		},
-		{
-			"id": "bedroom.drawer_1",
-			"pos": [
-				53,
-				21,
-				-30
-			],
-			"verb": "open",
-			"prompt": "Open the drawer",
-			"prompt_fr": "Ouvrir le tiroir",
-			"reach": 5.0
-		},
-		{
-			"id": "bedroom.clock",
-			"pos": [
-				34,
-				1,
-				52
-			],
-			"verb": "read",
-			"prompt": "Read the clock",
-			"prompt_fr": "Lire l'heure",
-			"reach": 6.0
-		},
-		{
-			"id": "bedroom.night_light",
-			"marker": "bedroom.nightlight",
-			"verb": "use",
-			"prompt": "Look at the socket",
-			"prompt_fr": "Regarder la prise",
-			"reach": 6.0
-		},
-		{
-			"id": "hallway.door_bedroom",
-			"marker": "bedroom.door",
-			"verb": "use",
-			"prompt": "Crawl under the door",
-			"prompt_fr": "Passer sous la porte",
-			"requires": [
-				"trooper"
-			],
-			"reach": 7.0
 		}
 	],
 	"on_interact": {
@@ -303,6 +190,19 @@
 					"checkpoint": "bedroom.desk_top"
 				},
 				{
+					"type": "interact",
+					"target": "bedroom.night_light",
+					"text": "On the way: the night-light socket by the bed is empty. Look",
+					"text_fr": "En chemin : la prise de la veilleuse près du lit est vide. Regarde",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_nightlight_story",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "goto",
 					"marker": "bedroom.bed",
 					"radius": 10,
@@ -437,6 +337,26 @@
 					"type": "unpossess",
 					"text": "Hop out of Bramble (E / Y)",
 					"text_fr": "Sors de Bramble (E / Y)"
+				},
+				{
+					"type": "collected",
+					"cat": "soldier",
+					"count": 2,
+					"text": "Bring two lost soldiers home (one is under the bed)",
+					"text_fr": "Ramène deux soldats perdus (il y en a un sous le lit)",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c1_platoon"
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_platoon_done"
+						}
+					],
+					"checkpoint": "bedroom.camp"
 				},
 				{
 					"type": "wait",

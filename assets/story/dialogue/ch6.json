@@ -178,5 +178,60 @@
 				"fr": "Il arrive quelque chose de gros !"
 			}
 		]
+	},
+	"c6_brick": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Hmph. A party. I haven't been to a party since the remote went missing.",
+				"fr": "Hmpf. Une fête. Je ne suis pas allé à une fête depuis que ma télécommande a disparu."
+			},
+			{
+				"who": "pip",
+				"en": "You're coming to this one. On the front line.",
+				"fr": "Tu viens à celle-là. En première ligne."
+			},
+			{
+				"who": "brick",
+				"en": "...Front line. Now you're talking.",
+				"fr": "... En première ligne. Là, tu parles bien."
+			}
+		]
+	},
+	"c6_skylark": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "Skylark to Pip! I'm on lookout over the hallway. I'll call out anything that comes through the door. Like a lighthouse with wings!",
+				"fr": "Alouette à Pip ! Je fais le guet au-dessus du couloir. Je signale tout ce qui passe la porte. Comme un phare avec des ailes !"
+			}
+		]
+	},
+	"c6_gobble": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "Gobble to Pip. I'm guarding the kitchen door. Nobody gets the snacks. I practised my roar on the ducks.",
+				"fr": "Gobble à Pip. Je garde la porte de la cuisine. Personne ne touche aux goûters. J'ai répété mon rugissement sur les canards."
+			},
+			{
+				"who": "pip",
+				"en": "Then the kitchen's safe. Over.",
+				"fr": "Alors la cuisine est en sécurité. À toi."
+			}
+		]
+	},
+	"c6_fire": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Warm light against cold light. Let's see what Lumen thinks of that.",
+				"fr": "De la lumière chaude contre la lumière froide. Voyons ce que Lumen en pense."
+			}
+		]
 	}
 }

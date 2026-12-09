@@ -1,0 +1,54 @@
+{
+	"id": "s_flap_dash",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"title": "The Cat Flap Shuffle",
+	"title_fr": "Le slalom de la chatière",
+	"desc": "Coco bets she can do the cat flap there and back before the kettle boils. Twelve seconds.",
+	"desc_fr": "Coco parie qu'elle fait l'aller-retour par la chatière avant que l'eau ne bouille. Douze secondes.",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "doll",
+			"text": "Ride Coco",
+			"text_fr": "Prends le contrôle de Coco"
+		},
+		{
+			"type": "race",
+			"kind": "doll",
+			"time": 14,
+			"radius": 6,
+			"checkpoints": [
+				"living_room.cat_flap",
+				"kitchen.cat_flap",
+				"living_room.cat_flap"
+			],
+			"text": "Through the cat flap and back!",
+			"text_fr": "Par la chatière, aller et retour !",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_flap_done"
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_flap"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_flap_done": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Ta-daa! And not a hair out of place. Well. One hair.",
+					"fr": "Ta-daa ! Et pas un cheveu de travers. Enfin. Un cheveu."
+				}
+			]
+		}
+	},
+	"after": "c4_tv"
+}
