@@ -71,6 +71,8 @@ SOURCES = {
     531566: ('patchytherat', 5911297, 'puddle footsteps.wav'),
     185779: ('txirimiri', 3061860, 'Unrolling a toilet paper roll'),
     181718: ('keweldog', 3153523, 'whistling teapot.wav'),
+    445966: ('Breviceps', 9159316, 'Wind-up sound'),
+    353108: ('Kinoton', 2247456, 'Clock winding clicks'),
 }
 bw.FREESOUND.update(SOURCES)
 
@@ -202,13 +204,24 @@ def milestone_c():
     return o
 
 
-DESIGNS = [kitchen, living, bathroom, milestone_c]
+def lantern():
+    o = {}
+    # Lumen's winding key (hallway.lantern): one ratchet click per notch, a fast run of clicks, and the
+    # wind-up toy's last turn when the spring is full
+    o["key_click"] = one(take(353108, 6.55, 0.09, "key_click", snap=0.004), QUIET)
+    o["key_wind"] = one(take(353108, 0.26, 0.62, "key_wind", fout=0.08), QUIET)
+    o["key_full"] = one(take(445966, 0.0, 0.75, "key_full", fout=0.12))
+    return o
+
+
+DESIGNS = [kitchen, living, bathroom, milestone_c, lantern]
 
 
 def manifest():
     p = os.path.join(HERE, "sources.json")
     data = json.load(open(p, encoding="utf-8")) if os.path.exists(p) else {"sources": {}, "files": {}}
-    hh = {"note": "Household object sounds built by tools/sfx/build_household.py (file -> source keys).", "sources": {}, "files": {}}
+    hh = {"note": "Household object sounds built by tools/sfx/build_household.py (file -> source keys).", "sources": {},
+          "files": dict(data.get("household", {}).get("files", {}))}   # a partial build keeps the other files' entries
     for sid, (author, _uid, title) in SOURCES.items():
         hh["sources"][str(sid)] = {"author": author, "title": title, "url": "https://freesound.org/people/%s/sounds/%d/" % (author, sid),
                                    "preview": bw._preview_url(sid), "license": bw.CC0}
@@ -227,7 +240,10 @@ def main():
         bw.verify()
         return
     only = [a for a in sys.argv[1:] if not a.startswith("--")]
+    pick = [a[4:] for a in sys.argv[1:] if a.startswith("--d=")]   # --d=lantern: only that design (faster)
     for d in DESIGNS:
+        if pick and d.__name__ not in pick:
+            continue
         for name, x in d().items():
             if only and not any(name.startswith(o) for o in only):
                 continue

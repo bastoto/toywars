@@ -15,27 +15,7 @@
 	"title_fr": "Course dans le noir",
 	"desc": "Curtains shut, light off, two Dimmed sentries roaming. Hush's chalk marks are in the four corners.",
 	"desc_fr": "Rideaux tirés, lumière éteinte, deux sentinelles éteintes qui rôdent. Les marques à la craie de Chut sont dans les quatre coins.",
-	"on_start": [
-		{
-			"do": "set_state",
-			"id": "bathroom.curtains",
-			"patch": {
-				"open": false
-			}
-		},
-		{
-			"do": "set_state",
-			"id": "bathroom.light_switch",
-			"patch": {
-				"on": false
-			}
-		},
-		{
-			"do": "dialogue",
-			"id": "ix_ch_bath_shadow_intro",
-			"scene": true
-		}
-	],
+	"start": "bathroom.ixc_shadow_1",
 	"objectives": [
 		{
 			"type": "possess",
@@ -43,6 +23,25 @@
 			"text": "Ride Hush",
 			"text_fr": "Prends le contrôle de Chut",
 			"on_done": [
+				{
+					"do": "set_state",
+					"id": "bathroom.curtains",
+					"patch": {
+						"open": false
+					}
+				},
+				{
+					"do": "set_state",
+					"id": "bathroom.light_switch",
+					"patch": {
+						"on": false
+					}
+				},
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_shadow_intro",
+					"scene": true
+				},
 				{
 					"do": "spawn_enemy",
 					"kind": "robot",

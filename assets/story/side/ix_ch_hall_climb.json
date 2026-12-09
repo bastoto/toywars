@@ -14,19 +14,20 @@
 	"title_fr": "L'ascension du buffet",
 	"desc": "Shoe rack, radiator, the top of the hall cabinet and the STORAGE box. Lumen's shelf, climbed for fun.",
 	"desc_fr": "Le range-chaussures, le radiateur, le haut du buffet de l'entrée et la boîte RANGEMENT. L'étagère de Lumen, escaladée pour le plaisir.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_hall_climb_intro",
-			"scene": true
-		}
-	],
+	"start": "hallway.shoe_rack",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "monkey",
 			"text": "Ride Clash",
-			"text_fr": "Prends le contrôle de Clash"
+			"text_fr": "Prends le contrôle de Clash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_hall_climb_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",

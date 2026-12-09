@@ -47,8 +47,11 @@ const MARKERS := {
 		"ixc_tunnel_5": [24, 0.5, -46],
 		"ixc_tunnel_6": [60, 0.5, 0],
 		"ixc_tunnel_7": [20, 0.5, 30],
+		"ixc_lantern_home": [-53, 19.5, 30, -30],
+		"ixc_pip_desk": [30, 28.6, -33, 180],
 	},
 	"hallway": {
+		"ixc_lumen_wind": [-59, 83, -24.5, -90],
 		"ixc_c7climb_1": [-22, 32, -12],
 		"ixc_c7climb_2": [8, 44, 4],
 		"ixc_c7climb_3": [-20, 56, 12],
@@ -78,5 +81,6 @@ const MARKERS := {
 		"ixc_lowpass_6": [68, 42, -60],
 		"ixc_lowpass_7": [95, 50, 70],
 		"ixc_lowpass_8": [0, 20, 30],
+		"ixc_siege": [26, 0, 12, -90],
 	},
 }

@@ -14,19 +14,20 @@
 	"title_fr": "L'express sous le lit",
 	"desc": "Under the bed end to end (mind the legs), round the block towers, past the desk and home along the shelf.",
 	"desc_fr": "Sous le lit d'un bout à l'autre (attention aux pieds), autour des tours de cubes, devant le bureau et retour le long de l'étagère.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_bed_tunnel_intro",
-			"scene": true
-		}
-	],
+	"start": "bedroom.ixc_tunnel_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "racer",
 			"text": "Ride Dash",
-			"text_fr": "Prends le contrôle de Dash"
+			"text_fr": "Prends le contrôle de Dash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bed_tunnel_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",

@@ -14,14 +14,22 @@
 	"title_fr": "Le relais de la chatière",
 	"desc": "Biscotte's route: food bowl, cat flap, under the sofa and back. Biscotte does it in four seconds. You won't.",
 	"desc_fr": "L'itinéraire de Biscotte : la gamelle, la chatière, sous le canapé, et retour. Biscotte le fait en quatre secondes. Pas toi.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_flap_relay_intro",
-			"scene": true
-		}
-	],
+	"start": "kitchen.pet_corner",
 	"objectives": [
+		{
+			"type": "goto",
+			"marker": "kitchen.pet_corner",
+			"radius": 7,
+			"text": "Go to the start",
+			"text_fr": "Va au départ",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_flap_relay_intro",
+					"scene": true
+				}
+			]
+		},
 		{
 			"type": "race",
 			"time": 159,

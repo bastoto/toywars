@@ -46,20 +46,7 @@
 			]
 		}
 	],
-	"stub_spots": [
-		{
-			"id": "hallway.lantern",
-			"marker": "hallway.cabinet_top",
-			"verb": "use",
-			"prompt": "Wind Lumen's key with your spark",
-			"prompt_fr": "Remonter la clé de Lumen avec ta lueur",
-			"requires": [
-				"trooper"
-			],
-			"reach": 9.0,
-			"hold": 4.0
-		}
-	],
+	"stub_spots": [],
 	"setup": [
 		{
 			"do": "lock",
@@ -96,6 +83,20 @@
 						{
 							"do": "mood",
 							"mood": "cold"
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"toy": "bramble",
+					"radius": 9,
+					"text": "Before the climb: Bramble, by the living-room door",
+					"text_fr": "Avant l'escalade : Bramble, près de la porte du salon",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_goodbye",
+							"scene": true
 						}
 					]
 				},
@@ -355,6 +356,10 @@
 					"text_fr": "Calme l'ombre de Lumen",
 					"on_start": [
 						{
+							"do": "clear_enemies",
+							"tag": "final"
+						},
+						{
 							"do": "dialogue",
 							"id": "c7_shadow"
 						},
@@ -409,19 +414,17 @@
 				{
 					"type": "interact",
 					"target": "hallway.lantern",
-					"marker": "hallway.cabinet_top",
 					"text": "Wind Lumen's key (hold) with the last of your spark",
 					"text_fr": "Remonte la clé de Lumen (maintenir) avec le reste de ta lueur",
 					"on_done": [
 						{
-							"do": "dialogue",
-							"id": "c7_wind",
-							"scene": true
+							"do": "lantern",
+							"marker": "",
+							"glow": "warm"
 						},
 						{
-							"do": "lantern",
-							"marker": "hallway.storage_box",
-							"glow": "warm"
+							"do": "cutscene",
+							"id": "c7_warm"
 						},
 						{
 							"do": "mood",
@@ -434,7 +437,7 @@
 						},
 						{
 							"do": "wait",
-							"time": 2.0
+							"time": 1.0
 						},
 						{
 							"do": "music",
@@ -446,6 +449,11 @@
 						}
 					],
 					"on_start": [
+						{
+							"do": "lantern",
+							"marker": "hallway.ixc_lumen_wind",
+							"glow": "cold"
+						},
 						{
 							"do": "spawn_enemy",
 							"kind": "teddy",
@@ -460,29 +468,37 @@
 							"id": "c7_hold",
 							"scene": false
 						}
-					]
+					],
+					"checkpoint": "hallway.cabinet_top",
+					"marker": "hallway.ixc_lumen_wind"
 				},
 				{
 					"type": "cutscene",
 					"cutscene": "c7_morning",
 					"on_start": [
 						{
+							"do": "remove_toy",
+							"toy": "skylark"
+						},
+						{
+							"do": "remove_toy",
+							"toy": "wobble"
+						},
+						{
+							"do": "remove_toy",
+							"toy": "bramble"
+						},
+						{
 							"do": "teleport",
-							"marker": "bedroom.start"
+							"marker": "bedroom.ixc_pip_desk"
 						},
 						{
 							"do": "lantern",
-							"marker": "bedroom.nightlight",
+							"marker": "bedroom.ixc_lantern_home",
 							"glow": "warm"
 						}
 					],
-					"on_done": [
-						{
-							"do": "dialogue",
-							"id": "c7_epilogue",
-							"scene": true
-						}
-					]
+					"on_done": []
 				},
 				{
 					"type": "chapter_end",
@@ -500,37 +516,55 @@
 		}
 	],
 	"cutscenes": {
+		"c7_warm": [
+			{
+				"room": "hallway",
+				"from": [
+					-42,
+					88,
+					6
+				],
+				"to": [
+					-46,
+					89,
+					0
+				],
+				"look": "hallway.ixc_lumen_wind",
+				"dur": 30.0,
+				"dialogue": "c7_wind"
+			}
+		],
 		"c7_wake": [
 			{
 				"room": "hallway",
 				"from": [
-					-60,
-					60,
-					-30
+					-46,
+					89,
+					0
 				],
 				"to": [
-					-70,
-					72,
-					-50
+					-50,
+					92,
+					-6
 				],
-				"look": "hallway.storage_box",
-				"dur": 3.5,
+				"look": "hallway.ixc_lumen_wind",
+				"dur": 9.0,
 				"dialogue": "c7_wake_1"
 			},
 			{
 				"room": "hallway",
 				"from": [
-					-20,
-					12,
-					-20
+					-10,
+					16,
+					14
 				],
 				"to": [
-					-40,
-					8,
-					-40
+					-24,
+					12,
+					10
 				],
 				"look": "hallway.runner_rug",
-				"dur": 4.0,
+				"dur": 11.0,
 				"dialogue": "c7_wake_2"
 			}
 		],
@@ -538,33 +572,38 @@
 			{
 				"room": "bedroom",
 				"from": [
-					0,
+					-36,
 					40,
-					40
+					8
 				],
 				"to": [
-					-30,
-					30,
-					20
+					-42,
+					34,
+					14
 				],
-				"look": "bedroom.nightlight",
-				"dur": 4.5,
+				"look": [
+					-53,
+					24,
+					30
+				],
+				"dur": 8.0,
 				"dialogue": "c7_morning_1"
 			},
 			{
 				"room": "bedroom",
 				"from": [
-					20,
-					32,
-					-20
+					30,
+					33,
+					-24
 				],
 				"to": [
 					30,
-					31,
-					-30
+					32,
+					-26.5
 				],
-				"look": "bedroom.desk_top",
-				"dur": 4.0
+				"look": "hero",
+				"dur": 42.0,
+				"dialogue": "c7_epilogue"
 			}
 		]
 	}

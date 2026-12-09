@@ -302,8 +302,38 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "Morning. The lantern's in the moon socket by the bed, where it always was. Glowing gold.",
-				"fr": "Le matin. La lanterne est dans la prise de la lune près du lit, là où elle a toujours été. Elle brille, dorée."
+				"en": "Morning. The lantern's on Noa's bed, glowing gold. She fell asleep holding it, and it never went dark once.",
+				"fr": "Le matin. La lanterne est sur le lit de Noa, elle brille, dorée. Noa s'est endormie en la tenant, et elle ne s'est pas éteinte une seule fois."
+			}
+		]
+	},
+	"c7_goodbye": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "I can't climb that, Pip. Too heavy. Too sleepy. I'll hold the bottom. That's what I'm good at.",
+				"fr": "Je ne peux pas grimper ça, Pip. Trop lourd. Trop endormi. Je tiens le bas. C'est ce que je fais de mieux."
+			},
+			{
+				"who": "pip",
+				"en": "Bramble... if my spark runs out up there...",
+				"fr": "Bramble... si ma lueur s'éteint là-haut..."
+			},
+			{
+				"who": "bramble",
+				"en": "Then I'll be right here when you wake up. Like the first morning. You lent me a spark then. I kept a sliver. Here. Take it back for the climb.",
+				"fr": "Alors je serai juste là quand tu te réveilleras. Comme le premier matin. Tu m'avais prêté une lueur. J'en ai gardé un éclat. Tiens. Reprends-le pour l'escalade."
+			},
+			{
+				"who": "pip",
+				"en": "No. Keep it. Somebody has to say 'over' when I get back.",
+				"fr": "Non. Garde-le. Il faut quelqu'un pour dire « terminé » quand je reviendrai."
+			},
+			{
+				"who": "bramble",
+				"en": "...Over, then. Go.",
+				"fr": "... Terminé, alors. Vas-y."
 			}
 		]
 	}

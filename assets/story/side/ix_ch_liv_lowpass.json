@@ -14,19 +14,20 @@
 	"title_fr": "Rase-mottes",
 	"desc": "Under the coffee table, round the lamp, over the sofa and the bookcase, past the piano and the big plant.",
 	"desc_fr": "Sous la table basse, autour du lampadaire, au-dessus du canapé et de la bibliothèque, devant le piano et la grande plante.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_liv_lowpass_intro",
-			"scene": true
-		}
-	],
+	"start": "living_room.ixc_lowpass_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "plane",
 			"text": "Ride Skylark",
-			"text_fr": "Prends le contrôle d'Alouette"
+			"text_fr": "Prends le contrôle d'Alouette",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_lowpass_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",
