@@ -347,6 +347,20 @@
 			"reward": true,
 			"note": "I built my workshop facing west, for the gold hour. Inès loved that light. - J.",
 			"note_fr": "J'ai orienté mon atelier vers l'ouest, pour l'heure dorée. Inès adorait cette lumière. - J."
+		},
+		{
+			"id": "g_ix_breakfast",
+			"room": "",
+			"reward": true,
+			"note": "Kettle, toast, two eggs, one song on the radio. A morning is a little machine too. - J.",
+			"note_fr": "Bouilloire, tartines, deux œufs, une chanson à la radio. Un matin aussi, c'est une petite machine. - J."
+		},
+		{
+			"id": "g_ix_whirlpool",
+			"room": "",
+			"reward": true,
+			"note": "Every sailor has one sea he fears. Name it, and it shrinks. - J.",
+			"note_fr": "Chaque marin a une mer qui lui fait peur. Nomme-la, et elle rétrécit. - J."
 		}
 	],
 	"sticker": [
@@ -463,6 +477,16 @@
 		},
 		{
 			"id": "k_noa_room",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_bedtime",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_freezer",
 			"room": "",
 			"reward": true
 		}
