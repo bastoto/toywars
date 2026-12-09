@@ -215,6 +215,7 @@ func _rpc_client_ready() -> void:
 		_send_state_to(peer)
 		if Game.match_node:
 			_rpc_props_full.rpc_id(peer, Game.match_node.net_props_rows(true))
+		Interact.send_full_to(peer) # interact lane hook: household objects' states
 
 
 ## Server: after a match ends, start the next one and pull every connected player back in.

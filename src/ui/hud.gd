@@ -20,6 +20,12 @@ var _pawn_label: Label
 var _prompt_box: HBoxContainer
 var _prompt_glyph: InputGlyph
 var _prompt: Label
+## Interact prompt (under the crosshair): glyph + verb phrase, a hold bar, lock reasons (interact lane).
+var _iprompt: PanelContainer
+var _iprompt_glyph: InputGlyph
+var _iprompt_label: Label
+var _iprompt_bar: ProgressBar
+var _last_iprompt := ""
 var _center: Label
 var _status: Label
 var _feed: VBoxContainer
@@ -152,6 +158,7 @@ func _build() -> void:
 	_prompt.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	prow.add_child(_prompt)
 	_prompt_box.visible = false
+	_build_iprompt(s)
 
 	_center = UiTheme.label(46 * s, HORIZONTAL_ALIGNMENT_CENTER, int(10 * s))
 	_center.set_anchors_and_offsets_preset(PRESET_CENTER)
@@ -271,6 +278,59 @@ func _build_top(s: float) -> void:
 	_top.add_child(_status)
 
 
+func _build_iprompt(s: float) -> void:
+	_iprompt = _card(Vector2(12, 5) * s, int(14 * s))
+	# right of the crosshair: clear of the third-person body and of the possess prompt at the bottom
+	_iprompt.set_anchors_and_offsets_preset(PRESET_CENTER)
+	_iprompt.grow_horizontal = GROW_DIRECTION_END
+	_iprompt.grow_vertical = GROW_DIRECTION_BOTH
+	_iprompt.offset_left = 34 * s
+	_iprompt.offset_right = 34 * s
+	_iprompt.offset_top = 30 * s
+	_iprompt.offset_bottom = 30 * s
+	add_child(_iprompt)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", int(3 * s))
+	col.mouse_filter = MOUSE_FILTER_IGNORE
+	_iprompt.add_child(col)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", int(8 * s))
+	row.mouse_filter = MOUSE_FILTER_IGNORE
+	col.add_child(row)
+	_iprompt_glyph = InputGlyph.make("", "", 28 * s)
+	row.add_child(_iprompt_glyph)
+	_iprompt_label = UiTheme.label(21 * s, HORIZONTAL_ALIGNMENT_LEFT, int(5 * s))
+	_iprompt_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_iprompt_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	row.add_child(_iprompt_label)
+	_iprompt_bar = _make_bar(Color(1.0, 0.82, 0.3), Vector2(120, 7) * s)
+	_iprompt_bar.visible = false
+	col.add_child(_iprompt_bar)
+	_iprompt.visible = false
+	_last_iprompt = "?"
+
+
+## Interact prompt from Interact.prompt_for ({} = hide).
+func _update_iprompt(info: Dictionary) -> void:
+	var key := "%s|%s|%s" % [info.get("text", ""), info.get("action", ""), info.get("locked", false)]
+	if key != _last_iprompt:
+		_last_iprompt = key
+		_iprompt.visible = not info.is_empty()
+		if info.is_empty():
+			return
+		var dev := participant.device
+		var code := GameText.glyph_code("interact", dev) if str(info.get("action", "")) != "" else ""
+		_iprompt_glyph.visible = code != ""
+		_iprompt_glyph.set_code(code, Settings.pad_style(dev if dev >= 0 else -1))
+		_iprompt_label.text = str(info.text)
+		_iprompt_label.add_theme_color_override("font_color", Color(1.0, 0.62, 0.55) if info.get("locked", false) else Color(1.0, 0.97, 0.88))
+		MenuButtons.pop(_iprompt, 0.06)
+	var hold := float(info.get("hold", 0.0))
+	_iprompt_bar.visible = hold > 0.0
+	if hold > 0.0:
+		_iprompt_bar.value = hold
+
+
 ## Rounded toy-box card: dark translucent plum with a soft white rim.
 static func _card(pad: Vector2, radius := 18) -> PanelContainer:
 	var pc := PanelContainer.new()
@@ -364,6 +424,8 @@ func add_feed(text: String, color := Color.WHITE) -> void:
 
 var _last_prompt := ""
 var _prompt_t := 0.0
+var _iprompt_t := 0.0
+var _last_iprompt_hold := 0.0
 var _shown_hr := -1.0
 var _top_key := ""
 
@@ -407,6 +469,14 @@ func _process(delta: float) -> void:
 		if _prompt_t <= 0.0: # perf: scanning every toy per frame per view; 15 Hz is plenty for a prompt
 			_prompt_t = 1.0 / 15.0
 			_update_prompt(m.possess_prompt(participant) if m and Settings.button_hints and not over else "")
+			_iprompt_t = 0.0
+		_iprompt_t -= delta
+		if _iprompt_t <= 0.0 or float(_last_iprompt_hold) > 0.0:
+			_iprompt_t = 1.0 / 15.0
+			var info := Interact.prompt_for(participant) if m and not over else {}
+			_last_iprompt_hold = float(info.get("hold", 0.0))
+			_update_iprompt(info)
+			Interact.set_targeted(participant.local_index, Interact.target_for(participant) if not info.is_empty() else null)
 	else:
 		_health_bar.value = 0.0
 		_shown_hr = -1.0
@@ -415,6 +485,9 @@ func _process(delta: float) -> void:
 		_ammo_label.text = ""
 		_ammo_card.visible = false
 		_update_prompt("")
+		if _iprompt.visible:
+			_update_iprompt({})
+			Interact.set_targeted(participant.local_index, null)
 		_last_health = -1.0
 	_damage_flash = move_toward(_damage_flash, 0.0, delta * 1.5)
 	var va := _damage_flash * (0.2 if Settings.reduced_flashing else 0.45)

@@ -10,7 +10,7 @@ extends RefCounted
 
 const ACTIONS := [
 	"move_forward", "move_back", "move_left", "move_right", "jump", "crouch", "sprint",
-	"fire", "alt_fire", "possess", "reload", "special", "camera", "scoreboard", "pause",
+	"fire", "alt_fire", "possess", "interact", "reload", "special", "camera", "scoreboard", "pause",
 ]
 ## Actions that can't be rebound (so the pause menu is always reachable).
 const LOCKED := ["pause"]
@@ -20,7 +20,8 @@ const KB_ONLY := ["move_forward", "move_back", "move_left", "move_right"]
 const LABELS := {
 	"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right",
 	"jump": "Jump / ascend", "crouch": "Brake / descend", "sprint": "Sprint / boost", "fire": "Fire",
-	"alt_fire": "Alt fire / grenade", "possess": "Take over toy / exit", "reload": "Reload", "special": "Special move",
+	"alt_fire": "Alt fire / grenade", "possess": "Take over toy / exit",
+	"interact": "Use object (open, press...)", "reload": "Reload", "special": "Special move",
 	"camera": "First / third person", "scoreboard": "Scoreboard (hold)", "pause": "Pause menu",
 }
 
@@ -39,6 +40,9 @@ static func defaults() -> Dictionary:
 		"fire": {"kb": ["m:%d" % MOUSE_BUTTON_LEFT], "pad": ["a:%d+" % JOY_AXIS_TRIGGER_RIGHT]},
 		"alt_fire": {"kb": ["m:%d" % MOUSE_BUTTON_RIGHT], "pad": ["a:%d+" % JOY_AXIS_TRIGGER_LEFT]},
 		"possess": {"kb": ["k:%d" % KEY_E, "k:%d" % KEY_F], "pad": ["b:%d" % JOY_BUTTON_Y]},
+		# interact shares E with possess and X with reload: when an object is targeted the press uses it,
+		# otherwise the button keeps its old job (HumanController). Versus modes have no objects by default.
+		"interact": {"kb": ["k:%d" % KEY_E], "pad": ["b:%d" % JOY_BUTTON_X]},
 		"reload": {"kb": ["k:%d" % KEY_R], "pad": ["b:%d" % JOY_BUTTON_X]},
 		"special": {"kb": ["k:%d" % KEY_Q], "pad": ["b:%d" % JOY_BUTTON_RIGHT_SHOULDER]},
 		"camera": {"kb": ["k:%d" % KEY_V, "m:%d" % MOUSE_BUTTON_MIDDLE], "pad": ["b:%d" % JOY_BUTTON_RIGHT_STICK]},
