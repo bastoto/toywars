@@ -151,7 +151,11 @@ shelves behind the doors and the open drawers as shortcuts.
   layer, adds it in one go, batches it with `WorldBatch.apply_sliced` (yields every 6 ms), spawns its
   toys a few per frame and bakes its
   contact maps one surface per physics frame (`ContactShadows.slice_setup`). `--house_nothread` = the
-  old main-thread sliced build. The start of a match and teleports still build at once (loading card).
+  old main-thread sliced build. The start of a match builds at once (loading card). `teleport` builds
+  only the marker's own room at once, and only when it is not loaded (it prints `[house] teleport to
+  ...: blocking build`: hide it behind a fade); its neighbour streams in afterwards. `teleport_async`
+  (await it) never blocks: the pawn waits, frozen, while the room streams in, then moves. A teleport into
+  the room that is being streamed cancels that build first.
 - **Lock-step passages (cat flap, vent):** they never count as a way out. Each has a House-owned dark
   tunnel (floor, walls, ceiling: the player stands on something whichever side is loaded) and a veil
   at each end, closed while that end's room is not loaded. Once the player is inside, the room it came
@@ -162,9 +166,24 @@ shelves behind the doors and the open drawers as shortcuts.
   does not start the swap. `house_passages` checks it (most rooms in memory at once: 2).
 - **Freeing a room** happens a piece at a time (props one by one, then the shell's parts, ≤ 4 ms a
   frame); a teleport frees what the new spot does not need before building (never three rooms).
+- **No ping-pong (run 5):** a streamed-in neighbour stays at least 10 s (`MIN_DWELL`) unless the player
+  is right at another door (36); a held neighbour is only swapped for a door within 60 units
+  (`SWITCH_NEAR`) that is 30 better. Door distances are 3D to the opening: a **shut** door is only its
+  crawl gap, so its room is wanted within 28 units of the gap (`SHUT_NEAR`) and let go past 44 after
+  its dwell; behind a **shut, locked** door only within 20 (`LOCKED_NEAR`): a story chapter with locked
+  rooms runs with the hallway alone (+ an open room near the player). `house_circle` flies loops and
+  dips over the cabinet end of the hallway for 120 s: 5 loads (33 before), then checks locked doors and
+  quitting to the menu mid-build.
+- **Exits mid-build** (match replaced, quit to menu, quit): `House._stop_worker` sets the build's cancel
+  flag and waits at most 3 s while pumping the RenderingServer (the worker's mesh read-backs need the
+  main thread); a build that does not stop is detached, never waited on. `HouseLight` stops it first
+  (children leave the tree before the House) and waits for its LUT jobs with the same timeout: an
+  outright wait there could hang at 0% CPU. Every `await` in the build checks the House is still in the
+  tree (`_gone`). `house_rematch` replaces 8 matches mid-build.
 - **Veils fade** (0.4 s, `Mats.fx` alpha: no new shader variant) as soon as both sides are loaded.
-- **Prefetch:** from the hallway a room starts loading when its door is within 96 units; a held room is
-  let go as soon as the player walks away from its door towards another one.
+- **Prefetch:** from the hallway a room behind an open door starts loading when its door is within 96
+  units; a held room is let go when the player walks away from its door towards another door that is
+  within 60 units (and after its dwell).
 - **Choosing the neighbour:** doors ahead of the player's walking direction count 30 units closer, and a
   held neighbour stays while its door is within 36 units or no other door is 30 units better.
 - **Per-room render layers** (`Layers.vis_room`, bits 2–8): a room's geometry is on its own layer and

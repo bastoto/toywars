@@ -93,13 +93,17 @@ with `-Engine "--fixed-fps 60"`: static + VRAM + nodes + draws.**
 |---|---|
 | `menu` (main menu, setup, settings, online) | OK; settings in French with the French system locale |
 | `bots --dur=20` (a quick match) | OK |
-| `story_ch1` (story chapter 1 start and play-through) | OK 4 of 5 runs; one run ended with an access violation and no log (release templates print no crash backtrace); the debug-template build ran it cleanly |
+| `story_ch1` (story chapter 1 start and play-through) | run 4: OK 4 of 5 runs, one access violation. **Root cause (run 5):** a test-script null access, not the game: when the player is knocked over in the bedroom race, `p.pawn` is null until the respawn and `story_scenarios.gd` read `p.pawn.kind` / `global_position` (the debug template prints exactly those two SCRIPT ERRORs; the release VM has no null check). Old exe: 2 of 10 threaded runs crashed, both right after "Player got knocked over", 0 of 9 `--house_nothread` (no knock-over happened in those); every crash = a knock-over. Fixed with `_wait_pawn` / `_has_pawn` guards; `--knockdown` forces the case. New exe: **10 / 10** |
 | `music` | OK, 22 tracks played |
 | `apartment` | OK (streaming, threaded builds) |
 | `house_quitbuild` (quit while a room builds on the worker thread) | OK, debug and release |
-| `ui_menus` | the test drives the menu with pad presses and lands in a match in the export (one more / one less menu entry than in the editor): a test-script issue; with that script error the release build crashes where the debug template reports "Nonexistent function 'top' in base 'Nil'" |
+| `ui_menus` | run 4: the test's blind pad presses land in a match (the home menu gained "Story" above "Quick Play"), then `_ui_menu().top()` on null crashed the release build. Run 5: `_ui_top()` / `_ui_ensure_menu()` log it and go back to the menu |
+| `house_rematch` (matches replaced while a room streams in) | added in run 5 for the `house.gd` `get_tree()` on null; 0 script errors threaded and `--house_nothread` |
 
 No "Cannot open", "not found" or failed-load message in any run: everything loaded by path is in the pack
 (`assets/story/**/*.json` are included explicitly).
 
-Note: a GDScript error that the editor only reports (a method call on null) can crash a release build.
+Note: a GDScript error that the editor only reports (a method call on null) can crash a release build. Every
+release-only crash so far was one of these: run the scenario on the editor or a `-Debug` export and fix
+every SCRIPT ERROR. Budget and story runs print a `[hb]` heartbeat every 5 s from a thread of their own
+(frame count, STALL when no frame ran, match time, House worker state), so a hang leaves a trail.

@@ -955,3 +955,72 @@ func sc_house_rematch(dev: Node) -> void:
 		dev.log_line("round %d: replacing the match while building '%s' (task %d)" % [r + 1, h._building, h._task])
 	await dev.wait(1.0)
 	dev.log_line("HOUSE REMATCH: %d rounds, %d replaced mid-build (check stderr: no SCRIPT ERROR)" % [rounds, hit])
+
+
+## Streaming stability (shot.ps1 -Scenario house_circle): the player circles and hovers mid-hallway near the
+## hall cabinet for --dur seconds (the ch.7 flight pattern): rooms must not load / free in a loop. Then
+## the bedroom and bathroom doors are shut + locked: standing mid-hallway keeps only the hallway (and an
+## open room's neighbour). Then quit to the menu while a room builds (must not hang).
+func sc_house_circle(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
+		"time_limit": 9999.0, "score_limit": 99999})
+	var h: House = m.house
+	var p := m.local_participants()[0]
+	dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	var hx: Transform3D = h.recs.hallway.xform
+	await dev.wait(1.0)
+	var loads0 := 0
+	for id in h.stats:
+		loads0 += int(h.stats[id].loads)
+	var dur := float(dev.args.get("dur", "60"))
+	if dev.args.has("skip_circle"):
+		dur = 0.0
+	var t := 0.0
+	while t < dur:
+		# a lazy loop over the cabinet end of the hallway, rising and falling (radius 26, 20..60 high)
+		var a := t * 0.6
+		var lp := Vector3(-40.0 + cos(a) * 26.0, 40.0 + sin(t * 0.37) * 20.0, sin(a) * 22.0)
+		p.pawn.global_position = hx * lp
+		(p.pawn as CharacterBody3D).velocity = Vector3.ZERO
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	var loads := -loads0
+	for id in h.stats:
+		loads += int(h.stats[id].loads)
+	dev.log_line("circle %.0f s: %d room loads, loaded now %s" % [dur, loads, ", ".join(h.rooms_loaded.keys())])
+	dev.log_line("%s no load ping-pong (%d loads in %.0f s, max %d)" % ["PASS" if loads <= int(dur / 20.0) else "FAIL", loads, dur, int(dur / 20.0)])
+	for ev in h.events.slice(maxi(0, h.events.size() - 12)):
+		dev.log_line("  " + str(ev))
+	# locked doors: only the hallway (the kitchen / living room are open: one of them may be prefetched)
+	for did in ["hallway.door_bedroom", "hallway.door_bathroom"]:
+		Interact.set_state(did, {"open": false, "crawl": true})
+		Interact.set_locked(did, true, "")
+	p.pawn.global_position = hx * Vector3(-40, 0.5, -10)
+	await dev.wait(14.0)
+	var barred := h.rooms_loaded.has("bedroom") or h.rooms_loaded.has("bathroom")
+	dev.log_line("%s locked doors: rooms loaded mid-hallway %s" % ["FAIL" if barred else "PASS", ", ".join(h.rooms_loaded.keys())])
+	# at the bedroom door (the crawl gap): it loads
+	p.pawn.global_position = hx * Vector3(-70, 0.5, 0)
+	var w := 0.0
+	while not h.rooms_loaded.has("bedroom") and w < 15.0:
+		await dev.wait(0.25)
+		w += 0.25
+	dev.log_line("%s at the locked bedroom door: bedroom loads (%.1f s)" % ["PASS" if h.rooms_loaded.has("bedroom") else "FAIL", w])
+	for ev in h.events.slice(maxi(0, h.events.size() - 20)):
+		dev.log_line("  " + str(ev))
+	dev.log_line("  building '%s' task %d queue %s" % [h._building, h._task, str(h._queue)])
+	# quit to the menu in the middle of a streamed build
+	for did in ["hallway.door_bedroom", "hallway.door_bathroom"]:
+		Interact.set_locked(did, false, "")
+	p.pawn.global_position = hx * Vector3(36, 0.5, -24)
+	w = 0.0
+	while h._building == "" and w < 15.0:
+		await get_tree().process_frame
+		w += get_process_delta_time()
+	dev.log_line("quitting to the menu while building '%s' (task %d)" % [h._building, h._task])
+	var q0 := Time.get_ticks_msec()
+	Game.go_to_menu()
+	while Game.match_node != null and Time.get_ticks_msec() - q0 < 20000:
+		await get_tree().process_frame
+	dev.log_line("%s back at the menu in %d ms" % ["PASS" if Game.match_node == null else "FAIL", Time.get_ticks_msec() - q0])
