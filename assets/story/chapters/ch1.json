@@ -40,9 +40,9 @@
 		},
 		{
 			"do": "lock",
-			"id": "bedroom.door",
-			"reason": "The door is wide open... for now.",
-			"reason_fr": "La porte est grande ouverte... pour l'instant."
+			"id": "hallway.door_bedroom",
+			"reason": "Shut tight. The draught from the window keeps it closed.",
+			"reason_fr": "Fermée. Le courant d'air de la fenêtre la garde close."
 		}
 	],
 	"stub_spots": [
@@ -155,20 +155,15 @@
 			"reach": 6.0
 		},
 		{
-			"id": "bedroom.door",
+			"id": "hallway.door_bedroom",
 			"marker": "bedroom.door",
-			"offset": [
-				0,
-				1,
-				4
-			],
 			"verb": "use",
 			"prompt": "Crawl under the door",
 			"prompt_fr": "Passer sous la porte",
 			"requires": [
 				"trooper"
 			],
-			"reach": 6.0
+			"reach": 7.0
 		}
 	],
 	"on_interact": {
@@ -448,6 +443,10 @@
 					"time": 1.5,
 					"on_done": [
 						{
+							"do": "music",
+							"id": "story_lumen_tune"
+						},
+						{
 							"do": "mood",
 							"mood": "cold"
 						},
@@ -483,6 +482,10 @@
 					"text": "Calm Clash down (Bramble packs a punch)",
 					"text_fr": "Calme Clash (Bramble a du punch)",
 					"on_done": [
+						{
+							"do": "music",
+							"id": "rooms"
+						},
 						{
 							"do": "mood",
 							"mood": "normal"
@@ -526,6 +529,17 @@
 						{
 							"do": "dialogue",
 							"id": "c1_dash"
+						},
+						{
+							"do": "unlock",
+							"id": "hallway.door_bedroom"
+						},
+						{
+							"do": "set_state",
+							"id": "hallway.door_bedroom",
+							"patch": {
+								"open": true
+							}
 						}
 					]
 				},
@@ -540,6 +554,7 @@
 						"bedroom.race_2",
 						"bedroom.race_3",
 						"bedroom.race_4",
+						"bedroom.race_5",
 						"bedroom.door"
 					],
 					"text": "Race through the gaps to the door before it shuts!",
@@ -553,8 +568,12 @@
 							"scene": true
 						},
 						{
-							"do": "unlock",
-							"id": "bedroom.door"
+							"do": "set_state",
+							"id": "hallway.door_bedroom",
+							"patch": {
+								"open": false,
+								"crawl": true
+							}
 						}
 					],
 					"save": true
@@ -566,7 +585,7 @@
 				},
 				{
 					"type": "interact",
-					"target": "bedroom.door",
+					"target": "hallway.door_bedroom",
 					"marker": "bedroom.door",
 					"text": "Crawl under the door",
 					"text_fr": "Passe sous la porte"
@@ -585,8 +604,5 @@
 				}
 			]
 		}
-	],
-	"remove_props": [
-		"castle"
 	]
 }

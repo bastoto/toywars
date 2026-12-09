@@ -14,7 +14,7 @@ static func spawn(d: StoryDirector, a: Dictionary) -> void:
 	var kind := str(a.get("kind", "monkey"))
 	var tag := str(a.get("tag", "enemies"))
 	var n := int(a.get("count", 1))
-	var base := (d.house().call("marker", str(a.get("marker", ""))) as Transform3D)
+	var base := d.marker_xform(str(a.get("marker", "")))
 	for i in n:
 		var p := Participant.new()
 		p.id = m._alloc_pid()

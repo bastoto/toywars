@@ -17,13 +17,10 @@ static func start(slot: int, new_game: bool, difficulty := 1) -> void:
 		st.save()
 	StoryState.set_current(st)
 	var chap := StoryData.chapter(st.chapter)
-	var map: Variant
-	if "apartment" in MapLibrary.BUILTIN and false: # TODO(house lane lands): story positions on the apartment
-		map = "apartment"       # house lane: the connected apartment (streams rooms itself)
-	else:
-		map = StoryRooms.map_for(st.room, chap, st.marker)
+	var start_room := st.marker.get_slice(".", 0) if st.marker != "" else st.room
 	Game.start_match({
-		"mode": "story", "map": map, "bots": 0, "time_limit": 1.0e9, "score_limit": 999999,
+		"mode": "story", "map": "apartment", "house_start": start_room, "house_toys": false,
+		"bots": 0, "time_limit": 1.0e9, "score_limit": 999999,
 		"time_of_day": str(chap.get("time_of_day", "morning")), "story_slot": slot, "story_new": false,
 		"locals": [{"name": Settings.player_name, "device": HumanController.DEVICE_ANY, "team": 0}],
 		"interactables": true,

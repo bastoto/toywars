@@ -6,7 +6,7 @@
 	"subtitle_fr": "Chapitre 6 · Samedi matin",
 	"room": "living_room",
 	"time_of_day": "morning",
-	"start": "living_room.start",
+	"start": "living_room.door",
 	"hours": 2.0,
 	"toys": [
 		{
@@ -213,6 +213,17 @@
 		}
 	],
 	"setup": [
+		{
+			"do": "unlock",
+			"id": "hallway.door_living_room"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_living_room",
+			"patch": {
+				"open": true
+			}
+		},
 		{
 			"do": "contents",
 			"id": "living_room.book_2",

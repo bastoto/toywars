@@ -412,7 +412,8 @@ sets) and stingers (possess, lead...). Story-specific tracks that would raise th
 | Night Patrol | sneaky pizzicato + soft clock ticks | ch. 5 stealth | 2:00 loop |
 | BRAVE (ending) | warm, hopeful, the tune in a major key | epilogue + credits | 2:00 |
 
-Until they exist the story uses the room sets and the `possess` / `lead` stingers.
+Ids reserved by the lead: `story_lumen_tune`, `story_lumen_boss`, `story_reveal`, `story_night_patrol`,
+`story_brave`. They are wired (`music` action); until a track exists the room sets keep playing.
 
 ---
 
@@ -423,22 +424,24 @@ player of what exists today. It is not measured with players, and it is based on
 the walking distances and the fights. "Verified" means that `story_smoke` (all objectives solved by script)
 passes and that screenshots were checked. It does **not** mean that a person played the chapter by hand.
 
-| Chapter | Room (single-room fallback until the apartment lands) | Designed | Built | Built now (est.) | Verified playable |
+| Chapter | Where (the connected apartment) | Designed | Built | Built now (est.) | Verified playable |
 |---|---|---|---|---|---|
-| 1 BRAVE | bedroom | 1.5 h | yes (vertical slice: 4 quests, 15 objectives, cutscenes, boss, race, 10 finds) | 20-30 min | yes: `story_ch1` walkthrough + `story_smoke` (screens checked) |
-| 2 The Long Hall | kitchen (the hallway part is told in dialogue for now) | 2 h | partial (3 quests, boss with oven-light mechanic) | 15-20 min | smoke only |
-| 3 High Tide | bathroom | 2 h | partial (1 quest, 8 objectives, boss with plug mechanic) | 15 min | smoke only |
-| 4 Channel Surfing (midpoint) | living room | 2.5 h | partial (4 quests, piano puzzle, letter, the reveal) | 20-25 min | smoke only |
-| 5 Lights Out | bathroom at night | 2 h | partial (stealth, rescue) | 10-15 min | smoke only |
-| 6 The Party Plan | living room | 2 h | partial (siege with 4 waves) | 10-15 min | smoke only |
-| 7 The Winding Key | living room (bookcase top stands in for the hall cabinet) | 1.5 h | partial (ascent, waves, shadow boss, climax, epilogue) | 10-15 min | smoke only |
-| **Main path** | | **13.5 h** | | **~1.7-2.3 h** | |
-| Side quests (§7) | per room | 5-8 h | partial (10 written, one per friend, 2-4 objectives each) | ~40-60 min | data only (offered by room/chapter; not in the smoke) |
-| Collectibles (§8) | all | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | placement probed (`story_finds`: 0 problems), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~3-3.5 h** | |
+| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, Clash boss, Dash race, base camp) | 20-30 min | `story_ch1` walkthrough in the apartment, screenshots read |
+| 2 The Long Hall | hallway (the cabinet signpost), then the kitchen (real fridge, tap, toaster) | 2 h | partial, deepened (4 quests, 22 steps: tap-jet crossing, two-phase Gobble boss, the window talk) | 30-40 min | `story_smoke` |
+| 3 High Tide | hallway, then the bathroom | 2 h | partial, deepened (16 steps: Coco's mirror, the bath taps, two-phase Corkbeard, Gobble faces the ducks) | 25-35 min | `story_smoke` |
+| 4 Channel Surfing (midpoint) | hallway, then the living room (real TV and remote) | 2.5 h | partial (4 quests, piano puzzle, letter, the reveal) | 20-25 min | `story_smoke` |
+| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial (stealth across the hall, rescue) | 10-15 min | `story_smoke` |
+| 6 The Party Plan | living room | 2 h | partial (siege with 4 waves) | 10-15 min | `story_smoke` |
+| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial (flight up the cabinet, waves, shadow boss, climax, epilogue) | 10-15 min | `story_smoke` |
+| **Main path** | | **13.5 h** | | **~2.2-3 h** | |
+| Side quests (§7) | per room | 5-8 h | partial (10 written, one per friend, 2-4 objectives each) | ~40-60 min | `story_side` 10/10 |
+| Collectibles (§8) | all rooms | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | `story_finds` (placement), ch1 pickups played |
+| **Total today** | | **20-25 h** | | **~3.5-4.5 h** | |
 
 The gap between designed and built is mostly in three places:
-- the connected apartment (the hallway, travelling between rooms, revisits with new abilities);
+- revisits: the apartment is connected now, but chapters still mostly stay in one or two rooms; old rooms
+  don't yet open new paths with new abilities (cat flap, vent and climbing come with the house and
+  interact lanes' next milestones);
 - side quests (10 of about 24 planned are written, and they are short);
 - the many collectibles per room.
 
@@ -521,10 +524,10 @@ States the story reads are written as `{key: value}`. "Story locks" means the st
 - `living_room.tv` channel 4 ("Night Lantern") for Lumen's broadcast;
 - `living_room.book_1` (gear) and `book_2` (`cocktail_lance`).
 
-Every other id in the tables above is covered for now by a story **placeholder** (`StoryHotspots`, the
-chapter's `stub_spots`): a press spot at the right place that uses the Interact registry's locks and
-contents and reports through the Interact signals. A placeholder steps aside by itself the moment
-`Interact.find(id)` returns the real object, so the interact lane can build them in any order. Building
+Every other id in the tables above is covered for now by a story **placeholder** (`StoryPlaceholder`,
+the chapter's `stub_spots`): a minimal real Interactable at the right place (same targeting, prompt,
+locks, requirements and containers as the real objects). It is freed the moment a real object with
+the same id is built, so the interact lane can build them in any order. Building
 the bold ones in the bedroom first would turn chapter 1 into a fully physical slice:
 `bedroom.walkie_talkie` (a yellow toy walkie-talkie stands on the desk now), `bedroom.book_*`,
 `bedroom.toy_chest`, `bedroom.door`.
@@ -614,8 +617,8 @@ Each room also needs a `<room>.start` marker, the default spawn when a save or c
   `voice.gd` blips and the drawn `portrait.gd`, the `cutscene.gd` camera rail, `story_menu.gd` (3 slots)
   and `journal.gd`.
 - `story_api.gd`: the only door to the Interact autoload and the House API.
-- `stubs/house_stub.gd`: stands in for the House API until the house lane lands.
-- `story_hotspots.gd`: placeholders for objects the interact lane hasn't built yet (see §12).
+- `story_placeholder.gd`: minimal real Interactables standing in for objects the interact lane hasn't
+  built yet (see §12); freed as soon as the real object with that id exists.
 
 **Data** (`assets/story/`):
 - `cast.json`: speakers (name, colour, voice pitch/timbre, portrait look).
@@ -634,7 +637,10 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - `cutscenes`: `{id: [shots]}`.
 - `first_quest`, `quests`.
 - `stub_spots`: placeholders `[{id, pos | marker + offset, verb, prompt, requires, reach, look}]`, used
-  only while `Interact.find(id)` is null.
+  only while no real object has that id. `pos` values in story data are room-local (the room is the id's
+  prefix, or `room`); markers are the house's (`<room>.<name>`), else the story's own (`story_markers.gd`).
+- Doors: `hallway.door_bedroom|kitchen|bathroom|living_room`, `kitchen.cat_flap`, `bathroom.vent` with
+  `{open}` (and `crawl` for the bedroom door); `lock` = shut with a reason.
 
 **A quest:**
 - `{id, main, title, desc, objectives: [...], on_start, on_done}`.
@@ -648,7 +654,7 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 | `collect` / `have` | item, count | the item is in the bag (a revealed `<container>.item` collected gives it) |
 | `deliver` | item, toy or marker, radius, consume | the hero brings the item there |
 | `possess` / `unpossess` | kind?, toy? | the hero rides that toy / is back on foot |
-| `defeat` | tag | every enemy spawned with that tag is beaten |
+| `defeat` | tag, phases [{below, do}] | every enemy spawned with that tag is beaten; phases fire once when the first one's health drops below a ratio |
 | `race` | checkpoints [markers], time, bonus, kind, radius | all hoops passed in time (it restarts on failure) |
 | `survive` | time, waves [{at, kind, marker, count, tag}] | the time has passed |
 | `stealth` | marker, tag, detect | the marker is reached without a Dimmed toy of that tag hunting you (else back to the checkpoint) |

@@ -24,12 +24,13 @@ var active: Array = []                  ## running quests: {id, def, i (objectiv
 var hud: StoryHud
 var dialogue: DialogueBox
 var cutscene: StoryCutscene
-var hotspots: StoryHotspots
+var _placeholders := {}               ## id -> {sp, pos, yaw, node}: placeholders for unbuilt objects
 var boss: Pawn = null
 var _queue: Array = []                  ## pending actions
 var _busy := 0                          ## >0 while a blocking action (scene dialogue, cutscene, title) runs
 var _events: Array = []                 ## interaction events this tick: [id, verb, actor]
-var _named := {}                        ## toy id -> spawner index (chapter cast)
+var _named := {}                        ## toy id -> spawner {type, xform, toy, timer} (chapter cast)
+var _cast_room := {}                    ## room id -> true once its cast is spawned
 var _enemies := {}                      ## tag -> Array[Pawn]
 var _pickups: Array = []                ## StoryPickup nodes (walk-over collectibles)
 var _last_trooper: Pawn = null
@@ -70,6 +71,49 @@ func house() -> Node:
 	return StoryApi.house(m)
 
 
+# --- places (the apartment: house markers, else the story's own room-local markers) ------------
+
+## A room's placement in the apartment (room-local -> world).
+func room_xform(room: String) -> Transform3D:
+	var recs: Variant = house().get("recs")
+	if recs is Dictionary and (recs as Dictionary).has(room):
+		return (recs as Dictionary)[room].xform
+	return Transform3D.IDENTITY
+
+
+## A room-local point (story data "pos") in world space.
+func local_to_world(room: String, p: Vector3) -> Vector3:
+	return room_xform(room) * p
+
+
+## Marker by name: the house's own markers first, then the story's (StoryMarkers, room-local).
+func marker_xform(name: String) -> Transform3D:
+	var room := name.get_slice(".", 0)
+	var key := name.get_slice(".", 1)
+	var recs: Variant = house().get("recs")
+	if recs is Dictionary and (recs as Dictionary).has(room) and (((recs as Dictionary)[room].room as Dictionary).get("markers", {}) as Dictionary).has(key):
+		return house().call("marker", name)
+	if StoryMarkers.has(name):
+		return room_xform(room) * StoryMarkers.get_xform(name)
+	push_warning("[story] unknown marker " + name)
+	return Transform3D.IDENTITY
+
+
+## Puts a pawn on a marker, loading its room first (behind the house's fade).
+func teleport_to(pawn: Node3D, name: String) -> void:
+	var room := name.get_slice(".", 0)
+	var h := house()
+	var recs: Variant = h.get("recs")
+	var own: bool = recs is Dictionary and (recs as Dictionary).has(room) and (((recs as Dictionary)[room].room as Dictionary).get("markers", {}) as Dictionary).has(name.get_slice(".", 1))
+	h.call("teleport", pawn, name if own else room + ".spawn")
+	if not own:
+		var xf := marker_xform(name)
+		pawn.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin + Vector3.UP * 0.2)
+		if pawn is CharacterBody3D:
+			(pawn as CharacterBody3D).velocity = Vector3.ZERO
+		pawn.reset_physics_interpolation()
+
+
 func ia() -> Node:
 	return StoryApi.interact()
 
@@ -84,10 +128,14 @@ func start() -> void:
 	ix.connect("interacted", _on_interacted)
 	ix.connect("item_revealed", _on_item_revealed)
 	var h := house()
-	if h and h.has_signal("room_entered"):
-		h.connect("room_entered", _on_room_entered)
+	h.connect("room_entered", _on_room_entered)
+	h.connect("room_loaded", _on_room_loaded)
 	_build_ui()
-	_index_named_toys()
+	# the saved / chapter start position (loads its room)
+	var hp := hero()
+	if hp and hp.pawn:
+		teleport_to(hp.pawn, _checkpoint)
+	_spawn_cast_loaded()
 	_place_collectibles()
 	_setup_stub_spots()
 	_build_camp()
@@ -113,26 +161,35 @@ func start() -> void:
 	print("[story] chapter %d '%s' slot %d room %s" % [state.chapter, chap.get("title", "?"), state.slot, state.room])
 
 
-## Placeholders (StoryHotspots) for the objects of the chapter's "stub_spots" the interact lane hasn't
-## built yet; each one steps aside by itself once the real object exists.
+## Placeholders (StoryPlaceholder: minimal real Interactables) for the objects of the chapter's
+## "stub_spots" the interact lane hasn't built yet; freed once the real object exists.
 func _setup_stub_spots() -> void:
-	hotspots = StoryHotspots.new()
-	hotspots.name = "Hotspots"
-	hotspots.director = self
-	add_child(hotspots)
 	for sp in chap.get("stub_spots", []):
-		var pos := marker_pos(str(sp.get("marker", ""))) + MapBuilder.v3(sp.get("offset"), Vector3.ZERO) if sp.has("marker") else MapBuilder.v3(sp.get("pos"), Vector3.ZERO)
-		hotspots.add(str(sp.id), pos, str(sp.get("verb", "use")), str(sp.get("prompt", "Use")), sp.get("requires", []), float(sp.get("reach", 5.0)))
-		if sp.has("look") and hotspots.active(str(sp.id)):
-			# the object itself (only while the interact lane's real one isn't there): removed once used
-			var vis := Node3D.new()
-			vis.name = "StubLook_" + str(sp.id).replace(".", "_")
-			PickupLooks.build(str(sp.look), vis)
-			m.world_root.add_child(vis)
-			vis.global_position = pos
-			vis.rotation.y = deg_to_rad(float(sp.get("rot", 0.0)))
-			if str(state.interact.get("states", {}).get(str(sp.id), {}).get("taken", "")) != "" or state.flags.has("took:" + str(sp.id)):
-				vis.queue_free()
+		var sroom := str(sp.get("room", str(sp.id).get_slice(".", 0)))
+		if sp.has("marker"):
+			sroom = str(sp.marker).get_slice(".", 0)
+		var pos := marker_pos(str(sp.get("marker", ""))) + room_xform(sroom).basis * MapBuilder.v3(sp.get("offset"), Vector3.ZERO) if sp.has("marker") else local_to_world(sroom, MapBuilder.v3(sp.get("pos"), Vector3.ZERO))
+		var yaw := room_xform(sroom).basis.get_euler().y + deg_to_rad(float(sp.get("rot", 0.0)))
+		_placeholders[str(sp.id)] = {"sp": sp, "pos": pos, "yaw": yaw, "node": null}
+	_refresh_placeholders()
+
+
+## A placeholder exists only while no real object has that id.
+func _refresh_placeholders() -> void:
+	var ix := ia()
+	for id in _placeholders:
+		var ph: Dictionary = _placeholders[id]
+		var real: Variant = ix.call("find", id)
+		var node: Variant = ph.node
+		if node != null and is_instance_valid(node):
+			if real != null and real != node:
+				(node as Node).queue_free()
+				ph.node = null
+			continue
+		if real == null:
+			var n := StoryPlaceholder.make(ph.sp, ph.pos, ph.yaw)
+			m.world_root.add_child(n)
+			ph.node = n
 
 
 ## Side quests open by themselves once their chapter (and the main quest named in "after") is reached,
@@ -216,7 +273,7 @@ func _track_respawn() -> void:
 		_last_trooper = p.trooper
 		if not first:
 			# back at the last checkpoint after a knock-out
-			house().call("teleport", p.trooper, _checkpoint)
+			teleport_to(p.trooper, _checkpoint)
 			toast_msg("Back at the checkpoint", "info")
 
 
@@ -258,7 +315,8 @@ func tracked() -> Dictionary:
 	for q in active:
 		if bool(q.def.get("main", false)):
 			return {"quest": q, "obj": current_objective(q)}
-	var room := str(house().call("room_of", Vector3.ZERO)) if m.get("house") == null else ""
+	var pw := hero_pawn()
+	var room := str(house().call("room_of", pw.global_position)) if pw else ""
 	for q in active:
 		if room == "" or str(q.def.get("room", "")) in ["", room]:
 			return {"quest": q, "obj": current_objective(q)}
@@ -362,6 +420,13 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 			return pw != null and not pw.is_toy
 		"defeat":
 			var tag := str(o.get("tag", ""))
+			# boss phases: [{below: health ratio, do: [actions]}], each fires once
+			var phases: Array = o.get("phases", [])
+			if int(q.n) < phases.size() and _enemies.has(tag) and not (_enemies[tag] as Array).is_empty():
+				var b0: Pawn = (_enemies[tag] as Array)[0]
+				if is_instance_valid(b0) and b0.health_ratio() < float(phases[int(q.n)].get("below", 0.5)):
+					_enqueue(phases[int(q.n)].get("do", []))
+					q.n = int(q.n) + 1
 			return _enemies.has(tag) and (_enemies[tag] as Array).is_empty() and q.t > 0.5
 		"race", "timed":
 			return _tick_race(q, o, delta)
@@ -389,7 +454,7 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 			if _spotted(pw, str(o.get("tag", "")), float(o.get("detect", 16.0))):
 				toast_msg(str(o.get("fail", "Spotted! Back to the shadows.")), "fail")
 				Sfx.play_ui("flag_drop", -4.0, false)
-				house().call("teleport", pw, _checkpoint)
+				teleport_to(pw, _checkpoint)
 				return false
 			return _near(pw, str(o.get("marker", "")), float(o.get("radius", 6.0)))
 		"wait":
@@ -540,7 +605,7 @@ func _compare(a: Variant, op: String, b: Variant) -> bool:
 
 
 func marker_pos(name: String) -> Vector3:
-	return (house().call("marker", name) as Transform3D).origin
+	return marker_xform(name).origin
 
 
 func _near(pw: Pawn, marker: String, r: float) -> bool:
@@ -558,9 +623,6 @@ func _near_toy(pw: Pawn, toy_id: String, r: float) -> bool:
 
 func _on_interacted(id: String, verb: String, actor: Node) -> void:
 	_events.append([id, verb, actor])
-	if verb in ["pick_up", "collect"] and m.world_root.has_node("StubLook_" + id.replace(".", "_")):
-		state.flags["took:" + id] = true
-		m.world_root.get_node("StubLook_" + id.replace(".", "_")).queue_free()
 	# items revealed in containers are collected through "<container>.item"
 	if id.ends_with(".item") and verb in ["collect", "pick_up"]:
 		var cont := id.trim_suffix(".item")
@@ -639,7 +701,6 @@ func _collect(cat: String, cid: String) -> void:
 
 
 func _place_collectibles() -> void:
-	var h := house()
 	var all := StoryData.collectibles()
 	for cat in all:
 		for c in all[cat]:
@@ -650,14 +711,12 @@ func _place_collectibles() -> void:
 				ia().call("set_contents", str(c.container), "%s:%s" % [cat, cid])
 				continue
 			var room := str(c.get("room", ""))
-			if room != "" and not bool(h.call("is_loaded", room)):
-				continue
 			var pk := StoryPickup.new()
 			pk.cat = str(cat)
 			pk.cid = cid
-			var pos := MapBuilder.v3(c.get("pos"), Vector3.ZERO)
+			var pos := local_to_world(room, MapBuilder.v3(c.get("pos"), Vector3.ZERO))
 			if c.has("marker"):
-				pos = marker_pos(str(c.marker)) + pos
+				pos = marker_pos(str(c.marker)) + room_xform(room).basis * MapBuilder.v3(c.get("pos"), Vector3.ZERO)
 			pk.position = pos
 			m.world_root.add_child(pk)
 			_pickups.append(pk)
@@ -677,8 +736,7 @@ func _build_camp() -> void:
 	var camp := Node3D.new()
 	camp.name = "StoryCamp"
 	m.world_root.add_child(camp)
-	var xf: Transform3D = h.call("marker", "bedroom.camp")
-	camp.global_transform = xf
+	camp.global_transform = marker_xform("bedroom.camp")
 	for i in n:
 		var s := Node3D.new()
 		s.position = Vector3(-4.0 + (i % 8) * 2.4, 0, -1.0 - (i / 8) * 2.6)
@@ -709,25 +767,38 @@ func pickups() -> Array:
 
 # --- named toys, enemies -----------------------------------------------------------------------
 
-func _index_named_toys() -> void:
+## The chapter's named cast appears room by room, when its room is loaded (story toys only: the
+## apartment's own versus toys are off in story mode, config house_toys = false).
+func _spawn_cast_loaded() -> void:
+	var h := house()
 	var i := 0
-	var room := str(house().call("room_of", Vector3.ZERO)) if house() else state.room
 	for t in chap.get("toys", []):
-		if not StoryRooms.toy_present(t, room):
-			continue
-		if t.has("id"):
-			_named[str(t.id)] = i
+		var room := str(t.get("room", str(t.get("marker", state.room + ".x")).get_slice(".", 0)))
+		var key := str(t.get("id", "toy_%d" % i))
 		i += 1
+		if _named.has(key) or not bool(h.call("is_loaded", room)) or not StoryRooms.toy_present(t, room):
+			continue
+		var xf := marker_xform(str(t.get("marker", room + ".spawn")))
+		var pos := xf.origin + room_xform(room).basis * MapBuilder.v3(t.get("offset"), Vector3.ZERO) + Vector3.UP * 0.2
+		var yaw := xf.basis.get_euler().y if not t.has("rot") else room_xform(room).basis.get_euler().y + deg_to_rad(float(t.rot))
+		var sp := {"type": str(t.type), "xform": Transform3D(Basis(Vector3.UP, yaw), pos), "toy": null, "timer": 0.0}
+		m.toy_spawners.append(sp)
+		m._spawn_toy(sp)
+		_named[key] = sp
+
+
+func _on_room_loaded(room_id: String) -> void:
+	_spawn_cast_loaded()
+	_refresh_placeholders.call_deferred()
+	if room_id == "bedroom":
+		_build_camp()
 
 
 func named_toy(id: String) -> Pawn:
 	if not _named.has(id):
 		return null
-	var i: int = _named[id]
-	if i < m.toy_spawners.size():
-		var t: Variant = m.toy_spawners[i].toy
-		return t if is_instance_valid(t) else null
-	return null
+	var t: Variant = (_named[id] as Dictionary).toy
+	return t if is_instance_valid(t) else null
 
 
 func toy_name(toy: Pawn) -> String:
@@ -863,6 +934,18 @@ func _run_action(a: Dictionary) -> void:
 			StoryEnemies.clear(self, str(a.get("tag", "")))
 		"toast":
 			toast_msg(str(a.get("text", "")), str(a.get("kind", "info")))
+		"music":
+			# story tracks (docs/STORY.md §10); until a track exists the room's sets just keep playing
+			var mid := str(a.get("id", ""))
+			if mid == "" or mid == "rooms":
+				if Game.music.context == "custom":
+					Game.music.context = "match"
+					var tr_id: Variant = Game.music.call("_set_track", Game.music.get("_set"), 0)
+					if str(tr_id) != "":
+						Game.music.play(str(tr_id), 2.0)
+			elif not MusicDirector.meta(mid).is_empty():
+				Game.music.context = "custom"
+				Game.music.play(mid, float(a.get("fade", 1.5)))
 		"sting":
 			Game.music.sting(str(a.get("name", "lead")), false)
 		"sfx":
@@ -870,7 +953,7 @@ func _run_action(a: Dictionary) -> void:
 		"teleport":
 			var p := hero()
 			if p and p.pawn:
-				house().call("teleport", p.pawn, str(a.get("marker", "")))
+				teleport_to(p.pawn, str(a.get("marker", "")))
 		"checkpoint":
 			_checkpoint = str(a.get("marker", _checkpoint))
 			save_now()
@@ -890,7 +973,7 @@ func _run_action(a: Dictionary) -> void:
 		"move_toy":
 			var t := named_toy(str(a.get("toy", "")))
 			if t:
-				var xf: Transform3D = house().call("marker", str(a.get("marker", "")))
+				var xf := marker_xform(str(a.get("marker", "")))
 				t.global_transform = Transform3D(xf.basis, xf.origin + Vector3.UP * 0.3)
 				t.velocity = Vector3.ZERO
 				t.reset_physics_interpolation()
@@ -901,7 +984,7 @@ func _run_action(a: Dictionary) -> void:
 				if t2.occupant:
 					m.eject(t2)
 				Fx.burst(t2.global_position + Vector3.UP * 2.0, StoryEnemies.DIMMED, 2.0)
-				_named.erase(str(a.get("toy", "")))
+				_named[str(a.get("toy", ""))] = {"toy": null, "removed": true}
 				for sp in m.toy_spawners:
 					if sp.toy == t2:
 						sp.toy = null

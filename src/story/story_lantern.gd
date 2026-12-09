@@ -22,7 +22,7 @@ static func place(d: StoryDirector, marker: String, g: String) -> StoryLantern:
 		l.name = "Lumen"
 		d.m.world_root.add_child(l)
 	if marker != "":
-		var xf: Transform3D = d.house().call("marker", marker)
+		var xf := d.marker_xform(marker)
 		l.global_transform = xf
 	l.set_glow(g)
 	return l

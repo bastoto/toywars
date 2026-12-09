@@ -6,7 +6,7 @@
 	"subtitle_fr": "Chapitre 3 · Mercredi, à l'heure dorée",
 	"room": "bathroom",
 	"time_of_day": "golden",
-	"start": "bathroom.start",
+	"start": "hallway.mid",
 	"hours": 2.0,
 	"toys": [
 		{
@@ -49,9 +49,44 @@
 	],
 	"setup": [
 		{
+			"do": "lock",
+			"id": "hallway.door_living_room",
+			"reason": "Shut. Dad is on a video call in there. Not now!",
+			"reason_fr": "Fermée. Papa est en visio là-dedans. Pas maintenant !"
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_bathroom"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_bathroom",
+			"patch": {
+				"open": true
+			}
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_kitchen"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_kitchen",
+			"patch": {
+				"open": true
+			}
+		},
+		{
 			"do": "contents",
 			"id": "bathroom.mirror_cabinet",
 			"item": "pearl"
+		},
+		{
+			"do": "set_state",
+			"id": "bathroom.tap_bath",
+			"patch": {
+				"on": true
+			}
 		}
 	],
 	"stub_spots": [
@@ -158,6 +193,14 @@
 			"desc_fr": "La boîte à musique mène à la salle de bain, où un capitaine règne sur la baignoire.",
 			"objectives": [
 				{
+					"type": "goto",
+					"marker": "bathroom.door",
+					"radius": 9,
+					"text": "The bathroom door is open at last: go in",
+					"text_fr": "La porte de la salle de bain est enfin ouverte : entre",
+					"checkpoint": "hallway.mid"
+				},
+				{
 					"type": "talk",
 					"dialogue": "c3_arrive"
 				},
@@ -195,6 +238,21 @@
 					]
 				},
 				{
+					"type": "interact",
+					"target": "bathroom.mirror_cabinet",
+					"kind": "doll",
+					"marker": "bathroom.vanity_top",
+					"text": "Coco insists on opening her mirror cabinet first",
+					"text_fr": "Coco tient d'abord à ouvrir son armoire à pharmacie",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_mirror",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "goto",
 					"marker": "bathroom.tub_rim",
 					"radius": 9,
@@ -228,6 +286,26 @@
 						}
 					],
 					"save": true
+				},
+				{
+					"type": "interact",
+					"target": "bathroom.tap_bath",
+					"marker": "bathroom.taps",
+					"text": "The bath taps feed the captain's sea: turn them off",
+					"text_fr": "Les robinets nourrissent la mer du capitaine : ferme-les",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c3_taps"
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_taps_off"
+						}
+					],
+					"checkpoint": "bathroom.tub_rim"
 				},
 				{
 					"type": "interact",
@@ -271,7 +349,43 @@
 							"name": "Captain Corkbeard"
 						}
 					],
-					"save": true
+					"save": true,
+					"phases": [
+						{
+							"below": 0.5,
+							"do": [
+								{
+									"do": "dialogue",
+									"id": "c3_crew",
+									"scene": true
+								},
+								{
+									"do": "spawn_enemy",
+									"kind": "ninja",
+									"marker": "bathroom.tub_rim",
+									"tag": "corkbeard",
+									"count": 2,
+									"name": "Dimmed deckhand",
+									"health": 0.6
+								}
+							]
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"kind": "dino",
+					"marker": "bathroom.tub_rim",
+					"radius": 10,
+					"text": "Gobble wants to face the rubber ducks: take him to the bath",
+					"text_fr": "Gobble veut affronter les canards en plastique : emmène-le à la baignoire",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_gobble_brave",
+							"scene": true
+						}
+					]
 				},
 				{
 					"type": "interact",
