@@ -4790,3 +4790,42 @@ func sc_music(dev: Node) -> void:
 	dev.log_line("music memory: %s" % dev.fmt_snapshot(dev.snapshot()))
 	mu.log_events = false
 	mu.hold_scale = 1.0
+
+
+# --- video ---
+## Gameplay capture to share (~40 s). The local player is driven by the bot AI, so the real HUD, camera
+## and audio are recorded. Record with Godot's Movie Maker (fixed frame rate, audio included):
+##   shot.ps1 -Scenario video -Resolution 1920x1080 -Timeout 150 -Engine "--write-movie C:/nospace/raw.avi --fixed-fps 30" -Extra "--map=living_room"
+## Options: --dur=40 --fps=30 --mode=tdm --n=9 --tod=afternoon --map=<room>.
+## Logs "VIDEO_START frame=N" so the match loading can be trimmed off with ffmpeg (-ss N/fps).
+func sc_video(dev: Node) -> void:
+	var fps := int(dev.args.get("fps", "30"))
+	var dur := float(dev.args.get("dur", "40"))
+	var m: Match = await dev.start_match({"mode": str(dev.args.get("mode", "tdm")), "bots": int(dev.args.get("n", "9")),
+		"bot_skill": 0.7, "time_of_day": str(dev.args.get("tod", "afternoon"))})
+	var me := m.local_participants()[0]
+	me.bot_skill = 0.85
+	var bc := m.make_bot_controller(me)
+	m.controllers_root.add_child(bc)
+	me.controller = bc
+	me.camera_fps = false
+	var rs: Vector3 = m.info.get("size", Vector3(144, 92, 112))
+	dev.log_line("VIDEO_START frame=%d fps=%d room=%s" % [Engine.get_frames_drawn(), fps, str(m.map_data.get("name", "?"))])
+	# 1) opening: a slow, low dolly across the room while everyone spawns and runs for the toys
+	var open_frames := int(4.5 * fps)
+	var a := Vector3(-rs.x * 0.40, rs.y * 0.42, rs.z * 0.42)
+	var b := Vector3(-rs.x * 0.05, rs.y * 0.20, rs.z * 0.30)
+	var look_a := Vector3(rs.x * 0.05, 2.0, -rs.z * 0.10)
+	var look_b := Vector3(rs.x * 0.10, 4.0, -rs.z * 0.25)
+	for i in open_frames:
+		var t := smoothstep(0.0, 1.0, float(i) / float(open_frames))
+		dev.camera_at(0, a.lerp(b, t), look_a.lerp(look_b, t))
+		await dev.frames(1)
+	dev.camera_release(0)
+	# 2) gameplay: third person, a stretch in first person, back to third person
+	var rest := maxf(dur - 4.5, 6.0)
+	var segs := [[false, rest * 0.45], [true, rest * 0.25], [false, rest * 0.30]]
+	for s in segs:
+		me.camera_fps = bool(s[0])
+		await dev.frames(int(float(s[1]) * fps))
+	dev.log_line("VIDEO_END frame=%d  %s | %s" % [Engine.get_frames_drawn(), m.mode.hud_text(me), m.mode.status_text(me)])
