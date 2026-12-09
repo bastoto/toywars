@@ -738,5 +738,45 @@
 				"fr": "Elle te regarde encore comme ça, Gobble. Il faut juste être déballé pour le voir. Mmm."
 			}
 		]
+	},
+	"c6_spoon": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "wobble",
+				"en": "Private. Today you held a table against an army. That is not a private's work. Fetch me a wooden spoon: there is a ceremony that must be done properly.",
+				"fr": "Soldat. Aujourd'hui, tu as tenu une table contre une armée. Ce n'est pas le travail d'un soldat. Va me chercher une cuillère en bois : il y a une cérémonie qui doit être faite dans les règles."
+			},
+			{
+				"who": "brick",
+				"en": "He did this to me in 2019. I'm still Sir Brick on Tuesdays.",
+				"fr": "Il m'a fait ça en 2019. Je suis encore Sire Brique le mardi."
+			}
+		]
+	},
+	"c6_knighted": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "wobble",
+				"en": "Kneel. ...Kneel a bit more. You're very short already, but kneel. By the spoon that knighted me, I dub thee Sir Pip of the Cake Table.",
+				"fr": "À genoux. ... Un peu plus. Tu es déjà très petit, mais à genoux. Par la cuillère qui m'a adoubé, je te fais chevalier : Sire Pip de la Table du Gâteau."
+			},
+			{
+				"who": "pip",
+				"en": "Thank you, sir. ...Do I have to stop saluting?",
+				"fr": "Merci, messire. ... Je dois arrêter de saluer ?"
+			},
+			{
+				"who": "wobble",
+				"en": "Never. A knight who still salutes is the best kind. The princess did the same: she knighted me, and then she saluted.",
+				"fr": "Jamais. Un chevalier qui salue encore, c'est le meilleur genre. La princesse a fait pareil : elle m'a adoubé, et puis elle a salué."
+			},
+			{
+				"who": "bramble",
+				"en": "Sir Pip. Mmm. It suits you. Over.",
+				"fr": "Sire Pip. Mmm. Ça te va bien. Terminé."
+			}
+		]
 	}
 }

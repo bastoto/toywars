@@ -201,6 +201,12 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
     dict(type="unpossess", **T("Land", "Atterris")),
     dict(type="goto", toy="gobble", radius=9, **T("Where's Gobble? Follow the rustling wrapping paper", "Où est Gobble ? Suis le bruit du papier cadeau"),
         on_done=[say("c6_wrap")]),
+    # Wobblesworth knights Pip with a wooden spoon from the kitchen
+    dict(type="interact", target="kitchen.cupboard_2", verb="open", **T(
+        "Sir Wobblesworth needs a wooden spoon. The kitchen cupboard by the stove", "Sire Bancal a besoin d'une cuillère en bois. Le placard de la cuisine, près de la cuisinière"),
+        on_start=[say("c6_spoon")]),
+    dict(type="goto", marker="living_room.hearth", radius=14, **T("Bring it to the hearth: kneel", "Apporte-la devant la cheminée : agenouille-toi"),
+        on_done=[say("c6_knighted")]),
     # rest: the evening after the party
     dict(type="goto", marker="living_room.hearth", radius=14, **T(
         "Evening. The party's over. Sit by the fire with your friends", "Le soir. La fête est finie. Assieds-toi près du feu avec tes amis"),
@@ -210,6 +216,14 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
 c6["quests"] = [morning]
 
 d6.update({
+    "c6_spoon": {"mode": "scene", "lines": [
+        L("wobble", "Private. Today you held a table against an army. That is not a private's work. Fetch me a wooden spoon: there is a ceremony that must be done properly.", "Soldat. Aujourd'hui, tu as tenu une table contre une armée. Ce n'est pas le travail d'un soldat. Va me chercher une cuillère en bois : il y a une cérémonie qui doit être faite dans les règles."),
+        L("brick", "He did this to me in 2019. I'm still Sir Brick on Tuesdays.", "Il m'a fait ça en 2019. Je suis encore Sire Brique le mardi.")]},
+    "c6_knighted": {"mode": "scene", "lines": [
+        L("wobble", "Kneel. ...Kneel a bit more. You're very short already, but kneel. By the spoon that knighted me, I dub thee Sir Pip of the Cake Table.", "À genoux. ... Un peu plus. Tu es déjà très petit, mais à genoux. Par la cuillère qui m'a adoubé, je te fais chevalier : Sire Pip de la Table du Gâteau."),
+        L("pip", "Thank you, sir. ...Do I have to stop saluting?", "Merci, messire. ... Je dois arrêter de saluer ?"),
+        L("wobble", "Never. A knight who still salutes is the best kind. The princess did the same: she knighted me, and then she saluted.", "Jamais. Un chevalier qui salue encore, c'est le meilleur genre. La princesse a fait pareil : elle m'a adoubé, et puis elle a salué."),
+        L("bramble", "Sir Pip. Mmm. It suits you. Over.", "Sire Pip. Mmm. Ça te va bien. Terminé.")]},
     "c6_video": {"mode": "scene", "lines": [
         L("pip", "It's the party. Noa in her paper crown, slightly crooked. Théo eating the wrapping paper. Inès laughing so hard she drops the camera.", "C'est la fête. Noa dans sa couronne en papier, un peu de travers. Théo qui mange le papier cadeau. Inès qui rit tellement qu'elle fait tomber la caméra."),
         L("bramble", "And there: Sam, singing. Badly. On purpose. Noa sings worse to beat him. Grandpa taught them that.", "Et là : Sam, qui chante. Faux. Exprès. Noa chante encore plus faux pour gagner. C'est Papi qui leur a appris."),
@@ -387,7 +401,11 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
     dict(type="possess", kind="plane", toy="skylark", checkpoint="hallway.radiator_top", **T("Take off with Skylark", "Décolle avec Alouette")),
     race,
     dict(type="unpossess", checkpoint="hallway.cabinet_top", save=True, **T("Jump out onto the cabinet top", "Saute sur le haut du buffet"),
-        on_done=[{"do": "teleport", "marker": "hallway.cabinet_top"}, {"do": "music", "id": "story_lumen_boss"}, say("c7_face")]),
+        on_done=[{"do": "teleport", "marker": "hallway.cabinet_top"}]),
+    # the top of the cabinet: everything the family put away, before Lumen notices you
+    dict(type="goto", marker="hallway.hall_cabinet_top", radius=6, **T(
+        "The top of the cabinet. Boxes everywhere. Look around, quietly", "Le haut du buffet. Des boîtes partout. Regarde autour de toi, sans bruit"),
+        on_done=[say("c7_boxes"), {"do": "music", "id": "story_lumen_boss"}, say("c7_face")]),
     # Lumen, phase 1: cold beams. Skylark flies Wobblesworth up; Pip takes the shield.
     dict(type="possess", kind="knight", toy="wobble", checkpoint="hallway.cabinet_top", **T(
         "Skylark flew Sir Wobblesworth up! Take his shield", "Alouette a monté Sire Bancal ! Prends son bouclier"),
@@ -467,6 +485,10 @@ d7.update({
         L("lumen_named", "I have heard the boxes up here. The roller skates. The cot. The tape player. Nobody winds them. Nobody even remembers they ran.", "J'ai entendu les boîtes, là-haut. Les patins à roulettes. Le berceau. Le lecteur de cassettes. Personne ne les remonte. Personne ne se souvient même qu'ils marchaient."),
         L("pip", "Noa drew you. Last week. 'MY MOON.' In crayon. She coloured you yellow so hard she broke the crayon.", "Noa t'a dessinée. La semaine dernière. « MA LUNE ». Au crayon. Elle t'a coloriée en jaune si fort qu'elle a cassé le crayon."),
         L("lumen_named", "...Then why does it still feel like going dark?", "... Alors pourquoi ai-je encore l'impression de m'éteindre ?")]},
+    "c7_boxes": {"mode": "scene", "lines": [
+        L("pip", "Boxes. 'INES - SKATES.' 'BABY - COT.' 'JULES - TOOLS - DO NOT THROW AWAY', underlined three times.", "Des boîtes. « INÈS - PATINS. » « BÉBÉ - BERCEAU. » « JULES - OUTILS - NE PAS JETER », souligné trois fois."),
+        L("pip", "Nobody throws anything away in this family. They just put it up high, where it's safe and a bit sad.", "Personne ne jette rien dans cette famille. Ils mettent juste les choses en hauteur, là où c'est à l'abri et un peu triste."),
+        L("bramble", "Bramble to Pip. Then she was never going in the bin. Tell her that. Over.", "Bramble à Pip. Alors elle n'allait jamais finir à la poubelle. Dis-lui ça. Terminé.")]},
     "c7_gather": {"mode": "scene", "lines": [
         L("wobble", "Before we climb: a knight's custom. Everyone says why they came. I came because a princess knighted me with a spoon and I never thanked her.", "Avant l'escalade : une coutume de chevalier. Chacun dit pourquoi il est venu. Moi, parce qu'une princesse m'a adoubé avec une cuillère et que je ne l'ai jamais remerciée."),
         L("skylark", "I came because you let me fly when everyone else said a toy plane was for shelves.", "Je suis venu parce que tu m'as laissé voler quand tout le monde disait qu'un avion jouet, c'était pour les étagères."),

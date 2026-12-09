@@ -5994,6 +5994,36 @@ func sc_ixmem(dev: Node) -> void:
 				dev.log_line("IXMEM   free %-16s x%-3d -> %.2f MB, %d nodes" % [key, (groups[key] as Array).size(), (b0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0, nn - Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
+## A room restored mid-build with its light switch on must come up lit (no add_child error): ch.6 (day),
+## bedroom.light_switch on in the registry, then a story teleport into the bedroom.
+func sc_ixswitch(dev: Node) -> void:
+	var sc = load("res://src/dev/story_scenarios.gd").new()
+	sc.dev = dev
+	var SS = load("res://src/story/story_state.gd")
+	var st = SS.new()
+	st.slot = 2
+	st.chapter = 6
+	st.room = "living_room"
+	st.marker = "living_room.door"
+	st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+	st.save()
+	SS.set_current(null)
+	load("res://src/story/story_launch.gd").start(2, false)
+	await dev.wait(0.5)
+	await sc._attach()
+	Interact.set_state("bedroom.light_switch", {"on": true})
+	sc.d.teleport_to(sc.p.pawn, "bedroom.door")
+	await dev.wait(2.0)
+	var sw = Interact.find("bedroom.light_switch")
+	var lamps: Array = Game.match_node.world_root.find_children("SwitchLamp", "OmniLight3D", true, false)
+	var lit := false
+	for l in lamps:
+		if (l as Node3D).is_visible_in_tree():
+			lit = true
+	dev.log_line("IXSWITCH switch %s on=%s, SwitchLamp nodes %d, lit %s" % ["found" if sw else "MISSING", Interact.get_state("bedroom.light_switch").get("on"), lamps.size(), lit])
+	await dev.shot("switch_bedroom_lit")
+
+
 ## The winding, in real time (not completed by script): ch.7 resumed at the winding objective, the hold driven
 ## through the Interact registry's hold state like a held button, shots spaced through the 4 s.
 func sc_ixwind(dev: Node) -> void:
@@ -6137,6 +6167,7 @@ func sc_ixbeats(dev: Node) -> void:
 				done_by_hand = true
 				var lid := str((quest.objectives[idx] as Dictionary).get("target", ""))
 				Interact.set_locked(lid, false)
+				await dev.wait(1.0) # the key attaches to Lumen once unlocked (Interact polls twice a second)
 				Interact.dev_ignore_range = true
 				var ok: bool = Interact.server_try(sc.p.trooper if sc.p.trooper else sc.p.pawn, lid, "use", true)
 				Interact.dev_ignore_range = false

@@ -464,6 +464,20 @@
 						{
 							"do": "teleport",
 							"marker": "hallway.cabinet_top"
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "hallway.hall_cabinet_top",
+					"radius": 6,
+					"text": "The top of the cabinet. Boxes everywhere. Look around, quietly",
+					"text_fr": "Le haut du buffet. Des boîtes partout. Regarde autour de toi, sans bruit",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_boxes",
+							"scene": true
 						},
 						{
 							"do": "music",
@@ -584,6 +598,13 @@
 							"name": "Dimmed knight"
 						}
 					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_mem2",
+							"scene": true
+						}
+					],
 					"on_start": [
 						{
 							"do": "eject"
@@ -592,13 +613,6 @@
 							"do": "dialogue",
 							"id": "c7_line",
 							"scene": false
-						}
-					],
-					"on_done": [
-						{
-							"do": "dialogue",
-							"id": "c7_mem2",
-							"scene": true
 						}
 					]
 				},

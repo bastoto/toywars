@@ -571,5 +571,25 @@
 				"fr": "... Alors pourquoi ai-je encore l'impression de m'éteindre ?"
 			}
 		]
+	},
+	"c7_boxes": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Boxes. 'INES - SKATES.' 'BABY - COT.' 'JULES - TOOLS - DO NOT THROW AWAY', underlined three times.",
+				"fr": "Des boîtes. « INÈS - PATINS. » « BÉBÉ - BERCEAU. » « JULES - OUTILS - NE PAS JETER », souligné trois fois."
+			},
+			{
+				"who": "pip",
+				"en": "Nobody throws anything away in this family. They just put it up high, where it's safe and a bit sad.",
+				"fr": "Personne ne jette rien dans cette famille. Ils mettent juste les choses en hauteur, là où c'est à l'abri et un peu triste."
+			},
+			{
+				"who": "bramble",
+				"en": "Bramble to Pip. Then she was never going in the bin. Tell her that. Over.",
+				"fr": "Bramble à Pip. Alors elle n'allait jamais finir à la poubelle. Dis-lui ça. Terminé."
+			}
+		]
 	}
 }

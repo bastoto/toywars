@@ -953,6 +953,34 @@
 					]
 				},
 				{
+					"type": "interact",
+					"target": "kitchen.cupboard_2",
+					"verb": "open",
+					"text": "Sir Wobblesworth needs a wooden spoon. The kitchen cupboard by the stove",
+					"text_fr": "Sire Bancal a besoin d'une cuillère en bois. Le placard de la cuisine, près de la cuisinière",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c6_spoon",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.hearth",
+					"radius": 14,
+					"text": "Bring it to the hearth: kneel",
+					"text_fr": "Apporte-la devant la cheminée : agenouille-toi",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_knighted",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "goto",
 					"marker": "living_room.hearth",
 					"radius": 14,
