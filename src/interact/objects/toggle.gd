@@ -22,7 +22,10 @@ var steam_at := Vector3.ZERO        ## kettle: puffs while on
 var default_on := false
 var on_phrase := "Turn on"
 var off_phrase := "Turn off"
-var music := false                  ## a radio: the room's music gets louder / a station plays
+var practical_kind := ""            ## the room's practical light of this kind follows it (Lighting "Practical_<kind>")
+var music_path := ""                ## a radio: this track plays from it (loaded on first use)
+var auto_off := 0.0                 ## > 0: switches itself off after this many seconds (the kettle clicks off)
+var _music: AudioStreamPlayer3D
 var _loop: AudioStreamPlayer3D
 var _steam: Timer
 var _room_lights: Array = []
@@ -59,9 +62,13 @@ func default_state() -> Dictionary:
 	return {state_key: default_on}
 
 
+func _tid() -> String:
+	return target_id if target_id.contains(".") else id.get_slice(".", 0) + "." + target_id
+
+
 func _on() -> bool:
 	if target_id != "":
-		return bool(Interact.get_state(target_id).get(state_key, default_on))
+		return bool(Interact.get_state(_tid()).get(state_key, default_on))
 	return bool(state.get(state_key, default_on))
 
 
@@ -78,11 +85,15 @@ func perform(verb: String, actor: Pawn) -> bool:
 		return false
 	var v := not _on()
 	if target_id != "":
-		Interact.set_state(target_id, {state_key: v})
-		Interact.emit_interacted(target_id, "toggle", actor)
+		Interact.set_state(_tid(), {state_key: v})
+		Interact.emit_interacted(_tid(), "toggle", actor)
 		Interact.set_state(id, {state_key: v})
 	else:
 		Interact.set_state(id, {state_key: v})
+	if v and auto_off > 0.0:
+		get_tree().create_timer(auto_off).timeout.connect(func() -> void:
+			if is_instance_valid(self) and _on():
+				Interact.set_state(id, {state_key: false}))
 	return true
 
 
@@ -107,11 +118,31 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 			create_tween().tween_property(knob, "transform", to, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if room_light:
 		_set_room_light(on)
+	if practical_kind != "":
+		_set_practical(on)
 	if on and loop_name != "" and _loop == null and is_inside_tree():
 		_loop = InteractFx.loop(self, loop_name, loop_db, 8.0, 90.0)
 	elif not on and _loop:
 		InteractFx.stop_loop(_loop, 0.3)
 		_loop = null
+	if music_path != "":
+		if on and _music == null and is_inside_tree() and DisplayServer.get_name() != "headless":
+			var st: AudioStream = load(music_path)
+			if st is AudioStreamOggVorbis:
+				(st as AudioStreamOggVorbis).loop = true
+			_music = AudioStreamPlayer3D.new()
+			_music.stream = st
+			_music.volume_db = -8.0
+			_music.unit_size = 14.0
+			_music.max_distance = 160.0
+			_music.attenuation_filter_cutoff_hz = 3500.0   # a little radio speaker
+			_music.bus = "SFX" if AudioServer.get_bus_index("SFX") >= 0 else "Master"
+			add_child(_music)
+			_music.position = focus
+			_music.play(randf() * 20.0)
+		elif not on and _music:
+			_music.queue_free()
+			_music = null
 	if steam_at != Vector3.ZERO:
 		if on and _steam == null and is_inside_tree():
 			_steam = Timer.new()
@@ -131,6 +162,32 @@ func on_enabled(on: bool) -> void:
 		if _loop:
 			InteractFx.stop_loop(_loop, 0.0)
 			_loop = null
+		if _music:
+			_music.queue_free()
+			_music = null
+
+
+## The practical light Lighting adds for this prop (after the props are built: found on the next frame).
+func _set_practical(on: bool) -> void:
+	var l: Node3D = null
+	var m := Game.match_node
+	if m:
+		var best := 60.0
+		for c in m.world_root.find_children("Practical_" + practical_kind + "*", "Light3D", true, false):
+			var d := (c as Node3D).global_position.distance_to(global_position)
+			if d < best:
+				best = d
+				l = c
+	if l:
+		l.visible = on
+		var f := l.get_node_or_null("Flicker")
+		if f:
+			f.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
+	elif is_inside_tree() and not has_meta("_prac_retry"):
+		set_meta("_prac_retry", true)
+		(func() -> void:
+			if is_instance_valid(self):
+				_set_practical(_on())).call_deferred()
 
 
 func _ceiling_lamps() -> Array:

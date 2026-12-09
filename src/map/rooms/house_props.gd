@@ -36,6 +36,9 @@ const CATALOG := {
 	"toaster": ["Toaster", {}],
 	"kettle": ["Kettle", {}],
 	"utensil_crock": ["Utensil Crock", {}],
+	"microwave": ["Microwave", {}],
+	"radio": ["Radio", {}],
+	"washing_machine": ["Washing Machine", {}],
 	# bathroom
 	"bathtub": ["Bathtub", {}],
 	"toilet": ["Toilet", {}],
@@ -79,7 +82,7 @@ const CATALOG := {
 const STATIC_TYPES := ["board_ramp", "drape", "counter", "wall_cabinet", "range_hood", "fridge", "kitchen_table",
 	"high_chair", "dog_bed", "bathtub", "toilet", "vanity", "towel_rail", "laundry_basket", "bath_scale", "bath_mat",
 	"wall_shelf", "sofa", "armchair", "coffee_table", "tv_stand", "fireplace", "bookcase", "piano", "piano_bench",
-	"floor_lamp", "big_plant", "radiator", "big_rug"]
+	"floor_lamp", "big_plant", "radiator", "big_rug", "microwave", "radio", "washing_machine"]
 ## Groups of physics props.
 const PILE_TYPES := ["cereal_stack", "can_stack", "fruit_bowl", "tp_stack", "game_stack", "brick_tower"]
 
@@ -123,6 +126,7 @@ const FOOT := {
 	"piano_bench": Vector2(30, 12), "floor_lamp": Vector2(9, 9), "big_plant": Vector2(16, 16), "radiator": Vector2(40, 5),
 	"trash_bin": Vector2(9, 9), "tp_stack": Vector2(12, 12), "game_stack": Vector2(20, 14), "brick_tower": Vector2(12, 12),
 	"cereal_stack": Vector2(9, 4), "can_stack": Vector2(12, 5), "fruit_bowl": Vector2(10, 10),
+	"microwave": Vector2(18, 12), "radio": Vector2(11, 5), "washing_machine": Vector2(22, 22),
 }
 
 

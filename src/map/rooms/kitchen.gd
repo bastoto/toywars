@@ -16,6 +16,8 @@ const SOFT := "soft"
 static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	var hw := size.x * 0.5
 	var hd := size.z * 0.5
+	if Interact.build_objects(): # kitchen.light_switch: a pull cord by the door
+		load(IX + "bedroom.gd").switch_cord(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, hd), PI)
 	var h := size.y
 	# subway-tile backsplash panels on the north wall: room.backsplash = [[x0, x1, y0, y1], ...]
 	for r in room.get("backsplash", []):
@@ -118,6 +120,8 @@ static func build(type: String, b: Node3D, params: Dictionary, rng: RandomNumber
 		"toaster": _toaster(b)
 		"kettle": _kettle(b)
 		"utensil_crock": _utensil_crock(b)
+		"microwave": _microwave(b)
+		"radio": radio(b, str(params.get("track", "res://assets/audio/music/toybox_kitchen_a_calm.ogg")))
 		_: return false
 	return true
 
@@ -167,10 +171,29 @@ static func _counter(b: Node3D, params: Dictionary) -> void:
 			else:
 				MeshGen.rbox(Vector3(mw - 1.0, 4.4, 0.8), 0.35, cab, Vector3(cx, drawer_y, fz), b)
 				MeshGen.rbox(Vector3(mw * 0.38, 0.7, 0.7), 0.3, chrome, Vector3(cx, drawer_y, fz + 0.75), b)
-			MeshGen.rbox(Vector3(mw - 1.0, door_h, 0.8), 0.35, cab, Vector3(cx, door_y, fz), b)
-			MeshGen.rbox(Vector3(mw - 5.0, door_h - 4.6, 0.5), 0.7, cab, Vector3(cx, door_y, fz + 0.45), b)
 			var side := 1.0 if mi % 2 == 0 else -1.0
-			MeshGen.rbox(Vector3(0.7, 6.0, 0.7), 0.3, chrome, Vector3(cx + side * (mw * 0.5 - 2.4), door_y + door_h * 0.5 - 5.0, fz + 0.8), b)
+			var door_parent: Node3D = b
+			var door_off := Vector3.ZERO
+			var cup: Node3D = null
+			if Interact.build_objects():
+				# kitchen.cupboard_<n>: the door under drawer n swings open on the side away from its handle
+				var px := cx - side * (mw - 1.0) * 0.5
+				cup = load(IX + "hinge.gd").make(b, "cupboard_%d" % (mi + 1), "Cupboard", Vector3(px, 0, fz), Vector3.UP, -1.6 * side, {"open": "Open the cupboard", "close": "Close the cupboard"})
+				cup.container = true
+				door_parent = cup.leaf
+				door_off = Vector3(-px, 0, -fz)
+				MeshGen.rbox(Vector3(mw - 1.6, door_h - 0.6, 0.2), 0.1, RoomMats.soot(), Vector3(cx, door_y, fz - 0.32), b) # the dark inside
+				MeshGen.rbox(Vector3(mw - 1.8, 0.4, 0.3), 0.1, cab, Vector3(cx, door_y - 1.0, fz - 0.2), b)
+			MeshGen.rbox(Vector3(mw - 1.0, door_h, 0.8), 0.35, cab, door_off + Vector3(cx, door_y, fz), door_parent)
+			MeshGen.rbox(Vector3(mw - 5.0, door_h - 4.6, 0.5), 0.7, cab, door_off + Vector3(cx, door_y, fz + 0.45), door_parent)
+			MeshGen.rbox(Vector3(0.7, 6.0, 0.7), 0.3, chrome, door_off + Vector3(cx + side * (mw * 0.5 - 2.4), door_y + door_h * 0.5 - 5.0, fz + 0.8), door_parent)
+			if cup:
+				cup.grab = door_off + Vector3(cx + side * (mw * 0.5 - 2.4), door_y - door_h * 0.5 + 2.0, fz + 0.8)
+				cup.target_radius = 2.6
+				cup.item_anchor = Node3D.new()
+				cup.item_anchor.position = Vector3(cx, door_y - door_h * 0.5 + 1.0, fz - 0.1)
+				b.add_child(cup.item_anchor)
+				cup.finish([[Vector3(mw - 1.0, door_h, 0.8), door_off + Vector3(cx, door_y, fz)]])
 			mi += 1
 	if has_sink:
 		# a shallow steel basin standing proud of the worktop (rim 1.6 high: its water fills: TapInteract)
@@ -219,12 +242,57 @@ static func _counter(b: Node3D, params: Dictionary) -> void:
 			var kb := MeshGen.rcyl(0.9, 0.9, 0.3, Mats.toy(Color(0.15, 0.15, 0.17), 0.4, "gloss"), Vector3(tx - 7.5 + k * 5.0, drawer_y, fz + 0.9), b, 14)
 			kb.rotation.x = PI * 0.5
 		var oh := door_h
-		MeshGen.rbox(Vector3(tw - 1.0, oh, 0.9), 0.4, steel, Vector3(tx, door_y, fz), b)
-		MeshGen.rbox(Vector3(tw - 6.0, oh - 9.0, 0.4), 0.4, hob, Vector3(tx, door_y - 1.2, fz + 0.5), b)
-		var hb := MeshGen.rcyl(0.5, tw - 4.0, 0.2, chrome, Vector3(tx, door_y + oh * 0.5 - 2.2, fz + 1.7), b, 10)
+		var od: Node3D = b
+		var oo := Vector3.ZERO
+		var oven: Node3D = null
+		if Interact.build_objects():
+			# kitchen.oven: the door drops open on its bottom hinge; kitchen.oven_light (a knob) lights it inside
+			var piv := Vector3(tx, door_y - oh * 0.5, fz + 0.45)
+			oven = load(IX + "hinge.gd").make(b, "oven", "Oven", piv, Vector3.RIGHT, 1.45, {"open": "Open the oven", "close": "Close the oven"})
+			oven.snd_open = "oven_open"
+			oven.snd_close = "oven_close"
+			oven.container = true
+			od = oven.leaf
+			oo = -piv
+			var inside := Node3D.new()
+			b.add_child(inside)
+			MeshGen.rbox(Vector3(tw - 2.4, oh - 1.4, 0.3), 0.1, RoomMats.soot(), Vector3(tx, door_y, fz - 0.4), b)
+			MeshGen.rbox(Vector3(tw - 3.0, 0.3, 0.6), 0.1, chrome, Vector3(tx, door_y - 1.0, fz - 0.1), b) # rack edge
+			var glow := MeshGen.rbox(Vector3(tw - 4.0, oh - 4.0, 0.2), 0.1, Mats.emissive(Color(1.0, 0.62, 0.25), 0.8), Vector3(tx, door_y, fz - 0.2), inside)
+			glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var ol := OmniLight3D.new()
+			ol.position = Vector3(tx, door_y + 2.0, fz + 6.0)
+			ol.light_color = Color(1.0, 0.7, 0.4)
+			ol.light_energy = 2.4
+			ol.omni_range = 46.0
+			ol.omni_attenuation = 0.7
+			ol.shadow_enabled = false
+			inside.add_child(ol)
+			var knob: Node3D = load(IX + "toggle.gd").make(b, "oven_light", "Oven light", Vector3(tx + 7.5, drawer_y, fz + 0.9), "Turn on the oven light", "Turn off the oven light")
+			knob.target_id = "oven"
+			knob.state_key = "light"
+			knob.on_nodes = [inside]
+			knob.focus = Vector3.ZERO
+			knob.knob = Node3D.new()
+			knob.add_child(knob.knob)
+			var kb2 := MeshGen.rcyl(1.0, 1.0, 0.3, Mats.toy(Color(0.95, 0.55, 0.2), 0.4, "gloss"), Vector3(0, 0, 0.1), knob.knob, 14)
+			kb2.rotation.x = PI * 0.5
+			knob.knob_turn = Vector3(0, 0, -PI * 0.5)
+			knob.finish()
+		MeshGen.rbox(Vector3(tw - 1.0, oh, 0.9), 0.4, steel, oo + Vector3(tx, door_y, fz), od)
+		MeshGen.rbox(Vector3(tw - 6.0, oh - 9.0, 0.4), 0.4, hob, oo + Vector3(tx, door_y - 1.2, fz + 0.5), od)
+		var hb := MeshGen.rcyl(0.5, tw - 4.0, 0.2, chrome, oo + Vector3(tx, door_y + oh * 0.5 - 2.2, fz + 1.7), od, 10)
 		hb.rotation.z = PI * 0.5
 		for s in [-1.0, 1.0]:
-			MeshGen.rbox(Vector3(0.6, 0.6, 1.4), 0.2, chrome, Vector3(tx + s * (tw * 0.5 - 3.0), door_y + oh * 0.5 - 2.2, fz + 1.0), b)
+			MeshGen.rbox(Vector3(0.6, 0.6, 1.4), 0.2, chrome, oo + Vector3(tx + s * (tw * 0.5 - 3.0), door_y + oh * 0.5 - 2.2, fz + 1.0), od)
+		if oven:
+			oven.grab = oo + Vector3(tx, door_y + oh * 0.5 - 2.2, fz + 1.7)
+			oven.target_radius = 3.0
+			oven.reach = 8.0
+			oven.item_anchor = Node3D.new()
+			oven.item_anchor.position = Vector3(tx, door_y - 0.6, fz - 0.2)
+			b.add_child(oven.item_anchor)
+			oven.finish([[Vector3(tw - 1.0, oh, 0.9), oo + Vector3(tx, door_y, fz)]])
 		# tea towel hanging over the oven handle
 		var towel := RoomMats.gingham()
 		MeshGen.rbox(Vector3(6.0, 9.0, 0.45), 0.2, towel, Vector3(tx + 4.0, door_y + oh * 0.5 - 6.6, fz + 2.3), b)
@@ -289,18 +357,36 @@ static func _fridge(b: Node3D) -> void:
 	MeshGen.rbox(Vector3(W - 3.0, 2.0, D - 4.0), 0.4, Mats.toy(Color(0.3, 0.31, 0.33), 0.6, "matte"), Vector3(0, 1.0, -1.0), b)
 	var fz := -0.5 + (D - 1.0) * 0.5
 	MeshGen.rbox(Vector3(W - 1.6, 0.4, 0.3), 0.1, RoomMats.soot(), Vector3(0, 45.0, fz + 0.05), b)
-	MeshGen.rbox(Vector3(W - 2.6, H - 47.6, 0.6), 1.6, enamel, Vector3(0, 45.6 + (H - 47.6) * 0.5, fz + 0.15), b)
-	# freezer handle
+	# the freezer door (kitchen.freezer): frosty compartment behind it
+	var fh: Node3D = load(IX + "hinge.gd").make(b, "freezer", "Freezer", Vector3(-W * 0.5 + 0.3, 0, fz), Vector3.UP, -1.75, {"open": "Open the freezer", "close": "Close the freezer"})
+	fh.snd_open = "fridge_open"
+	fh.snd_close = "fridge_close"
+	fh.container = true
+	var fl: Node3D = fh.leaf
+	var xo := W * 0.5 - 0.3
+	MeshGen.rbox(Vector3(W - 2.6, H - 47.6, 0.6), 1.6, enamel, Vector3(xo, 45.6 + (H - 47.6) * 0.5, 0.15), fl)
 	var hy := 54.0
 	var hl := 8.0
-	MeshGen.rcyl(0.6, hl, 0.25, chrome, Vector3(W * 0.5 - 3.0, hy, fz + 1.8), b, 10)
+	MeshGen.rcyl(0.6, hl, 0.25, chrome, Vector3(W - 3.3, hy, 1.8), fl, 10)
 	for s in [-1.0, 1.0]:
-		MeshGen.rbox(Vector3(1.0, 1.0, 1.6), 0.3, chrome, Vector3(W * 0.5 - 3.0, hy + s * (hl * 0.5 - 0.6), fz + 0.9), b)
-	MeshGen.inst(MeshGen.text_mesh("FROSTY", 1.4, 0.15), chrome, Vector3(-4.0, 61.0, fz + 0.5), b)
-	var q := HouseProps.label_quad(b, "fridge_drawing_2", 12.0, Vector3(-1.0, 53.0, fz + 0.5), Vector3(0, 0, 0.03), 0.75, false)
+		MeshGen.rbox(Vector3(1.0, 1.0, 1.6), 0.3, chrome, Vector3(W - 3.3, hy + s * (hl * 0.5 - 0.6), 0.9), fl)
+	MeshGen.inst(MeshGen.text_mesh("FROSTY", 1.4, 0.15), chrome, Vector3(-4.0 + xo, 61.0, 0.5), fl)
+	var q := HouseProps.label_quad(fl, "fridge_drawing_2", 12.0, Vector3(-1.0 + xo, 53.0, 0.5), Vector3(0, 0, 0.03), 0.75, false)
 	var r: Rect2 = HouseArt.R["fridge_drawing_2"]
 	var qh := 12.0 * (r.size.y / r.size.x) * HouseArt.ASPECT
-	MeshGen.sphere(0.6, Mats.toy(Color(0.35, 0.8, 0.4), 0.3, "gloss"), q.position + Vector3(0, qh * 0.5 - 0.8, 0.25), b, 10).scale = Vector3(1, 1, 0.5)
+	MeshGen.sphere(0.6, Mats.toy(Color(0.35, 0.8, 0.4), 0.3, "gloss"), q.position + Vector3(0, qh * 0.5 - 0.8, 0.25), fl, 10).scale = Vector3(1, 1, 0.5)
+	fh.grab = Vector3(W - 3.3, hy - 3.0, 1.8)
+	fh.target_radius = 3.0
+	fh.reach = 9.0
+	fh.finish([[Vector3(W - 2.6, H - 47.6, 1.0), Vector3(xo, 45.6 + (H - 47.6) * 0.5, 0.15)]])
+	# the frosty inside: a shallow compartment cut into the freezer block's face
+	var frost := Mats.toy(Color(0.78, 0.88, 0.95), 0.3, "satin")
+	MeshGen.rbox(Vector3(W - 3.0, H - 48.0, 0.4), 0.2, frost, Vector3(0, 45.6 + (H - 47.6) * 0.5, fz - 0.2), b)
+	MeshGen.rbox(Vector3(6.0, 1.2, 4.0), 0.3, Mats.toy(Color(0.6, 0.85, 0.95), 0.1, "gloss"), Vector3(-5.0, 47.4, fz - 1.8), b)
+	MeshGen.rbox(Vector3(5.0, 3.6, 3.6), 0.6, Mats.toy(Color(0.95, 0.8, 0.85), 0.4, "satin"), Vector3(4.5, 48.6, fz - 1.6), b)
+	fh.item_anchor = Node3D.new()
+	fh.item_anchor.position = Vector3(0, 46.0, fz + 0.8)
+	b.add_child(fh.item_anchor)
 	# the fresh-food door, interior and shelves
 	load(IX + "fridge.gd").build(b, W, H, D, fz)
 	# a box of cereal and a fruit basket on top (out of reach: plane perch)
@@ -642,6 +728,28 @@ static func _toaster(b: Node3D) -> void:
 	MeshGen.rbox(Vector3(6.0, 0.4, 0.2), 0.1, chrome, Vector3(0, 2.0, 2.45), b)
 
 
+## Microwave on the worktop (kitchen.microwave + kitchen.microwave_dial when objects are on).
+static func _microwave(b: Node3D) -> void:
+	if Interact.build_objects():
+		load(IX + "appliances.gd").make_microwave(b, "microwave")
+		return
+	var shell := Mats.toy(Color(0.86, 0.85, 0.82), 0.35, "satin")
+	PropCatalog.solid(b, Vector3(18.0, 11.0, 12.0), Vector3(0, 5.5, 0), shell, 0.5)
+	MeshGen.rbox(Vector3(9.6, 7.4, 0.3), 0.2, Mats.toy(Color(0.1, 0.12, 0.14), 0.05, "gloss"), Vector3(-2.8, 5.5, 6.05), b)
+	MeshGen.rbox(Vector3(3.4, 9.0, 0.3), 0.2, Mats.toy(Color(0.14, 0.14, 0.16), 0.2, "gloss"), Vector3(6.2, 5.5, 6.05), b)
+	MeshGen.rcyl(1.3, 0.8, 0.3, Mats.toy(Color(0.9, 0.9, 0.92), 0.3, "gloss"), Vector3(6.2, 2.8, 6.4), b, 16).rotation.x = PI * 0.5
+
+
+## A retro radio (kitchen.radio / living_room.radio when objects are on: it plays `track`).
+static func radio(b: Node3D, track: String) -> void:
+	if Interact.build_objects():
+		load(IX + "appliances.gd").make_radio(b, "radio", Vector3.ZERO, 0.0, track)
+		return
+	MeshGen.rbox(Vector3(11.0, 6.6, 4.6), 1.2, Mats.toy(Color(0.62, 0.38, 0.22), 0.4, "paint"), Vector3(0, 3.3, 0), b)
+	PropCatalog.box_col(b, Vector3(11.0, 6.6, 4.6), Vector3(0, 3.3, 0))
+	MeshGen.rbox(Vector3(5.6, 4.6, 0.3), 0.6, Mats.toy(Color(0.93, 0.86, 0.7), 0.5, "satin"), Vector3(-2.2, 3.3, 2.35), b)
+
+
 static func _kettle(b: Node3D) -> void:
 	var teal := Mats.toy(Color(0.35, 0.72, 0.78), 0.2, "gloss")
 	var black := Mats.toy(Color(0.15, 0.15, 0.17), 0.4, "gloss")
@@ -655,6 +763,25 @@ static func _kettle(b: Node3D) -> void:
 		hp.append(Vector3(-cos(a) * 2.2, 6.0 + sin(a) * 2.0, 0))
 	MeshGen.inst(MeshGen.tube(hp, 0.4, 6, "kettle_handle"), black, Vector3.ZERO, b)
 	PropCatalog.cyl_collider(b, 3.2, 6.2, Vector3(0, 3.1, 0))
+	if Interact.build_objects():
+		# kitchen.kettle: the switch on its base; it boils, steams from the spout, and clicks off by itself
+		var k: Node3D = load(IX + "toggle.gd").make(b, "kettle", "Kettle", Vector3.ZERO, "Boil the kettle", "Switch off the kettle")
+		k.focus = Vector3(-2.6, 1.0, 1.6)
+		k.target_radius = 2.0
+		k.loop_name = "kettle_boil"
+		k.loop_db = -8.0
+		k.snd_on = "kettle_click"
+		k.snd_off = "kettle_click"
+		k.steam_at = Vector3(5.2, 5.6, 0)
+		k.auto_off = 9.0
+		k.knob = Node3D.new()
+		k.knob.position = Vector3(-2.6, 1.0, 1.6)
+		k.add_child(k.knob)
+		MeshGen.rbox(Vector3(1.2, 0.8, 0.8), 0.3, Mats.toy(Color(0.95, 0.3, 0.25), 0.3, "gloss"), Vector3.ZERO, k.knob)
+		var lamp := MeshGen.sphere(0.35, Mats.emissive(Color(1.0, 0.3, 0.15), 2.0), Vector3(-2.6, 2.0, 2.2), k, 8)
+		k.on_nodes = [lamp]
+		k.knob_dip = Vector3(0, -0.35, 0)
+		k.finish()
 
 
 ## Ceramic crock of wooden spoons, a spatula and a whisk.

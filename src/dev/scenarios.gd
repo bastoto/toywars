@@ -5524,12 +5524,94 @@ func _ixb_bedroom(dev: Node, m, p) -> void:
 
 
 func _ixb_kitchen(dev: Node, m, p) -> void:
-	pass
+	for id in ["kitchen.freezer", "kitchen.microwave", "kitchen.microwave_dial", "kitchen.oven", "kitchen.oven_light", "kitchen.kettle", "kitchen.radio", "kitchen.cupboard_2", "kitchen.light_switch"]:
+		_ix_check(dev, "%s registered" % id, Interact.find(id) != null)
+	await _ixb_try(dev, p, "kitchen.freezer", "open")
+	await dev.wait(0.8)
+	await _ixb_cam(dev, Interact.find("kitchen.freezer"), "kit_freezer", 22.0, 4.0)
+	Interact.set_contents("kitchen.microwave", "gear:2")
+	await _ixb_try(dev, p, "kitchen.microwave", "open")
+	await dev.wait(0.8)
+	await _ixb_cam(dev, Interact.find("kitchen.microwave"), "kit_microwave_open", 16.0, 4.0)
+	await _ixb_try(dev, p, "kitchen.microwave", "close")
+	await dev.wait(0.5)
+	_ix_check(dev, "microwave runs", await _ixb_try(dev, p, "kitchen.microwave_dial", "use") and bool(Interact.get_state("kitchen.microwave").get("running", false)))
+	await dev.wait(1.0)
+	await _ixb_cam(dev, Interact.find("kitchen.microwave"), "kit_microwave_running", 16.0, 4.0)
+	await dev.wait(6.0)
+	_ix_check(dev, "microwave dinged (stopped)", not bool(Interact.get_state("kitchen.microwave").get("running", true)))
+	await _ixb_try(dev, p, "kitchen.oven", "open")
+	await _ixb_try(dev, p, "kitchen.oven_light", "toggle")
+	await dev.wait(0.8)
+	_ix_check(dev, "oven light on kitchen.oven", bool(Interact.get_state("kitchen.oven").get("light", false)))
+	await _ixb_cam(dev, Interact.find("kitchen.oven"), "kit_oven", 22.0, 6.0)
+	await _ixb_try(dev, p, "kitchen.kettle")
+	await dev.wait(1.5)
+	await _ixb_cam(dev, Interact.find("kitchen.kettle"), "kit_kettle", 14.0, 5.0)
+	await _ixb_try(dev, p, "kitchen.radio")
+	await _ixb_cam(dev, Interact.find("kitchen.radio"), "kit_radio", 16.0, 5.0)
+	await _ixb_try(dev, p, "kitchen.cupboard_2", "open")
+	await dev.wait(0.7)
+	await _ixb_cam(dev, Interact.find("kitchen.cupboard_2"), "kit_cupboard", 22.0, 4.0)
+	dev.camera_release(0)
 
 
 func _ixb_bathroom(dev: Node, m, p) -> void:
-	pass
+	for id in ["bathroom.tap_bath", "bathroom.plug", "bathroom.toilet", "bathroom.washing_machine", "bathroom.washing_machine_dial", "bathroom.tap_sink", "bathroom.mirror_cabinet", "bathroom.light_switch"]:
+		_ix_check(dev, "%s registered" % id, Interact.find(id) != null)
+	Interact.set_state("bathroom.tap_bath", {"water": 0.0})
+	await dev.wait(0.6)
+	await _ixb_cam(dev, Interact.find("bathroom.tap_bath"), "bath_empty", 40.0, 22.0)
+	await _ixb_try(dev, p, "bathroom.tap_bath", "toggle")
+	await dev.wait(6.0)
+	var w := float(Interact.get_state("bathroom.tap_bath").get("water", 0.0))
+	_ix_check(dev, "bath fills (water %.2f)" % w, w > 0.2)
+	await _ixb_cam(dev, Interact.find("bathroom.tap_bath"), "bath_filling", 40.0, 22.0)
+	await _ixb_try(dev, p, "bathroom.tap_bath", "toggle")
+	await _ixb_try(dev, p, "bathroom.plug", "pull")
+	await dev.wait(3.0)
+	var w2 := float(Interact.get_state("bathroom.tap_bath").get("water", 1.0))
+	_ix_check(dev, "plug drains (water %.2f < %.2f)" % [w2, w], w2 < w)
+	_ix_check(dev, "toilet flushes", await _ixb_try(dev, p, "bathroom.toilet"))
+	await dev.wait(0.3)
+	await _ixb_cam(dev, Interact.find("bathroom.toilet"), "bath_toilet", 26.0, 10.0)
+	await _ixb_try(dev, p, "bathroom.washing_machine", "open")
+	await dev.wait(0.8)
+	await _ixb_cam(dev, Interact.find("bathroom.washing_machine"), "bath_washer_open", 26.0, 6.0)
+	await _ixb_try(dev, p, "bathroom.washing_machine", "close")
+	await dev.wait(0.5)
+	_ix_check(dev, "washer runs", await _ixb_try(dev, p, "bathroom.washing_machine_dial", "use"))
+	await _ixb_try(dev, p, "bathroom.tap_sink")
+	await _ixb_try(dev, p, "bathroom.mirror_cabinet", "open")
+	await dev.wait(0.8)
+	await _ixb_cam(dev, Interact.find("bathroom.mirror_cabinet"), "bath_cabinet", 24.0, 2.0)
+	dev.camera_release(0)
 
 
 func _ixb_living(dev: Node, m, p) -> void:
-	pass
+	for id in ["living_room.piano_key_1", "living_room.piano_key_8", "living_room.piano_bench", "living_room.lamp", "living_room.fireplace", "living_room.clock", "living_room.radio", "living_room.light_switch", "living_room.book_40"]:
+		_ix_check(dev, "%s registered" % id, Interact.find(id) != null)
+	var notes := []
+	Interact.interacted.connect(func(id: String, verb: String, _a: Node) -> void:
+		if id == "living_room.piano":
+			notes.append(verb))
+	for k in [1, 3, 5, 3, 1]:
+		await _ixb_try(dev, p, "living_room.piano_key_%d" % k)
+		await dev.wait(0.3)
+	_ix_check(dev, "piano relays every key (%d)" % notes.size(), notes.size() == 5)
+	await _ixb_cam(dev, Interact.find("living_room.piano_key_4"), "liv_piano", 26.0, 10.0)
+	Interact.set_contents("living_room.piano_bench", "letter")
+	await _ixb_try(dev, p, "living_room.piano_bench", "open")
+	await dev.wait(1.0)
+	await _ixb_cam(dev, Interact.find("living_room.piano_bench"), "liv_bench", 26.0, 14.0)
+	await _ixb_try(dev, p, "living_room.fireplace")
+	await _ixb_try(dev, p, "living_room.lamp")
+	await dev.wait(0.5)
+	await _ixb_cam(dev, Interact.find("living_room.fireplace"), "liv_fire_out", 50.0, 14.0)
+	await _ixb_try(dev, p, "living_room.fireplace")
+	await _ixb_try(dev, p, "living_room.radio")
+	await _ixb_try(dev, p, "living_room.clock")
+	await _ixb_try(dev, p, "living_room.book_40", "pull")
+	await dev.wait(1.3)
+	await _ixb_cam(dev, Interact.find("living_room.book_40"), "liv_upper_book", 20.0, 8.0)
+	dev.camera_release(0)

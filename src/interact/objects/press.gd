@@ -15,6 +15,8 @@ var relay_id := ""                  ## also report interacted(relay_id, verb) (t
 var effect := Callable()            ## every peer, on a new press: effect.call(self)
 var server_effect := Callable()     ## server, on press: server_effect.call(self, actor)
 var cooldown := 0.25
+var walk_press := false
+var default_state_override := {}             ## physical: stepping on it is enough (piano keys)
 var _area: Area3D
 var _cool := 0.0
 var _cap0 := Transform3D()
@@ -42,7 +44,7 @@ func finish() -> void:
 
 
 func default_state() -> Dictionary:
-	return {}
+	return default_state_override.duplicate()
 
 
 func primary_verb() -> String:
@@ -60,7 +62,8 @@ func perform(verb: String, actor: Pawn) -> bool:
 		server_effect.call(self, actor)
 	Interact.set_state(id, {"presses": int(state.get("presses", 0)) + 1})
 	if relay_id != "":
-		Interact.emit_interacted(relay_id, verb, actor)
+		var rid := relay_id if relay_id.contains(".") else id.get_slice(".", 0) + "." + relay_id
+		Interact.emit_interacted(rid, verb, actor)
 	return true
 
 
@@ -92,7 +95,7 @@ func on_enabled(on: bool) -> void:
 		add_child(_area)
 		_area.body_entered.connect(func(body: Node) -> void:
 			var pw := body as Pawn
-			if pw and pw.alive and (pw.velocity.y < -2.0 or pw.is_toy):
+			if pw and pw.alive and (walk_press or pw.velocity.y < -2.0 or pw.is_toy):
 				Interact.server_try(pw, id, verb_name, true))
 	elif not on and _area:
 		_area.queue_free()

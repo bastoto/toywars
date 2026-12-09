@@ -14,6 +14,8 @@ const IX := "res://src/interact/objects/"
 static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	var hw := size.x * 0.5
 	var hd := size.z * 0.5
+	if Interact.build_objects(): # living_room.light_switch: a pull cord by the door
+		load(IX + "bedroom.gd").switch_cord(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, hd), PI)
 	var h := size.y
 	# fabric drum lamp over the coffee table
 	for lp in room.get("lamps", []):
@@ -229,9 +231,29 @@ static func _fireplace(b: Node3D) -> void:
 		var lg := MeshGen.rcyl(1.5, 14.0, 0.5, log, Vector3(-3.0 + i * 3.0, 2.2 + (1.6 if i == 1 else 0.0), -1.0 + i * 0.6), b, 12)
 		lg.rotation = Vector3(0, 0.5 - i * 0.5, PI * 0.5)
 	var ember := Mats.emissive(Color(1.0, 0.45, 0.12), 2.6)
+	var fire_parent: Node3D = b
+	var fire: Node3D = null
+	if Interact.build_objects():
+		# living_room.fireplace: put the fire out / light it (embers, flames, the firelight)
+		fire = load(IX + "toggle.gd").make(b, "fireplace", "Fireplace", Vector3.ZERO, "Light the fire", "Put out the fire")
+		fire.default_on = true
+		fire.practical_kind = "fire"
+		fire.focus = Vector3(0, 4.0, 4.0)
+		fire.target_radius = 5.0
+		fire.reach = 10.0
+		fire.snd_on = "switch_click"
+		fire.snd_off = "switch_click"
+		fire_parent = Node3D.new()
+		fire.add_child(fire_parent)
+		fire.on_nodes = [fire_parent]
 	for i in 7:
-		var e := MeshGen.inst(MeshGen.blob(Vector3(2.6, 1.2, 2.2), 2.2, 0.0, 10), ember, Vector3(-6.0 + i * 2.0, 0.9, -2.0 + (i % 3)), b)
+		var e := MeshGen.inst(MeshGen.blob(Vector3(2.6, 1.2, 2.2), 2.2, 0.0, 10), ember, Vector3(-6.0 + i * 2.0, 0.9, -2.0 + (i % 3)), fire_parent)
 		e.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if fire:
+		for i in 4:
+			var fl := MeshGen.inst(MeshGen.blob(Vector3(1.6, 4.0, 1.4), 2.0, 0.0, 10), Mats.emissive(Color(1.0, 0.6, 0.2), 2.2), Vector3(-4.5 + i * 3.0, 3.2, -1.0), fire_parent)
+			fl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fire.finish()
 	# the firelight (flickering) comes from Lighting.practicals (prop type "fireplace")
 	# hearth (low step), mantel
 	PropCatalog.solid(b, Vector3(W + 8.0, 0.7, 12.0), Vector3(0, 0.35, D * 0.5 + 5.0), Mats.toy(Color(0.55, 0.56, 0.58), 0.6, "satin"), 0.25)
@@ -246,6 +268,12 @@ static func _fireplace(b: Node3D) -> void:
 	var brass := RoomMats.brass()
 	MeshGen.rbox(Vector3(6.0, 6.4, 3.0), 0.6, RoomMats.dark_wood(), Vector3(0, mt + 3.2, 0.0), b)
 	MeshGen.inst(MeshGen.atlas_disc(2.2, ArtRegions.R["clock"]), Mats.art(0.4, true), Vector3(0, mt + 3.6, 1.55), b)
+	if Interact.build_objects():
+		var ck: Node3D = load(IX + "press.gd").make(b, "clock", "Clock", Vector3(0, mt + 3.6, 1.6), "use", "Wind the clock")
+		ck.snd = "clock_wind"
+		ck.cooldown = 1.6
+		ck.target_radius = 2.4
+		ck.finish()
 	MeshGen.rbox(Vector3(4.0, 0.6, 1.0), 0.25, brass, Vector3(0, mt + 6.7, 0), b)
 	for s in [-1.0, 1.0]:
 		MeshGen.rcyl(1.2, 0.6, 0.2, brass, Vector3(s * 9.0, mt + 0.3, 0.5), b, 14)
@@ -293,7 +321,8 @@ static func _bookcase(b: Node3D, rng: RandomNumberGenerator) -> void:
 			var bh := rng.randf_range(9.0, 13.5)
 			var bd := rng.randf_range(8.0, 10.0)
 			var design := rng.randi() % ArtRegions.BOOK_COUNT
-			if si == 0:
+			# every shelf's books are real (pull them out) when objects are on (bottom shelf only on Low)
+			if si == 0 or (Interact.build_objects() and Settings.quality >= 1):
 				var book := PropCatalog.make_book(30.0, ArtRegions.BOOK_COLORS[design])
 				book.position = Vector3(x + bw * 0.5, shelf_y + bh * 0.5 + 0.02, -D * 0.5 + 1.0 + bd * 0.5)
 				var f := Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(0, 0, bd * 0.5))
@@ -345,6 +374,25 @@ static func _piano(b: Node3D) -> void:
 		if i % 7 in [1, 2, 4, 5, 6]:
 			MeshGen.rbox(Vector3(step * 0.55, 1.0, 4.2), 0.12, keys_black, Vector3(-kw * 0.5 + i * step, 28.2, 11.4), b)
 	MeshGen.rbox(Vector3(kw + 1.0, 1.2, 1.0), 0.3, Mats.toy(Color(0.7, 0.12, 0.14), 0.6, "matte"), Vector3(0, 27.4, 9.2), b)
+	if Interact.build_objects():
+		# living_room.piano_key_1..8: big keys a soldier can stomp on (C4..C5), reported as living_room.piano too
+		for i in 8:
+			var k: Node3D = load(IX + "press.gd").make(b, "piano_key_%d" % (i + 1), "Piano", Vector3(-8.0 + i * 4.0, 27.9, 13.0), "press", "Play a note")
+			k.snd = "piano_%d" % (i + 1)
+			k.relay_id = "piano"
+			k.physical = true
+			k.walk_press = true
+			k.cooldown = 0.18
+			k.target_radius = 1.6
+			k.reach = 6.0
+			k.priority = 0.2
+			k.cap = Node3D.new()
+			k.add_child(k.cap)
+			MeshGen.rbox(Vector3(3.6, 0.35, 6.4), 0.12, keys_white, Vector3(0, 0.15, 0), k.cap)
+			MeshGen.rbox(Vector3(3.4, 0.08, 0.5), 0.03, Mats.toy(Color(0.9, 0.3, 0.3) if i == 0 else Color(0.6, 0.6, 0.62), 0.4, "gloss"), Vector3(0, 0.36, 2.9), k.cap)
+			k.dip = Vector3(0, -0.3, 0)
+			k.turn = Vector3(0.05, 0, 0)
+			k.finish()
 	# music stand with sheet music, brass badge, candle sconces
 	var stand := MeshGen.rbox(Vector3(W * 0.55, 9.0, 0.6), 0.3, black, Vector3(0, 32.5, -0.4), b)
 	stand.rotation.x = -0.2
@@ -368,14 +416,33 @@ static func _piano_bench(b: Node3D) -> void:
 	var D := 11.0
 	var H := 17.0
 	var black := RoomMats.piano_black()
-	PropCatalog.solid(b, Vector3(W, 3.0, D), Vector3(0, H - 1.5, 0), black, 0.6)
-	MeshGen.inst(MeshGen.blob(Vector3(W - 1.0, 1.6, D - 1.0), 4.0, 0.3, 18), Mats.toy(Color(0.5, 0.12, 0.14), 0.5, "satin"), Vector3(0, H + 0.4, 0), b)
+	if Interact.build_objects():
+		# living_room.piano_bench: the seat lifts on its back hinge onto a storage box (container: the letter)
+		PropCatalog.solid(b, Vector3(W - 2.0, 4.0, D - 1.0), Vector3(0, H - 5.0, 0), black, 0.4)
+		MeshGen.rbox(Vector3(W - 4.0, 0.3, D - 3.0), 0.1, Mats.toy(Color(0.5, 0.12, 0.14), 0.6, "matte"), Vector3(0, H - 2.9, 0), b)
+		var piv := Vector3(0, H - 3.0, -D * 0.5)
+		var h: Node3D = load(IX + "hinge.gd").make(b, "piano_bench", "Piano bench", piv, Vector3.RIGHT, -1.9, {"open": "Lift the seat", "close": "Close the seat"})
+		h.snd_open = "chest_open"
+		h.snd_close = "chest_close"
+		h.container = true
+		PropCatalog.mesh(h.leaf, MeshGen.rounded_box(Vector3(W, 3.0, D), 0.6), black, Vector3(0, 1.5, D * 0.5))
+		MeshGen.inst(MeshGen.blob(Vector3(W - 1.0, 1.6, D - 1.0), 4.0, 0.3, 18), Mats.toy(Color(0.5, 0.12, 0.14), 0.5, "satin"), Vector3(0, 3.4, D * 0.5), h.leaf)
+		h.grab = Vector3(0, 1.5, D)
+		h.target_radius = 3.0
+		h.item_anchor = Node3D.new()
+		h.item_anchor.position = Vector3(0, H - 2.7, 0)
+		b.add_child(h.item_anchor)
+		h.finish([[Vector3(W, 3.0, D), Vector3(0, 1.5, D * 0.5)], [Vector3(W, 1.2, D), Vector3(0, 3.6, D * 0.5)]])
+	else:
+		PropCatalog.solid(b, Vector3(W, 3.0, D), Vector3(0, H - 1.5, 0), black, 0.6)
+		MeshGen.inst(MeshGen.blob(Vector3(W - 1.0, 1.6, D - 1.0), 4.0, 0.3, 18), Mats.toy(Color(0.5, 0.12, 0.14), 0.5, "satin"), Vector3(0, H + 0.4, 0), b)
 	for x in [-1.0, 1.0]:
 		for z in [-1.0, 1.0]:
 			var p := Vector3(x * (W * 0.5 - 2.0), 0, z * (D * 0.5 - 1.8))
 			HouseProps.lathe(b, [Vector2(0, 0), Vector2(1.0, 0), Vector2(0.8, 7.0), Vector2(1.2, 9.0), Vector2(1.1, H - 3.0), Vector2(0, H - 3.0)], black, p, "bench_leg", 12)
 			PropCatalog.box_col(b, Vector3(2.2, H - 3.0, 2.2), p + Vector3(0, (H - 3.0) * 0.5, 0))
-	PropCatalog.box_col(b, Vector3(W, 1.2, D), Vector3(0, H + 0.6, 0))
+	if not Interact.build_objects():
+		PropCatalog.box_col(b, Vector3(W, 1.2, D), Vector3(0, H + 0.6, 0))
 
 
 ## Floor lamp with a fabric shade (the light itself: Lighting.practicals).
@@ -392,6 +459,23 @@ static func _floor_lamp(b: Node3D) -> void:
 	PropCatalog.cyl_collider(b, 4.4, 1.6, Vector3(0, 0.8, 0))
 	PropCatalog.box_col(b, Vector3(1.2, 52.0, 1.2), Vector3(0, 27.0, 0))
 	# its light comes from Lighting.practicals (prop type "floor_lamp"), scaled by the time of day
+	if Interact.build_objects():
+		# living_room.lamp: a foot switch on the base turns the bulb and the room's lamp light on and off
+		bulb.free()
+		var t: Node3D = load(IX + "toggle.gd").make(b, "lamp", "Lamp", Vector3.ZERO, "Turn on the lamp", "Turn off the lamp")
+		t.default_on = true
+		t.practical_kind = "lamp"
+		var bl := MeshGen.sphere(1.6, Mats.emissive(Color(1.0, 0.9, 0.7), 3.0), Vector3(0, 55.0, 0), t, 12)
+		bl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		t.on_nodes = [bl]
+		t.focus = Vector3(3.0, 1.4, 1.5)
+		t.target_radius = 1.6
+		t.knob = Node3D.new()
+		t.knob.position = Vector3(3.0, 1.4, 1.5)
+		t.add_child(t.knob)
+		MeshGen.rcyl(1.0, 0.6, 0.2, Mats.toy(Color(0.15, 0.15, 0.17), 0.4, "gloss"), Vector3.ZERO, t.knob, 14)
+		t.knob_dip = Vector3(0, -0.3, 0)
+		t.finish()
 
 
 ## Potted monstera: ceramic pot, stems and big split leaves.
