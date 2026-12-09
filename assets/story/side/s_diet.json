@@ -1,0 +1,59 @@
+{
+	"id": "s_diet",
+	"chapter": 2,
+	"room": "kitchen",
+	"auto": "chapter",
+	"after": "c2_dinner",
+	"title": "Gobble's Diet",
+	"title_fr": "Le régime de Gobble",
+	"desc": "Gobble is hungry, but only for things a shy dinosaur is allowed to eat.",
+	"desc_fr": "Gobble a faim, mais seulement de ce qu'un dinosaure timide a le droit de manger.",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "dino",
+			"text": "Ride Gobble",
+			"text_fr": "Prends le contrôle de Gobble"
+		},
+		{
+			"type": "goto",
+			"marker": "kitchen.pet_corner",
+			"radius": 10,
+			"text": "Sniff out the dog's biscuits (very allowed)",
+			"text_fr": "Flaire les croquettes du chien (très autorisées)",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_diet_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_kit_bone"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_diet_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "Crunchy. Bone-shaped. Smells of dog. Perfect. Am I allowed? I'm allowed. Biscotte never eats them anyway.",
+					"fr": "Croustillant. En forme d'os. Ça sent le chien. Parfait. J'ai le droit ? J'ai le droit. Biscotte ne les mange jamais, de toute façon."
+				},
+				{
+					"who": "pip",
+					"en": "We don't even have a dog.",
+					"fr": "On n'a même pas de chien."
+				},
+				{
+					"who": "gobble",
+					"en": "Then they're definitely for me.",
+					"fr": "Alors elles sont forcément pour moi."
+				}
+			]
+		}
+	}
+}

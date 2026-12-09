@@ -1,0 +1,54 @@
+{
+	"id": "s_concert",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"after": "c4_tune",
+	"title": "Clash's Concert",
+	"title_fr": "Le concert de Clash",
+	"desc": "Clash wants to say sorry to everyone he scared. With music. Backwards.",
+	"desc_fr": "Clash veut s'excuser auprès de tous ceux qu'il a effrayés. En musique. À l'envers.",
+	"objectives": [
+		{
+			"type": "sequence",
+			"targets": [
+				"living_room.piano_key_5",
+				"living_room.piano_key_4",
+				"living_room.piano_key_3",
+				"living_room.piano_key_2",
+				"living_room.piano_key_1"
+			],
+			"marker": "living_room.piano_keys",
+			"text": "Play the scale downwards: 5, 4, 3, 2, 1",
+			"text_fr": "Joue la gamme en descendant : 5, 4, 3, 2, 1",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_concert_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_liv_note"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_concert_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "Five, four, three, two, one... CLASH! That's the sorriest song I know. Do you think they heard?",
+					"fr": "Cinq, quatre, trois, deux, un... CLASH ! C'est la chanson la plus désolée que je connaisse. Tu crois qu'ils ont entendu ?"
+				},
+				{
+					"who": "pip",
+					"en": "The whole house heard, Clash.",
+					"fr": "Toute la maison a entendu, Clash."
+				}
+			]
+		}
+	}
+}

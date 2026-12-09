@@ -622,7 +622,8 @@ Each room also needs a `<room>.start` marker, the default spawn when a save or c
 
 **Data** (`assets/story/`):
 - `cast.json`: speakers (name, colour, voice pitch/timbre, portrait look).
-- `items.json`, `collectibles.json`, `side_quests.json`.
+- `items.json`, `collectibles.json`.
+- `side/<id>.json`: one file per side quest (format below).
 - `chapters/chN.json`.
 - `dialogue/*.json`.
 
@@ -670,6 +671,26 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - position and saving: `teleport`, `checkpoint`, `save`;
 - presentation: `mood {cold|normal}`, `lantern {marker, glow cold|warm|off|remove}`, `toast`, `sting`, `sfx`, `wait`;
 - `launch`: only while the real toaster is missing (placeholder for its launch).
+
+**A side quest** (`assets/story/side/<id>.json`, one file per quest; other lanes add new files only):
+```
+{ "id": "s_nap",                   // = the file name; must not look like a chapter id ("c3_...")
+  "chapter": 1,                    // offered from this chapter on
+  "room": "bedroom",               // where it is tracked on the HUD ("" = anywhere)
+  "auto": "chapter",               // offered automatically (the only mode today)
+  "after": "c1_camp",              // optional: only once this main quest is done
+  "title": "Nap Spot", "title_fr": "Le coin sieste",
+  "desc": "...", "desc_fr": "...",
+  "objectives": [ ...same objective types as main quests... ],
+  "on_start": [actions], "on_done": [actions],
+  "dialogue": { "s_nap_done": {"mode": "scene", "lines": [{"who", "en", "fr"}]} } }  // its own lines
+```
+- Rewards: `{"do": "give_item", "item": "gear:<id>"}` / `"sticker:<id>"` / `"soldier:<id>"` gives a
+  collectible. List it in `collectibles.json` with `"reward": true` so the counters know it.
+- Ids starting with `s_` are taken by the story lane. Other lanes should prefix their own, e.g.
+  `ix_secret_fridge_magnet`.
+- French: put a `<key>_fr` beside each text, or `"fr"` in dialogue lines. `tools/i18n/fr_story.py` picks
+  them up from every JSON under `assets/story/`, so no separate French file is needed.
 
 **A dialogue** (`dialogue/*.json`):
 - `{id: {mode: "scene" | "radio", lines: [{who, en, fr, radio?}]}}`.

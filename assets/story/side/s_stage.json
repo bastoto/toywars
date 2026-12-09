@@ -1,0 +1,70 @@
+{
+	"id": "s_stage",
+	"chapter": 6,
+	"room": "living_room",
+	"auto": "chapter",
+	"title": "Coco's Comeback",
+	"title_fr": "Le retour de Coco",
+	"desc": "Coco hasn't performed since the Great Glitter Incident. A stage, some lights, some music...",
+	"desc_fr": "Coco ne s'est plus produite depuis le Grand Incident des Paillettes. Une scène, des lumières, de la musique...",
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "living_room.lamp",
+			"text": "Switch on the floor lamp (stage lights)",
+			"text_fr": "Allume le lampadaire (les projecteurs)"
+		},
+		{
+			"type": "interact",
+			"target": "living_room.radio",
+			"text": "Put some music on",
+			"text_fr": "Mets de la musique"
+		},
+		{
+			"type": "possess",
+			"kind": "doll",
+			"text": "Ride Coco",
+			"text_fr": "Prends le contrôle de Coco"
+		},
+		{
+			"type": "goto",
+			"marker": "living_room.stage",
+			"radius": 10,
+			"text": "Take the stage: the coffee table",
+			"text_fr": "Monte sur scène : la table basse",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_stage_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_liv_star"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_stage_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Ladies, gentlemen, dinosaurs. Thank you. Thank you. No flowers, please, I'm allergic to plastic flowers.",
+					"fr": "Mesdames, messieurs, dinosaures. Merci. Merci. Pas de fleurs, s'il vous plaît, je suis allergique aux fleurs en plastique."
+				},
+				{
+					"who": "brick",
+					"en": "...That was actually good.",
+					"fr": "... C'était vraiment bien, en fait."
+				},
+				{
+					"who": "coco",
+					"en": "I KNOW, darling.",
+					"fr": "Je SAIS, mon chou."
+				}
+			]
+		}
+	}
+}
