@@ -176,12 +176,15 @@ func schedule_auto_close(id: String) -> void:
 			set_state(id, {"open": false}))
 
 
-## Dev / tests: opens every door, drawer and book in reach of nothing (bots tests with objects open).
+## Dev / tests: worst case - every door and drawer open, every tap running, the TV on (bots and budget
+## tests with objects on).
 func dev_open_all() -> void:
 	for id in _live:
 		var s := get_state(id)
 		if s.has("open") and not (_live[id] is BookInteract):
 			set_state(id, {"open": true})
+		if s.has("on"):
+			set_state(id, {"on": true})
 
 
 ## Every registered id (live objects) - for tools and docs.
@@ -426,7 +429,7 @@ func hold_tick(p: Participant, delta: float) -> void:
 
 func highlight_material() -> StandardMaterial3D:
 	if _hl_mat == null:
-		_hl_mat = Mats.fx(Color(1.0, 0.9, 0.55, 0.2), true)
+		_hl_mat = Mats.fx(Color(1.0, 0.88, 0.5, 0.3), true)
 		_hl_mat.cull_mode = BaseMaterial3D.CULL_BACK
 	return _hl_mat
 
@@ -459,8 +462,8 @@ func _pulse(on: bool) -> void:
 	var m := highlight_material()
 	if on and (_hl_tween == null or not _hl_tween.is_valid()):
 		_hl_tween = create_tween().set_loops()
-		_hl_tween.tween_property(m, "albedo_color:a", 0.28, 0.5).set_trans(Tween.TRANS_SINE)
-		_hl_tween.tween_property(m, "albedo_color:a", 0.1, 0.5).set_trans(Tween.TRANS_SINE)
+		_hl_tween.tween_property(m, "albedo_color:a", 0.42, 0.5).set_trans(Tween.TRANS_SINE)
+		_hl_tween.tween_property(m, "albedo_color:a", 0.18, 0.5).set_trans(Tween.TRANS_SINE)
 	elif not on and _hl_tween:
 		_hl_tween.kill()
 		_hl_tween = null

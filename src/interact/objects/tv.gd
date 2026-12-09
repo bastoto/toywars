@@ -71,7 +71,8 @@ func on_enabled(on: bool) -> void:
 	if not on:
 		_screen_off.material_override = _off_mat_still()
 		_screen_off.visible = true
-		_pic.visible = false
+		if _pic:
+			_pic.visible = false
 		_run(false)
 		_stop_sound()
 		_set_light(true)
@@ -88,6 +89,8 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 	var och := int(old.get("channel", ch))
 	var vol := clampi(int(s.get("volume", 1)), 0, 3)
 	var ovol := int(old.get("volume", vol))
+	if on:
+		_ensure_picture()
 	_show_channel(ch)
 	_set_light(on)
 	if _tween:
@@ -95,8 +98,9 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 	if instant or not is_inside_tree():
 		_screen_off.visible = not on
 		_screen_off.material_override = _off_mat
-		_pic.visible = on
-		_pic.scale = Vector3.ONE
+		if _pic:
+			_pic.visible = on
+			_pic.scale = Vector3.ONE
 		_run(on)
 		if on:
 			_play_sound(ch, vol)
@@ -171,6 +175,14 @@ func _run(on: bool) -> void:
 func _set_light(on: bool) -> void:
 	if _light == null or not is_instance_valid(_light):
 		_light = _find_light()
+		if _light == null and is_inside_tree():
+			# the room's practical lights are added after the props: try again once the build is done
+			(func() -> void:
+				if is_instance_valid(self):
+					_light = _find_light()
+					if _light:
+						_set_light(bool(state.get("on", false)) or not enabled)).call_deferred()
+			return
 	if _light:
 		_light.visible = on
 		var f := _light.get_node_or_null("Flicker")
@@ -210,8 +222,12 @@ func _stop_sound() -> void:
 
 
 func _show_channel(ch: int) -> void:
+	if _pic == null:
+		return
+	_ensure_channel(ch - 1)
 	for i in _chans.size():
-		_chans[i].visible = i == ch - 1
+		if _chans[i]:
+			_chans[i].visible = i == ch - 1
 
 
 func _static_burst() -> void:
@@ -300,19 +316,20 @@ func _off_mat_still() -> Material:
 func _build(button_at: Vector3) -> void:
 	_screen_off.set_meta("still_mat", _screen_off.material_override)
 	_off_mat = RoomMats.black_glass()
+	# the picture is built the first time the TV comes on (versus without objects: never)
+	_build_button(button_at)
+
+
+## Picture root, static and on-screen display (first time on). Channels are built when first shown.
+func _ensure_picture() -> void:
+	if _pic:
+		return
 	_pic = Node3D.new()
 	_pic.name = "Picture"
 	add_child(_pic)
 	for i in CHANNELS:
-		var root := Node3D.new()
-		root.name = "Ch%d" % (i + 1)
-		_pic.add_child(root)
-		_chans.append(root)
+		_chans.append(null)
 		_anims.append([])
-	_ch_hills(_chans[0], _anims[0])
-	_ch_ocean(_chans[1], _anims[1])
-	_ch_space(_chans[2], _anims[2])
-	_ch_lantern(_chans[3], _anims[3])
 	# static (channel change)
 	_static = Node3D.new()
 	_static.position.z = 0.5
@@ -330,7 +347,26 @@ func _build(button_at: Vector3) -> void:
 	for n in _pic.find_children("*", "MeshInstance3D", true, false):
 		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_pic.visible = false
-	# the TV's own power button + its standby light, bottom right of the frame
+
+
+func _ensure_channel(i: int) -> void:
+	if _chans[i] != null:
+		return
+	var root := Node3D.new()
+	root.name = "Ch%d" % (i + 1)
+	_pic.add_child(root)
+	_chans[i] = root
+	match i:
+		0: _ch_hills(root, _anims[0])
+		1: _ch_ocean(root, _anims[1])
+		2: _ch_space(root, _anims[2])
+		_: _ch_lantern(root, _anims[3])
+	for n in root.find_children("*", "MeshInstance3D", true, false):
+		(n as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+## The TV's own power button + its standby light, bottom right of the frame.
+func _build_button(button_at: Vector3) -> void:
 	_button = Node3D.new()
 	_button.position = button_at
 	add_child(_button)

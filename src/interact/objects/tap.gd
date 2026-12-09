@@ -199,7 +199,7 @@ func _build() -> void:
 			highlight_meshes.append(mi)
 	var water_mat := RoomMats.bath_water()
 	_stream = MeshInstance3D.new()
-	_stream.material_override = Mats.toy(Color(0.62, 0.86, 0.95), 0.02, "gloss")
+	_stream.material_override = Mats.toy(Color(0.42, 0.76, 0.97), 0.02, "gloss")
 	_stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_stream)
 	_water = MeshGen.rbox(Vector3(basin_size.x, 0.25, basin_size.y), 0.1, water_mat, basin_center, self)

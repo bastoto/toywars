@@ -49,15 +49,15 @@ static func stop_loop(p: AudioStreamPlayer3D, fade := 0.25) -> void:
 ## Cold mist rolling out of the fridge and sinking to the floor (a couple of seconds).
 static func mist(pos: Vector3, out_dir: Vector3, width: float) -> void:
 	var pm := Particles._cached("ix_mist_%.1f" % width, func() -> ParticleProcessMaterial:
-		var m := Particles._pm(Vector3(0, -0.2, 1), 30.0, Vector2(1.2, 2.6), Vector3(0, -1.6, 0), Vector2(2.2, 3.6))
+		var m := Particles._pm(Vector3(0, -0.2, 1), 30.0, Vector2(1.2, 2.6), Vector3(0, -1.6, 0), Vector2(3.2, 5.2))
 		m.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 		m.emission_box_extents = Vector3(width * 0.5, 6.0, 0.6)
 		m.damping_min = 0.6
 		m.damping_max = 1.2
 		m.scale_curve = Particles._curve([Vector2(0, 0.4), Vector2(1, 1.6)])
-		m.color_ramp = Particles._ramp([Color(0.8, 0.9, 1.0, 0.0), Color(0.82, 0.92, 1.0, 0.22), Color(0.86, 0.94, 1.0, 0.0)])
+		m.color_ramp = Particles._ramp([Color(0.8, 0.9, 1.0, 0.0), Color(0.82, 0.92, 1.0, 0.14), Color(0.86, 0.94, 1.0, 0.0)])
 		return m)
-	var amount := 18 if Settings.quality >= 1 else 8
+	var amount := 12 if Settings.quality >= 1 else 6
 	Particles.emit(pos, amount, 2.6, Particles._quad(false, false), pm, true, 0.15, Particles.basis_along(-out_dir))
 
 

@@ -148,6 +148,7 @@ static func _unpack(a: Array) -> Transform3D:
 
 func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 	target_radius = maxf(book.book_t * 0.6, 1.2) if not bool(s.get("pulled", false)) else maxf(book.book_h * 0.35, 2.0)
+	hold_time = 0.0 if bool(s.get("pulled", false)) else 0.45 # pulling a book out of a tight shelf: hold
 	var open := bool(s.get("open", false))
 	var was := bool(old.get("open", false))
 	var xfa: Array = s.get("xf", [])
