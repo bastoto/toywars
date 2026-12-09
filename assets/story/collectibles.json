@@ -278,7 +278,7 @@
 		{
 			"id": "g_kit_drawer",
 			"room": "kitchen",
-			"container": "kitchen.drawer_1",
+			"container": "kitchen.fridge",
 			"note": "Every clock in this house was wound by my hands. Now it is your turn. - J.",
 			"note_fr": "Chaque horloge de cette maison a été remontée par mes mains. C'est ton tour, maintenant. - J."
 		},

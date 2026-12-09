@@ -512,6 +512,36 @@ States the story reads are written as `{key: value}`. "Story locks" means the st
 | `living_room.clock` (mantel) | use | flavour |
 | `living_room.sofa_cushion_<n>` | pull / push | lift a cushion: hidden collectibles, Brick's remote (side quest) |
 
+**Ids already aligned with milestone A** (story data now targets them):
+- `kitchen.drawer_3` holds `seven_key` (side quest);
+- `kitchen.fridge` holds a watch gear;
+- `living_room.remote_power` with `set_requires(... ["teddy", "tank", "dino"])` in chapter 4;
+- `living_room.remote` (any button);
+- `living_room.tv` channel 4 ("Night Lantern") for Lumen's broadcast;
+- `living_room.book_1` (gear) and `book_2` (`cocktail_lance`).
+
+Every other id in the tables above is covered for now by a story **placeholder** (`StoryHotspots`, the
+chapter's `stub_spots`): a press spot at the right place that uses the Interact registry's locks and
+contents and reports through the Interact signals. A placeholder steps aside by itself the moment
+`Interact.find(id)` returns the real object, so the interact lane can build them in any order. Building
+the bold ones in the bedroom first would turn chapter 1 into a fully physical slice:
+`bedroom.walkie_talkie` (a yellow toy walkie-talkie stands on the desk now), `bedroom.book_*`,
+`bedroom.toy_chest`, `bedroom.door`.
+
+**Item models wanted** (revealed items; today any other id shows a gold star):
+
+| Item id (or prefix) | Look |
+|---|---|
+| `button_eye` | a dark brown 4-hole coat button (Bramble's eye) |
+| `seven_key`, `winding_key` | a brass wind-up key (key model ok) |
+| `gear:*` | a small brass gear (gear model ok) |
+| `soldier:*` | a little green army man |
+| `sticker:*` | a pink star sticker |
+| `pearl` | a pearly bath bead |
+| `cocktail_lance` | a cocktail stick with a paper flag |
+| `brick_remote` | a small RC remote with a tank sticker |
+| `letter`, `photo`, `walkie` | the existing models |
+
 **Pickups the story places itself** (collectibles lying around: green soldiers, watch gears,
 stickers) are auto-collected by walking over them (story code, `src/story/`), so they need nothing from
 the interact lane. Items inside containers use `set_contents` + the revealed `<container>.item`.
@@ -582,8 +612,9 @@ Each room also needs a `<room>.start` marker, the default spawn when a save or c
 - `ui/`: HUD (objective, compass, waypoint, toasts, boss bar, titles), dialogue box with the synthesized
   `voice.gd` blips and the drawn `portrait.gd`, the `cutscene.gd` camera rail, `story_menu.gd` (3 slots)
   and `journal.gd`.
-- `story_api.gd` + `stubs/`: the only door to the Interact and House APIs. The stubs go once those lanes
-  are merged.
+- `story_api.gd`: the only door to the Interact autoload and the House API.
+- `stubs/house_stub.gd`: stands in for the House API until the house lane lands.
+- `story_hotspots.gd`: placeholders for objects the interact lane hasn't built yet (see §12).
 
 **Data** (`assets/story/`):
 - `cast.json`: speakers (name, colour, voice pitch/timbre, portrait look).
@@ -601,7 +632,8 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - `on_interact`: `{object id: [actions]}`, flavour reactions.
 - `cutscenes`: `{id: [shots]}`.
 - `first_quest`, `quests`.
-- `stub_spots`: fake hotspots for testing before the interact lane lands.
+- `stub_spots`: placeholders `[{id, pos | marker + offset, verb, prompt, requires, reach, look}]`, used
+  only while `Interact.find(id)` is null.
 
 **A quest:**
 - `{id, main, title, desc, objectives: [...], on_start, on_done}`.
@@ -630,7 +662,7 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - enemies: `spawn_enemy {kind, marker, tag, count, boss, health, shielded, wreck}`, `unshield {tag}`, `clear_enemies`;
 - position and saving: `teleport`, `checkpoint`, `save`;
 - presentation: `mood {cold|normal}`, `lantern {marker, glow cold|warm|off|remove}`, `toast`, `sting`, `sfx`, `wait`;
-- `launch`: stub only.
+- `launch`: only while the real toaster is missing (placeholder for its launch).
 
 **A dialogue** (`dialogue/*.json`):
 - `{id: {mode: "scene" | "radio", lines: [{who, en, fr, radio?}]}}`.

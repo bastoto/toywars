@@ -1,87 +1,577 @@
 {
 	"chapter": 4,
-	"title": "Channel Surfing", "title_fr": "Zapping",
-	"subtitle": "Chapter 4 · Thursday afternoon", "subtitle_fr": "Chapitre 4 · Jeudi après-midi",
-	"room": "living_room", "time_of_day": "afternoon", "start": "living_room.start",
+	"title": "Channel Surfing",
+	"title_fr": "Zapping",
+	"subtitle": "Chapter 4 · Thursday afternoon",
+	"subtitle_fr": "Chapitre 4 · Jeudi après-midi",
+	"room": "living_room",
+	"time_of_day": "afternoon",
+	"start": "living_room.start",
 	"hours": 2.5,
 	"toys": [
-		{"id": "bramble", "type": "teddy", "name": "Bramble", "marker": "living_room.coffee_table", "offset": [-4, 0, 8], "rot": 0},
-		{"id": "skylark", "type": "plane", "name": "Skylark", "name_fr": "Alouette", "marker": "living_room.coffee_table", "offset": [2, 0, -12], "rot": 90},
-		{"id": "brick", "type": "tank", "name": "Brick", "name_fr": "Brique", "marker": "living_room.armchair", "offset": [-16, 0, -6], "rot": 180},
-		{"id": "clash", "type": "monkey", "name": "Clash", "marker": "living_room.start", "offset": [-8, 0, -6]}
+		{
+			"id": "bramble",
+			"type": "teddy",
+			"name": "Bramble",
+			"marker": "living_room.coffee_table",
+			"offset": [
+				-4,
+				0,
+				8
+			],
+			"rot": 0
+		},
+		{
+			"id": "skylark",
+			"type": "plane",
+			"name": "Skylark",
+			"name_fr": "Alouette",
+			"marker": "living_room.coffee_table",
+			"offset": [
+				2,
+				0,
+				-12
+			],
+			"rot": 90
+		},
+		{
+			"id": "brick",
+			"type": "tank",
+			"name": "Brick",
+			"name_fr": "Brique",
+			"marker": "living_room.armchair",
+			"offset": [
+				-16,
+				0,
+				-6
+			],
+			"rot": 180
+		},
+		{
+			"id": "clash",
+			"type": "monkey",
+			"name": "Clash",
+			"marker": "living_room.start",
+			"offset": [
+				-8,
+				0,
+				-6
+			]
+		}
 	],
 	"setup": [
-		{"do": "lock", "id": "living_room.piano_bench", "reason": "Locked. There's a little music-note lock on it.", "reason_fr": "Fermé. Il y a un petit cadenas en forme de note de musique."},
-		{"do": "contents", "id": "living_room.piano_bench", "item": "letter"}
+		{
+			"do": "lock",
+			"id": "living_room.piano_bench",
+			"reason": "Locked. There's a little music-note lock on it.",
+			"reason_fr": "Fermé. Il y a un petit cadenas en forme de note de musique."
+		},
+		{
+			"do": "contents",
+			"id": "living_room.piano_bench",
+			"item": "letter"
+		},
+		{
+			"do": "requires",
+			"id": "living_room.remote_power",
+			"kinds": [
+				"teddy",
+				"tank",
+				"dino"
+			]
+		}
 	],
 	"stub_spots": [
-		{"id": "living_room.remote", "marker": "living_room.remote", "verb": "press", "prompt": "Press the big button on the remote", "prompt_fr": "Appuyer sur le gros bouton de la télécommande", "requires": ["teddy", "tank", "dino"], "reach": 6.0},
-		{"id": "living_room.tv", "marker": "living_room.tv_front", "offset": [10, 2, 0], "verb": "toggle", "prompt": "Look at the TV", "prompt_fr": "Regarder la télé", "reach": 9.0},
-		{"id": "living_room.piano_key_1", "pos": [60, 28, -64], "verb": "press", "prompt": "Press key 1", "prompt_fr": "Appuyer sur la touche 1", "reach": 2.6},
-		{"id": "living_room.piano_key_2", "pos": [64, 28, -64], "verb": "press", "prompt": "Press key 2", "prompt_fr": "Appuyer sur la touche 2", "reach": 2.6},
-		{"id": "living_room.piano_key_3", "pos": [68, 28, -64], "verb": "press", "prompt": "Press key 3", "prompt_fr": "Appuyer sur la touche 3", "reach": 2.6},
-		{"id": "living_room.piano_key_4", "pos": [72, 28, -64], "verb": "press", "prompt": "Press key 4", "prompt_fr": "Appuyer sur la touche 4", "reach": 2.6},
-		{"id": "living_room.piano_key_5", "pos": [76, 28, -64], "verb": "press", "prompt": "Press key 5", "prompt_fr": "Appuyer sur la touche 5", "reach": 2.6},
-		{"id": "living_room.piano_bench", "marker": "living_room.piano_bench", "verb": "open", "prompt": "Open the piano bench", "prompt_fr": "Ouvrir le banc du piano", "reach": 7.0},
-		{"id": "living_room.sofa_cushion_1", "marker": "living_room.under_sofa", "verb": "push", "prompt": "Crawl under the sofa", "prompt_fr": "Ramper sous le canapé", "requires": ["trooper"], "reach": 6.0},
-		{"id": "living_room.clock", "marker": "living_room.mantel", "verb": "read", "prompt": "Read the clock", "prompt_fr": "Lire l'heure", "reach": 6.0}
+		{
+			"id": "living_room.remote",
+			"marker": "living_room.remote",
+			"verb": "press",
+			"prompt": "Press the big button on the remote",
+			"prompt_fr": "Appuyer sur le gros bouton de la télécommande",
+			"requires": [
+				"teddy",
+				"tank",
+				"dino"
+			],
+			"reach": 6.0
+		},
+		{
+			"id": "living_room.tv",
+			"marker": "living_room.tv_front",
+			"offset": [
+				10,
+				2,
+				0
+			],
+			"verb": "toggle",
+			"prompt": "Look at the TV",
+			"prompt_fr": "Regarder la télé",
+			"reach": 9.0
+		},
+		{
+			"id": "living_room.piano_key_1",
+			"pos": [
+				60,
+				28,
+				-64
+			],
+			"verb": "press",
+			"prompt": "Press key 1",
+			"prompt_fr": "Appuyer sur la touche 1",
+			"reach": 2.6
+		},
+		{
+			"id": "living_room.piano_key_2",
+			"pos": [
+				64,
+				28,
+				-64
+			],
+			"verb": "press",
+			"prompt": "Press key 2",
+			"prompt_fr": "Appuyer sur la touche 2",
+			"reach": 2.6
+		},
+		{
+			"id": "living_room.piano_key_3",
+			"pos": [
+				68,
+				28,
+				-64
+			],
+			"verb": "press",
+			"prompt": "Press key 3",
+			"prompt_fr": "Appuyer sur la touche 3",
+			"reach": 2.6
+		},
+		{
+			"id": "living_room.piano_key_4",
+			"pos": [
+				72,
+				28,
+				-64
+			],
+			"verb": "press",
+			"prompt": "Press key 4",
+			"prompt_fr": "Appuyer sur la touche 4",
+			"reach": 2.6
+		},
+		{
+			"id": "living_room.piano_key_5",
+			"pos": [
+				76,
+				28,
+				-64
+			],
+			"verb": "press",
+			"prompt": "Press key 5",
+			"prompt_fr": "Appuyer sur la touche 5",
+			"reach": 2.6
+		},
+		{
+			"id": "living_room.piano_bench",
+			"marker": "living_room.piano_bench",
+			"verb": "open",
+			"prompt": "Open the piano bench",
+			"prompt_fr": "Ouvrir le banc du piano",
+			"reach": 7.0
+		},
+		{
+			"id": "living_room.sofa_cushion_1",
+			"marker": "living_room.under_sofa",
+			"verb": "push",
+			"prompt": "Crawl under the sofa",
+			"prompt_fr": "Ramper sous le canapé",
+			"requires": [
+				"trooper"
+			],
+			"reach": 6.0
+		},
+		{
+			"id": "living_room.clock",
+			"marker": "living_room.mantel",
+			"verb": "read",
+			"prompt": "Read the clock",
+			"prompt_fr": "Lire l'heure",
+			"reach": 6.0
+		},
+		{
+			"id": "living_room.remote_power",
+			"marker": "living_room.remote",
+			"verb": "press",
+			"prompt": "Press the power button",
+			"prompt_fr": "Appuyer sur le bouton marche",
+			"requires": [
+				"teddy",
+				"tank",
+				"dino"
+			],
+			"reach": 6.0
+		}
 	],
 	"on_interact": {
-		"living_room.piano_key_1": [{"do": "sfx", "name": "flag_return", "db": -6}],
-		"living_room.piano_key_2": [{"do": "sfx", "name": "flag_return", "db": -6}],
-		"living_room.piano_key_3": [{"do": "sfx", "name": "flag_return", "db": -6}],
-		"living_room.piano_key_4": [{"do": "sfx", "name": "flag_return", "db": -6}],
-		"living_room.piano_key_5": [{"do": "sfx", "name": "flag_return", "db": -6}],
-		"living_room.clock": [{"do": "dialogue", "id": "c4_clock"}]
+		"living_room.piano_key_1": [
+			{
+				"do": "sfx",
+				"name": "flag_return",
+				"db": -6
+			}
+		],
+		"living_room.piano_key_2": [
+			{
+				"do": "sfx",
+				"name": "flag_return",
+				"db": -6
+			}
+		],
+		"living_room.piano_key_3": [
+			{
+				"do": "sfx",
+				"name": "flag_return",
+				"db": -6
+			}
+		],
+		"living_room.piano_key_4": [
+			{
+				"do": "sfx",
+				"name": "flag_return",
+				"db": -6
+			}
+		],
+		"living_room.piano_key_5": [
+			{
+				"do": "sfx",
+				"name": "flag_return",
+				"db": -6
+			}
+		],
+		"living_room.clock": [
+			{
+				"do": "dialogue",
+				"id": "c4_clock"
+			}
+		]
 	},
 	"cutscenes": {
 		"c4_lumen": [
-			{"from": "living_room.cam_high", "to": [30, 30, 20], "look": "living_room.lantern", "dur": 3.5},
-			{"from": [14, 22, 6], "to": [10, 20, 2], "look": "living_room.lantern", "dur": 2.5}
+			{
+				"from": "living_room.cam_high",
+				"to": [
+					30,
+					30,
+					20
+				],
+				"look": "living_room.lantern",
+				"dur": 3.5
+			},
+			{
+				"from": [
+					14,
+					22,
+					6
+				],
+				"to": [
+					10,
+					20,
+					2
+				],
+				"look": "living_room.lantern",
+				"dur": 2.5
+			}
 		]
 	},
 	"first_quest": "c4_tv",
 	"quests": [
-		{"id": "c4_tv", "main": true, "title": "Channel Surfing", "title_fr": "Zapping",
-			"desc": "Noa left Bramble in front of the TV. The remote's buttons are as big as Pip.", "desc_fr": "Noa a laissé Bramble devant la télé. Les boutons de la télécommande sont aussi gros que Pip.",
+		{
+			"id": "c4_tv",
+			"main": true,
+			"title": "Channel Surfing",
+			"title_fr": "Zapping",
+			"desc": "Noa left Bramble in front of the TV. The remote's buttons are as big as Pip.",
+			"desc_fr": "Noa a laissé Bramble devant la télé. Les boutons de la télécommande sont aussi gros que Pip.",
 			"objectives": [
-				{"type": "talk", "dialogue": "c4_arrive"},
-				{"type": "goto", "marker": "living_room.coffee_table", "radius": 12, "text": "Climb onto the coffee table (the cushion is a ramp)", "text_fr": "Monte sur la table basse (le coussin fait une rampe)"},
-				{"type": "interact", "target": "living_room.remote", "kind": "teddy", "marker": "living_room.remote", "text": "As Bramble, stomp the stiff power button on the remote", "text_fr": "Avec Bramble, écrase le bouton marche de la télécommande",
-					"on_done": [{"do": "set_state", "id": "living_room.tv", "patch": {"on": true, "channel": 1}}, {"do": "dialogue", "id": "c4_tv", "scene": true}], "save": true},
-				{"type": "interact", "target": "living_room.remote", "kind": "teddy", "marker": "living_room.remote", "text": "Change channels until something strange comes on", "text_fr": "Change de chaîne jusqu'à tomber sur quelque chose d'étrange",
-					"on_done": [{"do": "set_state", "id": "living_room.tv", "patch": {"on": true, "channel": 5}}, {"do": "dialogue", "id": "c4_strange", "scene": true}]}
+				{
+					"type": "talk",
+					"dialogue": "c4_arrive"
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.coffee_table",
+					"radius": 12,
+					"text": "Climb onto the coffee table (the cushion is a ramp)",
+					"text_fr": "Monte sur la table basse (le coussin fait une rampe)"
+				},
+				{
+					"type": "interact",
+					"target": "living_room.remote_power",
+					"kind": "teddy",
+					"marker": "living_room.remote",
+					"text": "As Bramble, stomp the stiff power button on the remote",
+					"text_fr": "Avec Bramble, écrase le bouton marche de la télécommande",
+					"on_done": [
+						{
+							"do": "set_state",
+							"id": "living_room.tv",
+							"patch": {
+								"on": true,
+								"channel": 1
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_tv",
+							"scene": true
+						}
+					],
+					"save": true
+				},
+				{
+					"type": "interact",
+					"target": "living_room.remote",
+					"kind": "teddy",
+					"marker": "living_room.remote",
+					"text": "Change channels until something strange comes on",
+					"text_fr": "Change de chaîne jusqu'à tomber sur quelque chose d'étrange",
+					"on_done": [
+						{
+							"do": "set_state",
+							"id": "living_room.tv",
+							"patch": {
+								"on": true,
+								"channel": 4
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_strange",
+							"scene": true
+						}
+					]
+				}
 			],
-			"on_done": [{"do": "start_quest", "id": "c4_skylark"}, {"do": "start_quest", "id": "c4_brick"}]},
-		{"id": "c4_skylark", "main": true, "title": "First Flight", "title_fr": "Premier envol",
-			"desc": "A photo on top of the bookcase might explain the tune. Only a plane can get there.", "desc_fr": "Une photo en haut de la bibliothèque pourrait expliquer la mélodie. Seul un avion peut y monter.",
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_skylark"
+				},
+				{
+					"do": "start_quest",
+					"id": "c4_brick"
+				}
+			]
+		},
+		{
+			"id": "c4_skylark",
+			"main": true,
+			"title": "First Flight",
+			"title_fr": "Premier envol",
+			"desc": "A photo on top of the bookcase might explain the tune. Only a plane can get there.",
+			"desc_fr": "Une photo en haut de la bibliothèque pourrait expliquer la mélodie. Seul un avion peut y monter.",
 			"objectives": [
-				{"type": "talk", "dialogue": "c4_skylark", "on_done": [{"do": "unlock_toy", "kind": "plane", "name": "Skylark"}]},
-				{"type": "possess", "kind": "plane", "toy": "skylark", "text": "Take over Skylark, the prop plane", "text_fr": "Prends le contrôle d'Alouette, l'avion à hélice"},
-				{"type": "goto", "marker": "living_room.bookcase_top", "radius": 14, "text": "Fly up to the top of the bookcase", "text_fr": "Envole-toi jusqu'en haut de la bibliothèque",
-					"on_done": [{"do": "dialogue", "id": "c4_photo", "scene": true}, {"do": "give_item", "item": "photo"}], "save": true}
+				{
+					"type": "talk",
+					"dialogue": "c4_skylark",
+					"on_done": [
+						{
+							"do": "unlock_toy",
+							"kind": "plane",
+							"name": "Skylark"
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "plane",
+					"toy": "skylark",
+					"text": "Take over Skylark, the prop plane",
+					"text_fr": "Prends le contrôle d'Alouette, l'avion à hélice"
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.bookcase_top",
+					"radius": 14,
+					"text": "Fly up to the top of the bookcase",
+					"text_fr": "Envole-toi jusqu'en haut de la bibliothèque",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_photo",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "photo"
+						}
+					],
+					"save": true
+				}
 			],
-			"on_done": [{"do": "start_quest", "id": "c4_tune", "requires": ["c4_skylark", "c4_brick"]}]},
-		{"id": "c4_brick", "main": true, "title": "Brick's Remote", "title_fr": "La télécommande de Brique",
-			"desc": "Brick the old RC tank won't budge without his lost remote. Last seen: under the sofa, years ago.", "desc_fr": "Brique, le vieux char téléguidé, ne bougera pas sans sa télécommande perdue. Vue pour la dernière fois : sous le canapé, il y a des années.",
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_tune",
+					"requires": [
+						"c4_skylark",
+						"c4_brick"
+					]
+				}
+			]
+		},
+		{
+			"id": "c4_brick",
+			"main": true,
+			"title": "Brick's Remote",
+			"title_fr": "La télécommande de Brique",
+			"desc": "Brick the old RC tank won't budge without his lost remote. Last seen: under the sofa, years ago.",
+			"desc_fr": "Brique, le vieux char téléguidé, ne bougera pas sans sa télécommande perdue. Vue pour la dernière fois : sous le canapé, il y a des années.",
 			"objectives": [
-				{"type": "interact", "target": "living_room.sofa_cushion_1", "marker": "living_room.under_sofa", "text": "Crawl under the sofa and look for Brick's remote", "text_fr": "Rampe sous le canapé et cherche la télécommande de Brique",
-					"on_done": [{"do": "give_item", "item": "brick_remote"}, {"do": "dialogue", "id": "c4_under_sofa"}]},
-				{"type": "deliver", "item": "brick_remote", "toy": "brick", "radius": 9, "text": "Bring the remote back to Brick", "text_fr": "Rapporte la télécommande à Brique",
-					"on_done": [{"do": "dialogue", "id": "c4_brick", "scene": true}, {"do": "unlock_toy", "kind": "tank", "name": "Brick"}], "save": true}
+				{
+					"type": "interact",
+					"target": "living_room.sofa_cushion_1",
+					"marker": "living_room.under_sofa",
+					"text": "Crawl under the sofa and look for Brick's remote",
+					"text_fr": "Rampe sous le canapé et cherche la télécommande de Brique",
+					"on_done": [
+						{
+							"do": "give_item",
+							"item": "brick_remote"
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_under_sofa"
+						}
+					]
+				},
+				{
+					"type": "deliver",
+					"item": "brick_remote",
+					"toy": "brick",
+					"radius": 9,
+					"text": "Bring the remote back to Brick",
+					"text_fr": "Rapporte la télécommande à Brique",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_brick",
+							"scene": true
+						},
+						{
+							"do": "unlock_toy",
+							"kind": "tank",
+							"name": "Brick"
+						}
+					],
+					"save": true
+				}
 			],
-			"on_done": [{"do": "start_quest", "id": "c4_tune", "requires": ["c4_skylark", "c4_brick"]}]},
-		{"id": "c4_tune", "main": true, "title": "Lumen's Tune", "title_fr": "La mélodie de Lumen",
-			"desc": "Noa's music sheet on the piano has the music box tune on it: keys 1, 3, 2, 5, 4.", "desc_fr": "La partition de Noa sur le piano contient l'air de la boîte à musique : touches 1, 3, 2, 5, 4.",
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_tune",
+					"requires": [
+						"c4_skylark",
+						"c4_brick"
+					]
+				}
+			]
+		},
+		{
+			"id": "c4_tune",
+			"main": true,
+			"title": "Lumen's Tune",
+			"title_fr": "La mélodie de Lumen",
+			"desc": "Noa's music sheet on the piano has the music box tune on it: keys 1, 3, 2, 5, 4.",
+			"desc_fr": "La partition de Noa sur le piano contient l'air de la boîte à musique : touches 1, 3, 2, 5, 4.",
 			"objectives": [
-				{"type": "sequence", "targets": ["living_room.piano_key_1", "living_room.piano_key_3", "living_room.piano_key_2", "living_room.piano_key_5", "living_room.piano_key_4"], "marker": "living_room.piano_keys",
-					"text": "Play the tune on the piano keys: 1, 3, 2, 5, 4", "text_fr": "Joue l'air sur les touches du piano : 1, 3, 2, 5, 4",
-					"on_done": [{"do": "unlock", "id": "living_room.piano_bench"}, {"do": "dialogue", "id": "c4_tune"}], "save": true},
-				{"type": "collect", "item": "letter", "marker": "living_room.piano_bench", "text": "Open the piano bench", "text_fr": "Ouvre le banc du piano"},
-				{"type": "talk", "dialogue": "c4_letter"},
-				{"type": "wait", "time": 0.5, "on_done": [{"do": "mood", "mood": "cold"}, {"do": "lantern", "marker": "living_room.lantern", "glow": "cold"}, {"do": "cutscene", "id": "c4_lumen"}, {"do": "dialogue", "id": "c4_lumen", "scene": true},
-					{"do": "remove_toy", "toy": "bramble"}, {"do": "lantern", "glow": "remove"}, {"do": "mood", "mood": "normal", "time": 3.0}, {"do": "dialogue", "id": "c4_alone", "scene": true}]},
-				{"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "Chapter complete", "subtitle": "The walkie-talkie is silent.", "subtitle_fr": "Le talkie-walkie se tait."}]}
-			]}
+				{
+					"type": "sequence",
+					"targets": [
+						"living_room.piano_key_1",
+						"living_room.piano_key_3",
+						"living_room.piano_key_2",
+						"living_room.piano_key_5",
+						"living_room.piano_key_4"
+					],
+					"marker": "living_room.piano_keys",
+					"text": "Play the tune on the piano keys: 1, 3, 2, 5, 4",
+					"text_fr": "Joue l'air sur les touches du piano : 1, 3, 2, 5, 4",
+					"on_done": [
+						{
+							"do": "unlock",
+							"id": "living_room.piano_bench"
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_tune"
+						}
+					],
+					"save": true
+				},
+				{
+					"type": "collect",
+					"item": "letter",
+					"marker": "living_room.piano_bench",
+					"text": "Open the piano bench",
+					"text_fr": "Ouvre le banc du piano"
+				},
+				{
+					"type": "talk",
+					"dialogue": "c4_letter"
+				},
+				{
+					"type": "wait",
+					"time": 0.5,
+					"on_done": [
+						{
+							"do": "mood",
+							"mood": "cold"
+						},
+						{
+							"do": "lantern",
+							"marker": "living_room.lantern",
+							"glow": "cold"
+						},
+						{
+							"do": "cutscene",
+							"id": "c4_lumen"
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_lumen",
+							"scene": true
+						},
+						{
+							"do": "remove_toy",
+							"toy": "bramble"
+						},
+						{
+							"do": "lantern",
+							"glow": "remove"
+						},
+						{
+							"do": "mood",
+							"mood": "normal",
+							"time": 3.0
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_alone",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "chapter_end",
+					"on_done": [
+						{
+							"do": "chapter_end",
+							"title": "Chapter complete",
+							"subtitle": "The walkie-talkie is silent.",
+							"subtitle_fr": "Le talkie-walkie se tait."
+						}
+					]
+				}
+			]
+		}
 	]
 }

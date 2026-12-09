@@ -24,6 +24,7 @@ var active: Array = []                  ## running quests: {id, def, i (objectiv
 var hud: StoryHud
 var dialogue: DialogueBox
 var cutscene: StoryCutscene
+var hotspots: StoryHotspots
 var boss: Pawn = null
 var _queue: Array = []                  ## pending actions
 var _busy := 0                          ## >0 while a blocking action (scene dialogue, cutscene, title) runs
@@ -112,15 +113,17 @@ func start() -> void:
 	print("[story] chapter %d '%s' slot %d room %s" % [state.chapter, chap.get("title", "?"), state.slot, state.room])
 
 
-## Single-room testing before the interact lane lands: fake hotspots from the chapter's "stub_spots".
+## Placeholders (StoryHotspots) for the objects of the chapter's "stub_spots" the interact lane hasn't
+## built yet; each one steps aside by itself once the real object exists.
 func _setup_stub_spots() -> void:
-	if not StoryApi.is_stub_interact():
-		return
-	var ix := ia()
+	hotspots = StoryHotspots.new()
+	hotspots.name = "Hotspots"
+	hotspots.director = self
+	add_child(hotspots)
 	for sp in chap.get("stub_spots", []):
 		var pos := marker_pos(str(sp.get("marker", ""))) + MapBuilder.v3(sp.get("offset"), Vector3.ZERO) if sp.has("marker") else MapBuilder.v3(sp.get("pos"), Vector3.ZERO)
-		ix.call("stub_spot", str(sp.id), pos, str(sp.get("verb", "use")), str(sp.get("prompt", "Use")), sp.get("requires", []), float(sp.get("reach", 5.0)))
-		if sp.has("look"):
+		hotspots.add(str(sp.id), pos, str(sp.get("verb", "use")), str(sp.get("prompt", "Use")), sp.get("requires", []), float(sp.get("reach", 5.0)))
+		if sp.has("look") and hotspots.active(str(sp.id)):
 			# the object itself (only while the interact lane's real one isn't there): removed once used
 			var vis := Node3D.new()
 			vis.name = "StubLook_" + str(sp.id).replace(".", "_")
@@ -907,9 +910,12 @@ func _run_action(a: Dictionary) -> void:
 		"launch":
 			# the toaster (story fallback while the interact stub has no physics behind it)
 			var pw := hero_pawn()
-			if pw and (StoryApi.is_stub_interact() or bool(a.get("always", false))):
+			if pw and (ia().call("find", "kitchen.toaster") == null or bool(a.get("always", false))):
 				pw.velocity = Vector3(0, float(a.get("vy", 34.0)), 0)
 				pw.global_position.y += 0.3
+		"requires":
+			if ia().has_method("set_requires"):
+				ia().call("set_requires", str(a.get("id", "")), a.get("kinds", []))
 		"unshield":
 			for e in _enemies.get(str(a.get("tag", "")), []):
 				if is_instance_valid(e):

@@ -37,7 +37,7 @@
 	"setup": [
 		{
 			"do": "contents",
-			"id": "kitchen.drawer_2",
+			"id": "kitchen.drawer_3",
 			"item": "seven_key"
 		},
 		{
@@ -135,21 +135,9 @@
 			"reach": 7.0
 		},
 		{
-			"id": "kitchen.drawer_2",
+			"id": "kitchen.drawer_3",
 			"pos": [
 				-60,
-				20,
-				-38
-			],
-			"verb": "open",
-			"prompt": "Open the drawer",
-			"prompt_fr": "Ouvrir le tiroir",
-			"reach": 6.0
-		},
-		{
-			"id": "kitchen.drawer_1",
-			"pos": [
-				-40,
 				20,
 				-38
 			],

@@ -69,7 +69,12 @@ func _tp(pos: Vector3, yaw := 0.0) -> void:
 
 
 func _use(id: String) -> void:
-	var ok: bool = _ia().call("stub_use", id, "", p.pawn)
+	var ok := false
+	var n: Node = _ia().call("find", id)
+	if n:
+		ok = _ia().call("server_try", p.pawn, id, str(n.call("primary_verb")), true)
+	else:
+		ok = d.hotspots.use(id, "", p.pawn)
 	dev.log_line("use %s -> %s  (obj %s)" % [id, ok, _obj()])
 
 
@@ -386,6 +391,10 @@ func smoke(the_dev: Node) -> void:
 				dev.exit_code = 6
 				return
 			await _solve(t.quest, o)
+			if str(o.get("type", "")) == "interact" and _ia().call("find", str(o.get("target", ""))) != null and not shots.has(key + "i"):
+				shots[key + "i"] = true
+				await dev.wait(1.2)
+				await dev.shot("smoke_real_%s" % key.replace(":", "_"))
 		await dev.wait(1.0)
 		if StoryState.current() == null:
 			break

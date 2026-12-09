@@ -5,12 +5,12 @@ extends GameMode
 ## the toys the story has unlocked.
 
 var director: StoryDirector
-var interactables := true          ## contract: story turns the Interact system on
 
 
 func _init() -> void:
 	mode_name = "Story"
 	team_based = true
+	interactables = true    # contract: story turns the Interact system on (GameMode.setup applies it)
 
 
 func setup(match_node: Match) -> void:

@@ -124,7 +124,7 @@ func _create_mode() -> void:
 		"takeover":
 			mode = ModeTakeover.new()
 		"story":
-			mode = ModeStory.new()
+			mode = load("res://src/story/mode_story.gd").new() # loaded on demand: story code costs no memory in versus
 		_:
 			mode = ModeTDM.new()
 	mode.name = "Mode"

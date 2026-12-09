@@ -192,12 +192,11 @@ func _update_count(t: Dictionary) -> void:
 
 func _update_prompt() -> void:
 	var txt := ""
-	if StoryApi.is_stub_interact() and participant and participant.pawn and is_instance_valid(participant.pawn):
-		var ix := StoryApi.interact()
-		if ix.has_method("stub_focus"):
-			var f: Dictionary = ix.call("stub_focus", participant.pawn)
-			if not f.is_empty():
-				txt = tr(str(f.reason)) if str(f.reason) != "" else "[E / Y]  " + tr(str(f.prompt))
+	if director.hotspots and participant and participant.pawn and is_instance_valid(participant.pawn):
+		var f: Dictionary = director.hotspots.focus(participant.pawn)
+		if not f.is_empty():
+			var key := "E" if not Settings.last_input_pad else "X"
+			txt = tr(str(f.reason)) if str(f.reason) != "" else "[%s]  %s" % [key, tr(str(f.prompt))]
 	if director.dialogue and director.dialogue.is_blocking():
 		txt = ""
 	var up := director.dialogue != null and director.dialogue.is_playing()
