@@ -61,7 +61,19 @@ func _talk(tag: String, max_t := 30.0) -> void:
 
 
 ## Marker (+ room-local offset): loads the marker's room first.
+## The hero's pawn, waiting out a respawn (knocked over, wrecked): it is null for a moment, and the release
+## VM crashes on a null access where the debug build only prints a SCRIPT ERROR.
+func _pawn_ready(max_t := 12.0) -> bool:
+	var t := 0.0
+	while (p == null or p.pawn == null or not is_instance_valid(p.pawn)) and t < max_t:
+		await dev.wait(0.2)
+		t += 0.2
+	return p != null and p.pawn != null and is_instance_valid(p.pawn)
+
+
 func _tpm(marker: String, off := Vector3.ZERO, yaw := 0.0) -> void:
+	if not await _pawn_ready():
+		return
 	d.teleport_to(p.pawn, marker)
 	if off != Vector3.ZERO:
 		_tp(p.pawn.global_position + d.room_xform(marker.get_slice(".", 0)).basis * off, yaw)
@@ -70,6 +82,8 @@ func _tpm(marker: String, off := Vector3.ZERO, yaw := 0.0) -> void:
 
 func _tp(pos: Vector3, yaw := 0.0) -> void:
 	var pw := p.pawn
+	if pw == null or not is_instance_valid(pw):
+		return
 	pw.global_position = pos + Vector3.UP * 0.3
 	pw.velocity = Vector3.ZERO
 	pw.reset_physics_interpolation()
@@ -80,6 +94,7 @@ func _use(id: String) -> void:
 	if id == "living_room.remote":
 		id = "living_room.remote_ch_up" # the remote relays any button press as "living_room.remote"
 	var ok := false
+	await _pawn_ready()
 	var n: Node = _ia().call("find", id)
 	if n is StoryPlaceholder:
 		dev.log_line("PLACEHOLDER USED %s (no real object with this id)" % id)
@@ -97,7 +112,8 @@ func _use(id: String) -> void:
 func _possess() -> void:
 	rc.state.possess = true
 	await dev.wait(0.6)
-	dev.log_line("pawn now %s" % p.pawn.kind)
+	await _pawn_ready()
+	dev.log_line("pawn now %s" % (p.pawn.kind if p.pawn else "none"))
 
 
 func ch1(the_dev: Node) -> void:
@@ -291,6 +307,7 @@ func _toy_of_kind(kind: String, named := "") -> Pawn:
 
 
 func _be(kind: String, named := "") -> void:
+	await _pawn_ready()
 	if p.pawn and p.pawn.kind == kind and (named == "" or p.pawn == d.named_toy(named)):
 		return
 	if p.pawn and p.pawn.is_toy:
@@ -300,7 +317,11 @@ func _be(kind: String, named := "") -> void:
 		return
 	var t := _toy_of_kind(kind, named)
 	if t == null:
-		dev.log_line("SMOKE: no toy of kind %s (%s)" % [kind, named])
+		var seen: Array = []
+		for n in m.get_tree().get_nodes_in_group("toys"):
+			var tp := n as Pawn
+			seen.append("%s%s%s%s" % [tp.kind, "" if tp.alive else " dead", " occ" if tp.occupant else "", " enemy" if tp.has_meta("story_enemy") else ""])
+		dev.log_line("SMOKE: no toy of kind %s (%s); hero %s; toys %s" % [kind, named, p.pawn.kind if p.pawn else "none", seen])
 		return
 	_tp(t.global_position + t.global_basis.x * (t.possess_radius * 0.6), 0.0)
 	await dev.wait(0.3)
@@ -369,9 +390,21 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 					(e as Pawn).take_damage((e as Pawn).health + 5.0, p.id)
 		"race", "timed":
 			await _be(str(o.get("kind", "racer")))
+			if p.pawn and is_instance_valid(p.pawn):
+				# teleporting through hoops while rooms stream (multi-second frames on a loaded machine) can
+				# smash a plane into a wall: the test checks the route logic, not the flying
+				p.pawn.invulnerable_time = maxf(p.pawn.invulnerable_time, 30.0)
+			# hoop to hoop by teleport: hold streaming still meanwhile (a room loading per hoop, seconds each on
+			# a busy machine, ran the race clock out)
+			var h: Node = d.house()
+			var was: Variant = h.get("auto_stream") if h else null
+			if h:
+				h.set("auto_stream", false)
 			for cp in o.get("checkpoints", []):
 				await _tpm(str(cp))
 				await dev.wait(0.3)
+			if h and is_instance_valid(h):
+				h.set("auto_stream", was)
 		"survive":
 			q.t = maxf(float(q.t), float(o.get("time", 30.0)) + 0.1)
 		"sequence":
@@ -410,6 +443,11 @@ func smoke(the_dev: Node) -> void:
 		await _attach()
 		var ch := d.state.chapter
 		dev.log_line("SMOKE chapter %d '%s' room %s" % [ch, d.chap.get("title", ""), d.state.room])
+		var cast_info: Array = []
+		for k in d._named:
+			var tt := d.named_toy(k)
+			cast_info.append("%s=%s" % [k, (str(tt.kind) + "@" + str(tt.global_position.snapped(Vector3.ONE))) if tt else "null " + str(d._named[k].keys())])
+		dev.log_line("SMOKE cast %s" % [cast_info])
 		var alive: Array = []
 		for pid in d._placeholders:
 			if d._placeholders[pid].node != null and is_instance_valid(d._placeholders[pid].node):
@@ -546,16 +584,23 @@ func race(the_dev: Node) -> void:
 	await dev.wait(0.5)
 	var dash := d.named_toy("dash")
 	await _be("racer", "dash")
-	dev.log_line("in %s" % p.pawn.kind)
+	await _pawn_ready()
+	dev.log_line("in %s" % (p.pawn.kind if p.pawn else "none"))
 	var cps: Array = o.checkpoints
 	var t0 := Time.get_ticks_msec()
 	var i := 0
+	if p.pawn == null:
+		dev.log_line("RACE: no pawn")
+		return
 	var last := p.pawn.global_position
 	var still := 0.0
 	var k := 0
 	while i < cps.size() and Time.get_ticks_msec() - t0 < 60000:
 		var tgt := d.marker_pos(str(cps[i]))
 		var pw := p.pawn
+		if pw == null or not is_instance_valid(pw):
+			await dev.wait(0.2)
+			continue
 		var to := tgt - pw.global_position
 		var fwd := -pw.global_basis.z
 		var ang := Vector2(fwd.x, fwd.z).angle_to(Vector2(to.x, to.z))
@@ -614,7 +659,7 @@ func side(the_dev: Node) -> void:
 		for k in d._named:
 			var tt := d.named_toy(k)
 			cast_info.append("%s=%s" % [k, (str(tt.kind) + "@" + str(tt.global_position.snapped(Vector3.ONE)) + (" occ" if tt.occupant else "")) if tt else "null"])
-		dev.log_line("  %s: chapter %d, hero in %s, cast %s" % [sq.id, d.state.chapter, d.house().call("room_of", p.pawn.global_position), cast_info])
+		dev.log_line("  %s: chapter %d, hero in %s, cast %s" % [sq.id, d.state.chapter, d.house().call("room_of", p.pawn.global_position if p.pawn else Vector3.ZERO), cast_info])
 		var key := ""
 		var t0 := 0.0
 		var ok := false

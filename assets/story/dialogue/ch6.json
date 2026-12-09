@@ -204,8 +204,8 @@
 		"lines": [
 			{
 				"who": "skylark",
-				"en": "Skylark to Pip! I'm on lookout over the hallway. I'll call out anything that comes through the door. Like a lighthouse with wings!",
-				"fr": "Alouette à Pip ! Je fais le guet au-dessus du couloir. Je signale tout ce qui passe la porte. Comme un phare avec des ailes !"
+				"en": "Skylark reporting! I'll circle over the sofa and call out anything that comes through the door. Like a lighthouse with wings!",
+				"fr": "Alouette au rapport ! Je tourne au-dessus du canapé et je signale tout ce qui passe la porte. Comme un phare avec des ailes !"
 			}
 		]
 	},
@@ -214,13 +214,13 @@
 		"lines": [
 			{
 				"who": "gobble",
-				"en": "Gobble to Pip. I'm guarding the kitchen door. Nobody gets the snacks. I practised my roar on the ducks.",
-				"fr": "Gobble à Pip. Je garde la porte de la cuisine. Personne ne touche aux goûters. J'ai répété mon rugissement sur les canards."
+				"en": "Gobble here. I'm standing in front of the cake. Nobody gets the cake. I practised my roar on the ducks.",
+				"fr": "Gobble, présent. Je me tiens devant le gâteau. Personne ne touche au gâteau. J'ai répété mon rugissement sur les canards."
 			},
 			{
 				"who": "pip",
-				"en": "Then the kitchen's safe. Over.",
-				"fr": "Alors la cuisine est en sécurité. À toi."
+				"en": "Then the cake's safe. Stay close.",
+				"fr": "Alors le gâteau est en sécurité. Reste près de nous."
 			}
 		]
 	},

@@ -755,11 +755,8 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 ### Cut for memory, restore later
 Kept out on Low so every chapter stays at 167 MB or less in a full session. Put them back once a release
 export (no debug compile data) gives the headroom:
-- **Chapter 6:** Skylark and Gobble speak over the radio instead of being in the living room (two toy
-  kinds, about 1.2 MB). Their lines are already written; to restore, add them to `ch6.json` `toys` and
-  turn the `radio` flags off in `dialogue/ch6.json`.
-- **Chapter 6:** the boss is a big Dimmed **knight** instead of the big Dimmed **dino** the bible
-  describes (the dino rig was the third extra kind). Restore: `spawn_enemy kind` in the `c6_party` defeat step.
+- ~~Chapter 6: Skylark and Gobble over the radio; big Dimmed knight instead of the big dino.~~ **Restored
+  in S5** (house run 4: chapter 6 measured 163.7 MB without them; with them 164.9 MB fresh, Low, seed 1234).
 - **Chapter 6:** Coco's stage show moved to chapter 4 (she spawns there now).
 - **Chapter 7:** a three-kind cast (Skylark, Bramble, Wobble) instead of five (Brick and Clash were cut; Clash's hoops stay in the race text).
 - **Ability-gated secrets:** the side quests that bring their own toy close after chapter 5 (`"until": 5`),

@@ -43,6 +43,24 @@
 				0,
 				-6
 			]
+		},
+		{
+			"id": "skylark",
+			"type": "plane",
+			"name": "Skylark",
+			"name_fr": "Alouette",
+			"marker": "living_room.arena_n"
+		},
+		{
+			"id": "gobble",
+			"type": "dino",
+			"name": "Gobble",
+			"marker": "living_room.arena_w",
+			"offset": [
+				6,
+				0,
+				0
+			]
 		}
 	],
 	"first_quest": "c6_party",
@@ -222,11 +240,11 @@
 						},
 						{
 							"at": 40,
-							"kind": "knight",
+							"kind": "dino",
 							"marker": "living_room.tv_side",
 							"tag": "siege",
 							"count": 1,
-							"name": "Big Dimmed knight",
+							"name": "Big Dimmed dino",
 							"health": 2.0
 						},
 						{
