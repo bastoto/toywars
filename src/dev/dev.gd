@@ -116,10 +116,15 @@ func start_match(cfg: Dictionary) -> Match:
 	cfg["stay_after_end"] = true
 	if args.has("map") and not cfg.has("map"):
 		cfg["map"] = str(args.map) # --map=kitchen etc. for any scenario (bots, budget, split...)
+	if args.has("interactables") and not cfg.has("interactables"):
+		cfg["interactables"] = str(args.interactables) == "1" # household objects on (interact lane)
 	Game.start_match(cfg)
 	while Game.match_node == null or not Game.match_node.is_node_ready():
 		await get_tree().process_frame
 	await frames(5)
+	if str(args.get("ix_open", "")) == "1":
+		Interact.auto_close = false
+		Interact.dev_open_all() # every door / drawer open for the whole test (bots must cope)
 	return Game.match_node
 
 

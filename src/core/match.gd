@@ -50,6 +50,7 @@ func _ready() -> void:
 		config = Game.default_config()
 	seed(int(config.get("seed", 0)) if int(config.get("seed", 0)) != 0 else randi())
 	time_left = float(config.get("time_limit", 600.0))
+	Interact.begin_match(config) # interact lane hook: fresh object registry before the room is built
 	_build_roots()
 	client_mode = bool(config.get("net_client", false))
 	var map_cfg: Variant = config.get("map", "bedroom")

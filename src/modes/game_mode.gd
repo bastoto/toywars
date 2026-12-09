@@ -7,11 +7,16 @@ var mode_name := "Mode"
 var team_based := false
 var team_scores: Array[int] = [0, 0]
 var score_limit := 25
+## Household objects (fridge, TV, books...) usable in this mode. Off in versus unless the match
+## config sets "interactables": true; story mode turns it on. See docs/INTERACTION.md.
+var interactables := false
 
 
 func setup(match_node: Match) -> void:
 	m = match_node
 	score_limit = int(m.config.get("score_limit", 25))
+	interactables = bool(m.config.get("interactables", interactables))
+	Interact.set_mode_enabled(interactables)
 
 
 func on_kill(_killer: Participant, _victim: Participant) -> void:
