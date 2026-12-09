@@ -113,7 +113,7 @@ static func rooms() -> Dictionary:
 		for d: Dictionary in DOORS:
 			if id == HUB:
 				openings.append({"wall": d.hall_wall, "at": d.at, "leaf": _theme_of_room(str(d.room)), "hinge": d.hinge,
-					"ajar": d.ajar, "threshold": true, "switch": d.room == "living_room", "to": d.room,
+					"ajar": d.ajar, "threshold": true, "switch": false, "to": d.room,
 					"door_id": d.id, "open": d.open, "crawl": d.crawl})
 			elif d.room == id:
 				openings.append({"wall": "s", "at": MapBuilder.door_of(room).x, "to": HUB})
