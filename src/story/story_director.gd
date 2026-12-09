@@ -219,6 +219,11 @@ func _offer_side_quests() -> void:
 		if after != "" and str(state.quests.get(after, {}).get("status", "")) != "done":
 			continue
 		_start_quest(id)
+	# only the running side quests stay parsed (27+ files, other lanes add more)
+	var running: Array = []
+	for aq in active:
+		running.append(str(aq.id))
+	StoryData.keep_side(running)
 
 
 func _build_ui() -> void:

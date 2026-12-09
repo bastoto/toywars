@@ -806,3 +806,24 @@ Story waves now reuse the kinds already in the chapter's cast, so fights add no 
 | 5 | 164.0-164.6 |
 | 6 | 166.6 (was 169.2-169.4) |
 | 7 | 167.5-168.2 |
+
+**S5 (limit 168, full session, after merging interact milestone C):** the merge added about 1 MB in every
+chapter (169.0 in ch7). Parsed side quest files are now dropped except the running ones
+(`StoryData.keep_side`; 27 files, more coming from the interact lane), and side dialogue is looked up by its
+quest id instead of a scan of every file.
+
+| Chapter | Full session, Low static MB | Fresh process |
+|---|---|---|
+| 1 | 162.2 | |
+| 2 | 165.6 | |
+| 3 | 158.4 | |
+| 4 | 158.0 | |
+| 5 | 166.8 | ~166.9 |
+| 6 | 167.6 | ~166.5 |
+| 7 | 167.9 | 165.0 |
+
+The 167 target is **not met** in chapters 6 and 7 (0.6-0.9 MB over). About 3 MB of it is session drift
+(compiled scripts of every toy kind and object met so far: they stay loaded), and chapter 7 holds the
+bedroom only because the hall cabinet is next to its door (no part of chapter 7 happens there). Locking
+the bedroom door in chapter 7 plus a house rule "don't prefetch a room behind a locked door" would leave
+chapter 7 with the hallway alone.
