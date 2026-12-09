@@ -626,6 +626,7 @@ func _teleport_to(pawn: Node3D, pos: Vector3) -> void:
 ## chapter's named toys): the player stands at --at marker (default kitchen.cat_flap: kitchen + living
 ## room loaded). shot.ps1 -Scenario house_story_budget [-Low] [-Extra "--ch=2,--at=kitchen.cat_flap"]
 func sc_house_story_budget(dev: Node) -> void:
+	sc.call("_bench_seed", dev)
 	var slot := 2
 	StoryState.delete_slot(slot)
 	StoryState.set_current(null)
@@ -810,3 +811,256 @@ func sc_house_quitbuild(dev: Node) -> void:
 			break
 	await dev.wait(float(dev.args.get("after", "0.4")))
 	dev.log_line("quitting while building '%s' (task %d)" % [h._building, h._task])
+
+
+## Hallway extras (shot.ps1 -Scenario house_hall): the hall cabinet's drawers and doors, the radiator valve,
+## the coat pocket and the shoe rack through Interact; a trooper walks the craft-stick staircase to the top
+## of the cabinet with no jump; time of day changed live (whole flat, then one room).
+func sc_house_hall(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
+		"time_limit": 9999.0, "score_limit": 99999})
+	var h: House = m.house
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	Interact.dev_ignore_range = true
+	var bad := [0]
+	var check := func(what: String, ok: bool) -> void:
+		dev.log_line("%s %s" % ["PASS" if ok else "FAIL", what])
+		if not ok:
+			bad[0] += 1
+	await dev.wait(1.5)
+	# --- objects ---
+	var ids := ["hallway.cabinet_1", "hallway.cabinet_2", "hallway.cabinet_3", "hallway.cabinet_4", "hallway.radiator_valve", "hallway.coat_pocket", "hallway.shoe_rack"]
+	for id: String in ids:
+		check.call("%s registered" % id, Interact.find(id) != null)
+	dev.camera_at(0, _house_pt(h, "hallway", Vector3(-12, 40, 12)), _house_pt(h, "hallway", Vector3(-46, 30, -24)))
+	await dev.wait(0.6)
+	await dev.shot("hall_cabinet_closed")
+	for id: String in ids:
+		if Interact.find(id) == null:
+			continue
+		var verb := str(Interact.find(id).call("primary_verb"))
+		Interact.request(p, id, verb)
+		await dev.wait(0.7)
+		var st := Interact.get_state(id)
+		check.call("%s %s -> %s" % [id, verb, str(st)], bool(st.get("open", st.get("on", false))))
+	await dev.wait(0.5)
+	await dev.shot("hall_cabinet_open")
+	dev.camera_at(0, _house_pt(h, "hallway", Vector3(38, 12, -8)), _house_pt(h, "hallway", Vector3(52, 2, 17)))
+	await dev.wait(0.4)
+	await dev.shot("hall_coat_pocket")
+	dev.camera_at(0, _house_pt(h, "hallway", Vector3(10, 10, 10)), _house_pt(h, "hallway", Vector3(14, 2, 27)))
+	await dev.wait(0.4)
+	await dev.shot("hall_shoe_rack")
+	dev.camera_at(0, _house_pt(h, "hallway", Vector3(0, 10, -14)), _house_pt(h, "hallway", Vector3(9, 4, -29)))
+	await dev.wait(0.4)
+	await dev.shot("hall_valve")
+	# an open drawer is a step: stand in it
+	var dr: Node = Interact.find("hallway.cabinet_2")
+	if dr:
+		var top: Vector3 = (dr.get("box") as Node3D).global_transform * Vector3(0, 0.5, -4.0)
+		p.pawn.global_position = top
+		p.pawn.velocity = Vector3.ZERO
+		await dev.wait(1.0)
+		check.call("a toy stands in the open drawer (y %.1f)" % (p.pawn.global_position.y - h.recs.hallway.xform.origin.y), p.pawn.global_position.y > top.y - 4.5)
+	for id: String in ids:
+		if Interact.find(id):
+			Interact.set_state(id, {"on": false} if id.ends_with("valve") else {"open": false})
+	await dev.wait(0.8)
+	# --- the staircase, walked (no jump input at all) ---
+	var hx: Transform3D = h.recs.hallway.xform
+	var c := hx * HallwayRoom.STAIRS
+	var base := h.marker("hallway.stairs_base")
+	p.pawn.global_position = base.origin + Vector3.UP * 0.3
+	p.pawn.velocity = Vector3.ZERO
+	await dev.wait(0.5)
+	dev.camera_at(0, hx * Vector3(-6, 40, 20), hx * Vector3(-40, 30, -24))
+	var t0 := Time.get_ticks_msec()
+	var best := 0.0
+	var shot_mid := false
+	while Time.get_ticks_msec() - t0 < 90000:
+		var pos := p.pawn.global_position
+		var lp := hx.affine_inverse() * pos
+		best = maxf(best, lp.y)
+		if lp.y > HallwayRoom.CAB_SIZE.y - 0.5 and lp.x < HallwayRoom.STAIRS.x - HallwayRoom.STAIR_R - 1.0:
+			break
+		var rel := Vector3(lp.x - HallwayRoom.STAIRS.x, 0, lp.z - HallwayRoom.STAIRS.z)
+		var to := Vector3.ZERO
+		if lp.y > HallwayRoom.CAB_SIZE.y - 1.2 and rel.x < -2.0 and absf(rel.z) < 1.6:
+			to = Vector3(-1, 0, 0)      # on the last step (it points west): off it, onto the cabinet
+		else:
+			var a := atan2(-rel.z, rel.x)  # same angle convention as the sticks (dir = cos a, -sin a)
+			var tang := Vector3(-sin(a), 0, -cos(a))
+			var r := rel.length()
+			to = (tang + rel.normalized() * clampf((5.0 - r) * 0.35, -0.6, 0.6)).normalized()
+		var wto := hx.basis * to
+		rc.set_aim(atan2(-wto.x, -wto.z), -0.2)
+		rc.state.move = Vector2(0, 1)
+		if not shot_mid and lp.y > 35.0:
+			shot_mid = true
+			await dev.shot("hall_stairs_mid")
+		await get_tree().physics_frame
+	rc.state.move = Vector2.ZERO
+	var lp_end := hx.affine_inverse() * p.pawn.global_position
+	dev.log_line("stairs: reached y %.1f (best %.1f) in %.1f s, at %s" % [lp_end.y, best, (Time.get_ticks_msec() - t0) / 1000.0, str(lp_end)])
+	check.call("trooper walks the staircase to the cabinet top", lp_end.y > HallwayRoom.CAB_SIZE.y - 1.0)
+	dev.camera_at(0, hx * Vector3(-20, 84, 14), hx * Vector3(-52, 70, -24))
+	await dev.wait(0.6)
+	await dev.shot("hall_cabinet_top")
+	# --- time of day ---
+	dev.camera_at(0, _house_pt(h, "hallway", Vector3(60, 30, 20)), _house_pt(h, "hallway", Vector3(-40, 10, -10)))
+	await dev.wait(0.8)
+	var e0 := float(h.light.cur.get("sun_e", 0.0)) + float(h.light.cur.get("amb_e", 0.0))
+	await dev.shot("hall_tod_before")
+	h.set_time_of_day("night")
+	await dev.wait(3.0)
+	var e1 := float(h.light.cur.get("sun_e", 0.0)) + float(h.light.cur.get("amb_e", 0.0))
+	await dev.shot("hall_tod_night")
+	dev.log_line("time of day: %s -> %s, sun+ambient energy %.2f -> %.2f" % ["afternoon", h.time_of_day("hallway"), e0, e1])
+	check.call("night changes the hallway's mood", absf(e1 - e0) > 0.05 and h.time_of_day("hallway") == "night")
+	h.set_time_of_day("golden", "kitchen")
+	check.call("per-room time: kitchen golden, hallway night", h.time_of_day("kitchen") == "golden" and h.time_of_day("hallway") == "night")
+	dev.log_line("HOUSE HALL RESULT: %s (%d failed)" % ["PASS" if bad[0] == 0 else "FAIL", bad[0]])
+	dev.log_line("events: %s" % ", ".join(h.events.slice(maxi(0, h.events.size() - 4))))
+
+
+## Matches replaced while a room streams in (shot.ps1 -Scenario house_rematch [-Extra "--house_nothread"]):
+## a story-style back-to-back relaunch must not run a build step on a House that left the tree
+## (house.gd _build: get_tree() on null). n rounds, the replacement at a different moment each time.
+func sc_house_rematch(dev: Node) -> void:
+	var rounds := int(dev.args.get("n", "8"))
+	var hit := 0
+	for r in rounds:
+		var old := Game.match_node
+		Game.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway", "stay_after_end": true})
+		while Game.match_node == null or Game.match_node == old or not Game.match_node.is_node_ready():
+			await get_tree().process_frame
+		var m: Match = Game.match_node
+		var h: House = m.house
+		await dev.wait(0.3)
+		for id in ["living_room", "kitchen", "bedroom", "bathroom"]:
+			if not h.is_loaded(id):
+				h.preload_room(id)
+				break
+		# wait until a streamed build is in flight, then a little more (a different step each round)
+		var t := 0.0
+		while h._building == "" and t < 5.0:
+			await get_tree().process_frame
+			t += get_process_delta_time()
+		for k in r * 3:
+			await get_tree().process_frame
+		if h._building != "":
+			hit += 1
+		dev.log_line("round %d: replacing the match while building '%s' (task %d)" % [r + 1, h._building, h._task])
+	await dev.wait(1.0)
+	dev.log_line("HOUSE REMATCH: %d rounds, %d replaced mid-build (check stderr: no SCRIPT ERROR)" % [rounds, hit])
+
+
+## Streaming stability (shot.ps1 -Scenario house_circle): the player circles and hovers mid-hallway near the
+## hall cabinet for --dur seconds (the ch.7 flight pattern): rooms must not load / free in a loop. Then
+## the bedroom and bathroom doors are shut + locked: standing mid-hallway keeps only the hallway (and an
+## open room's neighbour). Then quit to the menu while a room builds (must not hang).
+func sc_house_circle(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
+		"time_limit": 9999.0, "score_limit": 99999})
+	var h: House = m.house
+	var p := m.local_participants()[0]
+	dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	var hx: Transform3D = h.recs.hallway.xform
+	await dev.wait(1.0)
+	var loads0 := 0
+	for id in h.stats:
+		loads0 += int(h.stats[id].loads)
+	var dur := float(dev.args.get("dur", "60"))
+	if dev.args.has("skip_circle"):
+		dur = 0.0
+	var t := 0.0
+	while t < dur:
+		# a lazy loop over the cabinet end of the hallway, rising and falling (radius 26, 20..60 high)
+		var a := t * 0.6
+		var lp := Vector3(-40.0 + cos(a) * 26.0, 40.0 + sin(t * 0.37) * 20.0, sin(a) * 22.0)
+		p.pawn.global_position = hx * lp
+		(p.pawn as CharacterBody3D).velocity = Vector3.ZERO
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	var loads := -loads0
+	for id in h.stats:
+		loads += int(h.stats[id].loads)
+	dev.log_line("circle %.0f s: %d room loads, loaded now %s" % [dur, loads, ", ".join(h.rooms_loaded.keys())])
+	dev.log_line("%s no load ping-pong (%d loads in %.0f s, max %d)" % ["PASS" if loads <= int(dur / 20.0) else "FAIL", loads, dur, int(dur / 20.0)])
+	for ev in h.events.slice(maxi(0, h.events.size() - 12)):
+		dev.log_line("  " + str(ev))
+	# locked doors: only the hallway (the kitchen / living room are open: one of them may be prefetched)
+	for did in ["hallway.door_bedroom", "hallway.door_bathroom"]:
+		Interact.set_state(did, {"open": false, "crawl": true})
+		Interact.set_locked(did, true, "")
+	p.pawn.global_position = hx * Vector3(-40, 0.5, -10)
+	await dev.wait(14.0)
+	var barred := h.rooms_loaded.has("bedroom") or h.rooms_loaded.has("bathroom")
+	dev.log_line("%s locked doors: rooms loaded mid-hallway %s" % ["FAIL" if barred else "PASS", ", ".join(h.rooms_loaded.keys())])
+	# at the bedroom door (the crawl gap): it loads
+	p.pawn.global_position = hx * Vector3(-70, 0.5, 0)
+	var w := 0.0
+	while not h.rooms_loaded.has("bedroom") and w < 15.0:
+		await dev.wait(0.25)
+		w += 0.25
+	dev.log_line("%s at the locked bedroom door: bedroom loads (%.1f s)" % ["PASS" if h.rooms_loaded.has("bedroom") else "FAIL", w])
+	for ev in h.events.slice(maxi(0, h.events.size() - 20)):
+		dev.log_line("  " + str(ev))
+	dev.log_line("  building '%s' task %d queue %s" % [h._building, h._task, str(h._queue)])
+	# quit to the menu in the middle of a streamed build
+	for did in ["hallway.door_bedroom", "hallway.door_bathroom"]:
+		Interact.set_locked(did, false, "")
+	p.pawn.global_position = hx * Vector3(36, 0.5, -24)
+	w = 0.0
+	while h._building == "" and w < 15.0:
+		await get_tree().process_frame
+		w += get_process_delta_time()
+	dev.log_line("quitting to the menu while building '%s' (task %d)" % [h._building, h._task])
+	var q0 := Time.get_ticks_msec()
+	Game.go_to_menu()
+	while Game.match_node != null and Time.get_ticks_msec() - q0 < 20000:
+		await get_tree().process_frame
+	dev.log_line("%s back at the menu in %d ms" % ["PASS" if Game.match_node == null else "FAIL", Time.get_ticks_msec() - q0])
+
+
+## Load / unload cycles (shot.ps1 -Scenario house_cycle [-Extra "--n=4,--mode=stream|teleport"]): the player
+## goes hallway -> each room -> hallway, n times; working set, private bytes, VRAM and static after each lap.
+## A leak outside Godot's tracked memory shows as ws/private growing lap after lap while static stays flat.
+func sc_house_cycle(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
+		"time_limit": 9999.0, "score_limit": 99999})
+	var h: House = m.house
+	var p := m.local_participants()[0]
+	dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	var n := int(dev.args.get("n", "4"))
+	var mode := str(dev.args.get("mode", "teleport"))
+	await dev.wait(3.0)
+	var lap_line := func(lap: int) -> void:
+		dev.ws_refresh()
+		await dev.wait(1.5)
+		var loads := 0
+		for id in h.stats:
+			loads += int(h.stats[id].loads)
+		dev.log_line("CYCLE lap %d: ws=%.0f MB static=%.1f MB vid=%.0f MB buf=%.0f MB objs=%d res=%d loads=%d rooms %s" % [lap, dev.ws_mb,
+			Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+			Performance.get_monitor(Performance.RENDER_BUFFER_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT),
+			Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), loads, ",".join(h.rooms_loaded.keys())])
+	await lap_line.call(0)
+	for lap in n:
+		for room in ["bedroom", "kitchen", "bathroom", "living_room"]:
+			if mode == "teleport":
+				h.teleport(p.pawn, room + ".start")
+			else:
+				await h.teleport_async(p.pawn, room + ".start")
+			await dev.wait(4.0)
+			while h._building != "":
+				await dev.wait(0.5)
+			h.teleport(p.pawn, "hallway.start")
+			await dev.wait(3.0)
+			while h._building != "":
+				await dev.wait(0.5)
+		await lap_line.call(lap + 1)

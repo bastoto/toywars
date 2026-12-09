@@ -3,6 +3,8 @@
 #   powershell -File tools/shot.ps1 -Scenario bots -Extra "--dur=60"
 #   powershell -File tools/shot.ps1 -Scenario budget -Low      Low/"Switch" profile: Mobile renderer + --switch-profile
 #   -OutName <name> writes to shots/<name>/ instead of shots/<scenario>/ (keep before/after runs side by side)
+#   budget / story_budget / house_story_budget are gated runs: --seed=1234 and --fixed-fps 60 are added
+#        automatically (deterministic static/VRAM/nodes/draws, see docs/PERFORMANCE.md); -Random turns that off
 #   -Exe build/ToyboxTakeover.console.exe runs an exported build (tools/export.ps1) instead of the editor binary,
 #        under the same RAM watchdog and game-slot limiter (never launch the exe any other way)
 # SAFETY: the game process is watched and killed if its RAM goes above -MaxMemMB
@@ -17,7 +19,8 @@ param(
     [string]$Engine = "",
     [switch]$Low,
     [string]$OutName = "",
-    [string]$Exe = ""
+    [string]$Exe = "",
+    [switch]$Random
 )
 $godot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 $root = Split-Path -Parent $PSScriptRoot
@@ -36,6 +39,16 @@ if (-not $Exe) {
 }
 
 $Extra = @($Extra | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
+# gated budget runs: fixed seed + fixed frame step unless -Random (or the caller already chose)
+if ($Scenario -in @("budget", "story_budget", "house_story_budget")) {
+    if ($Random) {
+        if (-not ($Extra -match '^--seed=')) { $Extra += "--seed=0" }
+    } else {
+        if (-not ($Extra -match '^--seed=')) { $Extra += "--seed=1234" }
+        if ($Engine -notmatch '--fixed-fps') { $Engine = ("$Engine --fixed-fps 60").Trim() }
+    }
+    "gate: $($Extra -match '^--seed=') $(if ($Engine -match '--fixed-fps') { 'fixed-fps 60' } else { 'real time' })"
+}
 if ($Low) { $Engine = ("$Engine --rendering-method mobile").Trim(); $Extra += "--switch-profile" }
 $argList = @("--path", "`"$root`"")
 if ($Exe) {
@@ -57,6 +70,10 @@ if (-not $Headless) {
 $proc = Start-Process -FilePath $godot -ArgumentList $argList -PassThru -NoNewWindow -RedirectStandardOutput $stdout -RedirectStandardError $stderr
 $null = $proc.Handle   # keep the handle so ExitCode is available after exit
 if (-not $Headless) { Exit-GameSlot $proc.Id }
+# --fixed-fps runs on game time (1/60 s a frame whatever the real frame time): the scenario's own
+# --timeout counts game seconds, so on a busy PC the wall clock runs longer. Give those runs 3x before killing.
+$wall = $Timeout + 30
+if ($Engine -match '--fixed-fps') { $wall = $Timeout * 3 + 30 }
 $start = Get-Date
 $peak = 0
 $peakPriv = 0
@@ -72,7 +89,7 @@ while (-not $proc.HasExited) {
     if ($priv -gt $peakPriv) { $peakPriv = $priv }
     "$([int]((Get-Date) - $start).TotalSeconds)s $mb MB (private $priv MB)" | Add-Content (Join-Path $out "ram_curve.txt")
     if ($mb -gt $MaxMemMB) { $killed = "KILLED: memory $mb MB > $MaxMemMB MB"; Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; break }
-    if (((Get-Date) - $start).TotalSeconds -gt $Timeout + 30) { $killed = "KILLED: wall-clock timeout"; Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; break }
+    if (((Get-Date) - $start).TotalSeconds -gt $wall) { $killed = "KILLED: wall-clock timeout"; Stop-Process -Id $ids -Force -ErrorAction SilentlyContinue; break }
 }
 $proc.WaitForExit(5000) | Out-Null
 Get-Content $stdout, $stderr -ErrorAction SilentlyContinue | Where-Object { $_ -notmatch '^\s*$' } | Select-Object -Last 80
