@@ -16,7 +16,10 @@ Code: `src/interact/**` (autoload `interact.gd`, base `interactable.gd`, reveale
 
 - **Shared buttons.** E is also *possess* and West is also *reload*. While an object is targeted (prompt
   shown), the press goes to the object. Otherwise the button does what it always did, so versus play
-  without objects feels exactly as before. F still possesses. Rebind under Settings > Controls
+  without objects feels exactly as before. F still possesses.
+- **One button, one prompt.** While an object is targeted, the other hints never show its button: the
+  possess hint shows F (keyboard) / Y (pad, which is not shared) instead of E; a hint whose only binding
+  is taken hides (`Hud._free_code`). Rebind under Settings > Controls
   ("Use object (open, press...)"); it is listed in the controls help.
 - **Targeting.** The object in front of the camera (first or third person) and within reach of your
   pawn, with nothing solid in between. Small parts beat the big object they sit on: an item in an open
@@ -64,6 +67,11 @@ Notes on behaviour:
   `<container>.item` to `{collected: true, item: <id>}` (and `interacted(<container>.item, "collect", actor)`).
 - `export_state()` = `{v, states, locks, contents, requires}`; `import_state` pushes everything to the live
   objects and to clients.
+- **Objects are built only when the mode is on at room build time**: the match config `"interactables": true`
+  or `mode == "story"`, read by `Interact.begin_match` before the room is built (`Interact.build_objects()`).
+  With objects off, rooms build their still props (the old one-piece fridge, still knobs, buttons...) and
+  the object scripts, sounds and materials are never loaded. `set_mode_enabled(true)` later in the match
+  only affects objects that were built.
 - Mode: off by default in versus (`GameMode.interactables := false`; `config.interactables` or the match
   setup toggle turns it on). Match config `mode == "story"` turns it on at `Interact.begin_match`, and a
   story GameMode can set `interactables = true` before `super.setup()`.
@@ -160,7 +168,21 @@ book slide / thud / open / close, page flip, item collect. Regenerate with
 | `budget` High, living room, objects on and running | PASS: ws 1447 / mem 188 / vid 786 MB, draws 1570, shaders 17 |
 | `budget -Low`, living room, objects on and running | PASS: ws 952 / mem 169.7 (limit 170) / vid 244 MB, draws 432 |
 
-Static memory: +7.5 MB against base 72a222a, measured at boot before any match (headless probe: 67.3 ->
+**Milestone A.1 (static memory fix).** The +7.5 MB came from the object scripts compiling at boot: the room
+builders (`kitchen.gd`, `living_room.gd`, compiled at boot through the Dev/Match graph) named their classes
+(`FridgeInteract.build`), and the `interact` scenarios in `scenarios.gd` typed variables with them. Now the
+builders `load()` them on first use and only when `Interact.build_objects()`; `interact.gd` and the
+scenarios use no object class types; `begin_match` with objects off drops cached object sounds and the
+highlight material. Measured (headless boot probe, then `budget -Low`, bedroom, objects off):
+
+| | base 72a222a | 62293ca (A) | A.1 |
+|---|---|---|---|
+| static at boot | 67.3 MB | 74.8 MB | 69.0 MB |
+| bedroom match (headless, +120 frames) | 179.5 MB | 187.2 MB | 181.3 MB |
+| `budget -Low` mem (limit 170) | 160.4 | 168.1 (lead's run: 170.6 FAIL) | **162.4 PASS** |
+| `budget` High mem (limit 195) | | 182.5 | 178.6 PASS |
+
+Old note (A): static memory +7.5 MB against base 72a222a, measured at boot before any match (headless probe: 67.3 ->
 74.8 MB) and unchanged through a match; it is the new GDScript code (the debug binary keeps compiled
 scripts with debug info), not assets: closed fridges, an off TV and unopened books build nothing extra.
 `budget -Low` still passes, but with 0.3-2 MB of headroom: milestone B will need the Low static limit

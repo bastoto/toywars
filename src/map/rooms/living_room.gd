@@ -1,5 +1,8 @@
 class_name LivingRoom
 extends RefCounted
+## Household objects (interact lane) are loaded on first use only: a room that never builds one (or a
+## match with objects off) never compiles their scripts (static memory, docs/INTERACTION.md).
+const IX := "res://src/interact/objects/"
 ## The living room of the house (the biggest room): decor (drum lamp, paintings, photo gallery) and its
 ## props (sofa with a walkable throw blanket, armchair, coffee table, TV on a stand, brick fireplace with
 ## embers, bookcase, upright piano + bench, floor lamp, big plant, radiator, rug, cushions, board games,
@@ -194,7 +197,8 @@ static func _tv_stand(b: Node3D) -> void:
 	scr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the working TV (on/off, cartoons, channels, volume): living_room.tv, src/interact/objects/tv.gd
 	var r: Rect2 = HouseArt.R["tv_show"]
-	TVInteract.build(b, scr, Vector2(49.0, 49.0 * r.size.y / r.size.x * HouseArt.ASPECT), Vector3(21.5, H + 4.7, tz + 0.95))
+	if Interact.build_objects():
+		load(IX + "tv.gd").build(b, scr, Vector2(49.0, 49.0 * r.size.y / r.size.x * HouseArt.ASPECT), Vector3(21.5, H + 4.7, tz + 0.95))
 	PropCatalog.solid(b, Vector3(30.0, 2.4, 2.6), Vector3(0, H + 1.2, D * 0.5 - 2.4), black, 1.0)
 	# its glow light comes from Lighting.practicals (prop type contains "tv")
 
@@ -299,9 +303,10 @@ static func _bookcase(b: Node3D, rng: RandomNumberGenerator) -> void:
 				b.add_child(book)
 				# pull it out, open it, find what's hidden inside: living_room.book_<n> (src/interact/objects/book.gd)
 				book_n += 1
-				var bi := BookInteract.build(book, "book_%d" % book_n)
-				if book_n == 3:
-					bi.default_contents = "photo"
+				if Interact.build_objects():
+					var bi = load(IX + "book.gd").build(book, "book_%d" % book_n)
+					if book_n == 3:
+						bi.default_contents = "photo"
 			else:
 				PropCatalog.book_mesh(b, bd, bh, bw, design, fr.call(x + bw * 0.5, shelf_y + bh * 0.5, bw, bd))
 			x += bw + 0.2
@@ -513,10 +518,17 @@ static func _remote(b: Node3D) -> void:
 	MeshGen.rbox(Vector3(1.4, 0.5, 0.2), 0.1, Mats.toy(Color(0.35, 0.1, 0.12), 0.1, "gloss"), Vector3(0, 0.55, -4.2), b)
 	for i in 6:
 		MeshGen.rbox(Vector3(0.62, 0.16, 0.5), 0.08, Mats.toy(Color(0.7, 0.72, 0.75), 0.4, "gloss"), Vector3(-0.75 + (i % 3) * 0.75, 1.02, 1.9 + (i / 3) * 0.85), b)
-	RemoteButton.build(b, "power", Vector3(0.7, 1.0, -3.2), Vector3(1.0, 0.3, 1.0), Color(0.92, 0.2, 0.2), true)
-	RemoteButton.build(b, "ch_up", Vector3(-0.65, 1.0, -1.5), Vector3(1.05, 0.28, 0.9), Color(0.3, 0.75, 0.35))
-	RemoteButton.build(b, "ch_down", Vector3(-0.65, 1.0, -0.4), Vector3(1.05, 0.28, 0.9), Color(0.3, 0.75, 0.35))
-	RemoteButton.build(b, "vol", Vector3(0.7, 1.0, -0.95), Vector3(1.05, 0.28, 2.0), Color(0.25, 0.5, 0.95))
+	if not Interact.build_objects():
+		# still buttons (objects off)
+		MeshGen.rcyl(0.5, 0.3, 0.1, Mats.toy(Color(0.92, 0.2, 0.2), 0.3, "gloss"), Vector3(0.7, 1.15, -3.2), b, 16)
+		for z in [-1.5, -0.4]:
+			MeshGen.rbox(Vector3(1.05, 0.28, 0.9), 0.12, Mats.toy(Color(0.3, 0.75, 0.35), 0.3, "gloss"), Vector3(-0.65, 1.14, z), b)
+		MeshGen.rbox(Vector3(1.05, 0.28, 2.0), 0.12, Mats.toy(Color(0.25, 0.5, 0.95), 0.3, "gloss"), Vector3(0.7, 1.14, -0.95), b)
+		return
+	load(IX + "remote.gd").build(b, "power", Vector3(0.7, 1.0, -3.2), Vector3(1.0, 0.3, 1.0), Color(0.92, 0.2, 0.2), true)
+	load(IX + "remote.gd").build(b, "ch_up", Vector3(-0.65, 1.0, -1.5), Vector3(1.05, 0.28, 0.9), Color(0.3, 0.75, 0.35))
+	load(IX + "remote.gd").build(b, "ch_down", Vector3(-0.65, 1.0, -0.4), Vector3(1.05, 0.28, 0.9), Color(0.3, 0.75, 0.35))
+	load(IX + "remote.gd").build(b, "vol", Vector3(0.7, 1.0, -0.95), Vector3(1.05, 0.28, 2.0), Color(0.25, 0.5, 0.95))
 
 
 static func _vase(b: Node3D) -> void:

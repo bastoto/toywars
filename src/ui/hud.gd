@@ -66,7 +66,9 @@ func _ready() -> void:
 			_build.call_deferred()
 		elif k.begins_with("crosshair"):
 			_crosshair.queue_redraw())
-	Settings.input_device_changed.connect(func(_p: bool) -> void: _last_prompt = "")
+	Settings.input_device_changed.connect(func(_p: bool) -> void:
+		_last_prompt = ""
+		_last_iprompt = "?")
 
 
 func _build() -> void:
@@ -310,6 +312,17 @@ func _build_iprompt(s: float) -> void:
 	_last_iprompt = "?"
 
 
+## The binding to show for an action: while an object is targeted, the interact button belongs to the
+## object prompt, so a shared button (E possess, West reload) is skipped for the action's other binding.
+func _free_code(action: String, dev: int) -> String:
+	var pad := dev >= 0 or (dev == HumanController.DEVICE_ANY and Settings.last_input_pad)
+	var taken: Array = Settings.binding_list("interact", pad) if _ix_targeted else []
+	for c in Settings.binding_list(action, pad):
+		if not (c in taken):
+			return c
+	return ""
+
+
 ## Interact prompt from Interact.prompt_for ({} = hide).
 func _update_iprompt(info: Dictionary) -> void:
 	var key := "%s|%s|%s" % [info.get("text", ""), info.get("action", ""), info.get("locked", false)]
@@ -425,6 +438,7 @@ func add_feed(text: String, color := Color.WHITE) -> void:
 var _last_prompt := ""
 var _prompt_t := 0.0
 var _iprompt_t := 0.0
+var _ix_targeted := false
 var _last_iprompt_hold := 0.0
 var _shown_hr := -1.0
 var _top_key := ""
@@ -468,6 +482,7 @@ func _process(delta: float) -> void:
 		_prompt_t -= delta
 		if _prompt_t <= 0.0: # perf: scanning every toy per frame per view; 15 Hz is plenty for a prompt
 			_prompt_t = 1.0 / 15.0
+			_ix_targeted = m != null and not over and Interact.target_for(participant) != null
 			_update_prompt(m.possess_prompt(participant) if m and Settings.button_hints and not over else "")
 			_iprompt_t = 0.0
 		_iprompt_t -= delta
@@ -525,15 +540,19 @@ func _show_results() -> void:
 
 
 func _update_prompt(raw: String) -> void:
-	if raw == _last_prompt:
+	var key := raw + ("|ix" if _ix_targeted else "")
+	if key == _last_prompt:
 		return
-	_last_prompt = raw
+	_last_prompt = key
 	var info := GameText.parse_prompt(raw)
 	_prompt_box.visible = not info.is_empty()
 	if info.is_empty():
 		return
 	var dev := participant.device
-	var code := GameText.glyph_code(info.action, dev) if info.action != "" else ""
+	var code := _free_code(info.action, dev) if info.action != "" else ""
+	if info.action != "" and code == "":
+		_prompt_box.visible = false # one button, one prompt: its only binding is taken by the object prompt
+		return
 	var st := Settings.pad_style(dev if dev >= 0 else -1)
 	_prompt_glyph.visible = code != ""
 	_prompt_glyph.set_code(code, st)

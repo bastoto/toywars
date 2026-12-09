@@ -49,7 +49,7 @@ func _ready() -> void:
 func get_state(id: String) -> Dictionary:
 	var s: Variant = _states.get(id)
 	if s == null:
-		var n: Interactable = _live.get(id)
+		var n = _live.get(id)
 		return n.default_state().duplicate(true) if n else {}
 	return (s as Dictionary).duplicate(true)
 
@@ -99,7 +99,7 @@ func set_contents(container_id: String, item_id: String) -> void:
 	else:
 		_contents[container_id] = item_id
 	_send_entry(container_id)
-	var n: Interactable = _live.get(container_id)
+	var n = _live.get(container_id)
 	if n:
 		n._refresh_item()
 	if item_id != "" and bool(get_state(container_id).get("open", false)):
@@ -123,7 +123,7 @@ func import_state(d: Dictionary) -> void:
 	_contents = (d.get("contents", {}) as Dictionary).duplicate(true)
 	_requires = (d.get("requires", {}) as Dictionary).duplicate(true)
 	for id in _live:
-		var n: Interactable = _live[id]
+		var n = _live[id]
 		n._apply(get_state(id), {}, true)
 		n._refresh_item()
 	_send_full_all()
@@ -135,7 +135,7 @@ func set_mode_enabled(on: bool) -> void:
 		return
 	_enabled = on
 	for id in _live:
-		(_live[id] as Interactable)._set_enabled(on)
+		_live[id]._set_enabled(on)
 	if Game.is_online() and multiplayer.is_server():
 		_rpc_enabled.rpc(on)
 
@@ -163,7 +163,7 @@ func set_requires(id: String, kinds: Array) -> void:
 func requires_of(id: String) -> Array:
 	if _requires.has(id):
 		return _requires[id]
-	var n: Interactable = _live.get(id)
+	var n = _live.get(id)
 	return n.requires if n else []
 
 
@@ -181,10 +181,17 @@ func schedule_auto_close(id: String) -> void:
 func dev_open_all() -> void:
 	for id in _live:
 		var s := get_state(id)
-		if s.has("open") and not (_live[id] is BookInteract):
+		if s.has("open") and not _live[id].has_method("_pull_out"):
 			set_state(id, {"open": true})
 		if s.has("on"):
 			set_state(id, {"on": true})
+
+
+## Room builders ask this: build working objects? Only in a match with objects on (config "interactables"
+## or mode "story", read by begin_match before the room is built). Otherwise rooms keep their still props
+## and the object scripts, sounds and materials are never loaded (static memory on Switch).
+func build_objects() -> bool:
+	return _enabled and Game.match_node != null
 
 
 ## Every registered id (live objects) - for tools and docs.
@@ -205,17 +212,36 @@ func begin_match(config: Dictionary) -> void:
 	_holds.clear()
 	_hl_on.clear()
 	_enabled = bool(config.get("interactables", str(config.get("mode", "")) == "story"))
+	if not _enabled:
+		_release()
 	auto_close = str(config.get("mode", "")) != "story"
 
 
-func register(n: Interactable) -> void:
+## Objects off: drop what earlier matches with objects loaded (their sounds, the highlight material).
+func _release() -> void:
+	_hl_mat = null
+	if _hl_tween:
+		_hl_tween.kill()
+		_hl_tween = null
+	for k in Sfx._streams.keys():
+		if str(k) in IX_SOUNDS:
+			Sfx._streams.erase(k)
+
+
+const IX_SOUNDS := ["fridge_open", "fridge_close", "fridge_alarm", "fridge_hum", "tap_run", "tap_squeak", "drain_gurgle",
+	"toaster_lever", "toaster_tick", "toaster_pop", "toaster_launch", "drawer_open", "drawer_close", "drawer_boing",
+	"tv_on", "tv_off", "tv_static", "tv_ch1", "tv_ch2", "tv_ch3", "tv_ch4", "remote_click",
+	"book_slide", "book_thud", "book_open", "book_close", "page_flip", "item_collect"]
+
+
+func register(n) -> void:
 	if n.id == "":
 		return
 	if _live.has(n.id) and is_instance_valid(_live[n.id]) and _live[n.id] != n:
 		push_warning("Interact: duplicate id " + n.id)
 	_live[n.id] = n
 	if not _states.has(n.id):
-		var d := n.default_state()
+		var d: Dictionary = n.default_state()
 		if not d.is_empty():
 			_states[n.id] = d.duplicate(true)
 	if not n.default_contents.is_empty() and not _contents.has(n.id) and not _states.has(n.id + ".item"):
@@ -224,7 +250,7 @@ func register(n: Interactable) -> void:
 	n._apply(get_state(n.id), {}, true)
 
 
-func unregister(n: Interactable) -> void:
+func unregister(n) -> void:
 	if _live.get(n.id) == n:
 		_live.erase(n.id)
 	_hl_on.erase(n)
@@ -233,7 +259,7 @@ func unregister(n: Interactable) -> void:
 # --- requests ------------------------------------------------------------------------------------------
 
 ## A local player wants to use an object. Offline / host: applied now. Client: sent to the server.
-func request(p: Participant, id: String, verb: String) -> void:
+func request(p, id: String, verb: String) -> void:
 	if p == null:
 		return
 	if Game.is_authority():
@@ -246,17 +272,17 @@ func request(p: Participant, id: String, verb: String) -> void:
 func _rpc_request(id: String, verb: String) -> void:
 	if not multiplayer.is_server() or Game.match_node == null:
 		return
-	var p: Participant = Game.match_node.participant_for_peer(multiplayer.get_remote_sender_id())
+	var p = Game.match_node.participant_for_peer(multiplayer.get_remote_sender_id())
 	if p:
 		server_try(p.pawn, id, verb)
 
 
 ## Server: validates and applies. Also used by physical triggers (a toy landing on a button).
 ## Returns true when it happened.
-func server_try(actor: Pawn, id: String, verb: String, physical := false) -> bool:
+func server_try(actor, id: String, verb: String, physical := false) -> bool:
 	if not Game.is_authority() or not _enabled or not (verb in VERBS):
 		return false
-	var n: Interactable = find(id)
+	var n = find(id)
 	if n == null or not n.enabled:
 		return false
 	if actor == null or not is_instance_valid(actor) or not actor.alive:
@@ -286,20 +312,20 @@ func emit_interacted(id: String, verb: String, actor: Node) -> void:
 # --- targeting (local players) -------------------------------------------------------------------------
 
 ## The object a local player is aiming at and close enough to use (null = none). Cached per frame.
-func target_for(p: Participant) -> Interactable:
+func target_for(p) -> Object:
 	if p == null or not _enabled or _live.is_empty():
 		return null
 	var f := Engine.get_process_frames()
 	var c: Array = _target_cache.get(p.id, [-1, null])
 	if int(c[0]) == f:
 		return c[1] if c[1] != null and is_instance_valid(c[1]) else null
-	var t := _find_target(p)
+	var t = _find_target(p)
 	_target_cache[p.id] = [f, t]
 	return t
 
 
-func _find_target(p: Participant) -> Interactable:
-	var pawn := p.pawn
+func _find_target(p) -> Object:
+	var pawn = p.pawn
 	if pawn == null or not is_instance_valid(pawn) or not pawn.alive or not pawn.is_inside_tree():
 		return null
 	var from: Vector3
@@ -311,15 +337,15 @@ func _find_target(p: Participant) -> Interactable:
 	else:
 		from = pawn.view_origin()
 		dir = pawn.input.aim_dir()
-	var body_pos := pawn.global_position + Vector3.UP * 0.9
-	var best: Interactable = null
+	var body_pos: Vector3 = pawn.global_position + Vector3.UP * 0.9
+	var best = null
 	var best_score := INF
 	for id in _live:
-		var n: Interactable = _live[id]
+		var n = _live[id]
 		if not is_instance_valid(n) or not n.enabled or not n.targetable():
 			continue
-		var fp := n.focus_global()
-		var d_actor := n.distance_to_actor(pawn)
+		var fp: Vector3 = n.focus_global()
+		var d_actor: float = n.distance_to_actor(pawn)
 		if d_actor > n.reach:
 			continue
 		var v := fp - from
@@ -327,10 +353,10 @@ func _find_target(p: Participant) -> Interactable:
 		if t < 0.2:
 			continue
 		var perp := (v - dir * t).length()
-		var allowed := n.target_radius + t * 0.06
+		var allowed: float = n.target_radius + t * 0.06
 		if perp > allowed:
 			continue
-		var score := perp / allowed + d_actor / n.reach * 0.4 - n.priority
+		var score: float = perp / allowed + d_actor / n.reach * 0.4 - n.priority
 		if score < best_score:
 			best_score = score
 			best = n
@@ -339,7 +365,7 @@ func _find_target(p: Participant) -> Interactable:
 	return best
 
 
-func _camera_of(p: Participant) -> Camera3D:
+func _camera_of(p) -> Camera3D:
 	var m := Game.match_node
 	if m == null or p.local_index < 0:
 		return null
@@ -350,10 +376,10 @@ func _camera_of(p: Participant) -> Camera3D:
 
 
 ## Line of sight from the actor to the object (walls and furniture block; the object itself doesn't).
-func _visible_from(pawn: Pawn, eye: Vector3, n: Interactable) -> bool:
-	var fp := n.focus_global()
+func _visible_from(pawn, eye: Vector3, n) -> bool:
+	var fp: Vector3 = n.focus_global()
 	var q := PhysicsRayQueryParameters3D.create(eye, fp, Layers.WORLD, pawn._exclude_rids())
-	var hit := pawn.get_world_3d().direct_space_state.intersect_ray(q)
+	var hit: Dictionary = pawn.get_world_3d().direct_space_state.intersect_ray(q)
 	if hit.is_empty():
 		return true
 	if n.owns_collider(hit.collider):
@@ -362,18 +388,18 @@ func _visible_from(pawn: Pawn, eye: Vector3, n: Interactable) -> bool:
 
 
 ## HUD text for a local player: {text, action ("interact" or ""), locked, hold (0..1)} or {} for none.
-func prompt_for(p: Participant) -> Dictionary:
-	var n := target_for(p)
+func prompt_for(p) -> Dictionary:
+	var n = target_for(p)
 	if n == null:
 		return {}
-	var pawn := p.pawn
-	var lid := n.lock_id()
+	var pawn = p.pawn
+	var lid: String = n.lock_id()
 	if is_locked(lid):
 		var r := lock_reason(lid)
 		return {"text": tr(r) if r != "" else tr("It's stuck."), "action": "", "locked": true, "hold": 0.0, "id": n.id}
 	if not n.requirement_ok(pawn):
 		return {"text": tr(n.requirement_text()), "action": "", "locked": true, "hold": 0.0, "id": n.id}
-	var verb := n.primary_verb()
+	var verb: String = n.primary_verb()
 	if verb == "":
 		return {}
 	var h: Dictionary = _holds.get(p.id, {})
@@ -386,21 +412,21 @@ func prompt_for(p: Participant) -> Dictionary:
 
 ## The local controller presses / releases the interact button (HumanController).
 ## Returns true when the press was used (so a shared button doesn't also reload / possess).
-func press(p: Participant, down: bool) -> bool:
+func press(p, down: bool) -> bool:
 	if p == null:
 		return false
-	var n := target_for(p)
+	var n = target_for(p)
 	if not down:
 		_holds.erase(p.id)
 		return n != null
 	if n == null:
 		return false
-	var lid := n.lock_id()
+	var lid: String = n.lock_id()
 	if is_locked(lid) or not n.requirement_ok(p.pawn):
 		Sfx.play_ui("ui_back", -10.0, false)
 		n.wiggle()
 		return true
-	var verb := n.primary_verb()
+	var verb: String = n.primary_verb()
 	if verb == "":
 		return true
 	if n.hold_time > 0.0:
@@ -411,11 +437,11 @@ func press(p: Participant, down: bool) -> bool:
 
 
 ## Hold-to-use progress (called every frame by HumanController while the button is held).
-func hold_tick(p: Participant, delta: float) -> void:
+func hold_tick(p, delta: float) -> void:
 	var h: Dictionary = _holds.get(p.id, {})
 	if h.is_empty():
 		return
-	var n := target_for(p)
+	var n = target_for(p)
 	if n == null or n.id != str(h.id):
 		_holds.erase(p.id)
 		return
@@ -435,8 +461,8 @@ func highlight_material() -> StandardMaterial3D:
 
 
 ## Local views tell which object each player targets (HUD, 15 Hz). Objects light up while targeted.
-func set_targeted(view_key: int, n: Interactable) -> void:
-	var prev: Interactable = null
+func set_targeted(view_key: int, n) -> void:
+	var prev = null
 	for k in _hl_on:
 		if (_hl_on[k] as Dictionary).has(view_key):
 			prev = k
@@ -472,7 +498,7 @@ func _pulse(on: bool) -> void:
 # --- replication ----------------------------------------------------------------------------------------
 
 func _apply_live(id: String, s: Dictionary, old: Dictionary, instant: bool) -> void:
-	var n: Interactable = find(id)
+	var n = find(id)
 	if n:
 		n._apply(s, old, instant)
 
@@ -518,7 +544,7 @@ func _client_set_entry(id: String, e: Dictionary) -> void:
 		_requires[id] = e.q
 	else:
 		_requires.erase(id)
-	var n: Interactable = find(id)
+	var n = find(id)
 	if n:
 		var s := get_state(id)
 		if s != old:
@@ -584,6 +610,6 @@ func collect_item(container_id: String, actor: Node) -> void:
 	_contents.erase(container_id)
 	_send_entry(container_id)
 	set_state(container_id + ".item", {"collected": true, "item": item})
-	var n: Interactable = _live.get(container_id)
+	var n = _live.get(container_id)
 	if n:
 		n._refresh_item()

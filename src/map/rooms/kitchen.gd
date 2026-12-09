@@ -1,5 +1,8 @@
 class_name KitchenRoom
 extends RefCounted
+## Household objects (interact lane) are loaded on first use only: a room that never builds one (or a
+## match with objects off) never compiles their scripts (static memory, docs/INTERACTION.md).
+const IX := "res://src/interact/objects/"
 ## The kitchen of the house: decor (tiled backsplash, herbs on the sill, clock, calendar, pendant lamp)
 ## and its props (counter run with sink + stove, wall cabinets, cooker hood, fridge, table, chairs, high
 ## chair, dog bed, cereal, cans, canisters, mugs, fruit, pots, rolling pin, milk, pet bowls, bin...).
@@ -149,7 +152,7 @@ static func _counter(b: Node3D, params: Dictionary) -> void:
 	var mi := 0
 	# drawers that open (kitchen.drawer_<n>, numbered left to right): params.open_drawers, default the
 	# third one on the sink counter (left of the sink): src/interact/objects/drawer.gd
-	var open_drawers: Array = params.get("open_drawers", [3] if has_sink else [])
+	var open_drawers: Array = params.get("open_drawers", [3] if has_sink else []) if Interact.build_objects() else []
 	for sp in spans:
 		var x0: float = sp[0]
 		var x1: float = sp[1]
@@ -160,7 +163,7 @@ static func _counter(b: Node3D, params: Dictionary) -> void:
 		for i in n:
 			var cx := x0 + mw * (i + 0.5)
 			if (mi + 1) in open_drawers or float(mi + 1) in open_drawers:
-				DrawerInteract.build(b, "drawer_%d" % (mi + 1), Vector3(cx, drawer_y, fz), Vector3(mw - 1.0, 4.4, minf(D - 5.0, 16.0)), cab)
+				load(IX + "drawer.gd").build(b, "drawer_%d" % (mi + 1), Vector3(cx, drawer_y, fz), Vector3(mw - 1.0, 4.4, minf(D - 5.0, 16.0)), cab)
 			else:
 				MeshGen.rbox(Vector3(mw - 1.0, 4.4, 0.8), 0.35, cab, Vector3(cx, drawer_y, fz), b)
 				MeshGen.rbox(Vector3(mw * 0.38, 0.7, 0.7), 0.3, chrome, Vector3(cx, drawer_y, fz + 0.75), b)
@@ -195,8 +198,13 @@ static func _counter(b: Node3D, params: Dictionary) -> void:
 		pts.append(Vector3(sx, H + 8.8, tz + 6.0))
 		MeshGen.inst(MeshGen.tube(pts, 0.5, 8, "kitchen_tap"), chrome, Vector3.ZERO, b)
 		PropCatalog.box_col(b, Vector3(2.4, 11.0, 2.4), Vector3(sx, H + 5.5, tz))
-		# hot / cold knobs, the running water and the basin level: kitchen.tap
-		TapInteract.build(b, "tap", Vector3(sx, H, tz), Vector3(sx, H + 8.4, tz + 6.0), Vector3(sx, H + 0.2, 0.4), Vector2(17.4, 11.4), 1.2)
+		# hot / cold knobs, the running water and the basin level: kitchen.tap (still knobs when objects are off)
+		if not Interact.build_objects():
+			for s in [-1.0, 1.0]:
+				MeshGen.rcyl(0.8, 1.6, 0.3, chrome, Vector3(sx + s * 4.0, H + 0.8, tz), b, 12)
+				MeshGen.sphere(0.45, Mats.toy(Color(0.9, 0.25, 0.22) if s < 0.0 else Color(0.2, 0.5, 0.95), 0.3, "gloss"), Vector3(sx + s * 4.0, H + 1.8, tz), b, 8)
+		else:
+			load(IX + "tap.gd").build(b, "tap", Vector3(sx, H, tz), Vector3(sx, H + 8.4, tz + 6.0), Vector3(sx, H + 0.2, 0.4), Vector2(17.4, 11.4), 1.2)
 	if has_stove:
 		var hob := RoomMats.black_glass()
 		MeshGen.rbox(Vector3(tw - 0.4, 0.5, D - 3.0), 0.2, hob, Vector3(tx, H + 0.2, -0.3), b)
@@ -263,6 +271,9 @@ static func _range_hood(b: Node3D, params: Dictionary) -> void:
 ## opens onto a lit, walkable interior (kitchen.fridge: src/interact/objects/fridge.gd); the cabinet is
 ## hollow behind it (back, sides, floor and the freezer block are the colliders).
 static func _fridge(b: Node3D) -> void:
+	if not Interact.build_objects():
+		_fridge_closed(b)
+		return
 	var W := 24.0
 	var H := 64.0
 	var D := 24.0
@@ -291,7 +302,58 @@ static func _fridge(b: Node3D) -> void:
 	var qh := 12.0 * (r.size.y / r.size.x) * HouseArt.ASPECT
 	MeshGen.sphere(0.6, Mats.toy(Color(0.35, 0.8, 0.4), 0.3, "gloss"), q.position + Vector3(0, qh * 0.5 - 0.8, 0.25), b, 10).scale = Vector3(1, 1, 0.5)
 	# the fresh-food door, interior and shelves
-	FridgeInteract.build(b, W, H, D, fz)
+	load(IX + "fridge.gd").build(b, W, H, D, fz)
+	# a box of cereal and a fruit basket on top (out of reach: plane perch)
+	var top := H - 1.0 # top of the fridge body
+	HouseProps.label_box(b, Vector3(7.6, 10.8, 2.8), HouseArt.cereal_faces(1), Vector3(-5.0, top + 5.4, -3.0))
+	var basket := RoomMats.wicker()
+	HouseProps.lathe(b, [Vector2(0, 0), Vector2(4.0, 0), Vector2(5.2, 3.4), Vector2(5.5, 3.6), Vector2(4.9, 3.6), Vector2(3.8, 0.6), Vector2(0, 0.6)], basket, Vector3(5.0, top, 3.0), "fridge_basket")
+	for k in 3:
+		MeshGen.sphere(1.5, Mats.toy([Color(0.95, 0.55, 0.15), Color(0.9, 0.22, 0.2), Color(0.6, 0.8, 0.25)][k], 0.5, "satin"), Vector3(4.0 + k * 1.4, top + 2.0 + (k % 2) * 0.8, 2.4 + (k - 1) * 1.6), b, 12)
+
+
+## The fridge as a still prop (objects off): one closed body, as before the interact lane.
+static func _fridge_closed(b: Node3D) -> void:
+	var W := 24.0
+	var H := 64.0
+	var D := 24.0
+	var enamel := RoomMats.fridge_enamel()
+	var chrome := RoomMats.chrome()
+	PropCatalog.solid(b, Vector3(W, H - 2.0, D - 1.0), Vector3(0, 1.0 + (H - 2.0) * 0.5, -0.5), enamel, 2.6)
+	MeshGen.rbox(Vector3(W - 3.0, 2.0, D - 4.0), 0.4, Mats.toy(Color(0.3, 0.31, 0.33), 0.6, "matte"), Vector3(0, 1.0, -1.0), b)
+	var fz := -0.5 + (D - 1.0) * 0.5
+	MeshGen.rbox(Vector3(W - 1.6, 0.4, 0.3), 0.1, RoomMats.soot(), Vector3(0, 45.0, fz + 0.05), b)
+	MeshGen.rbox(Vector3(W - 2.6, H - 47.6, 0.6), 1.6, enamel, Vector3(0, 45.6 + (H - 47.6) * 0.5, fz + 0.15), b)
+	MeshGen.rbox(Vector3(W - 2.6, 41.6, 0.6), 1.6, enamel, Vector3(0, 3.2 + 20.8, fz + 0.15), b)
+	for hd in [[54.0, 8.0], [36.0, 14.0]]:
+		var hy: float = hd[0]
+		var hl: float = hd[1]
+		MeshGen.rcyl(0.6, hl, 0.25, chrome, Vector3(W * 0.5 - 3.0, hy, fz + 1.8), b, 10)
+		for s in [-1.0, 1.0]:
+			MeshGen.rbox(Vector3(1.0, 1.0, 1.6), 0.3, chrome, Vector3(W * 0.5 - 3.0, hy + s * (hl * 0.5 - 0.6), fz + 0.9), b)
+	MeshGen.inst(MeshGen.text_mesh("FROSTY", 1.4, 0.15), chrome, Vector3(-4.0, 61.0, fz + 0.5), b)
+	# magnets: letters, a star, fruit
+	var letters := [["A", Color(0.92, 0.25, 0.22), Vector3(6.0, 25.0, 0)], ["B", Color(0.2, 0.5, 0.95), Vector3(8.2, 22.5, 0)],
+		["C", Color(1.0, 0.78, 0.15), Vector3(5.2, 19.0, 0)], ["Z", Color(0.3, 0.75, 0.35), Vector3(-7.0, 12.0, 0)], ["!", Color(0.95, 0.5, 0.75), Vector3(-4.6, 11.0, 0)]]
+	for l in letters:
+		var lm := MeshGen.inst(MeshGen.text_mesh(l[0], 2.6, 0.6), Mats.toy(l[1], 0.3, "gloss"), l[2] + Vector3(0, 0, fz + 0.75), b)
+		lm.rotation.z = (float(l[2].x) - 6.0) * 0.08
+	var star := MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, 1.4, 0.65), 0.5, 0.15, "magnet_star"), Mats.toy(Color(1.0, 0.82, 0.2), 0.3, "gloss"), Vector3(-6.0, 39.6, fz + 0.75), b)
+	star.rotation.z = 0.2
+	var apple := MeshGen.sphere(0.9, Mats.toy(Color(0.9, 0.2, 0.2), 0.3, "gloss"), Vector3(6.6, 33.8, fz + 0.55), b, 12)
+	apple.scale = Vector3(1, 1, 0.5)
+	# the drawings and a shopping list (held by round magnets)
+	var dots := [Color(0.95, 0.3, 0.3), Color(0.25, 0.6, 0.95), Color(0.35, 0.8, 0.4), Color(1.0, 0.75, 0.2)]
+	var arts := [["fridge_drawing_0", Vector3(-4.2, 33.0, 0), 0.06, 11.0], ["fridge_drawing_1", Vector3(3.4, 9.0, 0), -0.05, 10.0],
+		["fridge_drawing_2", Vector3(-1.0, 53.0, 0), 0.03, 12.0], ["shopping_list", Vector3(6.2, 13.6, 0), -0.08, 5.0]]
+	var di := 0
+	for a in arts:
+		var w: float = a[3]
+		var q := HouseProps.label_quad(b, a[0], w, a[1] + Vector3(0, 0, fz + 0.5), Vector3(0, 0, a[2]), 0.75, false)
+		var r: Rect2 = HouseArt.R[a[0]]
+		var qh := w * (r.size.y / r.size.x) * HouseArt.ASPECT
+		MeshGen.sphere(0.6, Mats.toy(dots[di % 4], 0.3, "gloss"), q.position + Vector3(0, qh * 0.5 - 0.8, 0.25), b, 10).scale = Vector3(1, 1, 0.5)
+		di += 1
 	# a box of cereal and a fruit basket on top (out of reach: plane perch)
 	var top := H - 1.0 # top of the fridge body
 	HouseProps.label_box(b, Vector3(7.6, 10.8, 2.8), HouseArt.cereal_faces(1), Vector3(-5.0, top + 5.4, -3.0))
@@ -569,8 +631,12 @@ static func _toaster(b: Node3D) -> void:
 	var chrome := RoomMats.chrome()
 	for x in [-1.8, 1.8]:
 		MeshGen.rbox(Vector3(3.0, 0.3, 1.0), 0.12, RoomMats.soot(), Vector3(x, 6.35, 0), b)
-	# lever, toast and the glowing slots: kitchen.toaster (src/interact/objects/toaster.gd)
-	ToasterInteract.build(b)
+	# lever, toast and the glowing slots: kitchen.toaster (src/interact/objects/toaster.gd); still when objects are off
+	if Interact.build_objects():
+		load(IX + "toaster.gd").build(b)
+	else:
+		MeshGen.rbox(Vector3(2.6, 3.0, 0.5), 0.6, Mats.toy(Color(0.86, 0.62, 0.32), 0.8, "matte"), Vector3(-1.8, 7.2, 0), b)
+		MeshGen.rbox(Vector3(0.6, 1.4, 0.7), 0.25, chrome, Vector3(4.4, 4.6, 0), b)
 	for x in [-3.0, 3.0]:
 		MeshGen.rcyl(0.5, 0.4, 0.15, Mats.toy(Color(0.15, 0.15, 0.17), 0.5, "matte"), Vector3(x, 0.2, 0), b, 10)
 	MeshGen.rbox(Vector3(6.0, 0.4, 0.2), 0.1, chrome, Vector3(0, 2.0, 2.45), b)
