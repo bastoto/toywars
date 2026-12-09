@@ -544,6 +544,11 @@ FR.update({
 # --- music / jukebox (music branch) ---
 FR.update({
     "JUKEBOX": "JUKE-BOX",
+    "Lumen's Tune": "La mélodie de Lumen",
+    "Lumen (final battle)": "Lumen (combat final)",
+    "The Reveal": "La révélation",
+    "Night Patrol": "Patrouille de nuit",
+    "BRAVE (ending)": "BRAVE (fin)",
     "Music Jukebox": "Juke-box",
     "Now playing": "En cours",
     "Nothing playing": "Rien en lecture",
