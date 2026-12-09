@@ -3,23 +3,19 @@
 	"chapter": 5,
 	"room": "bathroom",
 	"auto": "chapter",
+	"after": "c5_night",
 	"challenge": true,
 	"medals": {
-		"gold": 26,
-		"silver": 36,
-		"bronze": 50,
+		"gold": 28,
+		"silver": 40,
+		"bronze": 60,
 		"unit": "seconds"
 	},
 	"title": "Lights Out Run",
 	"title_fr": "Course dans le noir",
-	"desc": "Curtains shut, light off, and Hush's chalk marks somewhere in the four corners. Find them by memory.",
-	"desc_fr": "Rideaux tirés, lumière éteinte, et les marques à la craie de Chut quelque part dans les quatre coins. Trouve-les de mémoire.",
+	"desc": "Curtains shut, light off, two Dimmed sentries roaming. Hush's chalk marks are in the four corners.",
+	"desc_fr": "Rideaux tirés, lumière éteinte, deux sentinelles éteintes qui rôdent. Les marques à la craie de Chut sont dans les quatre coins.",
 	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_bath_shadow_intro",
-			"scene": true
-		},
 		{
 			"do": "set_state",
 			"id": "bathroom.curtains",
@@ -33,6 +29,11 @@
 			"patch": {
 				"on": false
 			}
+		},
+		{
+			"do": "dialogue",
+			"id": "ix_ch_bath_shadow_intro",
+			"scene": true
 		}
 	],
 	"objectives": [
@@ -40,27 +41,77 @@
 			"type": "possess",
 			"kind": "ninja",
 			"text": "Ride Hush",
-			"text_fr": "Prends le contrôle de Chut"
-		},
-		{
-			"type": "race",
-			"time": 65,
-			"radius": 6,
-			"checkpoints": [
-				"bathroom.ixc_shadow_1",
-				"bathroom.ixc_shadow_2",
-				"bathroom.ixc_shadow_3",
-				"bathroom.ixc_shadow_4"
-			],
-			"text": "Touch Hush's four marks in the dark",
-			"text_fr": "Touche les quatre marques de Chut dans le noir",
-			"fail": "Too slow! Back to the start.",
-			"fail_fr": "Trop lent ! Retour au départ.",
+			"text_fr": "Prends le contrôle de Chut",
 			"on_done": [
 				{
-					"do": "dialogue",
-					"id": "ix_ch_bath_shadow_done",
-					"scene": true
+					"do": "spawn_enemy",
+					"kind": "robot",
+					"marker": "bathroom.ixc_sentry_1",
+					"tag": "ixc_sentry",
+					"name": "Dimmed sentry",
+					"health": 1.0
+				},
+				{
+					"do": "spawn_enemy",
+					"kind": "knight",
+					"marker": "bathroom.ixc_sentry_2",
+					"tag": "ixc_sentry",
+					"name": "Dimmed sentry",
+					"health": 1.0
+				}
+			]
+		},
+		{
+			"type": "stealth",
+			"tag": "ixc_sentry",
+			"detect": 9,
+			"radius": 6,
+			"marker": "bathroom.ixc_shadow_2",
+			"checkpoint": "bathroom.ixc_shadow_1",
+			"text": "Mark 1 of 4: the corner by the vanity, unseen",
+			"text_fr": "Marque 1 sur 4 : le coin du lavabo, sans être vu",
+			"fail": "Spotted! Back to the last mark.",
+			"fail_fr": "Repéré ! Retour à la dernière marque."
+		},
+		{
+			"type": "stealth",
+			"tag": "ixc_sentry",
+			"detect": 9,
+			"radius": 6,
+			"marker": "bathroom.ixc_shadow_3",
+			"checkpoint": "bathroom.ixc_shadow_2",
+			"text": "Mark 2 of 4: the corner by the toilet, unseen",
+			"text_fr": "Marque 2 sur 4 : le coin des toilettes, sans être vu",
+			"fail": "Spotted! Back to the last mark.",
+			"fail_fr": "Repéré ! Retour à la dernière marque."
+		},
+		{
+			"type": "stealth",
+			"tag": "ixc_sentry",
+			"detect": 9,
+			"radius": 6,
+			"marker": "bathroom.ixc_shadow_4",
+			"checkpoint": "bathroom.ixc_shadow_3",
+			"text": "Mark 3 of 4: the corner by the washing machine, unseen",
+			"text_fr": "Marque 3 sur 4 : le coin du lave-linge, sans être vu",
+			"fail": "Spotted! Back to the last mark.",
+			"fail_fr": "Repéré ! Retour à la dernière marque."
+		},
+		{
+			"type": "stealth",
+			"tag": "ixc_sentry",
+			"detect": 9,
+			"radius": 6,
+			"marker": "bathroom.ixc_shadow_5",
+			"checkpoint": "bathroom.ixc_shadow_4",
+			"text": "Mark 4 of 4: the corner by the towels, unseen",
+			"text_fr": "Marque 4 sur 4 : le coin des serviettes, sans être vu",
+			"fail": "Spotted! Back to the last mark.",
+			"fail_fr": "Repéré ! Retour à la dernière marque.",
+			"on_done": [
+				{
+					"do": "clear_enemies",
+					"tag": "ixc_sentry"
 				},
 				{
 					"do": "set_state",
@@ -68,9 +119,13 @@
 					"patch": {
 						"open": true
 					}
+				},
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_shadow_done",
+					"scene": true
 				}
-			],
-			"kind": "ninja"
+			]
 		}
 	],
 	"dialogue": {
@@ -84,8 +139,8 @@
 				},
 				{
 					"who": "pip",
-					"en": "He switched the light off and drew the curtains. I think that means 'go'.",
-					"fr": "Il a éteint la lumière et tiré les rideaux. Je crois que ça veut dire « vas-y »."
+					"en": "He switched the light off, drew the curtains and pointed at two shapes moving in the dark. I think that means: don't let them see you.",
+					"fr": "Il a éteint la lumière, tiré les rideaux et montré deux formes qui bougent dans le noir. Je crois que ça veut dire : ne te fais pas voir."
 				}
 			]
 		},
@@ -104,6 +159,5 @@
 				}
 			]
 		}
-	},
-	"after": "c5_night"
+	}
 }

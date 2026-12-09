@@ -131,12 +131,12 @@ table.append(challenge("ix_ch_bed_bounce", 1, "bedroom", "c1_eye", "teddy", RIDE
     [L("bramble", "Mmm. Noa isn't allowed to jump on the bed. Nobody said anything about bears.", "Mmm. Noa n'a pas le droit de sauter sur le lit. Personne n'a rien dit pour les ours.")],
     [L("bramble", "Ohh. My stuffing is all on one side now. Worth it.", "Ohh. Tout mon rembourrage est d'un seul côté maintenant. Ça valait le coup.")], radius=8, overhead=6))
 # Dash's under-bed tunnel run (racer, ch1)
-cps = course("bedroom", "tunnel", [(20, 0.5, 30), (-24, 0.5, 34), (-24, 0.5, -14), (-10, 0.5, -46), (24, 0.5, -46), (60, 0.5, 0), (20, 0.5, 30)])
+cps = course("bedroom", "tunnel", [(20, 0.5, 30), (-53, 0.5, 30), (-53, 0.5, -14), (-10, 0.5, -46), (24, 0.5, -46), (60, 0.5, 0), (20, 0.5, 30)])
 table.append(challenge("ix_ch_bed_tunnel", 1, "bedroom", "c1_camp", "racer", RIDE["racer"],
-    "Bedside Express", "L'express du lit", "Along the bed end to end, round the block towers, past the desk and home along the shelf.",
-    "Le long du lit d'un bout à l'autre, autour des tours de cubes, devant le bureau et retour le long de l'étagère.",
-    cps, "Along the bed, round the blocks, past the desk, home", "Le long du lit, autour des cubes, devant le bureau, retour",
-    [L("dash", "Bedside lane, block chicane, desk straight. And the socks: socks are just speed bumps with feelings.", "Ligne droite du lit, chicane des cubes, ligne droite du bureau. Et les chaussettes : c'est des ralentisseurs avec des sentiments.")],
+    "Under-Bed Express", "L'express sous le lit", "Under the bed end to end (mind the legs), round the block towers, past the desk and home along the shelf.",
+    "Sous le lit d'un bout à l'autre (attention aux pieds), autour des tours de cubes, devant le bureau et retour le long de l'étagère.",
+    cps, "Under the bed, round the blocks, past the desk, home", "Sous le lit, autour des cubes, devant le bureau, retour",
+    [L("dash", "Under the bed it's dark and full of socks. Perfect race track. Socks are just speed bumps with feelings.", "Sous le lit, il fait noir et c'est plein de chaussettes. Piste parfaite. Les chaussettes, c'est des ralentisseurs avec des sentiments.")],
     [L("dash", "New record! Probably! I forgot to start counting! AGAIN!", "Nouveau record ! Sûrement ! J'ai oublié de compter ! ENCORE !")], radius=8, overhead=3))
 cps = ["hallway.runner_rug", "hallway.coat_stand", "hallway.phone", "hallway.radiator_top", "hallway.hall_cabinet_top", "hallway.from_living"]
 table.append(challenge("ix_ch_hall_rings", 7, "hallway", "", "plane", RIDE["plane"],
@@ -205,24 +205,40 @@ table.append(challenge("ix_ch_bath_catwalk", 3, "bathroom", "c3_tide", "doll", R
     cps, "Hop the runway: toilet lid, washer, laundry, bath rim, vanity", "Saute le podium : abattant, lave-linge, linge, baignoire, lavabo",
     [L("coco", "Darling, a catwalk is just a floor that believes in itself. Double jump on the turns. And SMILE.", "Mon chou, un podium, c'est juste un sol qui croit en lui. Double saut dans les virages. Et SOURIS.")],
     [L("coco", "Fabulous. The vanity mirror says so, and the vanity mirror never lies. It just exaggerates.", "Fabuleux. Le miroir du lavabo le dit, et le miroir ne ment jamais. Il exagère, c'est tout.")], radius=7, overhead=6))
-cps = course("bathroom", "shadow", [(8, 0.5, 10), (-22, 0.5, -12), (30, 0.5, 16), (16, 0.5, 36)])
-table.append(challenge("ix_ch_bath_shadow", 5, "bathroom", "c5_night", "ninja", RIDE["ninja"],
-    "Lights Out Run", "Course dans le noir", "Curtains shut, light off, and Hush's chalk marks somewhere in the four corners. Find them by memory.",
-    "Rideaux tirés, lumière éteinte, et les marques à la craie de Chut quelque part dans les quatre coins. Trouve-les de mémoire.",
-    cps, "Touch Hush's four marks in the dark", "Touche les quatre marques de Chut dans le noir",
-    [L("hush", "...", "..."), L("pip", "He switched the light off and drew the curtains. I think that means 'go'.", "Il a éteint la lumière et tiré les rideaux. Je crois que ça veut dire « vas-y ».")],
-    [L("hush", "...", "..."), L("pip", "He bowed! Hush bowed at me! ...I think. It's very dark.", "Il s'est incliné ! Chut s'est incliné devant moi ! ... Je crois. Il fait très noir.")], radius=6, overhead=6,
-    extra_start=[{"do": "set_state", "id": "bathroom.curtains", "patch": {"open": False}}, {"do": "set_state", "id": "bathroom.light_switch", "patch": {"on": False}},
-],
-    extra_done=[{"do": "set_state", "id": "bathroom.curtains", "patch": {"open": True}}]))
+# Hush's lights-out stealth run: four chalk marks in the corners, two Dimmed sentries roaming the dark.
+# Each mark is a stealth leg: a sentry that is hunting you within 9 units sends you back to the last mark.
+marks = course("bathroom", "shadow", [(-4, 0.5, 4), (-38, 0.5, -8), (24, 0.5, -38), (32, 0.5, 22), (-24, 0.5, 32)])
+sentries = course("bathroom", "sentry", [(6, 0, -14), (6, 0, 24)])
+smed = {"gold": 28, "silver": 40, "bronze": 60, "unit": "seconds"}
+objs = [{"type": "possess", "kind": "ninja", "text": RIDE["ninja"][0], "text_fr": RIDE["ninja"][1],
+         "on_done": [{"do": "spawn_enemy", "kind": "robot", "marker": sentries[0], "tag": "ixc_sentry", "name": "Dimmed sentry", "health": 1.0},
+                     {"do": "spawn_enemy", "kind": "knight", "marker": sentries[1], "tag": "ixc_sentry", "name": "Dimmed sentry", "health": 1.0}]}]
+names = [("the corner by the vanity", "le coin du lavabo"), ("the corner by the toilet", "le coin des toilettes"),
+         ("the corner by the washing machine", "le coin du lave-linge"), ("the corner by the towels", "le coin des serviettes")]
+for k in range(4):
+    objs.append({"type": "stealth", "tag": "ixc_sentry", "detect": 9, "radius": 6, "marker": marks[k + 1], "checkpoint": marks[k],
+                 "text": "Mark %d of 4: %s, unseen" % (k + 1, names[k][0]), "text_fr": "Marque %d sur 4 : %s, sans être vu" % (k + 1, names[k][1]),
+                 "fail": "Spotted! Back to the last mark.", "fail_fr": "Repéré ! Retour à la dernière marque."})
+objs[-1]["on_done"] = [{"do": "clear_enemies", "tag": "ixc_sentry"}, {"do": "set_state", "id": "bathroom.curtains", "patch": {"open": True}},
+                       {"do": "dialogue", "id": "ix_ch_bath_shadow_done", "scene": True}]
+write({"id": "ix_ch_bath_shadow", "chapter": 5, "room": "bathroom", "auto": "chapter", "after": "c5_night", "challenge": True,
+       "medals": smed, "title": "Lights Out Run", "title_fr": "Course dans le noir",
+       "desc": "Curtains shut, light off, two Dimmed sentries roaming. Hush's chalk marks are in the four corners.",
+       "desc_fr": "Rideaux tirés, lumière éteinte, deux sentinelles éteintes qui rôdent. Les marques à la craie de Chut sont dans les quatre coins.",
+       "on_start": [{"do": "set_state", "id": "bathroom.curtains", "patch": {"open": False}}, {"do": "set_state", "id": "bathroom.light_switch", "patch": {"on": False}},
+                    {"do": "dialogue", "id": "ix_ch_bath_shadow_intro", "scene": True}],
+       "objectives": objs,
+       "dialogue": {"ix_ch_bath_shadow_intro": {"mode": "scene", "lines": [L("hush", "...", "..."), L("pip", "He switched the light off, drew the curtains and pointed at two shapes moving in the dark. I think that means: don't let them see you.", "Il a éteint la lumière, tiré les rideaux et montré deux formes qui bougent dans le noir. Je crois que ça veut dire : ne te fais pas voir.")]},
+                    "ix_ch_bath_shadow_done": {"mode": "scene", "lines": [L("hush", "...", "..."), L("pip", "He bowed! Hush bowed at me! ...I think. It's very dark.", "Il s'est incliné ! Chut s'est incliné devant moi ! ... Je crois. Il fait très noir.")]}}})
+table.append(("ix_ch_bath_shadow", smed))
 
 # --- living room -----------------------------------------------------------------------------------------
-cps = course("living_room", "lowpass", [(0, 20, 30), (0, 28, -8), (-28, 42, -60), (-50, 44, -8), (-71, 78, 66), (68, 48, -56), (80, 48, 56), (0, 22, 30)])
+cps = course("living_room", "lowpass", [(0, 20, 30), (0, 7, -8), (-30, 40, -60), (-50, 32, -8), (-71, 76, 70), (68, 42, -60), (95, 50, 70), (0, 20, 30)])
 table.append(challenge("ix_ch_liv_lowpass", 4, "living_room", "c4_skylark", "plane", RIDE["plane"],
-    "Low Pass", "Rase-mottes", "Skim the coffee table, round the lamp, over the sofa and the bookcase, past the piano and the big plant.",
-    "Au ras de la table basse, autour du lampadaire, au-dessus du canapé et de la bibliothèque, devant le piano et la grande plante.",
-    cps, "Skim the coffee table, then the grand tour", "Rase la table basse, puis le grand tour",
-    [L("skylark", "Pilots call it a low pass. I call it: over the coffee table without touching the remote. Hold on to your helmet.", "Les pilotes appellent ça un rase-mottes. Moi j'appelle ça : frôler la table basse sans toucher la télécommande. Tiens bien ton casque.")],
+    "Low Pass", "Rase-mottes", "Under the coffee table, round the lamp, over the sofa and the bookcase, past the piano and the big plant.",
+    "Sous la table basse, autour du lampadaire, au-dessus du canapé et de la bibliothèque, devant le piano et la grande plante.",
+    cps, "Fly low under the coffee table, then the grand tour", "Passe sous la table basse, puis le grand tour",
+    [L("skylark", "Pilots call it a low pass. I call it: under the coffee table without touching the remote. Hold on to your helmet.", "Les pilotes appellent ça un rase-mottes. Moi j'appelle ça : passer sous la table basse sans toucher la télécommande. Tiens bien ton casque.")],
     [L("skylark", "Not a scratch on the remote! Brick, did you see? ...He saw. He's pretending he didn't.", "Pas une rayure sur la télécommande ! Brique, tu as vu ? ... Il a vu. Il fait semblant que non.")], radius=7, overhead=3))
 # piano rhythm hop: the scale up and back down, by jumping on the keys (any toy)
 keys = ["living_room.piano_key_%d" % k for k in [1, 2, 3, 4, 5, 6, 7, 8, 7, 6, 5, 4, 3, 2, 1]]

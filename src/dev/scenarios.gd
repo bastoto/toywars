@@ -5997,7 +5997,7 @@ func sc_ixchk(dev: Node) -> void:
 				continue
 			break
 		var ty := str(o.get("type", ""))
-		var good: bool = not q.is_empty() and ty in ["race", "sequence", "defeat"] and (kind == "" or (sc.p.pawn != null and sc.p.pawn.kind == kind))
+		var good: bool = not q.is_empty() and ty in ["race", "sequence", "defeat", "stealth"] and (kind == "" or (sc.p.pawn != null and sc.p.pawn.kind == kind))
 		var extra := ""
 		if ty == "race":
 			for cp in o.get("checkpoints", []):
@@ -6083,7 +6083,7 @@ func sc_ixcourses(dev: Node) -> void:
 				if free > best_free:
 					best_free = free
 					best = cand if hit.is_empty() else start + ((hit.position as Vector3) - start).normalized() * maxf(free, 3.0)
-			if str(dev.args.get("view", "top")) == "top":
+			if str(dev.args.get("view", "top")) == "top" and not (f as String).contains("hall_"):
 				# from just under the ceiling, nearly straight down: the start hoop and what's around it
 				best = Vector3(start.x, minf(start.y + 45.0, 86.0), start.z + 14.0)
 			dev.camera_at(0, best, start)
