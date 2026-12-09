@@ -216,6 +216,16 @@
 				0.3,
 				-40
 			]
+		},
+		{
+			"id": "s_hall_rack",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "s_party_rounds",
+			"room": "",
+			"reward": true
 		}
 	],
 	"gear": [
@@ -302,6 +312,41 @@
 			"reward": true,
 			"note": "A voice on a tape outlives the hand that pressed record. - J.",
 			"note_fr": "Une voix sur une cassette survit à la main qui a appuyé sur enregistrer. - J."
+		},
+		{
+			"id": "g_sky_shelf",
+			"room": "",
+			"reward": true,
+			"note": "High places keep the things we forget. Look up, now and then. - J.",
+			"note_fr": "Les endroits hauts gardent ce qu'on oublie. Lève les yeux, de temps en temps. - J."
+		},
+		{
+			"id": "g_curtain_bed",
+			"room": "",
+			"reward": true,
+			"note": "A child's window is a whole world in a frame. - J.",
+			"note_fr": "La fenêtre d'un enfant, c'est le monde entier dans un cadre. - J."
+		},
+		{
+			"id": "g_stuck_drawer",
+			"room": "",
+			"reward": true,
+			"note": "Some things stick so they won't be lost. Pull kindly. - J.",
+			"note_fr": "Certaines choses se coincent pour ne pas se perdre. Tire gentiment. - J."
+		},
+		{
+			"id": "g_fridge_top",
+			"room": "",
+			"reward": true,
+			"note": "Cold slows a spring. Warmth starts it again. Remember that. - J.",
+			"note_fr": "Le froid ralentit un ressort. La chaleur le relance. Souviens-t'en. - J."
+		},
+		{
+			"id": "g_curtain_living",
+			"room": "",
+			"reward": true,
+			"note": "I built my workshop facing west, for the gold hour. Inès loved that light. - J.",
+			"note_fr": "J'ai orienté mon atelier vers l'ouest, pour l'heure dorée. Inès adorait cette lumière. - J."
 		}
 	],
 	"sticker": [
@@ -408,6 +453,16 @@
 		},
 		{
 			"id": "k_flap",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_dog_bed",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_noa_room",
 			"room": "",
 			"reward": true
 		}

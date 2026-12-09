@@ -373,6 +373,19 @@ Each chapter ends low (a rest), puzzles sit outside the peaks, and the finale to
 | The Lance | Sir Wobblesworth | his lost lance (a cocktail stick) in the kitchen | find, deliver |
 | Grandpa's Watch | (Pip) | the collectible watch parts (below) | everything |
 
+**Ability-gated secrets (S5): earlier rooms, new abilities.** Each one is a small side quest file that
+brings its toy into an earlier room and pays off with a collectible and a character moment.
+
+| Quest | Chapters | Room | Gate | Pay-off |
+|---|---|---|---|---|
+| `s_curtain_bed` Up the Curtain | 2-5 | bedroom | monkey climbs the curtain to the window sill | gear + Clash's "happy clash" |
+| `s_stuck_drawer` The Stuck Drawer | 2-5 | bedroom | a heavy toy (teddy, tank, dino) yanks desk drawer 2 | gear |
+| `s_fridge_top` On Top of the Cold | 3-5 | kitchen | robot jets up the side of the fridge | gear + Seven gets over the freezer |
+| `s_dino_roar` A Proper Roar | 3-5 | kitchen | dino roars at the dog bed | sticker (Noa drew Gobble a bow tie) |
+| `s_sky_shelf` Skylark's Lookout | 4-5 | bedroom | plane lands on top of the bookshelf | gear + the paper plane that never flew |
+| `s_tank_push` Brick's Shove | 4-5 | hallway | tank shoves the shoe rack | soldier (Sergeant Shoelace) |
+| `s_curtain_living` The Golden Window | 4+ | living room | monkey climbs to the big window | gear + Grandpa's workshop faced west |
+
 ## 8. Collectibles (curiosity, with story)
 
 - **The Lost Platoon (40 green soldiers):** Pip's bucket spilled years ago; they're scattered
@@ -426,22 +439,22 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 
 | Chapter | Where (the connected apartment) | Designed | Built | Built now (est.) | Verified playable |
 |---|---|---|---|---|---|
-| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, night-light tease, Clash boss, two soldiers home, Dash race, crawl gap under the real door) | 25-35 min | `story_ch1` walkthrough in the apartment, screenshots read |
+| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, night-light tease, Clash boss, two soldiers home, Dash race, crawl gap under the real door) | 30-40 min (+ Noa's Things) | `story_ch1` walkthrough in the apartment, screenshots read |
 | 2 The Long Hall | hallway (the cabinet signpost), then the kitchen (real fridge, tap, toaster) | 2 h | partial, deepened (4 quests, 22 steps: tap-jet crossing, two-phase Gobble boss, the window talk) | 30-40 min | `story_smoke` |
 | 3 High Tide | hallway, then the bathroom | 2 h | partial, deepened (16 steps: Coco's mirror, the bath taps, two-phase Corkbeard, Gobble faces the ducks) | 25-35 min | `story_smoke` |
 | 4 Channel Surfing (midpoint) | hallway, then the living room (real TV, remote, bookcase) | 2.5 h | partial, deepened (5 quests: storm photo in the real bookcase, quiet moment with Bramble, piano, letter, Pip forced out as Bramble is taken, silent search ending on his eye) | 35-45 min | `story_smoke` |
 | 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial, deepened (light switch, two stealth legs, the cat, the real vent into the bathroom, a washing-machine cycle to defend, rescue, out by the cat flap) | 30-40 min | `story_smoke` |
-| 6 The Party Plan | living room | 2 h | partial, deepened (rally the friends, light the real fireplace, real TV volume draws the siege, 5 waves + lights-out beat) | 25-30 min | `story_smoke` |
-| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall, waves, shadow boss with a phase, 4 s hold to wind Lumen, epilogue) | 20-25 min | `story_smoke` |
-| **Main path** | | **13.5 h** | | **~3.3-4.3 h** | |
-| Side quests (§7) + revisit secrets | per room | 5-8 h | partial (13 files: 10 friend quests + 3 secrets using the vent, the cat flap and the old tape) | ~50-70 min | `story_side` |
+| 6 The Party Plan | living room | 2 h | partial, deepened (rally the friends, light the real fireplace, real TV volume draws the siege, 5 waves + lights-out beat; Before the Guests rounds) | 30-35 min | `story_smoke` |
+| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall, waves, shadow boss with a phase, 4 s hold to wind Lumen, epilogue; Night Watch rounds) | 25-30 min | `story_smoke` |
+| **Main path** | | **13.5 h** | | **~3.5-4.5 h** | |
+| Side quests (§7) + revisit secrets | per room | 5-8 h | partial (23 files: 10 friend quests, 3 secrets using the vent, the cat flap and the old tape, 7 ability-gated secrets in earlier rooms, 3 friend rounds in ch1/6/7) | ~80-100 min | `story_side` |
 | Collectibles (§8) | all rooms | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | `story_finds` (placement), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~5-6 h** | |
+| **Total today** | | **20-25 h** | | **~5.5-6.5 h** | |
 
 The gap between designed and built is mostly in three places:
-- revisits: the apartment is connected now, but chapters still mostly stay in one or two rooms; old rooms
-  don't yet open new paths with new abilities (cat flap, vent and climbing come with the house and
-  interact lanes' next milestones);
+- revisits: 7 ability-gated secrets now send later toys back to earlier rooms (flight, curtain climbing,
+  hover jets, heavy pulls, a tank shove, a roar; §7), but the main path still mostly stays in one or two
+  rooms per chapter;
 - side quests (10 of about 24 planned are written, and they are short);
 - the many collectibles per room.
 
@@ -690,6 +703,12 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
   "on_start": [actions], "on_done": [actions],
   "dialogue": { "s_nap_done": {"mode": "scene", "lines": [{"who", "en", "fr"}]} } }  // its own lines
 ```
+- Optional: `"until": N` (only open up to chapter N; a running one is marked `missed` after that),
+  `"toys"` (its own named cast, same format as a chapter's: `{id, type, name, marker, offset}`, spawned
+  while its room is loaded and the quest runs), `"spots"` (placeholder objects like `stub_spots`, e.g.
+  a curtain only a monkey can climb) and `"on_interact"` (`{object id: [actions]}` while it runs).
+- `climb {marker, time, sfx}` action: the ridden toy scrambles up to a marker (curtain, cord, hover
+  jets). Pair it with a spot that `requires` the right kind.
 - Rewards: `{"do": "give_item", "item": "gear:<id>"}` / `"sticker:<id>"` / `"soldier:<id>"` gives a
   collectible. List it in `collectibles.json` with `"reward": true` so the counters know it.
 - Ids starting with `s_` are taken by the story lane. Other lanes should prefix their own, e.g.
@@ -718,6 +737,19 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 ---
 
 ## 15. Memory (Low / Switch profile)
+
+### Cut for memory, restore later
+Kept out on Low so every chapter stays at 167 MB or less in a full session. Put them back once a release
+export (no debug compile data) gives the headroom:
+- **Chapter 6:** Skylark and Gobble speak over the radio instead of being in the living room (two toy
+  kinds, about 1.2 MB). Their lines are already written; to restore, add them to `ch6.json` `toys` and
+  turn the `radio` flags off in `dialogue/ch6.json`.
+- **Chapter 6:** the boss is a big Dimmed **knight** instead of the big Dimmed **dino** the bible
+  describes (the dino rig was the third extra kind). Restore: `spawn_enemy kind` in the `c6_party` defeat step.
+- **Chapter 6:** Coco's stage show moved to chapter 4 (she spawns there now).
+- **Chapter 7:** a three-kind cast (Skylark, Bramble, Wobble) instead of five (Brick and Clash were cut; Clash's hoops stay in the race text).
+- **Ability-gated secrets:** the side quests that bring their own toy close after chapter 5 (`"until": 5`),
+  so their toys never load in chapters 6 and 7.
 
 Measured with `shot.ps1 -Scenario story_budget -Low [-Extra "--chapters=1+2+...,--limit=166"]`. The
 scenario starts each chapter, plays its opening and reads static memory, working set and VRAM. To see

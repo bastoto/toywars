@@ -152,6 +152,9 @@ func start() -> void:
 	for qid in state.quests:
 		var q: Dictionary = state.quests[qid]
 		if str(q.get("status", "")) == "active":
+			if _expired(StoryData.quest(str(qid))):
+				q.status = "missed" # a side quest of the week's earlier days: its toys have moved on
+				continue
 			_resume_quest(str(qid), int(q.get("obj", 0)))
 			if bool(StoryData.quest(str(qid)).get("main", false)):
 				any = true
@@ -172,7 +175,9 @@ func start() -> void:
 ## Placeholders (StoryPlaceholder: minimal real Interactables) for the objects of the chapter's
 ## "stub_spots" the interact lane hasn't built yet; freed once the real object exists.
 func _setup_stub_spots() -> void:
-	for sp in chap.get("stub_spots", []):
+	for sp in _all_list("stub_spots") + _all_list("spots"):
+		if _placeholders.has(str(sp.id)):
+			continue
 		var sroom := str(sp.get("room", str(sp.id).get_slice(".", 0)))
 		if sp.has("marker"):
 			sroom = str(sp.marker).get_slice(".", 0)
@@ -206,7 +211,7 @@ func _offer_side_quests() -> void:
 	var room := str(house().call("room_of", Vector3.ZERO))
 	for q in StoryData.side_quests():
 		var id := str(q.id)
-		if state.quests.has(id) or str(q.get("auto", "")) != "chapter" or int(q.get("chapter", 99)) > state.chapter:
+		if state.quests.has(id) or str(q.get("auto", "")) != "chapter" or int(q.get("chapter", 99)) > state.chapter or _expired(q):
 			continue
 		if str(q.get("room", "")) not in ["", room] and m.get("house") == null:
 			continue
@@ -297,6 +302,8 @@ func _start_quest(id: String) -> void:
 	state.quests[id] = {"status": "active", "obj": 0}
 	var q := {"id": id, "def": def, "i": 0, "t": 0.0, "n": 0, "started": false}
 	active.append(q)
+	if def.has("toys") or def.has("spots"):
+		_side_extras_changed.call_deferred()
 	if bool(def.get("main", false)) or def.has("title"):
 		toast_msg(str(def.get("title", "")), "quest" if bool(def.get("main", false)) else "side")
 	for a in def.get("on_start", []):
@@ -310,6 +317,8 @@ func _resume_quest(id: String, obj_i: int) -> void:
 		return
 	var q := {"id": id, "def": def, "i": obj_i, "t": 0.0, "n": 0, "started": false}
 	active.append(q)
+	if def.has("toys") or def.has("spots"):
+		_side_extras_changed.call_deferred()
 	objective_changed.emit()
 
 
@@ -654,10 +663,10 @@ func _on_interacted(id: String, verb: String, actor: Node) -> void:
 		if item != "":
 			state.flags.erase("contents:" + cont)
 			_got_item(item)
-	var hooks: Dictionary = chap.get("on_interact", {})
-	if hooks.has(id):
-		for a in hooks[id]:
-			_enqueue([a])
+	for hooks: Dictionary in [chap.get("on_interact", {})] + _side_dicts("on_interact"):
+		if hooks.has(id):
+			for a in hooks[id]:
+				_enqueue([a])
 
 
 func _on_item_revealed(container_id: String, item_id: String) -> void:
@@ -797,12 +806,35 @@ func pickups() -> Array:
 
 # --- named toys, enemies -----------------------------------------------------------------------
 
+## A side quest with "until": N is only open up to chapter N (its toys would cost memory later on).
+func _expired(def: Dictionary) -> bool:
+	return int(def.get("until", 99)) < state.chapter
+
+
+## A list from the chapter plus every running side quest ("toys", "spots"...): side quests bring their own
+## friends and placeholders into the rooms they use (revisits with later toys).
+func _all_list(key: String) -> Array:
+	var out: Array = (chap.get(key, []) as Array).duplicate()
+	for q in active:
+		if not bool(q.def.get("main", false)):
+			out.append_array(q.def.get(key, []))
+	return out
+
+
+func _side_dicts(key: String) -> Array:
+	var out: Array = []
+	for q in active:
+		if not bool(q.def.get("main", false)) and q.def.has(key):
+			out.append(q.def[key])
+	return out
+
+
 ## The chapter's named cast appears room by room, when its room is loaded (story toys only: the
 ## apartment's own versus toys are off in story mode, config house_toys = false).
 func _spawn_cast_loaded() -> void:
 	var h := house()
 	var i := 0
-	for t in chap.get("toys", []):
+	for t in _all_list("toys"):
 		var room := str(t.get("room", str(t.get("marker", state.room + ".x")).get_slice(".", 0)))
 		var key := str(t.get("id", "toy_%d" % i))
 		i += 1
@@ -811,14 +843,31 @@ func _spawn_cast_loaded() -> void:
 		var xf := marker_xform(str(t.get("marker", room + ".spawn")))
 		var pos := xf.origin + room_xform(room).basis * MapBuilder.v3(t.get("offset"), Vector3.ZERO) + Vector3.UP * 0.2
 		var yaw := xf.basis.get_euler().y if not t.has("rot") else room_xform(room).basis.get_euler().y + deg_to_rad(float(t.rot))
+		pos = ground_at(pos)
 		var sp := {"type": str(t.type), "xform": Transform3D(Basis(Vector3.UP, yaw), pos), "toy": null, "timer": 0.0}
 		m.toy_spawners.append(sp)
 		m._spawn_toy(sp)
 		_named[key] = sp
 
 
-func _on_room_loaded(room_id: String) -> void:
+## A spawn point resting on what is under it (a marker or offset may sit a little inside a table or in
+## the air): a ray down from above finds the surface. Toys spawned inside furniture used to die at once.
+func ground_at(pos: Vector3) -> Vector3:
+	var space := m.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 1.5, pos + Vector3.DOWN * 8.0, Layers.WORLD)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return pos
+	return (hit.position as Vector3) + Vector3.UP * 0.25
+
+
+func _side_extras_changed() -> void:
 	_spawn_cast_loaded()
+	_setup_stub_spots()
+
+
+func _on_room_loaded(room_id: String) -> void:
+	_spawn_cast_loaded.call_deferred() # a physics frame later: the room's colliders are in the space
 	_place_collectibles.call_deferred()
 	_refresh_placeholders.call_deferred()
 	if room_id == "bedroom":
@@ -993,6 +1042,24 @@ func _run_action(a: Dictionary) -> void:
 			Game.music.sting(str(a.get("name", "lead")), false)
 		"sfx":
 			Sfx.play_ui(str(a.get("name", "")), float(a.get("db", -4.0)), false)
+		"climb":
+			# a climbing toy scrambles up a curtain / cord / towel to a marker (story-driven climb)
+			var cp := hero_pawn()
+			if cp:
+				var to := marker_pos(str(a.get("marker", "")))
+				var mid := Vector3(cp.global_position.x, to.y, cp.global_position.z)
+				busy_begin()
+				set_humans(false)
+				var tw := create_tween()
+				tw.tween_property(cp, "global_position", mid, float(a.get("time", 1.4))).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(cp, "global_position", to + Vector3.UP * 0.3, 0.4)
+				tw.tween_callback(func() -> void:
+					if is_instance_valid(cp):
+						cp.velocity = Vector3.ZERO
+						cp.reset_physics_interpolation()
+					set_humans(true)
+					busy_end())
+				Sfx.play_at(str(a.get("sfx", "monkey_dash")), cp.global_position, -4.0)
 		"teleport":
 			var p := hero()
 			if p and p.pawn:

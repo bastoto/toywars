@@ -1,0 +1,79 @@
+{
+	"id": "s_dino_roar",
+	"chapter": 3,
+	"until": 5,
+	"room": "kitchen",
+	"auto": "chapter",
+	"title": "A Proper Roar",
+	"title_fr": "Un vrai rugissement",
+	"desc": "The dog bed has been hiding something for years. Gobble wants to try a real roar on it.",
+	"desc_fr": "Le panier du chien cache quelque chose depuis des années. Gobble veut essayer un vrai rugissement dessus.",
+	"toys": [
+		{
+			"id": "gobble_kit",
+			"type": "dino",
+			"name": "Gobble",
+			"marker": "kitchen.pet_corner",
+			"offset": [
+				8,
+				0,
+				0
+			]
+		}
+	],
+	"spots": [
+		{
+			"id": "kitchen.dog_bed_roar",
+			"marker": "kitchen.pet_corner",
+			"verb": "use",
+			"prompt": "ROAR at the dog bed",
+			"prompt_fr": "RUGIR sur le panier du chien",
+			"requires": [
+				"dino"
+			],
+			"reach": 10.0
+		}
+	],
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "kitchen.dog_bed_roar",
+			"kind": "dino",
+			"text": "As Gobble, roar at the dog bed",
+			"text_fr": "Avec Gobble, rugis sur le panier du chien",
+			"on_done": [
+				{
+					"do": "sfx",
+					"name": "dino_roar",
+					"db": -2
+				},
+				{
+					"do": "dialogue",
+					"id": "s_dino_roar_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_dog_bed"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_dino_roar_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "RRRAAAAWR! ...Did it work? Something jumped out. A sticker! Of me! Noa drew me!",
+					"fr": "RRRAAAAAH ! ... Ça a marché ? Quelque chose a sauté. Un autocollant ! De moi ! Noa m'a dessiné !"
+				},
+				{
+					"who": "gobble",
+					"en": "She drew me with a bow tie. I've always wanted a bow tie.",
+					"fr": "Elle m'a dessiné avec un nœud papillon. J'ai toujours voulu un nœud papillon."
+				}
+			]
+		}
+	}
+}

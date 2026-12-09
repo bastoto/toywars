@@ -1,0 +1,109 @@
+{
+	"id": "s_noa_room",
+	"chapter": 1,
+	"until": 1,
+	"after": "c1_eye",
+	"room": "bedroom",
+	"auto": "chapter",
+	"title": "Noa's Things",
+	"title_fr": "Les affaires de Noa",
+	"desc": "Pip has lived in this room for years and never really looked at it. Three places Noa loves.",
+	"desc_fr": "Pip vit dans cette chambre depuis des années sans jamais vraiment la regarder. Trois endroits que Noa adore.",
+	"objectives": [
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Look under the desk",
+			"text_fr": "Regarde sous le bureau",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_noa_room_1"
+				}
+			],
+			"marker": "bedroom.floor_desk"
+		},
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Look at the bookshelf",
+			"text_fr": "Regarde la bibliothèque",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_noa_room_2"
+				}
+			],
+			"marker": "bedroom.bookshelf"
+		},
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Stand on the play mat",
+			"text_fr": "Monte sur le tapis de jeu",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_noa_room_3"
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_noa_room"
+				}
+			],
+			"marker": "bedroom.play_mat"
+		}
+	],
+	"dialogue": {
+		"s_noa_room_1": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Crayon stubs. A sock. A drawing of a cat with six legs. She counted wrong, or the cat is special.",
+					"fr": "Des bouts de crayon. Une chaussette. Un dessin de chat à six pattes. Elle a mal compté, ou le chat est spécial."
+				},
+				{
+					"who": "bramble",
+					"en": "The cat is special. She told me.",
+					"fr": "Le chat est spécial. Elle me l'a dit."
+				}
+			]
+		},
+		"s_noa_room_2": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Every book about the moon in the whole library. She reads them to the night-light.",
+					"fr": "Tous les livres sur la lune de la bibliothèque. Elle les lit à la veilleuse."
+				},
+				{
+					"who": "bramble",
+					"en": "Lumen listens. That's the problem. Lumen listens to everything.",
+					"fr": "Lumen écoute. C'est bien le problème. Lumen écoute tout."
+				}
+			]
+		},
+		"s_noa_room_3": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "The mat with the roads on it. This is where she drove Dash a thousand times. Where I first stood guard.",
+					"fr": "Le tapis avec les routes. C'est là qu'elle a fait rouler Dash mille fois. Là où j'ai monté la garde pour la première fois."
+				},
+				{
+					"who": "pip",
+					"en": "A sticker, stuck to the corner. 'PIP IS BRAVE'. In her handwriting.",
+					"fr": "Un autocollant, collé dans le coin. « PIP EST COURAGEUX ». De sa main."
+				},
+				{
+					"who": "bramble",
+					"en": "See? It's official.",
+					"fr": "Tu vois ? C'est officiel."
+				}
+			]
+		}
+	}
+}
