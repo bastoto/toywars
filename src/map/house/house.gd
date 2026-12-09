@@ -458,7 +458,9 @@ func _desired() -> Array:
 	# (the dwell never holds against a door the player is right at: that room is needed now)
 	var dwell := held != "" and _now() - float(_loaded_at.get(held, -INF)) < MIN_DWELL and best_d > HOLD_NEAR
 	var leaving := held != "" and not dwell and held_d > 12.0 and heading.length() > 0.5 and held_s > held_d - 1.0 and best != held 		and best_s < best_d - 5.0 and best_d < SWITCH_NEAR
-	var swap := best != held and best_d < SWITCH_NEAR and best_s < held_s - HYSTERESIS and held_d > HOLD_NEAR and not dwell
+	# (right at another door, 22, while the held one is past HOLD_NEAR: that room is needed, whatever the
+	# heading says)
+	var swap := best != held and not dwell and held_d > HOLD_NEAR and ((best_d < SWITCH_NEAR and best_s < held_s - HYSTERESIS) or best_d < REVEAL_NEAR)
 	if held != "" and not leaving and not swap and held_d < UNLOAD_FAR:
 		pick = held
 		pick_d = held_d
@@ -497,6 +499,8 @@ func _process(dt: float) -> void:
 	mv.y = 0.0
 	if mv.length() > 0.02 and mv.length() < 20.0:
 		_heading = _heading.lerp(mv.normalized(), minf(dt * 4.0, 1.0))
+	else:
+		_heading = _heading.lerp(Vector3.ZERO, minf(dt * 1.5, 1.0))   # standing still (or teleported): no stale "ahead"
 	var want := _desired()
 	for id: String in want:
 		if not rooms_loaded.has(id) and _building != id and not _queue.has(id):
