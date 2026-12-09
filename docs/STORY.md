@@ -419,3 +419,124 @@ Until they exist the story uses the room sets and the `possess` / `lead` stinger
 ## 11. Hours: designed vs built (kept honest)
 
 (Filled in as content is built; see section 12.)
+
+---
+
+## 12. Interactables needed (for the interact lane)
+
+The story drives objects only through the `Interact` API (`docs/STORY_CONTRACTS.md`): it listens to
+`interacted` / `state_changed` / `item_revealed`, and calls `set_locked`, `set_contents`, `set_state`.
+Ids follow the contract (`<room>.<object>[_<n>]`). **Bold** = the main path depends on it; the rest are
+used by side quests, collectibles or flavour.
+
+States the story reads are written as `{key: value}`. "Story locks" means the story calls
+`set_locked(id, true, reason)` until a milestone.
+
+### Bedroom (chapter 1, chapter 7 epilogue)
+| Id | Verbs | Behaviour the story relies on |
+|---|---|---|
+| **`bedroom.book_<n>`** (bookshelf books) | pull, open, read | pull out of the shelf, open; reveal `set_contents` item when opened. Story puts `button_eye` in one bottom-shelf book and a watch gear in another. `{open: true}` |
+| **`bedroom.toy_chest`** | open, close | heavy lid: `requires ["teddy", "tank", "robot", "dino"]`. Open = base camp. `{open: true}` |
+| **`bedroom.walkie_talkie`** | pick_up / collect | a small toy walkie-talkie on the desk (in or by the pencil cup). Story item `walkie`. |
+| `bedroom.drawer_<n>` (desk drawers) | open, close | containers (story puts a gear / a sticker inside) |
+| `bedroom.desk_lamp` | toggle | `{on: bool}`; flavour, ch5 night hiding |
+| `bedroom.light_switch` | toggle | `{on: bool}` room light (ch5 / ch7 night) |
+| `bedroom.curtains` | pull (open / close) | `{open: bool}` |
+| `bedroom.clock` | use (wind), read | flavour line "it's 7:42"; side quest |
+| `bedroom.night_light` | use | the empty socket where Lumen's moon used to glow (ch1 tease: "something used to be here") |
+
+### Hallway (chapters 2, 5, 7)
+| Id | Verbs | Behaviour |
+|---|---|---|
+| **`hallway.storage_box`** | open | the STORAGE box on top of the hall cabinet: Lumen's lair (ch7). Story locks it until ch7. |
+| **`hallway.lantern`** | use (hold) | **Lumen** itself, inside the box (ch7 climax): a long hold ("wind the key", ~4 s, interruptible) while enemies attack. `{wound: 0..1}` if possible; otherwise story times the hold from `interacted`. |
+| **`hallway.cabinet_<n>`** (hall cabinet doors / drawers) | open, close | climbing route up the cabinet (open drawers = steps). `{open: bool}` |
+| `hallway.phone` (landline on a hall table) | press (play message) | answering-machine message: story plays a dialogue (`interacted` with verb `press`) |
+| `hallway.shoe_rack`, `hallway.coat_pocket` | open / search | containers (collectibles) |
+| `hallway.radiator_valve` | use | flavour (warm spot: Bramble's nap side quest) |
+
+### Kitchen (chapters 2, 5, 6)
+| Id | Verbs | Behaviour |
+|---|---|---|
+| **`kitchen.fridge`** | open, close | inside must be walkable (shelves you can stand on); the story places the frozen robot toy (Seven) on a shelf and the birthday cake (ch6). `{open: bool}`; contents per shelf ok |
+| **`kitchen.microwave`** | open, close, use (timer) | `{open, running}`; when a run ends the story reads what was inside (thaw Seven: ch2). Needs `state_changed` when it dings. |
+| **`kitchen.toaster`** | push (lever) | pops after a moment; **launches whatever stands on top** up to the wall cabinets (ch2 route) |
+| **`kitchen.oven`** | open, toggle (light) | oven light on = lights the pet corner (ch2 boss weak spot). `{light: bool}` |
+| `kitchen.tap` | toggle | water runs; `{on: bool}` (Gobble's side quest, flavour) |
+| `kitchen.kettle` | toggle | boils, steam, click (ch5: steam hides you) |
+| `kitchen.drawer_<n>` / `kitchen.cupboard_<n>` | open | containers (Seven's wind-up key: side quest) |
+| `kitchen.radio` | toggle | `{on: bool}`; story uses it for Lumen's broadcast (ch2) |
+
+### Bathroom (chapters 3, 5)
+| Id | Verbs | Behaviour |
+|---|---|---|
+| **`bathroom.tap_bath`** | toggle | fills the bath: `{water: 0..1}` must rise while on (and stay); the story waits for `water >= 0.8` (ch3) |
+| **`bathroom.plug`** (plug chain) | pull | drains the bath: `water` falls to 0 (ch3 boss) |
+| **`bathroom.toilet`** | press (flush) | flush; story reads `interacted` (ch3 gag) |
+| **`bathroom.washing_machine`** | open, use (cycle) | door + cycle (ch5: Bramble is inside; open the door after the cycle). `{open, running}` |
+| `bathroom.tap_sink` | toggle | flavour |
+| `bathroom.mirror_cabinet` | open | container (gear) |
+
+### Living room (chapters 4, 6)
+| Id | Verbs | Behaviour |
+|---|---|---|
+| **`living_room.tv`** | toggle, press | `{on, channel}`; an original cartoon per channel. If one channel can show a "night lantern" image (Lumen's broadcast, ch4), the story will tune to it with `set_state`. |
+| **`living_room.remote`** | press (buttons: power, channel up/down) | big buttons, pressed by jumping on them or by a toy; power button stiff: `requires` heavy toy (teddy) in ch4 |
+| **`living_room.piano`** | press (keys) | each key plays a note; story listens to the sequence of key ids (`living_room.piano_key_<n>` or verb + state) to detect Lumen's tune (5 notes) |
+| **`living_room.piano_bench`** | open | container: Grandpa's letter (story item `letter`); story locks it until the tune is played |
+| `living_room.book_<n>` | pull, open | containers (gears, a photo) |
+| `living_room.lamp` (floor lamp), `living_room.curtains` | toggle / pull | Coco's stage-show side quest |
+| `living_room.radio` (or record player) | toggle | music on: stage show |
+| `living_room.clock` (mantel) | use | flavour |
+| `living_room.sofa_cushion_<n>` | pull / push | lift a cushion: hidden collectibles, Brick's remote (side quest) |
+
+**Pickups the story places itself** (collectibles lying around: green soldiers, watch gears,
+stickers) are auto-collected by walking over them (story code, `src/story/`), so they need nothing from
+the interact lane. Items inside containers use `set_contents` + the revealed `<container>.item`.
+
+## 13. Rooms and markers needed (for the house lane)
+
+**Rooms:** the five planned (bedroom, hallway, kitchen, bathroom, living room) are enough for the main
+path. The hallway needs, as decor or props:
+- a **tall hall cabinet** (about 70 units, climbable by drawers / doors, ledges) with the **STORAGE
+  box** on top;
+- a small hall table with the landline phone;
+- a shoe rack, a coat stand, a radiator and a runner rug.
+
+Optional, only if cheap: a laundry nook off the bathroom (otherwise the washing machine stands in the
+bathroom).
+
+**Connections the story uses:**
+- bedroom ↔ hallway: crawl under the bedroom door. This is the end of chapter 1, so the door must be
+  closed in chapter 1 and crawlable.
+- hallway ↔ kitchen: the door left ajar (vehicles pass).
+- hallway ↔ bathroom: a closed door with a crawl gap; the story unlocks it in chapter 3.
+- hallway ↔ living room: an ajar door.
+- kitchen ↔ living room: the **cat flap** (shortcut, chapter 5 stealth).
+- bathroom ↔ kitchen: a **vent** (chapter 5, optional route).
+
+The story needs a way to keep a passage shut until a milestone, for example
+`set_locked("hallway.door_bathroom", true, "...")` if doors are interactables, or a House call.
+
+**Markers** (`room.markers`, addressed `<room>.<name>`). The story uses each one as a spawn point,
+quest target, cutscene camera or boss arena. Positions in brackets are suggestions in the versus
+room's local space; on the single-room maps the story falls back to these values.
+| Marker | Use |
+|---|---|
+| `bedroom.desk_top` [30, 28.4, -40] | ch1 start (Pip wakes on the desk) |
+| `bedroom.desk_edge` [24, 28.4, -36] | ch1 first goal (the edge of the desk) |
+| `bedroom.floor_desk` [28, 0, -24] | ch1 "get down" goal |
+| `bedroom.bookshelf` [56, 0, 14] | ch1 books |
+| `bedroom.bed` [-53, 18.4, 18] | Bramble on the bed |
+| `bedroom.camp` [-8, 0, 36] | base camp (toy chest front) |
+| `bedroom.arena` [6, 0, 6] | ch1 boss arena (play-mat) |
+| `bedroom.door` [44, 0, 50] | ch1 end: crawl gap |
+| `bedroom.cam_window` [0, 40, 40] | cutscene camera |
+| `hallway.from_bedroom`, `hallway.from_kitchen`, `hallway.from_bathroom`, `hallway.from_living` | arrivals |
+| `hallway.cabinet_base`, `hallway.cabinet_top` | ch7 ascent start / boss arena |
+| `hallway.phone` | ch2 answering machine |
+| `kitchen.fridge_front`, `kitchen.counter`, `kitchen.pet_corner` (boss arena), `kitchen.cat_flap` | ch2, ch5 |
+| `bathroom.tub_rim`, `bathroom.tub_center` (boss arena), `bathroom.washer` | ch3, ch5 |
+| `living_room.tv_front`, `living_room.piano`, `living_room.bookcase_top`, `living_room.under_sofa`, `living_room.cake_table` | ch4, ch6 |
+
+Each room also needs a `<room>.start` marker, the default spawn when a save or chapter starts there.
