@@ -181,6 +181,26 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
     dict(type="defeat", tag="c6_thief", **T("Corner it by the pet bowls and calm it", "Coince-le près des gamelles et calme-le"),
         on_start=[{"do": "spawn_enemy", "kind": "plane", "marker": "kitchen.pet_corner", "tag": "c6_thief", "name": "Dimmed plane", "health": 0.6}],
         on_done=[say("c6_candle")]),
+    # the party, told after the fact (calm exploration before the night)
+    dict(type="state", target="living_room.tv", key="on", op="==", value=True, marker="living_room.remote", **T(
+        "Evening. Sam left the birthday video in the TV. Switch it on with the remote", "Le soir. Sam a laissé la vidéo d'anniversaire dans la télé. Allume-la avec la télécommande"),
+        on_start=[{"do": "set_state", "id": "living_room.tv", "patch": {"on": False, "volume": 1}}, {"do": "mood", "mood": "normal", "time": 3.0}]),
+    dict(type="state", target="living_room.tv", key="channel", op="==", value=2, marker="living_room.remote", **T(
+        "Channel two: the video", "Chaîne deux : la vidéo"), on_done=[say("c6_video")]),
+    dict(type="goto", marker="living_room.coffee_table", radius=14, **T(
+        "Noa left something on the coffee table, under a paper plate", "Noa a laissé quelque chose sur la table basse, sous une assiette en carton"),
+        on_done=[say("c6_drawing")]),
+    dict(type="sequence", targets=["living_room.piano_key_5", "living_room.piano_key_5", "living_room.piano_key_6", "living_room.piano_key_5", "living_room.piano_key_8", "living_room.piano_key_7"],
+        marker="living_room.piano", **T(
+        "Play her the birthday tune on the piano: fifth, fifth, sixth, fifth, last, seventh key", "Joue-lui l'air d'anniversaire au piano : cinquième, cinquième, sixième, cinquième, dernière, septième touche"),
+        on_done=[say("c6_song")]),
+    dict(type="possess", kind="plane", toy="skylark", **T("Skylark wants one more flight: the balloons", "Alouette veut un dernier vol : les ballons")),
+    dict(type="race", kind="plane", time=55, bonus=4, radius=9, checkpoints=["living_room.ixc_c6balloons_%d" % i for i in range(1, 7)], **T(
+        "Slalom through the party balloons on the ceiling", "Slalom entre les ballons de la fête au plafond"),
+        fail="Popped one! Again, gently.", fail_fr="Tu en as éclaté un ! Encore, doucement.", on_done=[say("c6_balloons")]),
+    dict(type="unpossess", **T("Land", "Atterris")),
+    dict(type="goto", toy="gobble", radius=9, **T("Where's Gobble? Follow the rustling wrapping paper", "Où est Gobble ? Suis le bruit du papier cadeau"),
+        on_done=[say("c6_wrap")]),
     # rest: the evening after the party
     dict(type="goto", marker="living_room.hearth", radius=14, **T(
         "Evening. The party's over. Sit by the fire with your friends", "Le soir. La fête est finie. Assieds-toi près du feu avec tes amis"),
@@ -190,6 +210,25 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
 c6["quests"] = [morning]
 
 d6.update({
+    "c6_video": {"mode": "scene", "lines": [
+        L("pip", "It's the party. Noa in her paper crown, slightly crooked. Théo eating the wrapping paper. Inès laughing so hard she drops the camera.", "C'est la fête. Noa dans sa couronne en papier, un peu de travers. Théo qui mange le papier cadeau. Inès qui rit tellement qu'elle fait tomber la caméra."),
+        L("bramble", "And there: Sam, singing. Badly. On purpose. Noa sings worse to beat him. Grandpa taught them that.", "Et là : Sam, qui chante. Faux. Exprès. Noa chante encore plus faux pour gagner. C'est Papi qui leur a appris."),
+        L("brick", "The cake table. In the background. Not a crumb out of place. ...We did that.", "La table du gâteau. Au fond. Pas une miette de travers. ... C'est nous qui avons fait ça.")]},
+    "c6_drawing": {"mode": "scene", "lines": [
+        L("pip", "A drawing. 'THANK YOU FOR MY PARTY.' Everyone's in it: Mum, Dad, Théo as a potato with eyes...", "Un dessin. « MERCI POUR MA FÊTE. » Tout le monde est dedans : Maman, Papa, Théo en patate avec des yeux..."),
+        L("pip", "...and down the bottom, small, all of us. A teddy, a knight, a plane, a tank, a dinosaur. And a green soldier, saluting.", "... et tout en bas, en petit, nous tous. Un ours, un chevalier, un avion, un char, un dinosaure. Et un soldat vert, qui salue."),
+        L("bramble", "And in the corner, Pip. Look. A little moon. Coloured in blue, then coloured over in yellow, very hard.", "Et dans le coin, Pip. Regarde. Une petite lune. Coloriée en bleu, puis recoloriée en jaune, très fort.")]},
+    "c6_song": {"mode": "scene", "lines": [
+        L("gobble", "Happy birthday to youuu... I'm singing. Is this singing? It's roaring with a tune.", "Joyeux anniversaire... Je chante. C'est chanter, ça ? C'est rugir avec un air."),
+        L("brick", "I'm not singing. I'm humming. Tanks hum. It's the engine.", "Je ne chante pas. Je fredonne. Les chars fredonnent. C'est le moteur."),
+        L("wobble", "Happy birthday, dear prin-cess! ...Too loud? A knight sings to the back of the hall.", "Joyeux anniversaire, chè-re prin-cesse ! ... Trop fort ? Un chevalier chante jusqu'au fond de la salle.")]},
+    "c6_balloons": {"mode": "radio", "lines": [
+        L("skylark", "Not one popped! I flew between forty balloons in the dark. If that's not outside, it's close enough.", "Pas un seul éclaté ! J'ai volé entre quarante ballons dans le noir. Si ce n'est pas dehors, c'est presque pareil.")]},
+    "c6_wrap": {"mode": "scene", "lines": [
+        L("gobble", "Don't look. I'm wrapped. I wrapped myself. I wanted to know what it's like to be a present.", "Ne regarde pas. Je suis emballé. Je me suis emballé tout seul. Je voulais savoir ce que ça fait d'être un cadeau."),
+        L("pip", "And what's it like?", "Et alors, ça fait quoi ?"),
+        L("gobble", "Crinkly. And everybody looks at you like you might be something wonderful. ...Noa looked at me like that, once. When I was new.", "Ça crisse. Et tout le monde te regarde comme si tu pouvais être quelque chose de merveilleux. ... Noa m'a regardé comme ça, une fois. Quand j'étais neuf."),
+        L("bramble", "She still does, Gobble. You just have to be unwrapped to see it. Mmm.", "Elle te regarde encore comme ça, Gobble. Il faut juste être déballé pour le voir. Mmm.")]},
     "c6_decoy": {"mode": "scene", "lines": [
         L("seven", "Pip. I have been studying Dimmed toys. They go towards noise and warmth, in that order, at an average speed of two tiles per second.", "Pip. J'ai étudié les jouets assombris. Ils vont vers le bruit et la chaleur, dans cet ordre, à une vitesse moyenne de deux carreaux par seconde."),
         L("seven", "If this kitchen sounds like a party first, they will come here first. And the real party gets more time. Kettle, toaster, radio, microwave. Sam's Saturday, compressed.", "Si cette cuisine a l'air d'une fête en premier, ils viendront ici en premier. Et la vraie fête gagne du temps. Bouilloire, grille-pain, radio, micro-ondes. Le samedi de Sam, compressé."),
@@ -300,6 +339,11 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
     # everyone at the foot of the cabinet: each friend says why they came
     dict(type="goto", marker="hallway.cabinet_base", radius=12, **T("Gather everyone at the foot of the hall cabinet", "Rassemble tout le monde au pied du buffet"),
         on_done=[say("c7_gather")]),
+    # ram: the Dimmed have piled up at the foot of the cabinet; Brick breaks through
+    dict(type="possess", kind="tank", toy="brick", **T("The Dimmed have piled up at the foot of the cabinet. Ride Brick", "Les assombris se sont entassés au pied du buffet. Prends le contrôle de Brique"),
+        on_start=[say("c7_ram", False), {"do": "spawn_enemy", "kind": "teddy", "marker": "hallway.cabinet_base", "tag": "c7_pile", "count": 3, "name": "Dimmed teddy", "health": 0.7}]),
+    dict(type="defeat", tag="c7_pile", **T("Ram through the pile", "Fonce dans le tas"), on_done=[say("c7_ram_done", False)]),
+    dict(type="unpossess", **T("Hop out of Brick", "Descends de Brique")),
     # Noa's room, one last time before the climb
     dict(type="goto", marker="bedroom.door", radius=10, **T("Before the climb: look in on Noa", "Avant l'escalade : va voir Noa"),
         on_done=[say("c7_noa")]),
@@ -354,9 +398,9 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
                {"at": 12, "kind": "plane", "marker": "hallway.patrol_2", "tag": "beams", "count": 1, "name": "Cold beam"},
                {"at": 22, "do": [say("c7_beams", False)]},
                {"at": 24, "kind": "plane", "marker": "hallway.patrol_3", "tag": "beams", "count": 2, "name": "Cold beam"}],
-        on_done=[{"do": "clear_enemies", "tag": "beams"}]),
+        on_done=[{"do": "clear_enemies", "tag": "beams"}, say("c7_mem1")]),
     # phase 2: the friends hold the line below
-    dict(final_wave, on_start=[{"do": "eject"}, say("c7_line", False)]),
+    dict(final_wave, on_start=[{"do": "eject"}, say("c7_line", False)], on_done=[say("c7_mem2")]),
     # phase 3: Lumen's Shadow (the line's leftovers go back to sleep first: fewer pawns, less memory)
     dict(shadow, on_start=[{"do": "clear_enemies", "tag": "final"}] + [a for a in shadow.get("on_start", []) if a.get("do") != "clear_enemies"]),
     # her light goes out: Pip climbs up to her in the dark
@@ -374,14 +418,16 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
                   {"do": "music", "id": "story_brave"}, {"do": "cutscene", "id": "c7_wake"}]),
     # epilogue: the next morning, in Noa's room
     # memory: the night's cast goes home before Noa's room loads (their kinds' rig caches go with them)
-    dict(type="cutscene", cutscene="c7_morning", on_start=[{"do": "remove_toy", "toy": "skylark"}, {"do": "remove_toy", "toy": "wobble"}, {"do": "remove_toy", "toy": "bramble"}, {"do": "remove_toy", "toy": "clash"},
+    dict(type="cutscene", cutscene="c7_morning", on_start=[{"do": "remove_toy", "toy": "skylark"}, {"do": "remove_toy", "toy": "wobble"}, {"do": "remove_toy", "toy": "bramble"}, {"do": "remove_toy", "toy": "clash"}, {"do": "remove_toy", "toy": "brick"},
                                                            {"do": "teleport", "marker": "bedroom.ixc_pip_desk"}, {"do": "lantern", "marker": "bedroom.ixc_lantern_home", "glow": "warm"}],
          on_done=[]),
     {"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "THE END", "title_fr": "FIN", "subtitle": "Thank you for playing", "subtitle_fr": "Merci d'avoir joué"}]},
 ]}
 c7["quests"] = [key]
 # Clash joins for the climb (one more toy kind: the Low budget allows it since milestone J)
-c7["toys"] = [t for t in c7.get("toys", []) if t.get("id") != "clash"] + [{"id": "clash", "type": "monkey", "name": "Clash", "marker": "hallway.shoe_rack"}]
+c7["toys"] = [t for t in c7.get("toys", []) if t.get("id") not in ("clash", "brick")] + [
+    {"id": "clash", "type": "monkey", "name": "Clash", "marker": "hallway.shoe_rack"},
+    {"id": "brick", "type": "tank", "name": "Brick", "marker": "hallway.from_living"}]
 c7["spots"] = [{"id": "hallway.radiator_climb", "pos": [-24, 0, -26], "verb": "use", "prompt": "Climb the radiator pipe", "prompt_fr": "Grimper le long du tuyau",
                 "requires": ["monkey"], "reach": 7.0}]
 c7["on_interact"] = dict(c7.get("on_interact", {}), **{"hallway.radiator_climb": [{"do": "climb", "marker": "hallway.radiator_top"}]})
@@ -407,6 +453,20 @@ d7.update({
     "c7_clash": {"mode": "scene", "lines": [
         L("clash", "Pip! Pip. I was the first one she dimmed. I scared everybody. I clanged at the baby.", "Pip ! Pip. J'ai été le premier qu'elle a éteint. J'ai fait peur à tout le monde. J'ai fait clang sur le bébé."),
         L("clash", "Let me do one useful thing tonight. Soldiers can't climb pipes. Monkeys can. ...Quietly. I taped my cymbals.", "Laisse-moi faire une chose utile ce soir. Les soldats ne grimpent pas aux tuyaux. Les singes, si. ... Sans bruit. J'ai scotché mes cymbales.")]},
+    "c7_ram": {"mode": "radio", "lines": [
+        L("brick", "A pile of Dimmed at the foot of the cabinet. Somebody stacked them like sandbags. In, Private. I came out of retirement for this.", "Un tas d'assombris au pied du buffet. Quelqu'un les a empilés comme des sacs de sable. Monte, soldat. Je suis sorti de ma retraite pour ça.")]},
+    "c7_ram_done": {"mode": "radio", "lines": [
+        L("brick", "Path's clear. From here it's up, and tanks don't do up. ...Bring her back warm, Private. That's an order from a lower rank.", "Le passage est libre. À partir d'ici, ça monte, et les chars ne montent pas. ... Ramène-la au chaud, soldat. C'est un ordre d'un grade inférieur.")]},
+    "c7_mem1": {"mode": "scene", "lines": [
+        L("lumen_named", "Do you know the first night? A storm. Inès was six. Every flash, she counted, like her father taught her. She got to three and hid under the blanket.", "Tu connais la première nuit ? Un orage. Inès avait six ans. À chaque éclair, elle comptait, comme son père lui avait appris. Elle arrivait à trois et se cachait sous la couverture."),
+        L("lumen_named", "Jules wound me and set me by her bed, and she came out from under the blanket. Just her eyes. Then her nose. Then all of her.", "Jules m'a remontée et posée près de son lit, et elle est sortie de sous la couverture. Juste les yeux. Puis le nez. Puis tout entière."),
+        L("pip", "You kept her brave.", "Tu l'as rendue courageuse."),
+        L("lumen_named", "I kept her company. It is not the same thing. It took me forty years to learn that.", "Je lui ai tenu compagnie. Ce n'est pas la même chose. Il m'a fallu quarante ans pour l'apprendre.")]},
+    "c7_mem2": {"mode": "scene", "lines": [
+        L("lumen_named", "Do you know what STORAGE means, little soldier? It means 'later'. And 'later' is a place where nobody ever goes.", "Tu sais ce que veut dire RANGEMENT, petit soldat ? Ça veut dire « plus tard ». Et « plus tard », c'est un endroit où personne ne va jamais."),
+        L("lumen_named", "I have heard the boxes up here. The roller skates. The cot. The tape player. Nobody winds them. Nobody even remembers they ran.", "J'ai entendu les boîtes, là-haut. Les patins à roulettes. Le berceau. Le lecteur de cassettes. Personne ne les remonte. Personne ne se souvient même qu'ils marchaient."),
+        L("pip", "Noa drew you. Last week. 'MY MOON.' In crayon. She coloured you yellow so hard she broke the crayon.", "Noa t'a dessinée. La semaine dernière. « MA LUNE ». Au crayon. Elle t'a coloriée en jaune si fort qu'elle a cassé le crayon."),
+        L("lumen_named", "...Then why does it still feel like going dark?", "... Alors pourquoi ai-je encore l'impression de m'éteindre ?")]},
     "c7_gather": {"mode": "scene", "lines": [
         L("wobble", "Before we climb: a knight's custom. Everyone says why they came. I came because a princess knighted me with a spoon and I never thanked her.", "Avant l'escalade : une coutume de chevalier. Chacun dit pourquoi il est venu. Moi, parce qu'une princesse m'a adoubé avec une cuillère et que je ne l'ai jamais remerciée."),
         L("skylark", "I came because you let me fly when everyone else said a toy plane was for shelves.", "Je suis venu parce que tu m'as laissé voler quand tout le monde disait qu'un avion jouet, c'était pour les étagères."),

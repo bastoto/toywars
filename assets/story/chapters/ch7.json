@@ -50,6 +50,12 @@
 			"type": "monkey",
 			"name": "Clash",
 			"marker": "hallway.shoe_rack"
+		},
+		{
+			"id": "brick",
+			"type": "tank",
+			"name": "Brick",
+			"marker": "hallway.from_living"
 		}
 	],
 	"stub_spots": [],
@@ -141,6 +147,47 @@
 							"scene": true
 						}
 					]
+				},
+				{
+					"type": "possess",
+					"kind": "tank",
+					"toy": "brick",
+					"text": "The Dimmed have piled up at the foot of the cabinet. Ride Brick",
+					"text_fr": "Les assombris se sont entassés au pied du buffet. Prends le contrôle de Brique",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c7_ram",
+							"scene": false
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "teddy",
+							"marker": "hallway.cabinet_base",
+							"tag": "c7_pile",
+							"count": 3,
+							"name": "Dimmed teddy",
+							"health": 0.7
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c7_pile",
+					"text": "Ram through the pile",
+					"text_fr": "Fonce dans le tas",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_ram_done",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop out of Brick",
+					"text_fr": "Descends de Brique"
 				},
 				{
 					"type": "goto",
@@ -496,6 +543,11 @@
 						{
 							"do": "clear_enemies",
 							"tag": "beams"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_mem1",
+							"scene": true
 						}
 					]
 				},
@@ -540,6 +592,13 @@
 							"do": "dialogue",
 							"id": "c7_line",
 							"scene": false
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_mem2",
+							"scene": true
 						}
 					]
 				},
@@ -717,6 +776,10 @@
 						{
 							"do": "remove_toy",
 							"toy": "clash"
+						},
+						{
+							"do": "remove_toy",
+							"toy": "brick"
 						},
 						{
 							"do": "teleport",

@@ -824,6 +824,135 @@
 					]
 				},
 				{
+					"type": "state",
+					"target": "living_room.tv",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"marker": "living_room.remote",
+					"text": "Evening. Sam left the birthday video in the TV. Switch it on with the remote",
+					"text_fr": "Le soir. Sam a laissé la vidéo d'anniversaire dans la télé. Allume-la avec la télécommande",
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "living_room.tv",
+							"patch": {
+								"on": false,
+								"volume": 1
+							}
+						},
+						{
+							"do": "mood",
+							"mood": "normal",
+							"time": 3.0
+						}
+					]
+				},
+				{
+					"type": "state",
+					"target": "living_room.tv",
+					"key": "channel",
+					"op": "==",
+					"value": 2,
+					"marker": "living_room.remote",
+					"text": "Channel two: the video",
+					"text_fr": "Chaîne deux : la vidéo",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_video",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.coffee_table",
+					"radius": 14,
+					"text": "Noa left something on the coffee table, under a paper plate",
+					"text_fr": "Noa a laissé quelque chose sur la table basse, sous une assiette en carton",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_drawing",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "sequence",
+					"targets": [
+						"living_room.piano_key_5",
+						"living_room.piano_key_5",
+						"living_room.piano_key_6",
+						"living_room.piano_key_5",
+						"living_room.piano_key_8",
+						"living_room.piano_key_7"
+					],
+					"marker": "living_room.piano",
+					"text": "Play her the birthday tune on the piano: fifth, fifth, sixth, fifth, last, seventh key",
+					"text_fr": "Joue-lui l'air d'anniversaire au piano : cinquième, cinquième, sixième, cinquième, dernière, septième touche",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_song",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "plane",
+					"toy": "skylark",
+					"text": "Skylark wants one more flight: the balloons",
+					"text_fr": "Alouette veut un dernier vol : les ballons"
+				},
+				{
+					"type": "race",
+					"kind": "plane",
+					"time": 55,
+					"bonus": 4,
+					"radius": 9,
+					"checkpoints": [
+						"living_room.ixc_c6balloons_1",
+						"living_room.ixc_c6balloons_2",
+						"living_room.ixc_c6balloons_3",
+						"living_room.ixc_c6balloons_4",
+						"living_room.ixc_c6balloons_5",
+						"living_room.ixc_c6balloons_6"
+					],
+					"text": "Slalom through the party balloons on the ceiling",
+					"text_fr": "Slalom entre les ballons de la fête au plafond",
+					"fail": "Popped one! Again, gently.",
+					"fail_fr": "Tu en as éclaté un ! Encore, doucement.",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_balloons",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Land",
+					"text_fr": "Atterris"
+				},
+				{
+					"type": "goto",
+					"toy": "gobble",
+					"radius": 9,
+					"text": "Where's Gobble? Follow the rustling wrapping paper",
+					"text_fr": "Où est Gobble ? Suis le bruit du papier cadeau",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_wrap",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "goto",
 					"marker": "living_room.hearth",
 					"radius": 14,
