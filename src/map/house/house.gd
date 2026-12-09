@@ -54,6 +54,7 @@ var _vent_link: NavigationLink3D
 var _rebake_serial := 0
 var _pending_root: Node3D = null
 var _task_sem: Semaphore = null
+var _task_job: Dictionary = {}
 var _in_passage := false
 var _came_from := ""            ## the room the player was in before entering a passage
 var _task := -1                ## worker-thread build in flight (WorkerThreadPool task id)
@@ -150,10 +151,21 @@ func _on_object_changed(oid: String, s: Dictionary) -> void:
 func _exit_tree() -> void:
 	# a room still building on a worker thread must finish before the session caches go (Settings._exit_tree)
 	if _task >= 0:
+		# never block on the worker outright: its mesh read-backs are synchronous RenderingServer calls that
+		# the main thread services (single-safe thread model). Ask it to stop, and pump the server meanwhile.
+		if _task_job:
+			_task_job["cancel"] = true
 		if _task_sem:
 			for i in 1024:   # let the worker run to its end without waiting for frames
 				_task_sem.post()
-		WorkerThreadPool.wait_for_task_completion(_task)
+		var t0 := Time.get_ticks_msec()
+		while not WorkerThreadPool.is_task_completed(_task) and Time.get_ticks_msec() - t0 < 5000:
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
+		if WorkerThreadPool.is_task_completed(_task):
+			WorkerThreadPool.wait_for_task_completion(_task)
+		else:
+			push_warning("House: a room build was still running at exit")
 		_task = -1
 		if _pending_root and is_instance_valid(_pending_root):
 			_pending_root.queue_free()   # (never added to the tree: the awaiting build dies with this node)
@@ -494,6 +506,7 @@ func _build(id: String, sliced: bool) -> void:
 			_build_static(id, root, rng, mood, phys, job), false, "house_build_" + id)
 		_task = task
 		_task_sem = job.sem
+		_task_job = job
 		_pending_root = root
 		while not WorkerThreadPool.is_task_completed(task):
 			if job.sem:
@@ -628,6 +641,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 			await _slice(sl, false)
 		if sem:
 			sem.wait()
+		if job.get("cancel", false):
+			return   # (the match is ending)
 	steps["props"] = prop_ms
 	steps["prop_max"] = prop_max
 	job["steps"] = steps
