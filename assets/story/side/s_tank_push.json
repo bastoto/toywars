@@ -1,7 +1,7 @@
 {
 	"id": "s_tank_push",
 	"chapter": 4,
-	"until": 5,
+	"until": 4,
 	"room": "hallway",
 	"auto": "chapter",
 	"title": "Brick's Shove",

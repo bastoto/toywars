@@ -126,5 +126,13 @@
 		"pitch": 300,
 		"timbre": "bell",
 		"look": "radio"
+	},
+	"sarge": {
+		"name": "The Sergeant",
+		"name_fr": "Le sergent",
+		"color": "#5a8f3a",
+		"pitch": 300,
+		"timbre": "buzzy",
+		"look": "pip"
 	}
 }

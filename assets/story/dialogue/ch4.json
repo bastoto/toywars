@@ -388,5 +388,45 @@
 				"fr": "Je te le rapporterai, Bramble. Et tu me verras de nouveau en entier. Promis."
 			}
 		]
+	},
+	"c4_hearth_story": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "The night of the photo, the power went out. Grandpa lit this fire and told Noa the storm was just the sky moving furniture.",
+				"fr": "Le soir de la photo, il y a eu une coupure de courant. Papi a allumé ce feu et a dit à Noa que l'orage, c'était juste le ciel qui déplaçait des meubles."
+			},
+			{
+				"who": "bramble",
+				"en": "She held me so tight my stitching creaked. Grandpa held her. Nobody was scared after that.",
+				"fr": "Elle me serrait si fort que mes coutures craquaient. Papi la serrait, elle. Plus personne n'a eu peur après ça."
+			},
+			{
+				"who": "pip",
+				"en": "And Lumen?",
+				"fr": "Et Lumen ?"
+			},
+			{
+				"who": "bramble",
+				"en": "Lumen was in the box, still. Grandpa was building him for her birthday. He never got to finish.",
+				"fr": "Lumen était encore dans sa boîte. Papi le fabriquait pour son anniversaire. Il n'a jamais pu finir."
+			}
+		]
+	},
+	"c4_hearth_clock": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "It's ticking. There's a gear stuck behind the pendulum... with a note.",
+				"fr": "Elle fait tic-tac. Il y a un engrenage coincé derrière le balancier... avec un mot."
+			},
+			{
+				"who": "bramble",
+				"en": "His handwriting. He hid parts everywhere, like breadcrumbs. As if he knew someone would come looking.",
+				"fr": "Son écriture. Il cachait des pièces partout, comme des miettes de pain. Comme s'il savait que quelqu'un viendrait chercher."
+			}
+		]
 	}
 }

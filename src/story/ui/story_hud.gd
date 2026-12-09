@@ -22,6 +22,7 @@ var _boss_bar: ProgressBar
 var _boss_pawn: Pawn
 var _boss_title := ""
 var _boss_shielded := false
+var _cine := false       ## cutscene / chapter end: the gameplay HUD is hidden
 var _title: Control
 var _title_l: Label
 var _sub_l: Label
@@ -150,10 +151,19 @@ func _process(delta: float) -> void:
 		var top: Variant = v.hud.get("_top")
 		if top is Control and (top as Control).visible:
 			(top as Control).visible = false
-	var scene := (director.cutscene != null and director.cutscene._i >= 0) or (director.dialogue != null and director.dialogue.is_blocking())
+	var cine := (director.cutscene != null and director.cutscene._i >= 0) or director.ending
+	var scene := cine or (director.dialogue != null and director.dialogue.is_blocking())
 	_card.modulate.a = move_toward(_card.modulate.a, 0.0 if scene else 1.0, delta * 4.0)
 	_compass.visible = not scene
 	_way.visible = not scene
+	# camera-rail cutscenes and the chapter-end sequence: only the dialogue box (and the chapter title) stay
+	if cine != _cine:
+		_cine = cine
+		if v and v.hud:
+			v.hud.visible = not cine # health, ammo, crosshair, prompts
+		_toasts.visible = not cine
+		_boss.modulate.a = 0.0 if cine else 1.0
+		_prompt.visible = not cine
 	_poll -= delta
 	if _poll <= 0.0:
 		_poll = 0.1

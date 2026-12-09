@@ -1,7 +1,7 @@
 {
 	"id": "s_dino_roar",
 	"chapter": 3,
-	"until": 5,
+	"until": 4,
 	"room": "kitchen",
 	"auto": "chapter",
 	"title": "A Proper Roar",

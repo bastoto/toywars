@@ -1,7 +1,7 @@
 {
 	"id": "s_fridge_top",
 	"chapter": 3,
-	"until": 5,
+	"until": 4,
 	"room": "kitchen",
 	"auto": "chapter",
 	"title": "On Top of the Cold",

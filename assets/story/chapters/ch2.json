@@ -384,7 +384,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c2_dinner"
+					"id": "c2_supplies"
 				}
 			]
 		},
@@ -478,6 +478,65 @@
 							"do": "chapter_end"
 						}
 					]
+				}
+			]
+		},
+		{
+			"id": "c2_supplies",
+			"main": true,
+			"title": "Spare Parts",
+			"title_fr": "Pièces détachées",
+			"desc": "Seven is thawed but his batteries are flat. The kitchen drawer left of the sink is where the humans keep the small things.",
+			"desc_fr": "Sept a dégelé mais ses piles sont à plat. Le tiroir à gauche de l'évier, c'est là que les humains rangent les petites choses.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c2_parts_intro"
+				},
+				{
+					"type": "collect",
+					"text": "Find a battery in the drawer left of the sink",
+					"text_fr": "Trouve une pile dans le tiroir à gauche de l'évier",
+					"item": "battery",
+					"marker": "kitchen.sink"
+				},
+				{
+					"type": "deliver",
+					"text": "Give Seven the battery",
+					"text_fr": "Donne la pile à Sept",
+					"item": "battery",
+					"toy": "seven",
+					"radius": 8,
+					"consume": true,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c2_parts_battery",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"text": "Push the toaster lever: Seven wants to show you something",
+					"text_fr": "Appuie sur le levier du grille-pain : Sept veut te montrer quelque chose",
+					"target": "kitchen.toaster",
+					"marker": "kitchen.counter",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c2_parts_toast",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c2_dinner"
 				}
 			]
 		}

@@ -258,5 +258,35 @@
 				"fr": "La cuisine, puis la chatière. On se retrouve au salon. À toi."
 			}
 		]
+	},
+	"c5_moon_talk": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "hush",
+				"en": "There. The real moon. Every night Lumen turns his face to this window.",
+				"fr": "Là. La vraie lune. Chaque nuit, Lumen tourne son visage vers cette fenêtre."
+			},
+			{
+				"who": "pip",
+				"en": "He's not angry. He's... homesick? For something he never had.",
+				"fr": "Il n'est pas en colère. Il a... le mal du pays ? De quelque chose qu'il n'a jamais eu."
+			},
+			{
+				"who": "hush",
+				"en": "He was made to be a moon for one little girl. Nobody finished telling him how.",
+				"fr": "Il a été fait pour être la lune d'une petite fille. Personne n'a fini de lui expliquer comment."
+			},
+			{
+				"who": "pip",
+				"en": "Then maybe we don't fight him. Maybe we finish the job.",
+				"fr": "Alors on ne le combat peut-être pas. On finit peut-être le travail."
+			}
+		]
 	}
 }

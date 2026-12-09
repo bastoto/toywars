@@ -38,5 +38,13 @@
 	"photo_grandpa": {
 		"name": "Grandpa's workshop photo",
 		"name_fr": "La photo de l'atelier de Papi"
+	},
+	"platoon_map": {
+		"name": "The sergeant's map",
+		"name_fr": "La carte du sergent"
+	},
+	"battery": {
+		"name": "A battery",
+		"name_fr": "Une pile"
 	}
 }

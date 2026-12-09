@@ -370,7 +370,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_tune",
+					"id": "c4_hearth",
 					"requires": [
 						"c4_skylark",
 						"c4_brick"
@@ -428,7 +428,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_tune",
+					"id": "c4_hearth",
 					"requires": [
 						"c4_skylark",
 						"c4_brick"
@@ -624,6 +624,61 @@
 							"subtitle_fr": "Le talkie-walkie se tait."
 						}
 					]
+				}
+			]
+		},
+		{
+			"id": "c4_hearth",
+			"main": true,
+			"title": "The Storm Story",
+			"title_fr": "L'histoire de l'orage",
+			"desc": "The album photo showed a storm night and a fire. Bramble wants to tell the rest, by the fireplace.",
+			"desc_fr": "La photo de l'album montrait une nuit d'orage et un feu. Bramble veut raconter la suite, près de la cheminée.",
+			"objectives": [
+				{
+					"type": "interact",
+					"text": "Switch off the floor lamp",
+					"text_fr": "Éteins le lampadaire",
+					"target": "living_room.lamp",
+					"marker": "living_room.sofa_seat"
+				},
+				{
+					"type": "interact",
+					"text": "Light the fireplace",
+					"text_fr": "Allume la cheminée",
+					"target": "living_room.fireplace",
+					"marker": "living_room.hearth",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_hearth_story",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"text": "Wind Grandpa's mantel clock",
+					"text_fr": "Remonte la pendule de Papi",
+					"target": "living_room.clock",
+					"marker": "living_room.hearth",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_hearth_clock",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "gear:g_hearth_clock"
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_tune"
 				}
 			]
 		}

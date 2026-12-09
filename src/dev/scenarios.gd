@@ -6341,6 +6341,11 @@ func sc_story_budget(dev: Node) -> void:
 		worst = maxf(worst, mem)
 		dev.log_line("STORY BUDGET ch%s: static %.1f MB  ws %.0f MB  vid %.0f MB  nodes %d" % [c, mem, dev.ws_mb,
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+		# session drift probe: what grows from chapter to chapter
+		dev.log_line("STORY DRIFT ch%s: objs %d res %d | Mats %d MeshGen %d Rig %d Fx %d/%d/%d Particles %d/%d Corpse %d Sfx %d" % [c,
+			Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
+			Mats._cache.size(), MeshGen._cache.size(), RigSkin._cache.size(), Fx._burst_mats.size(), Fx._fx_mats.size(),
+			Fx._spark_meshes.size(), Particles._pm_cache.size(), Particles._chip_cache.size(), Corpse._shapes.size(), Sfx._streams.size()])
 	var ok := worst <= limit
 	dev.log_line("STORY BUDGET RESULT: worst static %.1f MB / %.1f  %s" % [worst, limit, "PASS" if ok else "FAIL"])
 	if not ok:
