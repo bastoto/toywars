@@ -398,5 +398,25 @@
 				"fr": "Ce soir, alors. D'abord, du repos. Même les héros font la sieste. Surtout les héros. Mmm."
 			}
 		]
+	},
+	"c6_music": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Finally, a soundtrack. A party without music is just a lot of people standing near a cake.",
+				"fr": "Enfin, une bande-son. Une fête sans musique, c'est juste plein de gens debout près d'un gâteau."
+			},
+			{
+				"who": "brick",
+				"en": "In my day, parties had marching bands.",
+				"fr": "De mon temps, les fêtes avaient des fanfares."
+			},
+			{
+				"who": "bramble",
+				"en": "Sam's playlist. He made it last night. Track one is the song Noa danced to when she was three. He still cries at it. Mmm.",
+				"fr": "La playlist de Sam. Il l'a faite hier soir. La première chanson, c'est celle sur laquelle Noa dansait à trois ans. Il pleure encore en l'écoutant. Mmm."
+			}
+		]
 	}
 }

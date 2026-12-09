@@ -15,19 +15,20 @@
 	"title_fr": "La gamme sautée",
 	"desc": "Clash's warm-up: up the scale and back down again, by jumping from key to key. No wrong notes.",
 	"desc_fr": "L'échauffement de Clash : monter la gamme et la redescendre, en sautant de touche en touche. Sans fausse note.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_liv_scale_intro",
-			"scene": true
-		}
-	],
+	"start": "living_room.piano",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "monkey",
 			"text": "Ride Clash",
-			"text_fr": "Prends le contrôle de Clash"
+			"text_fr": "Prends le contrôle de Clash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_scale_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "sequence",

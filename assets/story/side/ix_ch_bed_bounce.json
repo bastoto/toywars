@@ -14,19 +14,20 @@
 	"title_fr": "Les rebonds de Bramble",
 	"desc": "The bed is a trampoline if you're heavy enough. Bramble is exactly heavy enough.",
 	"desc_fr": "Le lit devient un trampoline quand on est assez lourd. Bramble est exactement assez lourd.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_bed_bounce_intro",
-			"scene": true
-		}
-	],
+	"start": "bedroom.ixc_bounce_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "teddy",
 			"text": "Ride Bramble",
-			"text_fr": "Prends le contrôle de Bramble"
+			"text_fr": "Prends le contrôle de Bramble",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bed_bounce_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",

@@ -5947,6 +5947,90 @@ func sc_ixmem(dev: Node) -> void:
 				dev.log_line("IXMEM   free %-16s x%-3d -> %.2f MB, %d nodes" % [key, (groups[key] as Array).size(), (b0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0, nn - Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
+## Story chapters 6-7 beats (interact lane): each beat resumed from a save at its objective, played in real
+## time for a while (dialogue advanced slowly, cutscenes NOT skipped), screenshots every few seconds and the
+## static-memory peak per beat. [--beats=c6_siege+c7_end] Use with --seed=1234 and -Engine "--fixed-fps 60".
+func sc_ixbeats(dev: Node) -> void:
+	var sc = load("res://src/dev/story_scenarios.gd").new()
+	sc.dev = dev
+	var SD = load("res://src/story/story_data.gd")
+	var SS = load("res://src/story/story_state.gd")
+	# [name, chapter, predicate on the objective, seconds, finish the objective by hand after this many s (-1 = no)]
+	var beats := [
+		["c6_siege", 6, func(o): return str(o.get("type", "")) == "survive", 30.0, -1.0],
+		["c6_relight", 6, func(o): return str(o.get("target", "")) == "living_room.fireplace" and str(o.get("text", "")).begins_with("The fire"), 14.0, -1.0],
+		["c6_dino", 6, func(o): return str(o.get("tag", "")) == "c6_dino", 35.0, -1.0],
+		["c7_beams", 7, func(o): return str(o.get("type", "")) == "survive" and str(o.get("text", "")).begins_with("Lumen"), 30.0, -1.0],
+		["c7_line", 7, func(o): return str(o.get("type", "")) == "survive" and str(o.get("text", "")).begins_with("Hold on"), 30.0, -1.0],
+		["c7_shadow", 7, func(o): return str(o.get("tag", "")) == "shadow", 30.0, -1.0],
+		["c7_end", 7, func(o): return str(o.get("target", "")) == "hallway.lantern", 115.0, 4.0],
+	]
+	var only := str(dev.args.get("beats", ""))
+	for b in beats:
+		if only != "" and not (b[0] as String) in only.split("+"):
+			continue
+		var chap: Dictionary = SD.chapter(int(b[1]))
+		var quest: Dictionary = chap.quests[0]
+		var idx := -1
+		for i in (quest.objectives as Array).size():
+			if (b[2] as Callable).call(quest.objectives[i]):
+				idx = i
+				break
+		if idx < 0:
+			dev.log_line("IXBEAT %s: objective not found" % b[0])
+			continue
+		var st = SS.new()
+		st.slot = 2
+		st.chapter = int(b[1])
+		var start_m := str(chap.get("start", "hallway.start"))
+		st.room = start_m.get_slice(".", 0)
+		st.marker = start_m
+		st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+		st.quests[str(quest.id)] = {"status": "active", "obj": idx}
+		st.save()
+		SS.set_current(null)
+		load("res://src/story/story_launch.gd").start(2, false)
+		await dev.wait(0.5)
+		await sc._attach()
+		var cp := str((quest.objectives[idx] as Dictionary).get("checkpoint", (quest.objectives[idx] as Dictionary).get("marker", "")))
+		if cp != "" and not cp.contains("*"):
+			sc.d.teleport_to(sc.p.pawn, cp)
+		var t := 0.0
+		var peak := 0.0
+		var next_shot := 1.5
+		var n := 0
+		var last_dlg := 0.0
+		var done_by_hand := false
+		while t < float(b[3]):
+			await dev.wait(0.25)
+			t += 0.25
+			# the chapter only (THE END returns to the menu, which builds its own room)
+			if is_instance_valid(sc.d) and not sc._obj().ends_with("chapter_end"):
+				peak = maxf(peak, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
+			if float(b[4]) >= 0.0 and t >= float(b[4]) and not done_by_hand:
+				done_by_hand = true
+				var lid := str((quest.objectives[idx] as Dictionary).get("target", ""))
+				Interact.set_locked(lid, false)
+				Interact.dev_ignore_range = true
+				var ok: bool = Interact.server_try(sc.p.trooper if sc.p.trooper else sc.p.pawn, lid, "use", true)
+				Interact.dev_ignore_range = false
+				dev.log_line("IXBEAT %s: %s by hand -> %s" % [b[0], lid, ok])
+			if t >= next_shot:
+				dev.log_line("IXMEMT %s t=%.0f %.1f MB %s cut=%s" % [b[0], t, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, sc._obj() if is_instance_valid(sc.d) else "-", (sc.d.cutscene._i if is_instance_valid(sc.d) and sc.d.cutscene else -9)])
+				next_shot = t + 3.0
+				await dev.shot("beat_%s_%02d" % [b[0], n])
+				n += 1
+			# read each line for ~2.5 s (a shot first), never skip a cutscene
+			if not is_instance_valid(sc.d):
+				break
+			if sc.d.dialogue and sc.d.dialogue.is_playing() and sc.d.dialogue.is_blocking() and t - last_dlg > 2.5:
+				await dev.shot("beat_%s_%02d_line" % [b[0], n])
+				n += 1
+				sc.d.dialogue.dev_advance()
+				last_dlg = t
+		dev.log_line("IXBEAT %s: static peak %.1f MB over %.0f s, objective now %s" % [b[0], peak, t, sc._obj() if is_instance_valid(sc.d) else "(ended)"])
+
+
 ## Toy challenges, cheap check: each ix_ch_* file loads, starts, possesses its toy and sets up its course
 ## objective (no autopilot run). [--only=ix_ch_bed]
 func sc_ixchk(dev: Node) -> void:
@@ -6125,6 +6209,11 @@ func sc_ixids(dev: Node) -> void:
 	dev.log_line("IXMARKERS
 " + "
 ".join(mk))
+	for rid in m.house.recs:
+		dev.log_line("IXXFORM %s %s" % [rid, m.house.recs[rid].xform])
+	var nl = Interact.find("bedroom.night_light")
+	if nl:
+		dev.log_line("IXXFORM night_light at %s" % nl.global_position)
 
 
 ## Darkness: curtains shut, then the light switch on (shots: base, dark, lamp). --map=kitchen etc.

@@ -14,19 +14,20 @@
 	"title_fr": "La joute du couloir",
 	"desc": "Sir Wobblesworth's tilting run: door to door down the hall, round the coat stand, and a final charge down the rug.",
 	"desc_fr": "La course de joute de Sire Bancal : de porte en porte dans le couloir, autour du portemanteau, et une dernière charge sur le tapis.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_hall_joust_intro",
-			"scene": true
-		}
-	],
+	"start": "hallway.from_bedroom",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "knight",
 			"text": "Ride Sir Wobblesworth",
-			"text_fr": "Prends le contrôle de Sire Bancal"
+			"text_fr": "Prends le contrôle de Sire Bancal",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_hall_joust_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",

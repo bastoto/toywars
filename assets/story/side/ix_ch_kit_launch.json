@@ -14,19 +14,20 @@
 	"title_fr": "Trajectoire grillée",
 	"desc": "Seven has computed a toaster launch that lands on top of the fridge. He would like someone else to test it.",
 	"desc_fr": "Sept a calculé un lancer de grille-pain qui atterrit sur le frigo. Il aimerait que quelqu'un d'autre le teste.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_kit_launch_intro",
-			"scene": true
-		}
-	],
+	"start": "kitchen.ixc_launch_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "robot",
 			"text": "Ride Seven",
-			"text_fr": "Prends le contrôle de Sept"
+			"text_fr": "Prends le contrôle de Sept",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_kit_launch_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",
