@@ -14,19 +14,20 @@
 	"title_fr": "Vol de nuit",
 	"desc": "The last night before the battle. Skylark wants one lap of the hall: coat stand, phone, radiator, cabinet top.",
 	"desc_fr": "La dernière nuit avant la bataille. Alouette veut un tour du couloir : portemanteau, téléphone, radiateur, haut du buffet.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_hall_rings_intro",
-			"scene": true
-		}
-	],
+	"start": "hallway.runner_rug",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "plane",
 			"text": "Ride Skylark",
-			"text_fr": "Prends le contrôle d'Alouette"
+			"text_fr": "Prends le contrôle d'Alouette",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_hall_rings_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",

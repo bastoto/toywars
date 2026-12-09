@@ -492,3 +492,48 @@ Checks (milestone F): `story_smoke --from=6` passes chapter 6 to its end and cha
 ch.7 167.8 MB at chapter start (limit 168, PASS, tight). Chapter 7's flight now uses its own spiral
 checkpoints inside the apartment's hallway (`hallway.ixc_c7climb_1..4`, from `courses.gd`): the old
 fallback `hallway.climb_1..4` markers sat outside the apartment's hallway, so the hoops were in other rooms.
+
+### Milestone G
+
+**`hallway.lantern`, the real winding key** (`src/interact/objects/lantern.gd`): Interact attaches it to the story's
+lantern node ("Lumen") as soon as that exists, so it goes wherever chapter 7 places Lumen, and it hides Lumen's own
+small key. A brass key a size up (shaft, collar, two lobes). Hold to wind (4 s, Pip on foot): the key turns
+notch by notch (12 notches), each with a ratchet click (real CC0 recording, Kinoton), a run of clicks halfway,
+and Lumen's light warms from cold blue to gold as the spring fills; full: the wind-up toy's last turn (CC0,
+Breviceps) and a sparkle. State `{wound}`. For the winding, chapter 7 now sets Lumen on the STORAGE box with
+the key facing Pip on the cabinet top (`hallway.ixc_lumen_wind`); reach 20. The story's stand-in spot is gone.
+
+**The ending, looked at** (`shot.ps1 -Scenario ixbeats -Low -Engine "--fixed-fps 60" -Extra "--beats=c7_end,--seed=1234"`,
+real time, cutscenes not skipped, a shot every 3 s and per dialogue line): the winding and Lumen's lines in a
+cutscene framed on Lumen (it used to face a wall), Clash waking on the hall runner, the morning in Noa's room
+(Lumen on her bed by the pillow, glowing gold: "she fell asleep holding it"; the socket sits behind the
+headboard, so the lantern couldn't be seen there), and the BRAVE epilogue framed on Pip standing on Noa's
+rainbow drawing on her desk. Shot lengths fit the lines. Chapter 6's siege, relight and dino beats were looked
+at the same way; Pip's siege position/respawn moved out from behind the book stack on the coffee table
+(`living_room.ixc_siege`).
+
+**Challenges no longer talk at load:** every offered challenge used to play its intro when the chapter loaded;
+the intro now plays when you ride the toy (or reach the start), and each has a `start` marker for the
+retry spot.
+
+**New beats:** ch.6 "Sam's playlist" (the radio, Coco, Brick, Bramble on track one), ch.7 "goodbye" with
+Bramble before the climb.
+
+**Memory, `--seed=1234`, `--fixed-fps 60`, Low** (static peak per beat; each beat resumed from a save):
+
+| Beat | Peak (one process per chapter) |
+|---|---|
+| ch.6 siege I | 163.3 (164.2 after the spot move) |
+| ch.6 lights out / relight | 164.2 |
+| ch.6 Big Dimmed Dino | 161.9-163.1 |
+| ch.7 cold beams | 162.8 |
+| ch.7 the line | 163.8 |
+| ch.7 Lumen's Shadow | 162.9 |
+| ch.7 winding, waking, morning, BRAVE (to THE END) | 163.4 (time series, `IXMEMT` lines) |
+| after THE END (the post-game free roam loading) | 166.3-167.8 |
+
+The night's cast (Skylark, Wobblesworth, Bramble) leaves before Noa's room loads (`remove_toy`), and the line's
+leftovers are cleared before the shadow fight. The highest point is the post-game transition after THE END,
+which is not chapter 7's content.
+
+Minutes on a first play (estimates): **ch.6 about 45 min, ch.7 about 38 min**.

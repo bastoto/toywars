@@ -224,6 +224,23 @@ func is_versus() -> bool:
 	return _enabled and auto_close
 
 
+# --- Lumen's winding key: hallway.lantern rides on the story's lantern node ("Lumen") -------------------
+var _lumen_poll := 0.0
+
+
+func _process(delta: float) -> void:
+	_lumen_poll -= delta
+	if _lumen_poll > 0.0 or not _enabled:
+		return
+	_lumen_poll = 0.5
+	var m = Game.match_node
+	if m == null or m.world_root == null:
+		return
+	var lu: Node = m.world_root.get_node_or_null("Lumen")
+	if lu and lu.get_node_or_null("LumenKeyRoot") == null:
+		load("res://src/interact/objects/lantern.gd").attach(lu)
+
+
 # --- darkness: room_light.gd is loaded only once a room's curtains have been shut ---
 var _dark_rooms := {}
 
@@ -301,7 +318,9 @@ func _course_markers(info: Dictionary) -> void:
 		var mk: Dictionary = room.get("markers", {})
 		for k in data[room_id]:
 			if not mk.has(k):
-				mk[k] = data[room_id][k]
+				var v: Array = data[room_id][k]
+				# [x, y, z] or [x, y, z, yaw_deg]
+				mk[k] = Transform3D(Basis(Vector3.UP, deg_to_rad(float(v[3]))), Vector3(v[0], v[1], v[2])) if v.size() >= 4 else v
 		room["markers"] = mk
 
 
@@ -324,7 +343,7 @@ const IX_SOUNDS := ["fridge_open", "fridge_close", "fridge_alarm", "fridge_hum",
 	"page_flip", "chest_open", "chest_close", "curtain_pull", "switch_click", "clock_wind", "bath_run",
 	"toilet_flush", "toilet_lid", "plug_pull", "washer_spin", "item_collect", "piano_1", "piano_2", "piano_3",
 	"piano_4", "piano_5", "piano_6", "piano_7", "piano_8", "fire_ignite", "fire_out", "puddle_slip",
-	"paper_unroll", "kettle_whistle"]
+	"paper_unroll", "kettle_whistle", "key_click", "key_wind", "key_full"]
 
 
 func register(n) -> void:

@@ -14,19 +14,20 @@
 	"title_fr": "Le grand rangement de Gobble",
 	"desc": "Gobble has been told to tidy the bathroom. His method is to stomp through every pile of toilet rolls and towels.",
 	"desc_fr": "On a demandé à Gobble de ranger la salle de bain. Sa méthode : piétiner chaque pile de rouleaux et de serviettes.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_bath_smash_intro",
-			"scene": true
-		}
-	],
+	"start": "bathroom.ixc_smash_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "dino",
 			"text": "Ride Gobble",
-			"text_fr": "Prends le contrôle de Gobble"
+			"text_fr": "Prends le contrôle de Gobble",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_smash_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",

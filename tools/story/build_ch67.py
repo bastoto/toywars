@@ -72,6 +72,9 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         on_done=[say("c6_brick")]),
     {"type": "talk", "dialogue": "c6_skylark"},
     {"type": "talk", "dialogue": "c6_gobble"},
+    dict(type="state", target="living_room.radio", key="on", op="==", value=True, **T(
+        "Inès's list says: music from ten o'clock. Switch on the radio", "La liste d'Inès dit : musique à partir de dix heures. Allume la radio"),
+        on_done=[say("c6_music")]),
     dict(type="sequence", targets=["living_room.piano_key_1", "living_room.piano_key_3", "living_room.piano_key_5", "living_room.piano_key_8"], **T(
         "Grandpa's chime on the piano calls every friend: first, third, fifth, last key",
         "Le carillon de Papi au piano appelle tous les amis : première, troisième, cinquième, dernière touche"),
@@ -85,7 +88,7 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         "Gobble wants a wall: pull a book off the bottom shelf for the barricade",
         "Gobble veut un mur : tire un livre de l'étagère du bas pour la barricade"),
         marker="living_room.bookcase", on_done=[say("c6_wall", False)]),
-    dict(type="goto", marker="living_room.cake_table", radius=16, checkpoint="living_room.coffee_table", save=True, **T(
+    dict(type="goto", marker="living_room.cake_table", radius=16, checkpoint="living_room.ixc_siege", save=True, **T(
         "Take position by the cake table", "Prends position près de la table du gâteau"),
         on_done=[{"do": "mood", "mood": "cold"}, say("c6_siege")]),
     dict(type="state", target="living_room.tv", key="volume", op=">=", value=3, marker="living_room.remote", **T(
@@ -94,13 +97,13 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         on_done=[say("c6_loud", False)]),
     # siege, act 1: the first waves
     dict(type="survive", time=40, marker="living_room.cake_table", **T("Hold the cake table!", "Tiens la table du gâteau !"),
-        checkpoint="living_room.coffee_table", waves=[
+        checkpoint="living_room.ixc_siege", waves=[
             {"at": 1, "kind": "teddy", "marker": "living_room.tv_side", "tag": "siege", "count": 2, "name": "Dimmed teddy"},
             {"at": 12, "kind": "teddy", "marker": "living_room.tv_side", "tag": "siege", "count": 2, "name": "Dimmed teddy"},
             {"at": 24, "kind": "knight", "marker": "living_room.arena_n", "tag": "siege", "count": 2, "name": "Dimmed knight"},
             {"at": 34, "kind": "plane", "marker": "living_room.arena_w", "tag": "siege", "count": 1, "name": "Dimmed plane"}]),
     # act 2: Lumen puts the warm lights out; relight them under attack
-    dict(type="interact", target="living_room.fireplace", checkpoint="living_room.coffee_table", **T(
+    dict(type="interact", target="living_room.fireplace", checkpoint="living_room.ixc_siege", **T(
         "The fire's out! Relight it, quick", "Le feu s'est éteint ! Rallume-le, vite"),
         on_start=[{"do": "set_state", "id": "living_room.fireplace", "patch": {"on": False}},
                   {"do": "set_state", "id": "living_room.lamp", "patch": {"on": False}},
@@ -112,7 +115,7 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         "And the curtains: let the sun back in!", "Et les rideaux : refais entrer le soleil !"),
         on_done=[{"do": "mood", "mood": "normal", "time": 2.0}]),
     # act 3: the big Dimmed dino
-    dict(type="defeat", tag="c6_dino", checkpoint="living_room.coffee_table", save=True, **T(
+    dict(type="defeat", tag="c6_dino", checkpoint="living_room.ixc_siege", save=True, **T(
         "Here comes something big! Calm the Big Dimmed Dino", "Voilà quelque chose de gros ! Calme le grand dino assombri"),
         on_start=[{"do": "mood", "mood": "cold"}, say("c6_dino"),
                   {"do": "spawn_enemy", "kind": "dino", "marker": "living_room.tv_side", "tag": "c6_dino", "boss": "Big Dimmed Dino", "boss_fr": "Le grand dino assombri", "name": "Big Dimmed Dino", "health": 3.0}],
@@ -129,6 +132,10 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
 c6["quests"] = [morning]
 
 d6.update({
+    "c6_music": {"mode": "scene", "lines": [
+        L("coco", "Finally, a soundtrack. A party without music is just a lot of people standing near a cake.", "Enfin, une bande-son. Une fête sans musique, c'est juste plein de gens debout près d'un gâteau."),
+        L("brick", "In my day, parties had marching bands.", "De mon temps, les fêtes avaient des fanfares."),
+        L("bramble", "Sam's playlist. He made it last night. Track one is the song Noa danced to when she was three. He still cries at it. Mmm.", "La playlist de Sam. Il l'a faite hier soir. La première chanson, c'est celle sur laquelle Noa dansait à trois ans. Il pleure encore en l'écoutant. Mmm.")]},
     "c6_sun": {"mode": "radio", "lines": [
         L("bramble", "Bramble to Pip. Sunshine! Lumen's light is cold. The sun is warm. Dimmed toys don't like warm. Over.", "Bramble à Pip. Du soleil ! La lumière de Lumen est froide. Le soleil est chaud. Les jouets assombris n'aiment pas le chaud. Terminé."),
         L("pip", "Then we fill this room with warm. Every lamp, every fire, every window.", "Alors on remplit cette pièce de chaud. Chaque lampe, chaque feu, chaque fenêtre.")]},
@@ -182,6 +189,8 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
        "desc_fr": "La fête est finie. La maison dort. Tout en haut, le ressort de Lumen est presque arrêté.",
        "objectives": [
     dict(type="talk", dialogue="c7_arrive", on_done=[{"do": "lantern", "marker": "hallway.storage_box", "glow": "cold"}, {"do": "mood", "mood": "cold"}]),
+    dict(type="goto", toy="bramble", radius=9, **T("Before the climb: Bramble, by the living-room door", "Avant l'escalade : Bramble, près de la porte du salon"),
+        on_done=[say("c7_goodbye")]),
     dict(type="state", target="hallway.light_switch", key="on", op="==", value=False, marker="hallway.light_switch", **T(
         "Hall light off: what they can't see, they can't dim", "Éteins la lumière du couloir : ce qu'ils ne voient pas, ils ne peuvent pas l'éteindre"),
         on_done=[{"do": "flag", "flag": "lights_off", "value": True}, say("c7_dark", False)]),
@@ -211,33 +220,50 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
         on_done=[{"do": "clear_enemies", "tag": "beams"}]),
     # phase 2: the friends hold the line below
     dict(final_wave, on_start=[{"do": "eject"}, say("c7_line", False)]),
-    # phase 3: Lumen's Shadow
-    shadow,
+    # phase 3: Lumen's Shadow (the line's leftovers go back to sleep first: fewer pawns, less memory)
+    dict(shadow, on_start=[{"do": "clear_enemies", "tag": "final"}] + [a for a in shadow.get("on_start", []) if a.get("do") != "clear_enemies"]),
     # the choice: this part is Pip's alone
     dict(type="talk", dialogue="c7_choice"),
-    dict(wind, on_start=[{"do": "spawn_enemy", "kind": "teddy", "marker": "hallway.patrol_3", "tag": "last", "count": 2, "name": "Dimmed teddy", "health": 0.8},
-                         say("c7_hold", False)],
-         on_done=[say("c7_wind"), {"do": "lantern", "marker": "hallway.storage_box", "glow": "warm"}, {"do": "mood", "mood": "normal", "time": 4.0},
-                  {"do": "clear_enemies", "tag": ""}, {"do": "wait", "time": 2.0}, {"do": "music", "id": "story_brave"},
-                  {"do": "cutscene", "id": "c7_wake"}]),
+    dict({k: v for k, v in wind.items() if k != "marker"}, marker="hallway.ixc_lumen_wind", checkpoint="hallway.cabinet_top",
+         on_start=[{"do": "lantern", "marker": "hallway.ixc_lumen_wind", "glow": "cold"},
+                   {"do": "spawn_enemy", "kind": "teddy", "marker": "hallway.patrol_3", "tag": "last", "count": 2, "name": "Dimmed teddy", "health": 0.8},
+                   say("c7_hold", False)],
+         on_done=[{"do": "lantern", "marker": "", "glow": "warm"}, {"do": "cutscene", "id": "c7_warm"},
+                  {"do": "mood", "mood": "normal", "time": 4.0}, {"do": "clear_enemies", "tag": ""}, {"do": "wait", "time": 1.0},
+                  {"do": "music", "id": "story_brave"}, {"do": "cutscene", "id": "c7_wake"}]),
     # epilogue: the next morning, in Noa's room
-    dict(type="cutscene", cutscene="c7_morning", on_start=[{"do": "teleport", "marker": "bedroom.start"}, {"do": "lantern", "marker": "bedroom.nightlight", "glow": "warm"}],
-         on_done=[say("c7_epilogue")]),
+    # memory: the night's cast goes home before Noa's room loads (their kinds' rig caches go with them)
+    dict(type="cutscene", cutscene="c7_morning", on_start=[{"do": "remove_toy", "toy": "skylark"}, {"do": "remove_toy", "toy": "wobble"}, {"do": "remove_toy", "toy": "bramble"},
+                                                           {"do": "teleport", "marker": "bedroom.ixc_pip_desk"}, {"do": "lantern", "marker": "bedroom.ixc_lantern_home", "glow": "warm"}],
+         on_done=[]),
     {"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "THE END", "title_fr": "FIN", "subtitle": "Thank you for playing", "subtitle_fr": "Merci d'avoir joué"}]},
 ]}
 c7["quests"] = [key]
+c7["stub_spots"] = [sp for sp in c7.get("stub_spots", []) if sp.get("id") != "hallway.lantern"]
 c7["cutscenes"] = {
-    "c7_wake": [
-        {"room": "hallway", "from": [-60, 60, -30], "to": [-70, 72, -50], "look": "hallway.storage_box", "dur": 3.5, "dialogue": "c7_wake_1"},
-        {"room": "hallway", "from": [-20, 12, -20], "to": [-40, 8, -40], "look": "hallway.runner_rug", "dur": 4.0, "dialogue": "c7_wake_2"},
+    # hallway-local: Lumen on the STORAGE box at (-59, 83, -24.5), Pip below on the cabinet top (-47, 70); the
+    # hall is 160 x 92 x 64. Shot lengths fit the lines (the box types ~42 chars/s, then holds 1.4 s + 0.045 s/char)
+    "c7_warm": [
+        {"room": "hallway", "from": [-42, 88, 6], "to": [-46, 89, 0], "look": "hallway.ixc_lumen_wind", "dur": 30.0, "dialogue": "c7_wind"},
     ],
+    "c7_wake": [
+        {"room": "hallway", "from": [-46, 89, 0], "to": [-50, 92, -6], "look": "hallway.ixc_lumen_wind", "dur": 9.0, "dialogue": "c7_wake_1"},
+        {"room": "hallway", "from": [-10, 16, 14], "to": [-24, 12, 10], "look": "hallway.runner_rug", "dur": 11.0, "dialogue": "c7_wake_2"},
+    ],
+    # bedroom-local: the lantern home at (-28, 0, 47) by the head of the bed; Noa's desk at (38, 28, -43)
     "c7_morning": [
-        {"room": "bedroom", "from": [0, 40, 40], "to": [-30, 30, 20], "look": "bedroom.nightlight", "dur": 4.5, "dialogue": "c7_morning_1"},
-        {"room": "bedroom", "from": [20, 32, -20], "to": [30, 31, -30], "look": "bedroom.desk_top", "dur": 4.0},
+        {"room": "bedroom", "from": [-36, 40, 8], "to": [-42, 34, 14], "look": [-53, 24, 30], "dur": 8.0, "dialogue": "c7_morning_1"},
+        {"room": "bedroom", "from": [30, 33, -24], "to": [30, 32, -26.5], "look": "hero", "dur": 42.0, "dialogue": "c7_epilogue"},
     ],
 }
 
 d7.update({
+    "c7_goodbye": {"mode": "scene", "lines": [
+        L("bramble", "I can't climb that, Pip. Too heavy. Too sleepy. I'll hold the bottom. That's what I'm good at.", "Je ne peux pas grimper ça, Pip. Trop lourd. Trop endormi. Je tiens le bas. C'est ce que je fais de mieux."),
+        L("pip", "Bramble... if my spark runs out up there...", "Bramble... si ma lueur s'éteint là-haut..."),
+        L("bramble", "Then I'll be right here when you wake up. Like the first morning. You lent me a spark then. I kept a sliver. Here. Take it back for the climb.", "Alors je serai juste là quand tu te réveilleras. Comme le premier matin. Tu m'avais prêté une lueur. J'en ai gardé un éclat. Tiens. Reprends-le pour l'escalade."),
+        L("pip", "No. Keep it. Somebody has to say 'over' when I get back.", "Non. Garde-le. Il faut quelqu'un pour dire « terminé » quand je reviendrai."),
+        L("bramble", "...Over, then. Go.", "... Terminé, alors. Vas-y.")]},
     "c7_dark": {"mode": "radio", "lines": [
         L("bramble", "Light's off. Remember Hush: the dark isn't a thing that comes in. It's the hall with its eyes shut. Over.", "Lumière éteinte. Souviens-toi de Chut : le noir, ce n'est pas quelque chose qui entre. C'est le couloir qui ferme les yeux. Terminé.")]},
     "c7_radiator": {"mode": "radio", "lines": [
@@ -261,7 +287,7 @@ d7.update({
         L("clash", "...Clang? I'm me. I'm me again! CLANG!", "... Clang ? Je suis moi. Je suis redevenu moi ! CLANG !"),
         L("bramble", "Everyone's waking up. Softly. Like a Sunday. Pip? Pip, answer me. Over.", "Tout le monde se réveille. Doucement. Comme un dimanche. Pip ? Pip, réponds-moi. Terminé.")]},
     "c7_morning_1": {"mode": "radio", "lines": [
-        L("bramble", "Morning. The lantern's in the moon socket by the bed, where it always was. Glowing gold.", "Le matin. La lanterne est dans la prise de la lune près du lit, là où elle a toujours été. Elle brille, dorée.")]},
+        L("bramble", "Morning. The lantern's on Noa's bed, glowing gold. She fell asleep holding it, and it never went dark once.", "Le matin. La lanterne est sur le lit de Noa, elle brille, dorée. Noa s'est endormie en la tenant, et elle ne s'est pas éteinte une seule fois.")]},
 })
 
 for k in ("c7_ready", "c7_wind"):

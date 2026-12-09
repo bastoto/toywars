@@ -76,9 +76,14 @@ def write(q):
 def challenge(cid, chapter, room, after, kind, ride, title, title_fr, desc, desc_fr, cps, text, text_fr,
               intro, done, radius=8, overhead=0.0, extra_start=None, extra_done=None, pre=None):
     med, limit = medals(cps, kind, overhead)
+    # the toy's intro plays when the player takes the course on (rides the toy / reaches the start), not when
+    # the chapter offers the challenge (every offered challenge would talk at once on load)
+    intro_do = [{"do": "dialogue", "id": cid + "_intro", "scene": True}] + (extra_start or [])
     objs = []
     if kind:
-        objs.append({"type": "possess", "kind": kind, "text": ride[0], "text_fr": ride[1]})
+        objs.append({"type": "possess", "kind": kind, "text": ride[0], "text_fr": ride[1], "on_done": intro_do})
+    else:
+        objs.append({"type": "goto", "marker": cps[0], "radius": radius, "text": "Go to the start", "text_fr": "Va au départ", "on_done": intro_do})
     objs += pre or []
     race = {"type": "race", "time": limit, "radius": radius, "checkpoints": cps, "text": text, "text_fr": text_fr,
             "fail": "Too slow! Back to the start.", "fail_fr": "Trop lent ! Retour au départ.",
@@ -88,8 +93,7 @@ def challenge(cid, chapter, room, after, kind, ride, title, title_fr, desc, desc
     objs.append(race)
     q = {"id": cid, "chapter": chapter, "room": room, "auto": "chapter", "challenge": True, "medals": med,
          "title": title, "title_fr": title_fr, "desc": desc, "desc_fr": desc_fr,
-         "on_start": [{"do": "dialogue", "id": cid + "_intro", "scene": True}] + (extra_start or []),
-         "objectives": objs,
+         "start": cps[0], "objectives": objs,
          "dialogue": {cid + "_intro": {"mode": "scene", "lines": intro}, cid + "_done": {"mode": "scene", "lines": done}}}
     if after:
         q["after"] = after
@@ -173,7 +177,8 @@ table.append(challenge("ix_ch_flap_relay", 4, "kitchen", "c4_tv", "", None,
 # kitchen target practice (Brick): three dummies, one after another
 tk = course("living_room", "target", [(-28, 0, 50), (60, 0, -20), (-60, 0, -50), (0, 0, 30)])
 tmed = {"gold": 25, "silver": 34, "bronze": 50, "unit": "seconds"}
-objs = [{"type": "possess", "kind": "tank", "text": RIDE["tank"][0], "text_fr": RIDE["tank"][1]}]
+objs = [{"type": "possess", "kind": "tank", "text": RIDE["tank"][0], "text_fr": RIDE["tank"][1],
+         "on_done": [{"do": "dialogue", "id": "ix_ch_liv_targets_intro", "scene": True}]}]
 for i, mk in enumerate(tk[:3]):
     objs.append({"type": "defeat", "tag": "ixc_target_%d" % (i + 1),
                  "on_start": [{"do": "spawn_enemy", "kind": "robot", "marker": mk, "tag": "ixc_target_%d" % (i + 1), "name": "Practice dummy", "health": 0.35}],
@@ -184,7 +189,7 @@ write({"id": "ix_ch_liv_targets", "chapter": 6, "room": "living_room", "auto": "
        "medals": tmed, "title": "Target Practice", "title_fr": "Tir d'entraînement",
        "desc": "Brick wants to see if he's still got it. Three practice dummies, one after another, as fast as you can.",
        "desc_fr": "Brique veut voir s'il a encore la main. Trois mannequins d'entraînement, l'un après l'autre, le plus vite possible.",
-       "on_start": [{"do": "dialogue", "id": "ix_ch_liv_targets_intro", "scene": True}], "objectives": objs,
+       "start": tk[3], "objectives": objs,
        "dialogue": {"ix_ch_liv_targets_intro": {"mode": "scene", "lines": [L("brick", "Three targets. They pop up one at a time. Don't wait for them to say hello.", "Trois cibles. Elles sortent une par une. N'attends pas qu'elles disent bonjour.")]},
                     "ix_ch_liv_targets_done": {"mode": "scene", "lines": [L("brick", "Hm. Acceptable. ...Fine. Good. That was good, Private. Don't let it go to your turret.", "Hm. Acceptable. ... Bon. Bien. C'était bien, soldat. Que ça ne te monte pas à la tourelle.")]}}})
 table.append(("ix_ch_liv_targets", tmed))
@@ -211,7 +216,9 @@ marks = course("bathroom", "shadow", [(-4, 0.5, 4), (-38, 0.5, -8), (24, 0.5, -3
 sentries = course("bathroom", "sentry", [(6, 0, -14), (6, 0, 24)])
 smed = {"gold": 28, "silver": 40, "bronze": 60, "unit": "seconds"}
 objs = [{"type": "possess", "kind": "ninja", "text": RIDE["ninja"][0], "text_fr": RIDE["ninja"][1],
-         "on_done": [{"do": "spawn_enemy", "kind": "robot", "marker": sentries[0], "tag": "ixc_sentry", "name": "Dimmed sentry", "health": 1.0},
+         "on_done": [{"do": "set_state", "id": "bathroom.curtains", "patch": {"open": False}}, {"do": "set_state", "id": "bathroom.light_switch", "patch": {"on": False}},
+                     {"do": "dialogue", "id": "ix_ch_bath_shadow_intro", "scene": True},
+                     {"do": "spawn_enemy", "kind": "robot", "marker": sentries[0], "tag": "ixc_sentry", "name": "Dimmed sentry", "health": 1.0},
                      {"do": "spawn_enemy", "kind": "knight", "marker": sentries[1], "tag": "ixc_sentry", "name": "Dimmed sentry", "health": 1.0}]}]
 names = [("the corner by the vanity", "le coin du lavabo"), ("the corner by the toilet", "le coin des toilettes"),
          ("the corner by the washing machine", "le coin du lave-linge"), ("the corner by the towels", "le coin des serviettes")]
@@ -225,9 +232,7 @@ write({"id": "ix_ch_bath_shadow", "chapter": 5, "room": "bathroom", "auto": "cha
        "medals": smed, "title": "Lights Out Run", "title_fr": "Course dans le noir",
        "desc": "Curtains shut, light off, two Dimmed sentries roaming. Hush's chalk marks are in the four corners.",
        "desc_fr": "Rideaux tirés, lumière éteinte, deux sentinelles éteintes qui rôdent. Les marques à la craie de Chut sont dans les quatre coins.",
-       "on_start": [{"do": "set_state", "id": "bathroom.curtains", "patch": {"open": False}}, {"do": "set_state", "id": "bathroom.light_switch", "patch": {"on": False}},
-                    {"do": "dialogue", "id": "ix_ch_bath_shadow_intro", "scene": True}],
-       "objectives": objs,
+       "start": marks[0], "objectives": objs,
        "dialogue": {"ix_ch_bath_shadow_intro": {"mode": "scene", "lines": [L("hush", "...", "..."), L("pip", "He switched the light off, drew the curtains and pointed at two shapes moving in the dark. I think that means: don't let them see you.", "Il a éteint la lumière, tiré les rideaux et montré deux formes qui bougent dans le noir. Je crois que ça veut dire : ne te fais pas voir.")]},
                     "ix_ch_bath_shadow_done": {"mode": "scene", "lines": [L("hush", "...", "..."), L("pip", "He bowed! Hush bowed at me! ...I think. It's very dark.", "Il s'est incliné ! Chut s'est incliné devant moi ! ... Je crois. Il fait très noir.")]}}})
 table.append(("ix_ch_bath_shadow", smed))
@@ -247,8 +252,9 @@ write({"id": "ix_ch_liv_scale", "chapter": 4, "room": "living_room", "auto": "ch
        "medals": pmed, "title": "Scale Hop", "title_fr": "La gamme sautée",
        "desc": "Clash's warm-up: up the scale and back down again, by jumping from key to key. No wrong notes.",
        "desc_fr": "L'échauffement de Clash : monter la gamme et la redescendre, en sautant de touche en touche. Sans fausse note.",
-       "on_start": [{"do": "dialogue", "id": "ix_ch_liv_scale_intro", "scene": True}],
-       "objectives": [{"type": "possess", "kind": "monkey", "text": RIDE["monkey"][0], "text_fr": RIDE["monkey"][1]},
+       "start": "living_room.piano",
+       "objectives": [{"type": "possess", "kind": "monkey", "text": RIDE["monkey"][0], "text_fr": RIDE["monkey"][1],
+                       "on_done": [{"do": "dialogue", "id": "ix_ch_liv_scale_intro", "scene": True}]},
                       {"type": "sequence", "targets": keys, "text": "Hop the scale: do to do, and back down", "text_fr": "Saute la gamme : do jusqu'au do, et redescends",
                        "on_done": [{"do": "dialogue", "id": "ix_ch_liv_scale_done", "scene": True}]}],
        "dialogue": {"ix_ch_liv_scale_intro": {"mode": "scene", "lines": [L("clash", "Do re mi fa sol la si do! Then back down. If you miss a note it starts again. That's how my teacher did it. My teacher was a metronome.", "Do ré mi fa sol la si do ! Puis on redescend. Une fausse note et on recommence. C'est comme ça que faisait mon professeur. Mon professeur était un métronome.")]},
@@ -274,6 +280,14 @@ table.append(challenge("ix_ch_hall_joust", 7, "hallway", "", "knight", RIDE["kni
 # --- chapter 7's flight up the hall (used by assets/story/chapters/ch7.json, built by build_ch67.py):
 # a rising spiral from the radiator to the top of the hall cabinet (hallway-local; the cabinet top is at
 # (-47, 70, -24.5)). The old StoryMarkers climb_1..4 sat outside the apartment's hallway.
+# where ch.7 sets Lumen down on the cabinet top for the winding (its key faces the player at cabinet_top)
+markers.setdefault("hallway", {})["ixc_lumen_wind"] = [-59.0, 83.0, -24.5, -90.0]   # on the STORAGE box, key facing Pip
+# the epilogue: Lumen home again, on the floor by the head of Noa's bed, beside the moon socket
+# (bedroom.night_light, on the wall at (-60, 9, 54.8)), facing into the room
+# ch.6 siege: where Pip stands (and respawns) to defend the cake table, on the floor in front of it, facing the TV side
+markers.setdefault("living_room", {})["ixc_siege"] = [26.0, 0.0, 12.0, -90.0]
+markers.setdefault("bedroom", {})["ixc_lantern_home"] = [-53.0, 19.5, 30.0, -30.0]   # on Noa's bed, by the pillow
+markers["bedroom"]["ixc_pip_desk"] = [30.0, 28.6, -33.0, 180.0]   # Pip on the front of Noa's desk, facing the room
 course("hallway", "c7climb", [(-22, 32, -12), (8, 44, 4), (-20, 56, 12), (-40, 64, -4)])
 
 # --- courses.gd ------------------------------------------------------------------------------------------

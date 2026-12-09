@@ -14,19 +14,20 @@
 	"title_fr": "Le défilé de Coco",
 	"desc": "Toilet lid, washing machine, laundry basket, bath rim, vanity: Coco's runway is anything high and shiny.",
 	"desc_fr": "Abattant, lave-linge, panier à linge, rebord de la baignoire, lavabo : le podium de Coco, c'est tout ce qui est haut et brillant.",
-	"on_start": [
-		{
-			"do": "dialogue",
-			"id": "ix_ch_bath_catwalk_intro",
-			"scene": true
-		}
-	],
+	"start": "bathroom.ixc_catwalk_1",
 	"objectives": [
 		{
 			"type": "possess",
 			"kind": "doll",
 			"text": "Ride Coco",
-			"text_fr": "Prends le contrôle de Coco"
+			"text_fr": "Prends le contrôle de Coco",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_catwalk_intro",
+					"scene": true
+				}
+			]
 		},
 		{
 			"type": "race",
