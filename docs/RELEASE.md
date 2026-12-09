@@ -98,6 +98,8 @@ with `-Engine "--fixed-fps 60"`: static + VRAM + nodes + draws.**
 | `apartment` | OK (streaming, threaded builds) |
 | `house_quitbuild` (quit while a room builds on the worker thread) | OK, debug and release |
 | `ui_menus` | run 4: the test's blind pad presses land in a match (the home menu gained "Story" above "Quick Play"), then `_ui_menu().top()` on null crashed the release build. Run 5: `_ui_top()` / `_ui_ensure_menu()` log it and go back to the menu |
+| `story_smoke` (all 7 chapters, release, default quality) | run 5: 3 / 3 through all chapters (before the streaming fixes); `--from=7` on the final export: see the run-5 report. Editor, final code, High: through THE END with 0 FATAL / 0 script errors, peak working set 1539 MB (main before the fixes: 2637 MB, a duplicate living-room root left in the tree and a 5th reflection probe crashed the ending) |
+| quit while a room builds on the worker, saturated PC (2 fps) | run 5: one release story_ch1 died at teardown (0xC0000374) after a 3 s stop timeout detached the build; the stop now waits up to 20 s (pumping the RenderingServer, cannot deadlock) |
 | `house_rematch` (matches replaced while a room streams in) | added in run 5 for the `house.gd` `get_tree()` on null; 0 script errors threaded and `--house_nothread` |
 
 No "Cannot open", "not found" or failed-load message in any run: everything loaded by path is in the pack
