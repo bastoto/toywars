@@ -5804,6 +5804,80 @@ func sc_ixversus(dev: Node) -> void:
 	dev.log_line("ixversus done")
 
 
+## Static memory: each interact script loaded alone (boot), then the living room with objects on, by stage.
+func sc_ixmem(dev: Node) -> void:
+	var keep := []
+	var tot := 0.0
+	for f in ["interactable", "interact_item", "interact_fx", "objects/hinge", "objects/toggle", "objects/press", "objects/tv",
+			"objects/remote", "objects/book", "objects/appliances", "objects/bath", "objects/bedroom", "objects/curtains",
+			"objects/room_light", "objects/tap", "objects/toaster", "objects/drawer", "objects/fridge", "objects/pickup", "objects/puddle"]:
+		var m0 := Performance.get_monitor(Performance.MEMORY_STATIC)
+		keep.append(load("res://src/interact/%s.gd" % f))
+		var dm := (Performance.get_monitor(Performance.MEMORY_STATIC) - m0) / 1048576.0
+		tot += dm
+		dev.log_line("IXMEM script %-22s %.2f MB" % [f, dm])
+	dev.log_line("IXMEM scripts total %.2f MB" % tot)
+	keep.clear()
+	var room := str(dev.args.get("map", "living_room"))
+	for on in [false, true]:
+		var m = await dev.start_match({"mode": "tdm", "bots": 0, "map": room, "interactables": on})
+		await dev.wait(2.0)
+		var a0 := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+		if on:
+			Interact.dev_open_all()
+			await dev.wait(3.0)
+		var a1 := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+		dev.log_line("IXMEM %s objects %s: built %.1f MB, all open %.1f MB, nodes %d" % [room, on, a0, a1, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+		# unique meshes (CPU-side vertex data estimate) and materials, overall and under Interactables
+		var meshes := {}
+		var ix_meshes := {}
+		var mats := {}
+		for mi in m.world_root.find_children("*", "MeshInstance3D", true, false):
+			var mesh: Mesh = (mi as MeshInstance3D).mesh
+			if mesh == null:
+				continue
+			var under_ix := false
+			var n: Node = mi
+			while n != null and n != m.world_root:
+				if n.get_script() != null and n.has_method("default_state"):
+					under_ix = true
+					break
+				n = n.get_parent()
+			var bytes := 0
+			if mesh is ArrayMesh:
+				for si in (mesh as ArrayMesh).get_surface_count():
+					bytes += (mesh as ArrayMesh).surface_get_array_len(si) * 32 + (mesh as ArrayMesh).surface_get_array_index_len(si) * 4
+			meshes[mesh.get_instance_id()] = bytes
+			if under_ix:
+				ix_meshes[mesh.get_instance_id()] = bytes
+			if (mi as MeshInstance3D).material_override:
+				mats[(mi as MeshInstance3D).material_override.get_instance_id()] = true
+		var sum := func(d: Dictionary) -> float:
+			var t := 0
+			for k in d:
+				t += int(d[k])
+			return t / 1048576.0
+		dev.log_line("IXMEM   meshes %d (%.2f MB est), under objects %d (%.2f MB), materials %d, resources %d" % [meshes.size(), sum.call(meshes), ix_meshes.size(), sum.call(ix_meshes), mats.size(), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT)])
+
+
+## Every object id in the apartment (all rooms preloaded), for writing story data.
+func sc_ixids(dev: Node) -> void:
+	var m = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
+		"time_limit": 9999.0, "score_limit": 99999})
+	for rid in m.house.recs:
+		m.house.preload_room(rid)
+	await dev.wait(12.0)
+	var ids: Array = Interact.live_ids()
+	ids.sort()
+	var out := []
+	for id in ids:
+		if not (id as String).contains(".book_"):
+			out.append("%s %s" % [id, Interact.get_state(id)])
+	dev.log_line("IXIDS
+" + "
+".join(out))
+
+
 ## Darkness: curtains shut, then the light switch on (shots: base, dark, lamp). --map=kitchen etc.
 func sc_ixdark(dev: Node) -> void:
 	var room := str(dev.args.get("map", "bedroom"))
