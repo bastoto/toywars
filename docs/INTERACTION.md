@@ -355,3 +355,36 @@ used to load a whole music track (about 2 MB); it now plays the soundtrack bed t
 | `-Low`, bathroom, objects on, worst case | 153.1 / 170 | 869 | 224 | 478 | 1699 | PASS |
 | High, bedroom, objects off | 181.9 / 195 | 1379 | 750 | 2128 | 3281 | PASS |
 | High, living room, objects on, worst case | 181.4 / 195 | 1407 | 777 | 1197 | 3049 | PASS |
+
+## Measured (milestone D)
+
+Low static memory, living room with objects on. The `budget` peak moves about +-1.5 MB from run to run
+(bots, which toy kinds get possessed, particles), so the objects' own cost is measured with a fresh-process
+probe without bots: `shot.ps1 -Scenario ixmem1 -Low -Extra "--on=1"` (and `--on=0`).
+
+| Probe (`ixmem1`, Low, living room) | before D | after D |
+|---|---|---|
+| objects off | 151.6 | 151.6 |
+| objects on, built | 154.22 | 153.94 |
+| objects on, everything open | 154.82 | 154.43 |
+
+| `budget -Low`, living room, objects on, everything open | runs |
+|---|---|
+| before D | 166.0, 164.3, 165.6 (off: 163.2, 162.8) |
+| after the splits (radio, switch, chest, lazy room_light, small bevels) | 164.8, 165.2, 165.0 (off: 161.6, 160.6) |
+| after the TV merge | 167.6, 165.6, 164.7 (off: 161.8, 162.0) |
+
+What went: `radio.gd` out of `appliances.gd`, `light_switch.gd` and `toy_chest.gd` out of `bedroom.gd`,
+`room_light.gd` only after a room's curtains are shut, one- or two-step bevels on small parts
+(`InteractFx.box`), the TV's channel-change static built on first use and its channel art merged
+(one mesh per colour, moving groups apart). Biggest remaining costs when everything is open: the TV
+picture (+0.45 to 0.8 MB when switched on) and the object scripts (about 1.2 MB compiled in the living room).
+
+| Check (after D) | Result |
+|---|---|
+| `story_side` (story lane's solver, all side quests), before and after merging main 8f6d72b | 27 / 27 DONE |
+| `interact` / `interactb -Low` / `ixversus` | 38 / 38, 53 / 53, 9 / 9 |
+| `nettest_interact.ps1` | 11 / 11 |
+| bots CTF x 4 rooms, objects on and open | 4 / 4 exit 0, no script errors |
+| `budget -Low` bedroom / kitchen / bathroom, objects on, open | 162.3 / 162.7 / 151.8 PASS |
+| `budget` High, living room, objects on, open | 183.0 / 195 PASS |
