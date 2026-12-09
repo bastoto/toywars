@@ -1,0 +1,93 @@
+{
+	"id": "ix_ch_bath_regatta",
+	"chapter": 3,
+	"room": "bathroom",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 26,
+		"silver": 36,
+		"bronze": 50,
+		"unit": "seconds"
+	},
+	"title": "The Bathtub Regatta",
+	"title_fr": "La régate de la baignoire",
+	"desc": "A full tub, four buoys (rubber ducks), one captain. Round the tub and back to the middle.",
+	"desc_fr": "Une baignoire pleine, quatre bouées (des canards), un capitaine. Le tour de la baignoire et retour au milieu.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_bath_regatta_intro",
+			"scene": true
+		},
+		{
+			"do": "set_state",
+			"id": "bathroom.plug",
+			"patch": {
+				"pulled": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "bathroom.tap_bath",
+			"patch": {
+				"water": 1.0
+			}
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "pirate",
+			"text": "Ride Captain Corkbeard",
+			"text_fr": "Prends le contrôle du Capitaine Barbe-Bouchon"
+		},
+		{
+			"type": "race",
+			"time": 65,
+			"radius": 8,
+			"checkpoints": [
+				"bathroom.ixc_regatta_1",
+				"bathroom.ixc_regatta_2",
+				"bathroom.ixc_regatta_3",
+				"bathroom.ixc_regatta_4",
+				"bathroom.ixc_regatta_5"
+			],
+			"text": "Sail round the four duck buoys and back to the middle",
+			"text_fr": "Fais le tour des quatre canards-bouées et reviens au milieu",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_regatta_done",
+					"scene": true
+				}
+			],
+			"kind": "pirate"
+		}
+	],
+	"dialogue": {
+		"ix_ch_bath_regatta_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "corkbeard",
+					"en": "Hoist the sails! A regatta, lad, in honour of the bath being full and the plughole being SHUT. Firmly shut.",
+					"fr": "Hissez les voiles ! Une régate, moussaillon, en l'honneur de la baignoire pleine et de la bonde FERMÉE. Bien fermée."
+				}
+			]
+		},
+		"ix_ch_bath_regatta_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "corkbeard",
+					"en": "A fine bit of seamanship! Not a single duck capsized. Well. One. It was asking for it.",
+					"fr": "Belle manœuvre ! Pas un seul canard chaviré. Enfin. Un. Il l'avait cherché."
+				}
+			]
+		}
+	},
+	"after": "c3_tide"
+}

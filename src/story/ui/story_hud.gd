@@ -283,8 +283,8 @@ func _add_toast(text: String, kind: String) -> void:
 		_merge[kind][2] = tw2
 		return
 	var col: Color = {"quest": UiTheme.YELLOW, "side": UiTheme.TEAL, "done": UiTheme.GREEN, "item": UiTheme.ORANGE,
-		"collect": UiTheme.PINK, "unlock": UiTheme.BLUE, "fail": UiTheme.RED}.get(kind, UiTheme.LILAC)
-	var head: String = {"quest": "New quest", "side": "Side quest", "done": "Quest complete", "unlock": "Possession unlocked"}.get(kind, "")
+		"collect": UiTheme.PINK, "unlock": UiTheme.BLUE, "fail": UiTheme.RED, "medal": UiTheme.YELLOW}.get(kind, UiTheme.LILAC)
+	var head: String = {"quest": "New quest", "side": "Side quest", "done": "Quest complete", "unlock": "Possession unlocked", "medal": "Challenges"}.get(kind, "")
 	var pc := PanelContainer.new()
 	pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.1, 0.08, 0.2, 0.85), 14, 3, col, Vector2(16, 8)))
 	var vb := VBoxContainer.new()

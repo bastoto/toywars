@@ -33,28 +33,6 @@
 			]
 		}
 	],
-	"stub_spots": [
-		{
-			"id": "bathroom.light_switch",
-			"pos": [
-				46,
-				4,
-				44
-			],
-			"verb": "toggle",
-			"prompt": "Flip the light switch",
-			"prompt_fr": "Appuyer sur l'interrupteur",
-			"reach": 5.0
-		},
-		{
-			"id": "hallway.light_switch",
-			"marker": "hallway.switch",
-			"verb": "toggle",
-			"prompt": "Flick the light switch (Clash climbs up)",
-			"prompt_fr": "Appuyer sur l'interrupteur (Clash grimpe)",
-			"reach": 6.0
-		}
-	],
 	"on_interact": {
 		"bathroom.light_switch": [
 			{
@@ -126,7 +104,7 @@
 				{
 					"type": "interact",
 					"target": "hallway.light_switch",
-					"marker": "hallway.switch",
+					"marker": "hallway.light_switch",
 					"text": "Switch off the hall light (by the living-room door)",
 					"text_fr": "Éteins la lumière du couloir (près de la porte du salon)",
 					"on_start": [

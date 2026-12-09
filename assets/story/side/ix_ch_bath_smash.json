@@ -1,0 +1,80 @@
+{
+	"id": "ix_ch_bath_smash",
+	"chapter": 3,
+	"room": "bathroom",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 23,
+		"silver": 32,
+		"bronze": 44,
+		"unit": "seconds"
+	},
+	"title": "Gobble's Tidy-Up",
+	"title_fr": "Le grand rangement de Gobble",
+	"desc": "Gobble has been told to tidy the bathroom. His method is to stomp through every pile of toilet rolls and towels.",
+	"desc_fr": "On a demandé à Gobble de ranger la salle de bain. Sa méthode : piétiner chaque pile de rouleaux et de serviettes.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_bath_smash_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "dino",
+			"text": "Ride Gobble",
+			"text_fr": "Prends le contrôle de Gobble"
+		},
+		{
+			"type": "race",
+			"time": 58,
+			"radius": 8,
+			"checkpoints": [
+				"bathroom.ixc_smash_1",
+				"bathroom.ixc_smash_2",
+				"bathroom.ixc_smash_3",
+				"bathroom.ixc_smash_4",
+				"bathroom.ixc_smash_5",
+				"bathroom.ixc_smash_6"
+			],
+			"text": "Stomp through every pile: toilet rolls, towels, the big duck",
+			"text_fr": "Piétine chaque pile : rouleaux, serviettes, le gros canard",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_smash_done",
+					"scene": true
+				}
+			],
+			"kind": "dino"
+		}
+	],
+	"dialogue": {
+		"ix_ch_bath_smash_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "Inès says: tidy the bathroom. I say: what if it's tidy when there are no piles left? ...Because I stepped on them.",
+					"fr": "Maman dit : range la salle de bain. Moi je dis : et si c'était rangé quand il n'y a plus de tas ? ... Parce que je les ai piétinés."
+				}
+			]
+		},
+		"ix_ch_bath_smash_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "All tidy. Everything is on the floor, so nothing can fall off anything. That's science.",
+					"fr": "Tout est rangé. Tout est par terre, donc plus rien ne peut tomber. C'est de la science."
+				}
+			]
+		}
+	},
+	"after": "c3_tide"
+}

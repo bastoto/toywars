@@ -1,0 +1,89 @@
+{
+	"id": "s_curtain_bed",
+	"chapter": 2,
+	"until": 5,
+	"room": "bedroom",
+	"auto": "chapter",
+	"title": "Up the Curtain",
+	"title_fr": "Le long du rideau",
+	"desc": "Clash says the best view in the bedroom is from the window sill. Monkeys climb; soldiers don't.",
+	"desc_fr": "Clash dit que la plus belle vue de la chambre, c'est depuis le rebord de la fenêtre. Les singes grimpent ; pas les soldats.",
+	"toys": [
+		{
+			"id": "clash_bed",
+			"type": "monkey",
+			"name": "Clash",
+			"marker": "bedroom.arena"
+		}
+	],
+	"spots": [
+		{
+			"id": "bedroom.curtain_climb",
+			"pos": [
+				10,
+				0,
+				-48
+			],
+			"verb": "use",
+			"prompt": "Climb the curtain",
+			"prompt_fr": "Grimper au rideau",
+			"requires": [
+				"monkey"
+			],
+			"reach": 7.0
+		}
+	],
+	"on_interact": {
+		"bedroom.curtain_climb": [
+			{
+				"do": "climb",
+				"marker": "bedroom.window_sill"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "monkey",
+			"toy": "clash_bed",
+			"text": "Ride Clash",
+			"text_fr": "Prends le contrôle de Clash"
+		},
+		{
+			"type": "goto",
+			"kind": "monkey",
+			"marker": "bedroom.window_sill",
+			"radius": 9,
+			"text": "Climb the curtain to the window sill",
+			"text_fr": "Grimpe au rideau jusqu'au rebord de la fenêtre",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_curtain_bed_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_curtain_bed"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_curtain_bed_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "The garden! The big tree! The fence! I used to think the window was a painting.",
+					"fr": "Le jardin ! Le grand arbre ! La barrière ! Avant, je croyais que la fenêtre était un tableau."
+				},
+				{
+					"who": "clash",
+					"en": "Clash. ...That's a happy clash. It's different from the scared ones.",
+					"fr": "Clash. ... Ça, c'est un clash content. C'est différent des clashs qui ont peur."
+				}
+			]
+		}
+	}
+}

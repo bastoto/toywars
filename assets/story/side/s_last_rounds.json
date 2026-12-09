@@ -1,0 +1,94 @@
+{
+	"id": "s_last_rounds",
+	"chapter": 7,
+	"until": 7,
+	"room": "hallway",
+	"auto": "chapter",
+	"title": "Night Watch",
+	"title_fr": "Garde de nuit",
+	"desc": "The last night. Pip walks the hall once more, the way a sentry should.",
+	"desc_fr": "La dernière nuit. Pip parcourt le couloir une dernière fois, comme une sentinelle doit le faire.",
+	"objectives": [
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Talk to Skylark",
+			"text_fr": "Parle à Alouette",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_last_rounds_1"
+				}
+			],
+			"toy": "skylark"
+		},
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Talk to Sir Wobblesworth",
+			"text_fr": "Parle à Sire Bancal",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_last_rounds_2"
+				}
+			],
+			"toy": "wobble"
+		},
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Talk to Bramble",
+			"text_fr": "Parle à Bramble",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_last_rounds_3"
+				}
+			],
+			"toy": "bramble"
+		}
+	],
+	"dialogue": {
+		"s_last_rounds_1": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "When this is over, I'm flying the hallway just for fun. No missions. Just loops.",
+					"fr": "Quand ce sera fini, je volerai dans le couloir juste pour le plaisir. Pas de mission. Juste des loopings."
+				}
+			]
+		},
+		"s_last_rounds_2": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "Should I fall tonight, tell the young ones I fell forward.",
+					"fr": "Si je tombe ce soir, dis aux petits que je suis tombé en avant."
+				},
+				{
+					"who": "pip",
+					"en": "You fall every day, Wobble. You always get back up. That's the part I'll tell them.",
+					"fr": "Tu tombes tous les jours, Bancal. Tu te relèves toujours. C'est ça que je leur raconterai."
+				}
+			]
+		},
+		"s_last_rounds_3": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Remember Monday? You were scared of the bedroom door.",
+					"fr": "Tu te souviens de lundi ? Tu avais peur de la porte de la chambre."
+				},
+				{
+					"who": "pip",
+					"en": "I'm still scared. I just know where all the doors go now.",
+					"fr": "J'ai toujours peur. Simplement, maintenant je sais où mènent toutes les portes."
+				}
+			]
+		}
+	}
+}

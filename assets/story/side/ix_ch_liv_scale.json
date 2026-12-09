@@ -1,0 +1,84 @@
+{
+	"id": "ix_ch_liv_scale",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"after": "c4_tune",
+	"challenge": true,
+	"medals": {
+		"gold": 10,
+		"silver": 15,
+		"bronze": 25,
+		"unit": "seconds"
+	},
+	"title": "Scale Hop",
+	"title_fr": "La gamme sautée",
+	"desc": "Clash's warm-up: up the scale and back down again, by jumping from key to key. No wrong notes.",
+	"desc_fr": "L'échauffement de Clash : monter la gamme et la redescendre, en sautant de touche en touche. Sans fausse note.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_liv_scale_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "monkey",
+			"text": "Ride Clash",
+			"text_fr": "Prends le contrôle de Clash"
+		},
+		{
+			"type": "sequence",
+			"targets": [
+				"living_room.piano_key_1",
+				"living_room.piano_key_2",
+				"living_room.piano_key_3",
+				"living_room.piano_key_4",
+				"living_room.piano_key_5",
+				"living_room.piano_key_6",
+				"living_room.piano_key_7",
+				"living_room.piano_key_8",
+				"living_room.piano_key_7",
+				"living_room.piano_key_6",
+				"living_room.piano_key_5",
+				"living_room.piano_key_4",
+				"living_room.piano_key_3",
+				"living_room.piano_key_2",
+				"living_room.piano_key_1"
+			],
+			"text": "Hop the scale: do to do, and back down",
+			"text_fr": "Saute la gamme : do jusqu'au do, et redescends",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_scale_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_ch_liv_scale_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "Do re mi fa sol la si do! Then back down. If you miss a note it starts again. That's how my teacher did it. My teacher was a metronome.",
+					"fr": "Do ré mi fa sol la si do ! Puis on redescend. Une fausse note et on recommence. C'est comme ça que faisait mon professeur. Mon professeur était un métronome."
+				}
+			]
+		},
+		"ix_ch_liv_scale_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "Perfect scale! And not one cymbal. I'm growing as an artist.",
+					"fr": "Gamme parfaite ! Et pas une seule cymbale. Je progresse en tant qu'artiste."
+				}
+			]
+		}
+	}
+}

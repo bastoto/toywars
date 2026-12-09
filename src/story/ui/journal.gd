@@ -10,7 +10,7 @@ var _tab := 0
 var _body: Control
 var _tabs: HBoxContainer
 var _age := 0.0
-const TABS := ["Quests", "Map", "Finds"]
+const TABS := ["Quests", "Challenges", "Map", "Finds"]
 ## The apartment schematic (docs/STORY.md §4), in map units: [x, y, w, h].
 const ROOMS := {
 	"bedroom": [0, 40, 150, 110], "hallway": [160, 70, 330, 60], "kitchen": [500, 30, 160, 100],
@@ -60,8 +60,9 @@ func _set_tab(i: int) -> void:
 		c.queue_free()
 	match _tab:
 		0: _body.add_child(_quests())
-		1: _body.add_child(_map())
-		2: _body.add_child(_finds())
+		1: _body.add_child(_challenges())
+		2: _body.add_child(_map())
+		3: _body.add_child(_finds())
 	(_tabs.get_child(_tab) as Button).grab_focus.call_deferred()
 
 
@@ -148,6 +149,74 @@ func _quest_row(vb: VBoxContainer, def: Dictionary, obj_i: int, done: bool) -> v
 			l.add_theme_color_override("font_color", UiTheme.DIM if k < obj_i else UiTheme.CREAM)
 			v.add_child(l)
 	vb.add_child(pc)
+
+
+## Challenges (side quests with medals): best result, medal, the targets, and a retry button.
+func _challenges() -> Control:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 8)
+	sc.add_child(vb)
+	var d := _dir()
+	if d == null:
+		return sc
+	var ids: Array = (d.state.flags.get("challenges", {}) as Dictionary).keys()
+	for q in d.active:
+		if q.def.has("medals") and not (q.id in ids):
+			ids.append(q.id)
+	if ids.is_empty():
+		var l := UiTheme.para(18, UiTheme.DIM)
+		l.text = tr("No challenge played yet. Friends around the apartment have some for you.")
+		vb.add_child(l)
+		return sc
+	var cols := {"gold": UiTheme.YELLOW, "silver": Color(0.85, 0.88, 0.95), "bronze": Color(0.85, 0.55, 0.3), "": UiTheme.DIM}
+	for id in ids:
+		var def := StoryData.quest(str(id))
+		if def.is_empty():
+			continue
+		var rec: Dictionary = (d.state.flags.get("challenges", {}) as Dictionary).get(id, {})
+		var unit := str((def.medals as Dictionary).get("unit", (def.medals as Dictionary).get("by", "time")))
+		var by_time := str(rec.get("by", "score" if unit in ["score", "points"] else "time")) == "time"
+		var md := str(rec.get("medal", ""))
+		var pc := PanelContainer.new()
+		pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.18, 0.14, 0.32, 0.7), 12, 0, Color.WHITE, Vector2(14, 8)))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 14)
+		pc.add_child(h)
+		var dot := UiTheme.label(30, HORIZONTAL_ALIGNMENT_CENTER, 4)
+		dot.text = "●" if md != "" else "○"
+		dot.add_theme_color_override("font_color", cols.get(md, UiTheme.DIM))
+		h.add_child(dot)
+		var v := VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		h.add_child(v)
+		var t := UiTheme.label(21, HORIZONTAL_ALIGNMENT_LEFT, 4)
+		t.text = tr(str(def.get("title", id)))
+		t.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		t.add_theme_color_override("font_color", UiTheme.TEAL)
+		v.add_child(t)
+		var m: Dictionary = def.medals
+		var info := UiTheme.label(16, HORIZONTAL_ALIGNMENT_LEFT, 3)
+		info.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+		var best := (tr("Best: %s") % StoryDirector.result_text(float(rec["best"]), by_time) + "    ") if rec.has("best") else ""
+		info.text = best + tr("Gold %s · Silver %s · Bronze %s") % [StoryDirector.result_text(float(m.get("gold", 0)), by_time),
+			StoryDirector.result_text(float(m.get("silver", 0)), by_time), StoryDirector.result_text(float(m.get("bronze", 0)), by_time)]
+		info.add_theme_color_override("font_color", UiTheme.CREAM)
+		v.add_child(info)
+		var b := MenuButtons.small_button(tr("Retry"), UiTheme.LILAC, 140)
+		b.pressed.connect(func() -> void:
+			UiTheme.sound("ui_select", -6.0)
+			var pm := get_parent()
+			closed.emit()
+			queue_free()
+			d.retry_challenge.call_deferred(str(id))
+			if pm != null and pm.has_signal("resume_pressed"):
+				pm.emit_signal.call_deferred("resume_pressed")) # straight back into the game
+		h.add_child(b)
+		vb.add_child(pc)
+	return sc
 
 
 func _map() -> Control:

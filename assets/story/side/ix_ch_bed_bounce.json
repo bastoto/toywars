@@ -1,0 +1,80 @@
+{
+	"id": "ix_ch_bed_bounce",
+	"chapter": 1,
+	"room": "bedroom",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 33,
+		"silver": 45,
+		"bronze": 63,
+		"unit": "seconds"
+	},
+	"title": "Bramble's Bounce",
+	"title_fr": "Les rebonds de Bramble",
+	"desc": "The bed is a trampoline if you're heavy enough. Bramble is exactly heavy enough.",
+	"desc_fr": "Le lit devient un trampoline quand on est assez lourd. Bramble est exactement assez lourd.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_bed_bounce_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "teddy",
+			"text": "Ride Bramble",
+			"text_fr": "Prends le contrôle de Bramble"
+		},
+		{
+			"type": "race",
+			"time": 82,
+			"radius": 8,
+			"checkpoints": [
+				"bedroom.ixc_bounce_1",
+				"bedroom.ixc_bounce_2",
+				"bedroom.ixc_bounce_3",
+				"bedroom.ixc_bounce_4",
+				"bedroom.ixc_bounce_5",
+				"bedroom.ixc_bounce_6"
+			],
+			"text": "Bounce the bed end to end, hop onto the toy chest, back to camp",
+			"text_fr": "Rebondis d'un bout à l'autre du lit, saute sur le coffre, retour au camp",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bed_bounce_done",
+					"scene": true
+				}
+			],
+			"kind": "teddy"
+		}
+	],
+	"dialogue": {
+		"ix_ch_bed_bounce_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Mmm. Noa isn't allowed to jump on the bed. Nobody said anything about bears.",
+					"fr": "Mmm. Noa n'a pas le droit de sauter sur le lit. Personne n'a rien dit pour les ours."
+				}
+			]
+		},
+		"ix_ch_bed_bounce_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Ohh. My stuffing is all on one side now. Worth it.",
+					"fr": "Ohh. Tout mon rembourrage est d'un seul côté maintenant. Ça valait le coup."
+				}
+			]
+		}
+	},
+	"after": "c1_eye"
+}

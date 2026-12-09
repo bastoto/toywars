@@ -1,0 +1,81 @@
+{
+	"id": "ix_ch_bed_tunnel",
+	"chapter": 1,
+	"room": "bedroom",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 17,
+		"silver": 23,
+		"bronze": 33,
+		"unit": "seconds"
+	},
+	"title": "Under-Bed Express",
+	"title_fr": "L'express sous le lit",
+	"desc": "Under the bed end to end (mind the legs), round the block towers, past the desk and home along the shelf.",
+	"desc_fr": "Sous le lit d'un bout à l'autre (attention aux pieds), autour des tours de cubes, devant le bureau et retour le long de l'étagère.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_bed_tunnel_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "racer",
+			"text": "Ride Dash",
+			"text_fr": "Prends le contrôle de Dash"
+		},
+		{
+			"type": "race",
+			"time": 43,
+			"radius": 8,
+			"checkpoints": [
+				"bedroom.ixc_tunnel_1",
+				"bedroom.ixc_tunnel_2",
+				"bedroom.ixc_tunnel_3",
+				"bedroom.ixc_tunnel_4",
+				"bedroom.ixc_tunnel_5",
+				"bedroom.ixc_tunnel_6",
+				"bedroom.ixc_tunnel_7"
+			],
+			"text": "Under the bed, round the blocks, past the desk, home",
+			"text_fr": "Sous le lit, autour des cubes, devant le bureau, retour",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bed_tunnel_done",
+					"scene": true
+				}
+			],
+			"kind": "racer"
+		}
+	],
+	"dialogue": {
+		"ix_ch_bed_tunnel_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Under the bed it's dark and full of socks. Perfect race track. Socks are just speed bumps with feelings.",
+					"fr": "Sous le lit, il fait noir et c'est plein de chaussettes. Piste parfaite. Les chaussettes, c'est des ralentisseurs avec des sentiments."
+				}
+			]
+		},
+		"ix_ch_bed_tunnel_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "New record! Probably! I forgot to start counting! AGAIN!",
+					"fr": "Nouveau record ! Sûrement ! J'ai oublié de compter ! ENCORE !"
+				}
+			]
+		}
+	},
+	"after": "c1_camp"
+}

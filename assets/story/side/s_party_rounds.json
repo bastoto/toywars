@@ -1,0 +1,98 @@
+{
+	"id": "s_party_rounds",
+	"chapter": 6,
+	"until": 6,
+	"room": "living_room",
+	"auto": "chapter",
+	"title": "Before the Guests",
+	"title_fr": "Avant les invités",
+	"desc": "The party is in an hour. Pip checks on each friend before the doorbell rings.",
+	"desc_fr": "La fête commence dans une heure. Pip passe voir chaque ami avant que la sonnette retentisse.",
+	"objectives": [
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Check on Sir Wobblesworth",
+			"text_fr": "Va voir Sire Bancal",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_party_rounds_1"
+				}
+			],
+			"toy": "wobble"
+		},
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Check on Brick",
+			"text_fr": "Va voir Brique",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_party_rounds_2"
+				}
+			],
+			"toy": "brick"
+		},
+		{
+			"type": "goto",
+			"radius": 8,
+			"text": "Check on Bramble",
+			"text_fr": "Va voir Bramble",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_party_rounds_3"
+				},
+				{
+					"do": "give_item",
+					"item": "soldier:s_party_rounds"
+				}
+			],
+			"toy": "bramble"
+		}
+	],
+	"dialogue": {
+		"s_party_rounds_1": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "I have polished my lance four times. A knight does not fear a birthday. A knight fears only... balloons. Slightly.",
+					"fr": "J'ai astiqué ma lance quatre fois. Un chevalier ne craint pas un anniversaire. Un chevalier ne craint que... les ballons. Un peu."
+				}
+			]
+		},
+		"s_party_rounds_2": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "Twenty children. Twenty pairs of hands. I haven't been played with in three years, Pip.",
+					"fr": "Vingt enfants. Vingt paires de mains. Personne n'a joué avec moi depuis trois ans, Pip."
+				},
+				{
+					"who": "pip",
+					"en": "Then today's the day. Keep your turret straight.",
+					"fr": "Alors c'est le grand jour. Garde ta tourelle droite."
+				}
+			]
+		},
+		"s_party_rounds_3": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "If tonight goes wrong... promise you won't do the brave thing alone.",
+					"fr": "Si ce soir ça tourne mal... promets-moi de ne pas faire le courageux tout seul."
+				},
+				{
+					"who": "pip",
+					"en": "Promise. Here, hold on to this one. He found his way out of the sofa this morning.",
+					"fr": "Promis. Tiens, garde celui-là. Il est sorti tout seul du canapé ce matin."
+				}
+			]
+		}
+	}
+}

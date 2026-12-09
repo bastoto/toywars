@@ -43,6 +43,24 @@
 				0,
 				-6
 			]
+		},
+		{
+			"id": "skylark",
+			"type": "plane",
+			"name": "Skylark",
+			"name_fr": "Alouette",
+			"marker": "living_room.arena_n"
+		},
+		{
+			"id": "gobble",
+			"type": "dino",
+			"name": "Gobble",
+			"marker": "living_room.arena_w",
+			"offset": [
+				6,
+				0,
+				0
+			]
 		}
 	],
 	"first_quest": "c6_party",
@@ -53,16 +71,56 @@
 			"title": "The Party Plan",
 			"title_fr": "Le plan de la fête",
 			"desc": "Noa's birthday party is tonight. Lumen's Dimmed army is coming for the cake table.",
-			"desc_fr": "La fête d'anniversaire de Noa a lieu ce soir. L'armée assombrie de Lumen vient pour la table du gâteau.",
+			"desc_fr": "La fête d'anniversaire de Noa, c'est ce soir. L'armée assombrie de Lumen vient pour la table du gâteau.",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "living_room.curtains",
+					"patch": {
+						"open": false
+					}
+				},
+				{
+					"do": "set_state",
+					"id": "living_room.lamp",
+					"patch": {
+						"on": false
+					}
+				},
+				{
+					"do": "set_state",
+					"id": "living_room.fireplace",
+					"patch": {
+						"on": false
+					}
+				}
+			],
 			"objectives": [
 				{
 					"type": "talk",
 					"dialogue": "c6_arrive"
 				},
 				{
+					"type": "state",
+					"target": "living_room.curtains",
+					"key": "open",
+					"op": "==",
+					"value": true,
+					"text": "Dad drew the curtains to hang the banner. Pull the cord: let the sun in",
+					"text_fr": "Papa a tiré les rideaux pour accrocher la banderole. Tire le cordon : fais entrer le soleil",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_sun",
+							"scene": false
+						}
+					]
+				},
+				{
 					"type": "goto",
 					"marker": "living_room.toy_chest",
 					"radius": 12,
+					"save": true,
 					"text": "Wake Sir Wobblesworth by the toy chest",
 					"text_fr": "Réveille Sire Bancal près du coffre à jouets",
 					"on_done": [
@@ -76,8 +134,7 @@
 							"kind": "knight",
 							"name": "Sir Wobblesworth"
 						}
-					],
-					"save": true
+					]
 				},
 				{
 					"type": "possess",
@@ -88,7 +145,36 @@
 					"on_done": [
 						{
 							"do": "dialogue",
-							"id": "c6_shield"
+							"id": "c6_shield",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c6_drill",
+					"text": "Shield drill: a Dimmed plane on the bookcase. Guard up, walk in, calm it",
+					"text_fr": "Exercice du bouclier : un avion assombri sur la bibliothèque. Garde haute, avance, calme-le",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c6_drill",
+							"scene": true
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "plane",
+							"marker": "living_room.bookcase",
+							"tag": "c6_drill",
+							"name": "Dimmed plane",
+							"health": 0.6
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_drill_done",
+							"scene": false
 						}
 					]
 				},
@@ -115,6 +201,25 @@
 					"dialogue": "c6_gobble"
 				},
 				{
+					"type": "sequence",
+					"targets": [
+						"living_room.piano_key_1",
+						"living_room.piano_key_3",
+						"living_room.piano_key_5",
+						"living_room.piano_key_8"
+					],
+					"text": "Grandpa's chime on the piano calls every friend: first, third, fifth, last key",
+					"text_fr": "Le carillon de Papi au piano appelle tous les amis : première, troisième, cinquième, dernière touche",
+					"marker": "living_room.piano",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_chime",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "interact",
 					"target": "living_room.fireplace",
 					"text": "Light the fireplace: a warm glow against the cold",
@@ -122,7 +227,39 @@
 					"on_done": [
 						{
 							"do": "dialogue",
-							"id": "c6_fire"
+							"id": "c6_fire",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "state",
+					"target": "living_room.lamp",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"text": "And the floor lamp: the foot switch on its base",
+					"text_fr": "Et le lampadaire : l'interrupteur au pied",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_warm",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "living_room.book_5",
+					"verb": "pull",
+					"text": "Gobble wants a wall: pull a book off the bottom shelf for the barricade",
+					"text_fr": "Gobble veut un mur : tire un livre de l'étagère du bas pour la barricade",
+					"marker": "living_room.bookcase",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_wall",
+							"scene": false
 						}
 					]
 				},
@@ -130,6 +267,8 @@
 					"type": "goto",
 					"marker": "living_room.cake_table",
 					"radius": 16,
+					"checkpoint": "living_room.coffee_table",
+					"save": true,
 					"text": "Take position by the cake table",
 					"text_fr": "Prends position près de la table du gâteau",
 					"on_done": [
@@ -142,9 +281,7 @@
 							"id": "c6_siege",
 							"scene": true
 						}
-					],
-					"checkpoint": "living_room.coffee_table",
-					"save": true
+					]
 				},
 				{
 					"type": "state",
@@ -172,16 +309,18 @@
 					"on_done": [
 						{
 							"do": "dialogue",
-							"id": "c6_loud"
+							"id": "c6_loud",
+							"scene": false
 						}
 					]
 				},
 				{
 					"type": "survive",
-					"time": 75,
+					"time": 40,
 					"marker": "living_room.cake_table",
 					"text": "Hold the cake table!",
 					"text_fr": "Tiens la table du gâteau !",
+					"checkpoint": "living_room.coffee_table",
 					"waves": [
 						{
 							"at": 1,
@@ -208,41 +347,145 @@
 							"name": "Dimmed knight"
 						},
 						{
-							"at": 36,
+							"at": 34,
+							"kind": "plane",
+							"marker": "living_room.arena_w",
+							"tag": "siege",
+							"count": 1,
+							"name": "Dimmed plane"
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "living_room.fireplace",
+					"checkpoint": "living_room.coffee_table",
+					"text": "The fire's out! Relight it, quick",
+					"text_fr": "Le feu s'est éteint ! Rallume-le, vite",
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "living_room.fireplace",
+							"patch": {
+								"on": false
+							}
+						},
+						{
+							"do": "set_state",
+							"id": "living_room.lamp",
+							"patch": {
+								"on": false
+							}
+						},
+						{
+							"do": "set_state",
+							"id": "living_room.curtains",
+							"patch": {
+								"open": false
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c6_dark",
+							"scene": false
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "teddy",
+							"marker": "living_room.arena_w",
+							"tag": "siege",
+							"count": 2,
+							"name": "Dimmed teddy"
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_relit",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "state",
+					"target": "living_room.curtains",
+					"key": "open",
+					"op": "==",
+					"value": true,
+					"text": "And the curtains: let the sun back in!",
+					"text_fr": "Et les rideaux : refais entrer le soleil !",
+					"on_done": [
+						{
+							"do": "mood",
+							"mood": "normal",
+							"time": 2.0
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c6_dino",
+					"checkpoint": "living_room.coffee_table",
+					"save": true,
+					"text": "Here comes something big! Calm the Big Dimmed Dino",
+					"text_fr": "Voilà quelque chose de gros ! Calme le grand dino assombri",
+					"on_start": [
+						{
+							"do": "mood",
+							"mood": "cold"
+						},
+						{
+							"do": "dialogue",
+							"id": "c6_dino",
+							"scene": true
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "dino",
+							"marker": "living_room.tv_side",
+							"tag": "c6_dino",
+							"boss": "Big Dimmed Dino",
+							"boss_fr": "Le grand dino assombri",
+							"name": "Big Dimmed Dino",
+							"health": 3.0
+						}
+					],
+					"phases": [
+						{
+							"below": 0.6,
 							"do": [
 								{
-									"do": "mood",
-									"mood": "cold"
+									"do": "dialogue",
+									"id": "c6_dino_mid",
+									"scene": false
 								},
 								{
-									"do": "dialogue",
-									"id": "c6_dark"
+									"do": "spawn_enemy",
+									"kind": "tank",
+									"marker": "living_room.arena_w",
+									"tag": "siege",
+									"count": 1,
+									"name": "Dimmed tank",
+									"health": 1.0
 								}
 							]
 						},
 						{
-							"at": 40,
-							"kind": "knight",
-							"marker": "living_room.tv_side",
-							"tag": "siege",
-							"count": 1,
-							"name": "Big Dimmed knight",
-							"health": 2.0
-						},
-						{
-							"at": 55,
-							"kind": "tank",
-							"marker": "living_room.arena_w",
-							"tag": "siege",
-							"count": 1,
-							"name": "Dimmed tank",
-							"health": 1.2
+							"below": 0.25,
+							"do": [
+								{
+									"do": "dialogue",
+									"id": "c6_dino_low",
+									"scene": false
+								}
+							]
 						}
 					]
 				},
 				{
 					"type": "defeat",
 					"tag": "siege",
+					"save": true,
 					"text": "Calm the last Dimmed toys",
 					"text_fr": "Calme les derniers jouets assombris",
 					"on_done": [
@@ -255,12 +498,37 @@
 							"id": "c6_plan",
 							"scene": true
 						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.hearth",
+					"radius": 14,
+					"text": "Evening. The party's over. Sit by the fire with your friends",
+					"text_fr": "Le soir. La fête est finie. Assieds-toi près du feu avec tes amis",
+					"on_start": [
+						{
+							"do": "mood",
+							"mood": "normal",
+							"time": 3.0
+						}
 					],
-					"save": true
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_evening",
+							"scene": true
+						}
+					]
 				},
 				{
 					"type": "chapter_end",
 					"on_done": [
+						{
+							"do": "lantern",
+							"marker": "hallway.storage_box",
+							"glow": "cold"
+						},
 						{
 							"do": "chapter_end"
 						}

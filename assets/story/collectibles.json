@@ -216,6 +216,16 @@
 				0.3,
 				-40
 			]
+		},
+		{
+			"id": "s_hall_rack",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "s_party_rounds",
+			"room": "",
+			"reward": true
 		}
 	],
 	"gear": [
@@ -302,6 +312,90 @@
 			"reward": true,
 			"note": "A voice on a tape outlives the hand that pressed record. - J.",
 			"note_fr": "Une voix sur une cassette survit à la main qui a appuyé sur enregistrer. - J."
+		},
+		{
+			"id": "g_sky_shelf",
+			"room": "",
+			"reward": true,
+			"note": "High places keep the things we forget. Look up, now and then. - J.",
+			"note_fr": "Les endroits hauts gardent ce qu'on oublie. Lève les yeux, de temps en temps. - J."
+		},
+		{
+			"id": "g_curtain_bed",
+			"room": "",
+			"reward": true,
+			"note": "A child's window is a whole world in a frame. - J.",
+			"note_fr": "La fenêtre d'un enfant, c'est le monde entier dans un cadre. - J."
+		},
+		{
+			"id": "g_stuck_drawer",
+			"room": "",
+			"reward": true,
+			"note": "Some things stick so they won't be lost. Pull kindly. - J.",
+			"note_fr": "Certaines choses se coincent pour ne pas se perdre. Tire gentiment. - J."
+		},
+		{
+			"id": "g_fridge_top",
+			"room": "",
+			"reward": true,
+			"note": "Cold slows a spring. Warmth starts it again. Remember that. - J.",
+			"note_fr": "Le froid ralentit un ressort. La chaleur le relance. Souviens-t'en. - J."
+		},
+		{
+			"id": "g_curtain_living",
+			"room": "",
+			"reward": true,
+			"note": "I built my workshop facing west, for the gold hour. Inès loved that light. - J.",
+			"note_fr": "J'ai orienté mon atelier vers l'ouest, pour l'heure dorée. Inès adorait cette lumière. - J."
+		},
+		{
+			"id": "g_ix_breakfast",
+			"room": "",
+			"reward": true,
+			"note": "Kettle, toast, two eggs, one song on the radio. A morning is a little machine too. - J.",
+			"note_fr": "Bouilloire, tartines, deux œufs, une chanson à la radio. Un matin aussi, c'est une petite machine. - J."
+		},
+		{
+			"id": "g_ix_whirlpool",
+			"room": "",
+			"reward": true,
+			"note": "Every sailor has one sea he fears. Name it, and it shrinks. - J.",
+			"note_fr": "Chaque marin a une mer qui lui fait peur. Nomme-la, et elle rétrécit. - J."
+		},
+		{
+			"id": "g_ix_channel",
+			"room": "",
+			"reward": true,
+			"note": "Every channel is a window somewhere else. Pick the one with people laughing. - J.",
+			"note_fr": "Chaque chaîne est une fenêtre ouverte ailleurs. Choisis celle où les gens rient. - J."
+		},
+		{
+			"id": "g_ix_tide",
+			"room": "",
+			"reward": true,
+			"note": "The tide always comes back. So do the people who love you. - J.",
+			"note_fr": "La marée revient toujours. Les gens qui t'aiment aussi. - J."
+		},
+		{
+			"id": "g_ix_shadow",
+			"room": "",
+			"reward": true,
+			"note": "A shadow is only a light standing behind you. - J.",
+			"note_fr": "Une ombre, c'est juste une lumière qui se tient derrière toi. - J."
+		},
+		{
+			"id": "g_ix_chime",
+			"room": "",
+			"reward": true,
+			"note": "I hung the chime so the house could tell me when the wind came home. - J.",
+			"note_fr": "J'ai accroché le carillon pour que la maison me dise quand le vent rentre. - J."
+		},
+		{
+			"id": "g_ix_vigil",
+			"room": "",
+			"reward": true,
+			"note": "Someone has to keep watch. Take turns, and nobody gets too tired. - J.",
+			"note_fr": "Il faut bien que quelqu'un veille. Chacun son tour, et personne ne s'épuise. - J."
 		}
 	],
 	"sticker": [
@@ -408,6 +502,51 @@
 		},
 		{
 			"id": "k_flap",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_dog_bed",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_noa_room",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_bedtime",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_freezer",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_theo",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_tooth",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_ball",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_wash",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_moon",
 			"room": "",
 			"reward": true
 		}

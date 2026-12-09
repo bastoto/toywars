@@ -1,0 +1,80 @@
+{
+	"id": "ix_ch_bath_catwalk",
+	"chapter": 3,
+	"room": "bathroom",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 39,
+		"silver": 53,
+		"bronze": 75,
+		"unit": "seconds"
+	},
+	"title": "Coco's Catwalk",
+	"title_fr": "Le défilé de Coco",
+	"desc": "Toilet lid, washing machine, laundry basket, bath rim, vanity: Coco's runway is anything high and shiny.",
+	"desc_fr": "Abattant, lave-linge, panier à linge, rebord de la baignoire, lavabo : le podium de Coco, c'est tout ce qui est haut et brillant.",
+	"on_start": [
+		{
+			"do": "dialogue",
+			"id": "ix_ch_bath_catwalk_intro",
+			"scene": true
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "doll",
+			"text": "Ride Coco",
+			"text_fr": "Prends le contrôle de Coco"
+		},
+		{
+			"type": "race",
+			"time": 98,
+			"radius": 7,
+			"checkpoints": [
+				"bathroom.ixc_catwalk_1",
+				"bathroom.ixc_catwalk_2",
+				"bathroom.ixc_catwalk_3",
+				"bathroom.ixc_catwalk_4",
+				"bathroom.ixc_catwalk_5",
+				"bathroom.ixc_catwalk_6"
+			],
+			"text": "Hop the runway: toilet lid, washer, laundry, bath rim, vanity",
+			"text_fr": "Saute le podium : abattant, lave-linge, linge, baignoire, lavabo",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_bath_catwalk_done",
+					"scene": true
+				}
+			],
+			"kind": "doll"
+		}
+	],
+	"dialogue": {
+		"ix_ch_bath_catwalk_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Darling, a catwalk is just a floor that believes in itself. Double jump on the turns. And SMILE.",
+					"fr": "Mon chou, un podium, c'est juste un sol qui croit en lui. Double saut dans les virages. Et SOURIS."
+				}
+			]
+		},
+		"ix_ch_bath_catwalk_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Fabulous. The vanity mirror says so, and the vanity mirror never lies. It just exaggerates.",
+					"fr": "Fabuleux. Le miroir du lavabo le dit, et le miroir ne ment jamais. Il exagère, c'est tout."
+				}
+			]
+		}
+	},
+	"after": "c3_tide"
+}

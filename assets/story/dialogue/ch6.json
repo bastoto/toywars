@@ -204,8 +204,8 @@
 		"lines": [
 			{
 				"who": "skylark",
-				"en": "Skylark to Pip! I'm on lookout over the hallway. I'll call out anything that comes through the door. Like a lighthouse with wings!",
-				"fr": "Alouette à Pip ! Je fais le guet au-dessus du couloir. Je signale tout ce qui passe la porte. Comme un phare avec des ailes !"
+				"en": "Skylark reporting! I'll circle over the sofa and call out anything that comes through the door. Like a lighthouse with wings!",
+				"fr": "Alouette au rapport ! Je tourne au-dessus du canapé et je signale tout ce qui passe la porte. Comme un phare avec des ailes !"
 			}
 		]
 	},
@@ -214,13 +214,13 @@
 		"lines": [
 			{
 				"who": "gobble",
-				"en": "Gobble to Pip. I'm guarding the kitchen door. Nobody gets the snacks. I practised my roar on the ducks.",
-				"fr": "Gobble à Pip. Je garde la porte de la cuisine. Personne ne touche aux goûters. J'ai répété mon rugissement sur les canards."
+				"en": "Gobble here. I'm standing in front of the cake. Nobody gets the cake. I practised my roar on the ducks.",
+				"fr": "Gobble, présent. Je me tiens devant le gâteau. Personne ne touche au gâteau. J'ai répété mon rugissement sur les canards."
 			},
 			{
 				"who": "pip",
-				"en": "Then the kitchen's safe. Over.",
-				"fr": "Alors la cuisine est en sécurité. À toi."
+				"en": "Then the cake's safe. Stay close.",
+				"fr": "Alors le gâteau est en sécurité. Reste près de nous."
 			}
 		]
 	},
@@ -231,6 +231,171 @@
 				"who": "pip",
 				"en": "Warm light against cold light. Let's see what Lumen thinks of that.",
 				"fr": "De la lumière chaude contre la lumière froide. Voyons ce que Lumen en pense."
+			}
+		]
+	},
+	"c6_sun": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Bramble to Pip. Sunshine! Lumen's light is cold. The sun is warm. Dimmed toys don't like warm. Over.",
+				"fr": "Bramble à Pip. Du soleil ! La lumière de Lumen est froide. Le soleil est chaud. Les jouets assombris n'aiment pas le chaud. Terminé."
+			},
+			{
+				"who": "pip",
+				"en": "Then we fill this room with warm. Every lamp, every fire, every window.",
+				"fr": "Alors on remplit cette pièce de chaud. Chaque lampe, chaque feu, chaque fenêtre."
+			}
+		]
+	},
+	"c6_drill": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "Dimmed plane on the bookcase! It's taking potshots at the balloons!",
+				"fr": "Avion assombri sur la bibliothèque ! Il tire sur les ballons !"
+			},
+			{
+				"who": "wobble",
+				"en": "A target! At last! Guard up, Private, and walk INTO it. Courage is mostly walking.",
+				"fr": "Une cible ! Enfin ! Garde haute, soldat, et marche DESSUS. Le courage, c'est surtout de la marche."
+			}
+		]
+	},
+	"c6_drill_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "wobble",
+				"en": "Not a scratch on the tin! The shield remembers. Tonight, it will remember harder.",
+				"fr": "Pas une rayure sur le fer-blanc ! Le bouclier se souvient. Ce soir, il se souviendra encore plus fort."
+			}
+		]
+	},
+	"c6_chime": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Do, mi, sol, do. Grandpa's chime. Everybody in this house knows what it means: come home.",
+				"fr": "Do, mi, sol, do. Le carillon de Papi. Tout le monde dans cette maison sait ce que ça veut dire : rentrez."
+			},
+			{
+				"who": "coco",
+				"en": "Darling, I heard it from the bathroom. I came. I did my hair first, but I came.",
+				"fr": "Mon chou, je l'ai entendu depuis la salle de bain. Je suis venue. Je me suis coiffée d'abord, mais je suis venue."
+			},
+			{
+				"who": "seven",
+				"en": "I heard it in the kitchen. I counted the notes. Four. Correct number. Reporting for party duty.",
+				"fr": "Je l'ai entendu dans la cuisine. J'ai compté les notes. Quatre. Bon nombre. Au rapport pour la fête."
+			},
+			{
+				"who": "bramble",
+				"en": "They all came, Pip. Every friend you made. You did that. Not the chime. You.",
+				"fr": "Ils sont tous venus, Pip. Chaque ami que tu t'es fait. C'est toi qui as fait ça. Pas le carillon. Toi."
+			}
+		]
+	},
+	"c6_warm": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Fire, lamp, sunshine. It's the warmest this room has been since Grandpa's last Christmas. Over.",
+				"fr": "Le feu, la lampe, le soleil. Cette pièce n'a pas été aussi chaude depuis le dernier Noël de Papi. Terminé."
+			}
+		]
+	},
+	"c6_wall": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "A book wall! I'll stand behind it. Or in front of it. Whichever is braver. ...Behind it.",
+				"fr": "Un mur de livres ! Je me mets derrière. Ou devant. Ce qui est le plus courageux. ... Derrière."
+			}
+		]
+	},
+	"c6_relit": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "wobble",
+				"en": "The fire lives! Did you see that? The cold ones stepped back from it!",
+				"fr": "Le feu vit ! Vous avez vu ? Les froids ont reculé devant lui !"
+			}
+		]
+	},
+	"c6_dino": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "That's... that's the big dino from the toy shop window. Noa wanted him so much. She got me instead.",
+				"fr": "C'est... c'est le grand dino de la vitrine du magasin de jouets. Noa le voulait tellement. Elle m'a eu moi à la place."
+			},
+			{
+				"who": "pip",
+				"en": "And she loves you, Gobble. Help me show him he doesn't have to be cold.",
+				"fr": "Et elle t'aime, Gobble. Aide-moi à lui montrer qu'il n'a pas besoin d'être froid."
+			},
+			{
+				"who": "gobble",
+				"en": "...ROAR. That was for courage. Mine, not his.",
+				"fr": "... ROAR. C'était pour le courage. Le mien, pas le sien."
+			}
+		]
+	},
+	"c6_dino_mid": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Tank coming through the west side! I've got it. Nobody touches the cake on my watch.",
+				"fr": "Un char arrive par l'ouest ! Je m'en occupe. Personne ne touche au gâteau quand je monte la garde."
+			}
+		]
+	},
+	"c6_dino_low": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "He's slowing down! His glow's going warm at the edges! Keep going!",
+				"fr": "Il ralentit ! Sa lueur se réchauffe sur les bords ! Continue !"
+			}
+		]
+	},
+	"c6_evening": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "They sang. Badly. On purpose. Noa blew out all eight candles in one go and then pretended she hadn't so she could do it again.",
+				"fr": "Ils ont chanté. Faux. Exprès. Noa a soufflé les huit bougies d'un coup, puis a fait semblant que non pour recommencer."
+			},
+			{
+				"who": "gobble",
+				"en": "I ate a crumb. One crumb. It was the size of my head. It was the best day of my life.",
+				"fr": "J'ai mangé une miette. Une seule. Elle était grosse comme ma tête. C'était le plus beau jour de ma vie."
+			},
+			{
+				"who": "brick",
+				"en": "Hmph. Good party. ...Good party, Private.",
+				"fr": "Hmph. Bonne fête. ... Bonne fête, soldat."
+			},
+			{
+				"who": "pip",
+				"en": "And up there, the STORAGE box is glowing blue. She's tired. She's scared. She's waiting.",
+				"fr": "Et là-haut, la boîte RANGEMENT brille en bleu. Elle est fatiguée. Elle a peur. Elle attend."
+			},
+			{
+				"who": "bramble",
+				"en": "Tonight, then. Rest first. Even heroes nap. Especially heroes. Mmm.",
+				"fr": "Ce soir, alors. D'abord, du repos. Même les héros font la sieste. Surtout les héros. Mmm."
 			}
 		]
 	}

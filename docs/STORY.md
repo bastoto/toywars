@@ -373,6 +373,19 @@ Each chapter ends low (a rest), puzzles sit outside the peaks, and the finale to
 | The Lance | Sir Wobblesworth | his lost lance (a cocktail stick) in the kitchen | find, deliver |
 | Grandpa's Watch | (Pip) | the collectible watch parts (below) | everything |
 
+**Ability-gated secrets (S5): earlier rooms, new abilities.** Each one is a small side quest file that
+brings its toy into an earlier room and pays off with a collectible and a character moment.
+
+| Quest | Chapters | Room | Gate | Pay-off |
+|---|---|---|---|---|
+| `s_curtain_bed` Up the Curtain | 2-5 | bedroom | monkey climbs the curtain to the window sill | gear + Clash's "happy clash" |
+| `s_stuck_drawer` The Stuck Drawer | 2-5 | bedroom | a heavy toy (teddy, tank, dino) yanks desk drawer 2 | gear |
+| `s_fridge_top` On Top of the Cold | 3-5 | kitchen | robot jets up the side of the fridge | gear + Seven gets over the freezer |
+| `s_dino_roar` A Proper Roar | 3-5 | kitchen | dino roars at the dog bed | sticker (Noa drew Gobble a bow tie) |
+| `s_sky_shelf` Skylark's Lookout | 4-5 | bedroom | plane lands on top of the bookshelf | gear + the paper plane that never flew |
+| `s_tank_push` Brick's Shove | 4-5 | hallway | tank shoves the shoe rack | soldier (Sergeant Shoelace) |
+| `s_curtain_living` The Golden Window | 4+ | living room | monkey climbs to the big window | gear + Grandpa's workshop faced west |
+
 ## 8. Collectibles (curiosity, with story)
 
 - **The Lost Platoon (40 green soldiers):** Pip's bucket spilled years ago; they're scattered
@@ -426,22 +439,22 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 
 | Chapter | Where (the connected apartment) | Designed | Built | Built now (est.) | Verified playable |
 |---|---|---|---|---|---|
-| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, night-light tease, Clash boss, two soldiers home, Dash race, crawl gap under the real door) | 25-35 min | `story_ch1` walkthrough in the apartment, screenshots read |
+| 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, night-light tease, Clash boss, two soldiers home, Dash race, crawl gap under the real door) | 30-40 min (+ Noa's Things) | `story_ch1` walkthrough in the apartment, screenshots read |
 | 2 The Long Hall | hallway (the cabinet signpost), then the kitchen (real fridge, tap, toaster) | 2 h | partial, deepened (4 quests, 22 steps: tap-jet crossing, two-phase Gobble boss, the window talk) | 30-40 min | `story_smoke` |
 | 3 High Tide | hallway, then the bathroom | 2 h | partial, deepened (16 steps: Coco's mirror, the bath taps, two-phase Corkbeard, Gobble faces the ducks) | 25-35 min | `story_smoke` |
 | 4 Channel Surfing (midpoint) | hallway, then the living room (real TV, remote, bookcase) | 2.5 h | partial, deepened (5 quests: storm photo in the real bookcase, quiet moment with Bramble, piano, letter, Pip forced out as Bramble is taken, silent search ending on his eye) | 35-45 min | `story_smoke` |
 | 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial, deepened (light switch, two stealth legs, the cat, the real vent into the bathroom, a washing-machine cycle to defend, rescue, out by the cat flap) | 30-40 min | `story_smoke` |
-| 6 The Party Plan | living room | 2 h | partial, deepened (rally the friends, light the real fireplace, real TV volume draws the siege, 5 waves + lights-out beat) | 25-30 min | `story_smoke` |
-| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall, waves, shadow boss with a phase, 4 s hold to wind Lumen, epilogue) | 20-25 min | `story_smoke` |
-| **Main path** | | **13.5 h** | | **~3.3-4.3 h** | |
-| Side quests (§7) + revisit secrets | per room | 5-8 h | partial (13 files: 10 friend quests + 3 secrets using the vent, the cat flap and the old tape) | ~50-70 min | `story_side` |
+| 6 The Party Plan | living room | 2 h | partial, deepened (rally the friends, light the real fireplace, real TV volume draws the siege, 5 waves + lights-out beat; Before the Guests rounds) | 30-35 min | `story_smoke` |
+| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall, waves, shadow boss with a phase, 4 s hold to wind Lumen, epilogue; Night Watch rounds) | 25-30 min | `story_smoke` |
+| **Main path** | | **13.5 h** | | **~3.5-4.5 h** | |
+| Side quests (§7) + revisit secrets | per room | 5-8 h | partial (23 files: 10 friend quests, 3 secrets using the vent, the cat flap and the old tape, 7 ability-gated secrets in earlier rooms, 3 friend rounds in ch1/6/7) | ~80-100 min | `story_side` |
 | Collectibles (§8) | all rooms | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | `story_finds` (placement), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~5-6 h** | |
+| **Total today** | | **20-25 h** | | **~5.5-6.5 h** | |
 
 The gap between designed and built is mostly in three places:
-- revisits: the apartment is connected now, but chapters still mostly stay in one or two rooms; old rooms
-  don't yet open new paths with new abilities (cat flap, vent and climbing come with the house and
-  interact lanes' next milestones);
+- revisits: 7 ability-gated secrets now send later toys back to earlier rooms (flight, curtain climbing,
+  hover jets, heavy pulls, a tank shove, a roar; §7), but the main path still mostly stays in one or two
+  rooms per chapter;
 - side quests (10 of about 24 planned are written, and they are short);
 - the many collectibles per room.
 
@@ -690,6 +703,31 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
   "on_start": [actions], "on_done": [actions],
   "dialogue": { "s_nap_done": {"mode": "scene", "lines": [{"who", "en", "fr"}]} } }  // its own lines
 ```
+- Optional: `"until": N` (only open up to chapter N; a running one is marked `missed` after that),
+  `"toys"` (its own named cast, same format as a chapter's: `{id, type, name, marker, offset}`, spawned
+  while its room is loaded and the quest runs), `"spots"` (placeholder objects like `stub_spots`, e.g.
+  a curtain only a monkey can climb) and `"on_interact"` (`{object id: [actions]}` while it runs).
+- **Challenges** (replayable, with medals): add `"medals": {"gold": 16, "silver": 22, "bronze": 30, "unit":
+  "seconds"}` (`unit` `seconds` / `time` or `score` / `points`), optionally `"challenge": true` and
+  `"start": "<room>.<marker>"`. A challenge's own `"toys"` spawn whenever it runs (also on a retry
+  chapters later), so it can bring its toy into the room after the chapter's cast has moved on.
+  - Result: the time of the quest's `race` / `timed` objectives (seconds, summed, lower is better); with no
+    race, or with `"by": "score"` in `medals`, the score (higher is better). Score comes from the
+    `{"do": "score", "add": 1}` action (e.g. in `on_interact` hooks for targets) on the running challenge.
+  - When it ends: a medal toast with the result ("New best!"), a stinger (gold `victory`, silver
+    `flag_captured`, bronze `lead`, none `draw`), and the save keeps `{best, medal, by, tries}` in
+    `flags.challenges[<id>]` (best result and best medal kept separately).
+  - Retry: Journal > Challenges (every challenge played or running, best, targets, a Retry button that
+    puts you back at `start`), a "Try again" spot at `start` once it has been played, or the
+    `{"do": "retry", "id": "<id>"}` action. Rewards in `on_done` are given again on a retry only if they
+    are not collectibles you already own.
+  - Test: `shot.ps1 -Scenario story_medals [-Extra "--only=<id>"]` plays it twice and opens the journal.
+  - Example: `s_trials` (Dash's bedroom time trial).
+- `"markers": {"<room>.<name>": [x, y, z, yaw]}`: room-local points (yaw in degrees, optional) the quest
+  uses by name like any marker (checkpoints, start, toys). Looked up after the house's markers and before
+  the story's own; only while the quest runs (and for its `start` on a retry).
+- `climb {marker, time, sfx}` action: the ridden toy scrambles up to a marker (curtain, cord, hover
+  jets). Pair it with a spot that `requires` the right kind.
 - Rewards: `{"do": "give_item", "item": "gear:<id>"}` / `"sticker:<id>"` / `"soldier:<id>"` gives a
   collectible. List it in `collectibles.json` with `"reward": true` so the counters know it.
 - Ids starting with `s_` are taken by the story lane. Other lanes should prefix their own, e.g.
@@ -718,6 +756,16 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 ---
 
 ## 15. Memory (Low / Switch profile)
+
+### Cut for memory, restore later
+Kept out on Low so every chapter stays at 167 MB or less in a full session. Put them back once a release
+export (no debug compile data) gives the headroom:
+- ~~Chapter 6: Skylark and Gobble over the radio; big Dimmed knight instead of the big dino.~~ **Restored
+  in S5** (house run 4: chapter 6 measured 163.7 MB without them; with them 164.9 MB fresh, Low, seed 1234).
+- **Chapter 6:** Coco's stage show moved to chapter 4 (she spawns there now).
+- **Chapter 7:** a three-kind cast (Skylark, Bramble, Wobble) instead of five (Brick and Clash were cut; Clash's hoops stay in the race text).
+- **Ability-gated secrets:** the side quests that bring their own toy close after chapter 5 (`"until": 5`),
+  so their toys never load in chapters 6 and 7.
 
 Measured with `shot.ps1 -Scenario story_budget -Low [-Extra "--chapters=1+2+...,--limit=166"]`. The
 scenario starts each chapter, plays its opening and reads static memory, working set and VRAM. To see
@@ -774,3 +822,29 @@ Story waves now reuse the kinds already in the chapter's cast, so fights add no 
 | 5 | 164.0-164.6 |
 | 6 | 166.6 (was 169.2-169.4) |
 | 7 | 167.5-168.2 |
+
+**S5 (limit 168, full session, after merging interact milestone C):** the merge added about 1 MB in every
+chapter (169.0 in ch7). Parsed side quest files are now dropped except the running ones
+(`StoryData.keep_side`; 27 files, more coming from the interact lane), and side dialogue is looked up by its
+quest id instead of a scan of every file.
+
+| Chapter | Full session, Low static MB | Fresh process |
+|---|---|---|
+| 1 | 162.2 | |
+| 2 | 165.6 | |
+| 3 | 158.4 | |
+| 4 | 158.0 | |
+| 5 | 166.8 | ~166.9 |
+| 6 | 167.6 | ~166.5 |
+| 7 | 167.9 | 165.0 |
+
+**End of S5** (after merging interact E/F and house run 4, ch.6 cast restored; full session, Low,
+`--seed=1234 --fixed-fps 60`): ch1 163.7, ch2 166.2, ch3 159.4, ch4 159.1, **ch5 168.2**, ch6 167.8,
+ch7 167.9. Fresh process: ch6 164.9, ch7 165.0. The session drift (about 3 MB) is what puts ch5 0.2 MB
+over the 168 limit.
+
+The 167 target is **not met** in chapters 6 and 7 (0.6-0.9 MB over). About 3 MB of it is session drift
+(compiled scripts of every toy kind and object met so far: they stay loaded), and chapter 7 holds the
+bedroom only because the hall cabinet is next to its door (no part of chapter 7 happens there). Locking
+the bedroom door in chapter 7 plus a house rule "don't prefetch a room behind a locked door" would leave
+chapter 7 with the hallway alone.

@@ -70,6 +70,9 @@ static func path(slot_i: int) -> String:
 
 
 func save() -> bool:
+	if OS.is_debug_build() and "--story_trace_saves" in OS.get_cmdline_user_args():
+		print("[story] slot %d saved: chapter %d, %s" % [slot, chapter, marker])
+		print_stack()
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var tmp := path(slot) + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -83,7 +86,17 @@ func save() -> bool:
 		return false
 	if d.file_exists(path(slot).get_file()):
 		d.remove(path(slot).get_file())
-	return d.rename(tmp.get_file(), path(slot).get_file()) == OK
+	if d.rename(tmp.get_file(), path(slot).get_file()) == OK:
+		return true
+	# Windows can refuse the rename for a moment (the old file still held by a scanner): write in place,
+	# never leave an older save behind
+	push_warning("story save: rename failed, writing slot %d in place" % slot)
+	var f2 := FileAccess.open(path(slot), FileAccess.WRITE)
+	if f2 == null:
+		return false
+	f2.store_string(JSON.stringify(to_dict(), "	"))
+	f2.close()
+	return true
 
 
 static func load_slot(slot_i: int) -> StoryState:
@@ -94,6 +107,8 @@ static func load_slot(slot_i: int) -> StoryState:
 		return null
 	var s := from_dict(data)
 	s.slot = slot_i
+	if OS.is_debug_build() and "--story_trace_saves" in OS.get_cmdline_user_args():
+		print("[story] slot %d loaded: chapter %d, %s" % [slot_i, s.chapter, s.marker])
 	return s
 
 
