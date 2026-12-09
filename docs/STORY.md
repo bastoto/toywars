@@ -707,8 +707,10 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
   `"toys"` (its own named cast, same format as a chapter's: `{id, type, name, marker, offset}`, spawned
   while its room is loaded and the quest runs), `"spots"` (placeholder objects like `stub_spots`, e.g.
   a curtain only a monkey can climb) and `"on_interact"` (`{object id: [actions]}` while it runs).
-- **Challenges** (replayable, with medals): add `"medals": {"gold": 16, "silver": 22, "bronze": 30}` and
-  optionally `"start": "<room>.<marker>"`.
+- **Challenges** (replayable, with medals): add `"medals": {"gold": 16, "silver": 22, "bronze": 30, "unit":
+  "seconds"}` (`unit` `seconds` / `time` or `score` / `points`), optionally `"challenge": true` and
+  `"start": "<room>.<marker>"`. A challenge's own `"toys"` spawn whenever it runs (also on a retry
+  chapters later), so it can bring its toy into the room after the chapter's cast has moved on.
   - Result: the time of the quest's `race` / `timed` objectives (seconds, summed, lower is better); with no
     race, or with `"by": "score"` in `medals`, the score (higher is better). Score comes from the
     `{"do": "score", "add": 1}` action (e.g. in `on_interact` hooks for targets) on the running challenge.
@@ -721,6 +723,9 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
     are not collectibles you already own.
   - Test: `shot.ps1 -Scenario story_medals [-Extra "--only=<id>"]` plays it twice and opens the journal.
   - Example: `s_trials` (Dash's bedroom time trial).
+- `"markers": {"<room>.<name>": [x, y, z, yaw]}`: room-local points (yaw in degrees, optional) the quest
+  uses by name like any marker (checkpoints, start, toys). Looked up after the house's markers and before
+  the story's own; only while the quest runs (and for its `start` on a retry).
 - `climb {marker, time, sfx}` action: the ridden toy scrambles up to a marker (curtain, cord, hover
   jets). Pair it with a spot that `requires` the right kind.
 - Rewards: `{"do": "give_item", "item": "gear:<id>"}` / `"sticker:<id>"` / `"soldier:<id>"` gives a

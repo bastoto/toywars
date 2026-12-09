@@ -100,10 +100,31 @@ func marker_xform(name: String) -> Transform3D:
 	var recs: Variant = house().get("recs")
 	if recs is Dictionary and (recs as Dictionary).has(room) and (((recs as Dictionary)[room].room as Dictionary).get("markers", {}) as Dictionary).has(key):
 		return house().call("marker", name)
+	var own: Variant = _quest_marker(name)
+	if own != null:
+		return room_xform(room) * (own as Transform3D)
 	if StoryMarkers.has(name):
 		return room_xform(room) * StoryMarkers.get_xform(name)
 	push_warning("[story] unknown marker " + name)
 	return Transform3D.IDENTITY
+
+
+## Markers a side quest file brings ("markers": {"<room>.<name>": [x, y, z, yaw?]}, room-local), e.g. a
+## challenge's checkpoints. Looked up in the running quests (and `extra`, a quest about to start).
+var _marker_extra: Dictionary = {}
+
+
+func _quest_marker(name: String) -> Variant:
+	var defs: Array = [_marker_extra]
+	for q in active:
+		defs.append(q.def)
+	for def: Dictionary in defs:
+		var mk: Dictionary = def.get("markers", {})
+		if mk.has(name):
+			var v: Array = mk[name]
+			var yaw := deg_to_rad(float(v[3])) if v.size() > 3 else 0.0
+			return Transform3D(Basis(Vector3.UP, yaw), Vector3(float(v[0]), float(v[1]), float(v[2])))
+	return null
 
 
 ## Puts a pawn on a marker, loading its room first (behind the house's fade).
@@ -840,8 +861,9 @@ static func medal_rank(md: String) -> int:
 ## A finished challenge: its result, medal, best, all saved under state.flags["challenges"][id].
 func _award_medal(q: Dictionary) -> void:
 	var medals: Dictionary = q.def.medals
-	var by_time := q.has("result_t") or str(medals.get("by", "")) == "time"
-	if str(medals.get("by", "")) == "score":
+	var unit := str(medals.get("unit", medals.get("by", "")))
+	var by_time := q.has("result_t") or unit in ["time", "seconds", "s"]
+	if unit in ["score", "points"]:
 		by_time = false
 	var result := float(q.get("result_t", 0.0)) if by_time else float(q.get("score", 0))
 	var md := medal_for(medals, result, by_time)
@@ -882,7 +904,9 @@ func retry_challenge(id: String) -> void:
 	if def.has("start"):
 		var pw := hero_pawn()
 		if pw:
+			_marker_extra = def
 			teleport_to(pw, str(def.start))
+			_marker_extra = {}
 	_start_quest(id)
 
 
