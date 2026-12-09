@@ -228,10 +228,14 @@ func _release() -> void:
 			Sfx._streams.erase(k)
 
 
-const IX_SOUNDS := ["fridge_open", "fridge_close", "fridge_alarm", "fridge_hum", "tap_run", "tap_squeak", "drain_gurgle",
-	"toaster_lever", "toaster_tick", "toaster_pop", "toaster_launch", "drawer_open", "drawer_close", "drawer_boing",
-	"tv_on", "tv_off", "tv_static", "tv_ch1", "tv_ch2", "tv_ch3", "tv_ch4", "remote_click",
-	"book_slide", "book_thud", "book_open", "book_close", "page_flip", "item_collect"]
+const IX_SOUNDS := ["fridge_open", "fridge_close", "fridge_alarm", "fridge_hum", "microwave_hum",
+	"microwave_beep", "microwave_ding", "microwave_door", "toaster_lever", "toaster_tick", "toaster_pop",
+	"toaster_launch", "tap_squeak", "tap_run", "drain_gurgle", "drawer_open", "drawer_close", "drawer_boing",
+	"kettle_click", "kettle_boil", "radio_tune", "oven_open", "oven_close", "remote_click", "tv_on", "tv_off",
+	"tv_static", "tv_ch1", "tv_ch2", "tv_ch3", "tv_ch4", "book_slide", "book_thud", "book_open", "book_close",
+	"page_flip", "chest_open", "chest_close", "curtain_pull", "switch_click", "clock_wind", "bath_run",
+	"toilet_flush", "toilet_lid", "plug_pull", "washer_spin", "item_collect", "piano_1", "piano_2", "piano_3",
+	"piano_4", "piano_5", "piano_6", "piano_7", "piano_8"]
 
 
 func register(n) -> void:

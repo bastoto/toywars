@@ -112,6 +112,11 @@
 				"tank",
 				"dino"
 			]
+		},
+		{
+			"do": "contents",
+			"id": "living_room.book_6",
+			"item": "photo"
 		}
 	],
 	"stub_spots": [
@@ -393,6 +398,43 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c4_album"
+				}
+			]
+		},
+		{
+			"id": "c4_album",
+			"main": true,
+			"title": "The Storm Photo",
+			"title_fr": "La photo de l'orage",
+			"desc": "Mum's old album is somewhere on the bottom shelf of the bookcase.",
+			"desc_fr": "Le vieil album de Maman est quelque part sur l'étagère du bas de la bibliothèque.",
+			"objectives": [
+				{
+					"type": "collect",
+					"item": "photo",
+					"marker": "living_room.bookcase",
+					"text": "Find Mum's photo album on the bottom shelf of the bookcase",
+					"text_fr": "Trouve l'album photo de Maman sur l'étagère du bas de la bibliothèque",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c4_album_hint"
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_album",
+							"scene": true
+						}
+					],
+					"save": true
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c4_skylark"
 				},
 				{
@@ -441,7 +483,7 @@
 						},
 						{
 							"do": "give_item",
-							"item": "photo"
+							"item": "photo_grandpa"
 						}
 					],
 					"save": true
@@ -525,6 +567,34 @@
 			"desc_fr": "La partition de Noa sur le piano contient l'air de la boîte à musique : touches 1, 3, 2, 5, 4.",
 			"objectives": [
 				{
+					"type": "possess",
+					"kind": "teddy",
+					"toy": "bramble",
+					"marker": "living_room.coffee_table",
+					"text": "Sit with Bramble on the coffee table for a moment",
+					"text_fr": "Assieds-toi un moment avec Bramble sur la table basse",
+					"on_done": [
+						{
+							"do": "set_state",
+							"id": "living_room.tv",
+							"patch": {
+								"on": true,
+								"channel": 1
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_couch",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop out of Bramble: time for the piano",
+					"text_fr": "Sors de Bramble : place au piano"
+				},
+				{
 					"type": "sequence",
 					"targets": [
 						"living_room.piano_key_1",
@@ -592,8 +662,15 @@
 							"scene": true
 						},
 						{
+							"do": "eject"
+						},
+						{
 							"do": "remove_toy",
 							"toy": "bramble"
+						},
+						{
+							"do": "music",
+							"id": "stop"
 						},
 						{
 							"do": "lantern",
@@ -612,6 +689,54 @@
 					]
 				},
 				{
+					"type": "goto",
+					"marker": "living_room.armchair_side",
+					"radius": 10,
+					"text": "Look for Bramble",
+					"text_fr": "Cherche Bramble",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c4_search_1"
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_search_2"
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.tv_side",
+					"radius": 12,
+					"text": "Look behind the TV",
+					"text_fr": "Regarde derrière la télé"
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.coffee_table",
+					"radius": 12,
+					"text": "Go back to the coffee table",
+					"text_fr": "Retourne à la table basse",
+					"on_done": [
+						{
+							"do": "give_item",
+							"item": "button_eye"
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_eye_found",
+							"scene": true
+						},
+						{
+							"do": "music",
+							"id": "rooms"
+						}
+					]
+				},
+				{
 					"type": "chapter_end",
 					"on_done": [
 						{
@@ -619,12 +744,6 @@
 							"title": "Chapter complete",
 							"subtitle": "The walkie-talkie is silent.",
 							"subtitle_fr": "Le talkie-walkie se tait."
-						}
-					],
-					"on_start": [
-						{
-							"do": "music",
-							"id": "rooms"
 						}
 					]
 				}

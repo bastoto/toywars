@@ -429,14 +429,14 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 | 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, Clash boss, Dash race, base camp) | 20-30 min | `story_ch1` walkthrough in the apartment, screenshots read |
 | 2 The Long Hall | hallway (the cabinet signpost), then the kitchen (real fridge, tap, toaster) | 2 h | partial, deepened (4 quests, 22 steps: tap-jet crossing, two-phase Gobble boss, the window talk) | 30-40 min | `story_smoke` |
 | 3 High Tide | hallway, then the bathroom | 2 h | partial, deepened (16 steps: Coco's mirror, the bath taps, two-phase Corkbeard, Gobble faces the ducks) | 25-35 min | `story_smoke` |
-| 4 Channel Surfing (midpoint) | hallway, then the living room (real TV and remote) | 2.5 h | partial (4 quests, piano puzzle, letter, the reveal) | 20-25 min | `story_smoke` |
-| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial (stealth across the hall, rescue) | 10-15 min | `story_smoke` |
-| 6 The Party Plan | living room | 2 h | partial (siege with 4 waves) | 10-15 min | `story_smoke` |
-| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial (flight up the cabinet, waves, shadow boss, climax, epilogue) | 10-15 min | `story_smoke` |
-| **Main path** | | **13.5 h** | | **~2.2-3 h** | |
+| 4 Channel Surfing (midpoint) | hallway, then the living room (real TV, remote, bookcase) | 2.5 h | partial, deepened (5 quests: storm photo in the real bookcase, quiet moment with Bramble, piano, letter, Pip forced out as Bramble is taken, silent search ending on his eye) | 35-45 min | `story_smoke` |
+| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial, deepened (hall light off = shorter sight, two stealth legs, the cat, a washing-machine cycle to defend, rescue) | 25-35 min | `story_smoke` |
+| 6 The Party Plan | living room | 2 h | partial, deepened (real TV volume draws the siege, 5 waves + lights-out beat, big dino, tank) | 20-25 min | `story_smoke` |
+| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall through hoops, waves incl. a Dimmed plane, shadow boss, climax, epilogue) | 15-25 min | `story_smoke` |
+| **Main path** | | **13.5 h** | | **~3-4 h** | |
 | Side quests (§7) | per room | 5-8 h | partial (10 written, one per friend, 2-4 objectives each) | ~40-60 min | `story_side` 10/10 |
 | Collectibles (§8) | all rooms | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | `story_finds` (placement), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~3.5-4.5 h** | |
+| **Total today** | | **20-25 h** | | **~4.5-5.5 h** | |
 
 The gap between designed and built is mostly in three places:
 - revisits: the apartment is connected now, but chapters still mostly stay in one or two rooms; old rooms
@@ -688,3 +688,45 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - `story_smoke [-Extra "--from=N"]`: plays every chapter by solving each objective; exit code 6 if stuck.
 - `story_ui`: pause menu, journal tabs.
 - Saves of these scenarios go to slot 3 (index 2).
+
+---
+
+## 15. Memory (Low / Switch profile)
+
+Measured with `shot.ps1 -Scenario story_budget -Low [-Extra "--chapters=1+2+...,--limit=166"]`. The
+scenario starts each chapter, plays its opening and reads static memory, working set and VRAM. To see
+what each story script costs, run `story_mem -Low`.
+
+**Where the story's static memory goes (debug binary, Low):**
+- The story scripts cost about 4.4-5.0 MB of compiled GDScript together. The director alone is about
+  0.5 MB; the rest is how the class graph compiles. Comments cost nothing (tested).
+- Each toy kind present costs about 0.6 MB, for its rig and LOD caches (measured: chapter 7 lost
+  1.2 MB when its cast went from 5 to 3 kinds).
+- Parsed story data was about 1 MB with every chapter loaded. Now only the current chapter, `side`
+  and the shared files stay parsed (`StoryData.keep_only_chapter`).
+- Collectible pickups exist only in loaded rooms. The lantern script loads only in the two chapters
+  that use it.
+
+**Results** (static MB at chapter start; the limit for versus Low is 170):
+
+| Chapter | Before (in-session run) | After (in-session run) | After (fresh process) |
+|---|---|---|---|
+| 1 | 167.1 | 166.3 | 165.7 |
+| 2 | 167.9 | 166.9 | |
+| 3 | 162.6 | 161.4 | |
+| 4 | 161.4 | ~161 | |
+| 5 | 168.9 | 167.0 | |
+| 6 | 170.7 | 169.3 | 168.1 |
+| 7 | 171.5 | 170.5 (5 kinds) | 169.2 (5 kinds), 168.0 (3 kinds, kept) |
+
+The target was 166 MB or less in the worst chapter, and **it is not met**. Static memory falls
+about 1-2 MB per chapter, and the worst moments are the living-room and hallway set pieces (6-9 toy kinds
+on screen).
+
+What would close the gap:
+- release builds, which don't keep the debug compile data;
+- or toy rig/LOD caches that are freed when a kind leaves the room (perf / house lanes);
+- or a story Low limit of 170 MB, like versus. Story runs no 10-bot match, so its working set
+  (860-920 MB) and VRAM (224-243 MB) are below the versus figures.
+
+Story waves now reuse the kinds already in the chapter's cast, so fights add no new rig caches.

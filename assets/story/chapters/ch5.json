@@ -35,14 +35,6 @@
 	],
 	"stub_spots": [
 		{
-			"id": "bathroom.washing_machine",
-			"marker": "bathroom.washer_front",
-			"verb": "open",
-			"prompt": "Open the washing machine",
-			"prompt_fr": "Ouvrir le lave-linge",
-			"reach": 7.0
-		},
-		{
 			"id": "bathroom.light_switch",
 			"pos": [
 				46,
@@ -53,6 +45,22 @@
 			"prompt": "Flip the light switch",
 			"prompt_fr": "Appuyer sur l'interrupteur",
 			"reach": 5.0
+		},
+		{
+			"id": "bathroom.washing_machine",
+			"marker": "bathroom.washer_front",
+			"verb": "use",
+			"prompt": "Use the washing machine",
+			"prompt_fr": "Utiliser le lave-linge",
+			"reach": 7.0
+		},
+		{
+			"id": "hallway.light_switch",
+			"marker": "hallway.switch",
+			"verb": "toggle",
+			"prompt": "Flick the light switch (Clash climbs up)",
+			"prompt_fr": "Appuyer sur l'interrupteur (Clash grimpe)",
+			"reach": 6.0
 		}
 	],
 	"on_interact": {
@@ -124,12 +132,55 @@
 					"save": true
 				},
 				{
+					"type": "interact",
+					"target": "hallway.light_switch",
+					"marker": "hallway.switch",
+					"text": "Switch off the hall light (by the living-room door)",
+					"text_fr": "Éteins la lumière du couloir (près de la porte du salon)",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_switch_hint"
+						}
+					],
+					"on_done": [
+						{
+							"do": "flag",
+							"flag": "lights_off"
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_dark"
+						}
+					],
+					"checkpoint": "hallway.by_bedroom"
+				},
+				{
+					"type": "stealth",
+					"tag": "patrol",
+					"detect": 14,
+					"marker": "hallway.hide_rack",
+					"radius": 6,
+					"checkpoint": "hallway.by_bedroom",
+					"text": "Sneak to the shoe rack",
+					"text_fr": "Faufile-toi jusqu'à l'étagère à chaussures",
+					"fail": "Spotted! Back to the shadows.",
+					"fail_fr": "Repéré ! Retour dans l'ombre.",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_cat",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "stealth",
 					"tag": "patrol",
 					"detect": 14,
 					"marker": "bathroom.door",
 					"radius": 8,
-					"checkpoint": "hallway.by_bedroom",
+					"checkpoint": "hallway.hide_rack",
 					"text": "Cross the hall to the bathroom without being seen",
 					"text_fr": "Traverse le couloir jusqu'à la salle de bain sans te faire voir",
 					"fail": "Spotted! Back to the shadows.",
@@ -139,9 +190,46 @@
 					"type": "interact",
 					"target": "bathroom.washing_machine",
 					"marker": "bathroom.washer_front",
-					"text": "Open the washing machine",
-					"text_fr": "Ouvre le lave-linge",
+					"text": "Check the washing machine",
+					"text_fr": "Va voir le lave-linge",
 					"checkpoint": "bathroom.door",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_cycle",
+							"scene": true
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "robot",
+							"marker": "bathroom.door",
+							"tag": "cycle",
+							"count": 2,
+							"name": "Dimmed robot",
+							"health": 0.8
+						}
+					]
+				},
+				{
+					"type": "survive",
+					"time": 15,
+					"marker": "bathroom.washer_front",
+					"text": "Keep them off the machine until the cycle stops",
+					"text_fr": "Tiens-les loin de la machine jusqu'à la fin du cycle",
+					"checkpoint": "bathroom.washer_front"
+				},
+				{
+					"type": "defeat",
+					"tag": "cycle",
+					"text": "Calm the last of them",
+					"text_fr": "Calme les derniers"
+				},
+				{
+					"type": "interact",
+					"target": "bathroom.washing_machine",
+					"marker": "bathroom.washer_front",
+					"text": "The cycle has stopped: open the washing machine",
+					"text_fr": "Le cycle est fini : ouvre le lave-linge",
 					"on_done": [
 						{
 							"do": "dialogue",

@@ -57,7 +57,7 @@ func distance_to_actor(actor: Pawn) -> float:
 func perform(verb: String, actor: Pawn) -> bool:
 	match verb:
 		"pull":
-			var land := _pull_out()
+			var land := _pull_out(actor)
 			Interact.set_state(id, {"pulled": true, "lx": _pack(land)})
 		"open":
 			var xf := _laid_open(actor)
@@ -71,7 +71,7 @@ func perform(verb: String, actor: Pawn) -> bool:
 
 ## Server: slide the book out of the shelf, then it topples out and lands flat on its back cover in front
 ## of the shelf (scripted: neighbours, shelf lips and the puller can't wedge it). Returns where it lands.
-func _pull_out() -> Transform3D:
+func _pull_out(actor: Pawn = null) -> Transform3D:
 	var fb := book.global_basis * book.frame.basis
 	var out := -fb.x
 	out.y = 0.0
@@ -86,6 +86,18 @@ func _pull_out() -> Transform3D:
 	var g := w * book.frame.basis.inverse()
 	var spine_now := slid * book.frame.origin
 	var c := spine_now + out * (book.book_h * 0.5 + 0.6)
+	# never onto the puller (or anyone): slide the landing spot along the shelf, away from them
+	var side := wy.cross(wz).normalized()
+	var clear := book.book_h * 0.5 + book.book_w * 0.5 + 1.5
+	for pw in get_tree().get_nodes_in_group("pawns"):
+		var p := pw as Pawn
+		if p == null or not p.alive or not p.visible:
+			continue
+		var rel := Vector3(p.global_position.x - c.x, 0, p.global_position.z - c.z)
+		if rel.length() < clear:
+			var away := -1.0 if rel.dot(side) > 0.0 else 1.0
+			c += side * away * (clear - absf(rel.dot(side)) + 1.0)
+			break
 	var floor_y := 0.0
 	var q := PhysicsRayQueryParameters3D.create(c + Vector3.UP * 2.0, c + Vector3.DOWN * 60.0, Layers.WORLD)
 	var hit := book.get_world_3d().direct_space_state.intersect_ray(q)
@@ -101,7 +113,8 @@ func _pull_out() -> Transform3D:
 	book.set("_crush_cd", 2.5) # a book pulled onto yourself is a gag, not damage
 	book.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	book.freeze = true
-	WorldBatch.prop_moved(book)
+	if book.has_meta(&"tt_batch"):
+		WorldBatch.prop_moved(book)
 	var t := book.create_tween()
 	t.tween_property(book, "global_transform", slid, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	t.tween_method(func(k: float) -> void: book.global_transform = slid.interpolate_with(land, k), 0.0, 1.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
@@ -166,7 +179,8 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 			book.global_transform = xf
 			book.linear_velocity = Vector3.ZERO
 			book.angular_velocity = Vector3.ZERO
-			WorldBatch.prop_moved(book)
+			if book.has_meta(&"tt_batch"):
+				WorldBatch.prop_moved(book)
 		else:
 			book.net_set(xf)
 	elif not open and was and Game.is_authority():
@@ -193,7 +207,8 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 ## A sleeping book is drawn from a merged chunk: detach it once so its own mesh can glow.
 func _highlight(on: bool) -> void:
 	if on and book.has_meta(&"tt_batch"):
-		WorldBatch.prop_moved(book)
+		if book.has_meta(&"tt_batch"):
+			WorldBatch.prop_moved(book)
 	super._highlight(on)
 
 

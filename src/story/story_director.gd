@@ -33,6 +33,7 @@ var _named := {}                        ## toy id -> spawner {type, xform, toy, 
 var _cast_room := {}                    ## room id -> true once its cast is spawned
 var _enemies := {}                      ## tag -> Array[Pawn]
 var _pickups: Array = []                ## StoryPickup nodes (walk-over collectibles)
+var _pickup_ids := {}                   ## collectible id -> true while its pickup node exists
 var _last_trooper: Pawn = null
 var _checkpoint := ""                   ## marker name: respawn and save position
 var _race := {}                         ## active race/timed objective state
@@ -63,6 +64,8 @@ func setup(match_node: Match, game_mode: GameMode) -> void:
 		st.difficulty = int(m.config.get("story_difficulty", 1))
 	StoryState.set_current(st)
 	state = st
+	StoryData.keep_only_chapter(state.chapter)   # memory: only this chapter's quests and dialogue stay parsed
+	StoryVoice.clear_cache()
 	chap = StoryData.chapter(state.chapter)
 	_checkpoint = state.marker if state.marker != "" else str(chap.get("start", state.room + ".start"))
 
@@ -130,6 +133,7 @@ func start() -> void:
 	var h := house()
 	h.connect("room_entered", _on_room_entered)
 	h.connect("room_loaded", _on_room_loaded)
+	h.connect("room_unloaded", _on_room_unloaded)
 	_build_ui()
 	# the saved / chapter start position (loads its room)
 	var hp := hero()
@@ -451,7 +455,9 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 		"stealth":
 			if pw == null:
 				return false
-			if _spotted(pw, str(o.get("tag", "")), float(o.get("detect", 16.0))):
+			# dark rooms hide you: the hall light off halves how far the patrols see
+			var seen_r := float(o.get("detect", 16.0)) * (0.5 if bool(state.flags.get("lights_off", false)) else 1.0)
+			if _spotted(pw, str(o.get("tag", "")), seen_r):
 				toast_msg(str(o.get("fail", "Spotted! Back to the shadows.")), "fail")
 				Sfx.play_ui("flag_drop", -4.0, false)
 				teleport_to(pw, _checkpoint)
@@ -475,8 +481,11 @@ func _tick_waves(q: Dictionary, o: Dictionary) -> void:
 	var waves: Array = o.get("waves", [])
 	while int(q.n) < waves.size() and float(q.t) >= float(waves[int(q.n)].get("at", 0.0)):
 		var w: Dictionary = (waves[int(q.n)] as Dictionary).duplicate()
-		w["do"] = "spawn_enemy"
-		StoryEnemies.spawn(self, w)
+		if w.has("do"):
+			_enqueue(w.do) # a beat in the middle of the fight (lights out, a line...)
+		else:
+			w["do"] = "spawn_enemy"
+			StoryEnemies.spawn(self, w)
 		q.n = int(q.n) + 1
 
 
@@ -711,6 +720,11 @@ func _place_collectibles() -> void:
 				ia().call("set_contents", str(c.container), "%s:%s" % [cat, cid])
 				continue
 			var room := str(c.get("room", ""))
+			if room != "" and not bool(house().call("is_loaded", room)):
+				continue # placed when its room loads (memory: no nodes for rooms you are not in)
+			if _pickup_ids.has(cid):
+				continue
+			_pickup_ids[cid] = true
 			var pk := StoryPickup.new()
 			pk.cat = str(cat)
 			pk.cid = cid
@@ -718,6 +732,7 @@ func _place_collectibles() -> void:
 			if c.has("marker"):
 				pos = marker_pos(str(c.marker)) + room_xform(room).basis * MapBuilder.v3(c.get("pos"), Vector3.ZERO)
 			pk.position = pos
+			pk.set_meta("room", room)
 			m.world_root.add_child(pk)
 			_pickups.append(pk)
 
@@ -789,9 +804,19 @@ func _spawn_cast_loaded() -> void:
 
 func _on_room_loaded(room_id: String) -> void:
 	_spawn_cast_loaded()
+	_place_collectibles.call_deferred()
 	_refresh_placeholders.call_deferred()
 	if room_id == "bedroom":
 		_build_camp()
+
+
+## A room leaves memory: its pickups go too (they come back when it loads again).
+func _on_room_unloaded(room_id: String) -> void:
+	for pk in _pickups.duplicate():
+		if is_instance_valid(pk) and str(pk.get_meta("room", "")) == room_id:
+			_pickups.erase(pk)
+			_pickup_ids.erase(pk.cid)
+			pk.queue_free()
 
 
 func named_toy(id: String) -> Pawn:
@@ -937,7 +962,10 @@ func _run_action(a: Dictionary) -> void:
 		"music":
 			# story tracks (docs/STORY.md §10); until a track exists the room's sets just keep playing
 			var mid := str(a.get("id", ""))
-			if mid == "" or mid == "rooms":
+			if mid == "stop":
+				Game.music.context = "custom"
+				Game.music.stop(float(a.get("fade", 2.0)))
+			elif mid == "" or mid == "rooms":
 				if Game.music.context == "custom":
 					Game.music.context = "match"
 					var tr_id: Variant = Game.music.call("_set_track", Game.music.get("_set"), 0)
@@ -1006,7 +1034,7 @@ func _run_action(a: Dictionary) -> void:
 					(e as Pawn).remove_meta("story_shield")
 			toast_msg(str(a.get("text", "")), "info")
 		"lantern":
-			StoryLantern.place(self, str(a.get("marker", "")), str(a.get("glow", "cold")))
+			load("res://src/story/story_lantern.gd").call("place", self, str(a.get("marker", "")), str(a.get("glow", "cold"))) # loaded on demand (2 chapters)
 		"":
 			pass
 		_:

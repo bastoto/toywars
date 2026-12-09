@@ -142,6 +142,36 @@
 					"save": true
 				},
 				{
+					"type": "state",
+					"target": "living_room.tv",
+					"key": "volume",
+					"op": ">=",
+					"value": 3,
+					"marker": "living_room.remote",
+					"text": "Turn the TV volume all the way up with the remote",
+					"text_fr": "Monte le son de la télé à fond avec la télécommande",
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "living_room.tv",
+							"patch": {
+								"on": true
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c6_volume",
+							"scene": true
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c6_loud"
+						}
+					]
+				},
+				{
 					"type": "survive",
 					"time": 75,
 					"marker": "living_room.cake_table",
@@ -150,36 +180,58 @@
 					"waves": [
 						{
 							"at": 1,
-							"kind": "racer",
-							"marker": "living_room.arena_e",
+							"kind": "doll",
+							"marker": "living_room.tv_side",
 							"tag": "siege",
 							"count": 2,
-							"name": "Dimmed racer"
+							"name": "Dimmed doll"
 						},
 						{
-							"at": 15,
-							"kind": "monkey",
-							"marker": "living_room.arena_w",
+							"at": 12,
+							"kind": "teddy",
+							"marker": "living_room.tv_side",
 							"tag": "siege",
 							"count": 2,
-							"name": "Dimmed monkey"
+							"name": "Dimmed teddy"
 						},
 						{
-							"at": 32,
-							"kind": "ninja",
+							"at": 24,
+							"kind": "knight",
 							"marker": "living_room.arena_n",
 							"tag": "siege",
 							"count": 2,
-							"name": "Dimmed ninja"
+							"name": "Dimmed knight"
 						},
 						{
-							"at": 50,
+							"at": 36,
+							"do": [
+								{
+									"do": "mood",
+									"mood": "cold"
+								},
+								{
+									"do": "dialogue",
+									"id": "c6_dark"
+								}
+							]
+						},
+						{
+							"at": 40,
 							"kind": "dino",
-							"marker": "living_room.arena_e",
+							"marker": "living_room.tv_side",
 							"tag": "siege",
 							"count": 1,
 							"name": "Big Dimmed dino",
 							"health": 2.0
+						},
+						{
+							"at": 55,
+							"kind": "tank",
+							"marker": "living_room.arena_w",
+							"tag": "siege",
+							"count": 1,
+							"name": "Dimmed tank",
+							"health": 1.2
 						}
 					]
 				},
@@ -290,6 +342,14 @@
 			"prompt": "Pull out the book",
 			"prompt_fr": "Sortir le livre",
 			"reach": 4.0
+		},
+		{
+			"id": "living_room.remote_vol",
+			"marker": "living_room.remote",
+			"verb": "press",
+			"prompt": "Press the volume button",
+			"prompt_fr": "Appuyer sur le bouton du volume",
+			"reach": 6.0
 		}
 	]
 }

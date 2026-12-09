@@ -49,6 +49,51 @@ Code: `src/interact/**` (autoload `interact.gd`, base `interactable.gd`, reveale
 | `living_room.book_1` ... `book_19` | pull, open, close | `{pulled, open, lx, xf}` | The bottom shelf of the bookcase, left to right. Pull: the book slides out and topples onto the floor in front. Open: it is laid open on its spine, the covers fall out flat and the pages flip through, showing the hidden item. Container (`book_3` holds `photo` by default). | An empty book breathes out a cloud of old dust and a paper moth flutters out. |
 | `<container>.item` | collect | `{collected, item}` | The item revealed in an open container (key, gear, button, battery, coin, letter / note / map, photo, walkie; any other id shows a gold star). It bobs; take it and it is gone. | |
 
+## Objects added in milestone B
+
+Every row is built only when the match has objects on (`Interact.build_objects()`); otherwise the room keeps
+its still props (the washing machine is not there at all, so the versus bathroom keeps its spawns and nav).
+
+| Id | Verbs | State | Normal use | Funny use |
+|---|---|---|---|---|
+| `bedroom.book_<n>` (63 on High: every bookshelf book; Low: the two lower shelves) | pull, open, close | as `living_room.book_*` | Pull, topple out, open on the hidden item. | Empty books puff dust and a moth. |
+| `bedroom.toy_chest` | open, close | `{open}` | A hollow chest full of toys; the heavy lid lifts on its back hinges. Container. Requires `teddy`, `tank`, `robot` or `dino` ("Needs a heavy toy"). | A soldier can't budge it; a teddy can. |
+| `bedroom.drawer_1`, `drawer_2` | open, close | `{open}` | The desk drawers (pencils and a notepad in the top one). Containers. | Shut one on a toy: it gets flung out. |
+| `bedroom.walkie_talkie` | pick_up | `{taken, item}` | The yellow walkie-talkie by the pencil cup; take it. | |
+| `bedroom.desk_lamp` | toggle | `{on}` | Its spot, spill light and bulb switch from the button on its base. | |
+| `<room>.light_switch` (bedroom, kitchen, bathroom, living room) | toggle | `{on}` | A wall switch with a long pull cord a soldier can reach. It switches the mood's ceiling lamps, or by day adds a ceiling light of its own. | |
+| `bedroom.night_light` | use | `{presses}` | The moon night-light by the bed (the story's "empty socket" beat). | |
+| `bedroom.clock` | use | `{presses}` | A twin-bell wind-up alarm clock on the floor: wind it. | Once wound it ticks and hops about. |
+| `kitchen.freezer` | open, close | `{open}` | The freezer door swings open on a frosty compartment (ice tray, ice-cream tub). Container. | |
+| `kitchen.microwave` + `kitchen.microwave_dial` | open, close / use | `{open, running}` | Door with a window, a turntable, a light. The dial starts a 6 s run (door shut): it hums, the plate turns, the light is on, then it dings with `running: false` (the story reads `state_changed`). Opening the door stops it. Container (on the plate). | |
+| `kitchen.oven` + `kitchen.oven_light` | open, close / toggle | `{open, light}` | The door drops open on its bottom hinge; the orange knob lights the inside and throws a warm light into the room (`light` is written on `kitchen.oven`). Container. | |
+| `kitchen.kettle` | toggle | `{on}` | Boils with steam puffing from the spout and clicks itself off after 9 s. | |
+| `kitchen.radio`, `living_room.radio` | toggle | `{on}` | A retro radio: tuning sweep, then a station (the room's calm track) plays from its little speaker. | |
+| `kitchen.cupboard_<n>` | open, close | `{open}` | Every counter cupboard under a drawer opens on the side away from its handle. Containers. | |
+| `bathroom.tap_bath` | toggle | `{on, water: 0..1}` | Water gushes from the spout and the level rises (the floor you wade on rises with it, the foam floats on top); full in 20 s. The level stays. | Wade in while it fills. |
+| `bathroom.plug` | pull | `{pulled}` | The plug chain over the rim: out, the bath drains with a gurgle (`water` falls to 0); pull again to put it back. | |
+| `bathroom.toilet` | press | `{presses}` | The flush lever on the tank: a real flush, a splash in the bowl. | Whoever stands on the lid gets bounced. |
+| `bathroom.washing_machine` + `_dial` | open, close / use | `{open, running}` | Porthole door, a drum you can climb into, an 8 s cycle (the drum spins, it rumbles, it drains at the end). Container. | |
+| `bathroom.tap_sink` | toggle | `{on}` | The vanity tap (as the kitchen tap). | The jet. |
+| `bathroom.mirror_cabinet` | open, close | `{open}` | The mirror is now the door of a shallow cabinet with bottles on shelves. Container. | |
+| `living_room.piano_key_1` ... `piano_key_8` | press | `{presses}` | Big keys C4..C5 on the key ledge (real upright piano note); stepping on them plays them; each press is also reported as `interacted("living_room.piano", "press")`. | Run along the keys. |
+| `living_room.piano_bench` | open, close | `{open}` | The seat lifts onto a storage box. Container (the letter). | |
+| `living_room.lamp` | toggle | `{on}` | The floor lamp's foot switch: bulb and lamp light. | |
+| `living_room.fireplace` | toggle | `{on}` | Embers, flames and the firelight go out / come back. | |
+| `living_room.clock` | use | `{presses}` | Wind the mantel clock. | |
+| `living_room.sofa_cushion_1` | pull, push | `{open}` | Lift the left seat cushion; something may be hiding under it (container). | |
+| `living_room.book_<n>` (all shelves on High) | pull, open, close | | Every bookcase book now comes out. | |
+
+Item models: `button_eye`, `seven_key` / `winding_key` (a brass wind-up key), `gear:*`, `soldier:*` (a little green
+army man), `sticker:*` (a pink star), `pearl`, `cocktail_lance`, `brick_remote`, plus key, battery, coin, letter, note,
+map, photo, walkie; any other id shows a gold star.
+
+Generic building blocks (`src/interact/objects/`): `hinge.gd` (doors, lids, cushions; custom verbs), `toggle.gd`
+(lamps, switches, radios, kettle, fire; room lights, practical lights, loop sounds, steam, auto-off, a radio
+station), `press.gd` (keys, flush, clocks; physical presses, relays), `pickup.gd`, `appliances.gd` (microwave,
+washing machine, radios), `bath.gd`, plus the milestone A objects. None has a `class_name` that boot-time code
+names: they load on first use.
+
 States of the registry persist while an object's room is unloaded; the object reads them when it is
 built. `lx` (where a pulled book landed) and `xf` (the open pose) are transforms packed as 12 floats.
 
@@ -125,11 +170,17 @@ whole match: `shot.ps1 -Scenario bots -Extra "--map=kitchen,--mode=ctf,--interac
 
 ## Sounds
 
-All synthesized for this project by `tools/sfx/make_interact_sfx.py` (numpy, no samples): fridge open /
-close / alarm / hum, tap run / squeak, drain gurgle, toaster lever / tick / pop / launch, drawer open /
-close / boing, TV on / off / static, four channel jingles (`tv_ch1..4`, seamless loops), remote click,
-book slide / thud / open / close, page flip, item collect. Regenerate with
-`python tools/sfx/make_interact_sfx.py [names]`.
+Real CC0 recordings from Freesound (41 sources, licences re-checked with `--verify`), cut, looped and
+loudness-matched with the weapons pipeline by `tools/sfx/build_household.py` (sources merged into
+`tools/sfx/sources.json`, section `household`; credits in `docs/CREDITS.md`): fridge seal / close / hum /
+alarm, microwave hum / beep / ding / door, toaster lever / tick / pop / launch, running tap, bath, drain,
+drawer slides and cutlery, kettle click / boil, radio tuning, oven door, remote clicks, CRT on / off,
+static, book slide / thump / open / close, page flips, toy-chest lid, curtain, switch clicks, clock winding,
+eight piano notes (one real upright key, tape-shifted), toilet flush / lid, plug, washing-machine spin, and a
+toon door-stopper twang for the drawer and toaster gags. One-shots sit at about -20 LUFS (a notch under the
+guns), loops at -26. The TV channel jingles (`tv_ch1..4`, softer since B) and the item chime stay original
+synthesized music: `python tools/sfx/make_interact_sfx.py`. Nothing loads at boot: sounds load when an
+object first plays them, and `begin_match` with objects off drops them again.
 
 ## Adding an object
 
@@ -187,3 +238,24 @@ Old note (A): static memory +7.5 MB against base 72a222a, measured at boot befor
 scripts with debug info), not assets: closed fridges, an off TV and unopened books build nothing extra.
 `budget -Low` still passes, but with 0.3-2 MB of headroom: milestone B will need the Low static limit
 raised a little, or leaner object scripts.
+
+## Measured (milestone B)
+
+Worst case = every door, drawer and lid open and every switch, tap, kettle, radio, TV on for the whole run
+(`--interactables=1,--ix_open=1`).
+
+| `budget` run | mem (static) | ws | vid | draws | nodes | result |
+|---|---|---|---|---|---|---|
+| `-Low`, bedroom, objects off | 164.3 / 170 | 912 | 235 | 691 | 2980 | PASS |
+| `-Low`, kitchen, objects on, worst case | 163.2 / 170 | 893 | 238 | 754 / 800 | 2418 | PASS |
+| `-Low`, living room, objects on, worst case | 164.9 / 170 | 896 | 246 | 608 | 2724 | PASS |
+| `-Low`, bedroom, objects on, worst case | 165.5 / 170 | 907 | 235 | 694 | 3069 / 3200 | PASS |
+| `-Low`, bathroom, objects on, worst case | 157.1 / 170 | 927 | 221 | 455 | 1707 | PASS |
+| High, bedroom, objects off | 179.8 / 195 | 1424 | 759 | 1915 | 3092 | PASS |
+| High, living room, objects on, worst case | 190.4 / 195 | 1424 | 791 | 1575 | 3214 | PASS |
+| High, kitchen, objects on, worst case | 185.8 / 195 | 1406 | 751 | 1650 | 2599 | PASS |
+
+Two memory fixes found on the way: `Interactable` and `InteractItem` named each other (a class cycle), which made
+Godot keep about 5 MB of parse data as soon as any object loaded; the item is now loaded by path. And a radio
+used to load a whole music track (about 2 MB); it now plays the soundtrack bed that is already streaming.
+(The High rows and the bathroom row were measured before the cycle fix: upper bounds.)

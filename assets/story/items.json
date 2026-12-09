@@ -32,7 +32,11 @@
 		"name_fr": "La clé du remontoir"
 	},
 	"photo": {
-		"name": "Grandpa's photo",
-		"name_fr": "La photo de Papi"
+		"name": "Mum's storm photo",
+		"name_fr": "La photo de Maman sous l'orage"
+	},
+	"photo_grandpa": {
+		"name": "Grandpa's workshop photo",
+		"name_fr": "La photo de l'atelier de Papi"
 	}
 }

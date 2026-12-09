@@ -189,7 +189,9 @@ static func kitchen() -> Dictionary:
 			{"type": "canister", "pos": [-66.2, 33, -57], "rot": 0, "params": {"label": 2}},
 			{"type": "cereal_stack", "pos": [-54, 33, -57], "rot": 0, "params": {"count": 2}},
 			{"type": "toaster", "pos": [-39.5, 33, -56], "rot": 0},
-			{"type": "book_stack", "pos": [5, 33, -55], "rot": 8, "params": {"count": 3}},
+			{"type": "microwave", "pos": [4, 33, -54], "rot": 0}, # kitchen.microwave (the book stack moved to the floor)
+			{"type": "radio", "pos": [-74, 33, -46], "rot": 0}, # kitchen.radio
+			{"type": "book_stack", "pos": [-64, 0, -34], "rot": 8, "params": {"count": 3}},
 			{"type": "kettle", "pos": [19, 33.45, -56], "rot": -30},
 			{"type": "pot", "pos": [29, 33.45, -47], "rot": 0},
 			{"type": "mug", "pos": [-6, 33, -45], "rot": 40},
@@ -273,6 +275,7 @@ static func bathroom() -> Dictionary:
 			{"type": "vanity", "pos": [-47.5, 0, 14], "rot": 90},
 			{"type": "drape", "pos": [-6.5, 0, 22], "rot": -90, "params": {"length": 33.0, "height": 30.4, "width": 12.0, "color": "#2b8f93"}},
 			{"type": "laundry_basket", "pos": [46, 0, 36], "rot": 20},
+			{"type": "washing_machine", "pos": [47, 0, -6], "rot": -90}, # bathroom.washing_machine (clear of the orange flag and spawns)
 			{"type": "towel_rail", "pos": [-30, 36, 46], "rot": 180, "params": {"width": 24.0, "color": "#e0a83a"}},
 			{"type": "towel_rail", "pos": [56, 34, 12], "rot": -90, "params": {"width": 20.0, "color": "#2b8f93"}},
 			{"type": "wall_shelf", "pos": [56, 46, -28], "rot": -90, "params": {"width": 22.0}},
@@ -365,6 +368,7 @@ static func living_room() -> Dictionary:
 			{"type": "bookcase", "pos": [-71, 0, 78.5], "rot": 180},
 			{"type": "armchair", "pos": [22, 0, 54], "rot": 180},
 			{"type": "floor_lamp", "pos": [-44, 0, -60], "rot": 0},
+			{"type": "radio", "pos": [-84, 0, -44], "rot": 70}, # living_room.radio
 			{"type": "big_plant", "pos": [-100, 0, -75], "rot": 0},
 			{"type": "big_plant", "pos": [100, 0, 75], "rot": 40},
 			{"type": "radiator", "pos": [-10, 0, -82], "rot": 0, "params": {"width": 44.0}},
