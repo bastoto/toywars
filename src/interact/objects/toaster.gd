@@ -9,6 +9,7 @@ const TOAST_TIME := 3.2
 ## Launch velocity of a toy standing on top (toaster-local horizontal, world up), units/s. Straight up,
 ## about 40 units: the rider steers in the air onto the wall cabinets (or opens the parachute).
 var launch := Vector3(-3.0, 46.0, 0.0)
+const VERSUS_THROW := 26.0          ## versus: horizontal speed along the rider's aim
 
 var lever: Node3D
 var toast: Node3D
@@ -65,6 +66,10 @@ func _pop() -> void:
 	for pw in flung:
 		var h := global_basis * Vector3(launch.x, 0, launch.z)
 		h.y = 0.0
+		if Interact.is_versus():
+			# versus launch pad: fired where the rider is looking, far across the room
+			var yaw := pw.input.aim_yaw
+			h = Vector3(-sin(yaw), 0, -cos(yaw)) * VERSUS_THROW
 		pw.velocity = h + Vector3.UP * launch.y
 		if pw is Trooper:
 			pw.invulnerable_time = maxf(pw.invulnerable_time, 0.5)

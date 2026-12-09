@@ -248,12 +248,18 @@ static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void
 	var cw: float = cur.get("w", 13.0)
 	var coff: float = cur.get("off", 6.5)
 	var ch := win_top - sill + 22.0
+	var ix_cloths: Array = []
+	var ix_ties: Array = []
 	for fx in [-1.0, 1.0]:
 		var cx: float = win_x + fx * (win_w * 0.5 + coff)
 		var c := MeshGen.inst(MeshGen.cloth(cw, ch, 4.5 * cw / 13.0, 0.8, 0.3, 0.42, 0.5, fx), curtain, Vector3(cx, sill - 10.0, -hd + 2.4), shell)
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		var tie := MeshGen.rbox(Vector3(7.4, 1.3, 4.4), 0.6, RoomMats.curtain_tie(theme), Vector3(cx + fx * 3.25 * cw / 13.0, sill - 10.0 + ch * 0.42, -hd + 2.4), shell)
 		tie.rotation.z = fx * 0.12
+		ix_cloths.append(c)
+		ix_ties.append(tie)
+	if Interact.build_objects(): # interact lane hook: pullable curtains (objects on only)
+		load("res://src/interact/objects/curtains.gd").adopt(shell, ix_cloths, ix_ties, win_x, win_w, sill, hd)
 	var brass := RoomMats.brass()
 	MeshGen.cylinder(0.7, win_w + (coff + 10.5) * 2.0, brass, Vector3(win_x, win_top + 12, -hd + 1.8), shell).rotation.z = PI * 0.5
 	for fx in [-1.0, 1.0]:

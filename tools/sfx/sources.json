@@ -954,6 +954,41 @@
     "url": "https://freesound.org/people/Funky_Audio/sounds/702997/",
     "preview": "https://cdn.freesound.org/previews/702/702997_14953219-hq.mp3",
     "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "248237": {
+    "author": "JarredGibb",
+    "title": "Match - Strike and Light 01.wav",
+    "url": "https://freesound.org/people/JarredGibb/sounds/248237/",
+    "preview": "https://cdn.freesound.org/previews/248/248237_4056007-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "256510": {
+    "author": "HunteR4708",
+    "title": "Gas Start",
+    "url": "https://freesound.org/people/HunteR4708/sounds/256510/",
+    "preview": "https://cdn.freesound.org/previews/256/256510_4772965-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "531566": {
+    "author": "patchytherat",
+    "title": "puddle footsteps.wav",
+    "url": "https://freesound.org/people/patchytherat/sounds/531566/",
+    "preview": "https://cdn.freesound.org/previews/531/531566_5911297-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "185779": {
+    "author": "txirimiri",
+    "title": "Unrolling a toilet paper roll",
+    "url": "https://freesound.org/people/txirimiri/sounds/185779/",
+    "preview": "https://cdn.freesound.org/previews/185/185779_3061860-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "181718": {
+    "author": "keweldog",
+    "title": "whistling teapot.wav",
+    "url": "https://freesound.org/people/keweldog/sounds/181718/",
+    "preview": "https://cdn.freesound.org/previews/181/181718_3153523-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
    }
   },
   "files": {
@@ -999,6 +1034,13 @@
     "237379",
     "802695"
    ],
+   "fire_ignite": [
+    "248237",
+    "256510"
+   ],
+   "fire_out": [
+    "256510"
+   ],
    "fridge_alarm": [
     "219506"
    ],
@@ -1018,6 +1060,9 @@
    ],
    "kettle_click": [
     "469124"
+   ],
+   "kettle_whistle": [
+    "181718"
    ],
    "microwave_beep": [
     "219506"
@@ -1041,11 +1086,17 @@
     "136778",
     "397548"
    ],
+   "paper_unroll": [
+    "185779"
+   ],
    "piano_note": [
     "83134"
    ],
    "plug_pull": [
     "143619"
+   ],
+   "puddle_slip": [
+    "531566"
    ],
    "radio_tune": [
     "259706"

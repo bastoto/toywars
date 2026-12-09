@@ -66,6 +66,11 @@ SOURCES = {
     180687: ('DapperDaniel', 3363535, 'Curtains'),
     630491: ('jimbo555', 10616645, 'Toilet Lid Close.wav'),
     702997: ('Funky_Audio', 14953219, 'TOONTwang_door stopper twangs_Funky Audio_FASS.wav'),
+    248237: ('JarredGibb', 4056007, 'Match - Strike and Light 01.wav'),
+    256510: ('HunteR4708', 4772965, 'Gas Start'),
+    531566: ('patchytherat', 5911297, 'puddle footsteps.wav'),
+    185779: ('txirimiri', 3061860, 'Unrolling a toilet paper roll'),
+    181718: ('keweldog', 3153523, 'whistling teapot.wav'),
 }
 bw.FREESOUND.update(SOURCES)
 
@@ -186,7 +191,18 @@ def bathroom():
     return o
 
 
-DESIGNS = [kitchen, living, bathroom]
+def milestone_c():
+    o = {}
+    # the fire: a match strike, then the gas whoomp of the logs catching; out: a soft gas hiss
+    o["fire_ignite"] = one(at(2.4, (take(248237, 1.09, 1.0, "fire_ignite"), 0.0, -2.0), (take(256510, 2.92, 1.3, "fire_ignite", fout=0.6), 0.55, 0.0)))
+    o["fire_out"] = one(take(256510, 0.18, 1.2, "fire_out", snap=0.0, fout=0.7), QUIET)
+    o["puddle_slip"] = one(take(531566, 2.68, 0.5, "puddle_slip"))
+    o["paper_unroll"] = one(take(185779, 2.2, 1.6, "paper_unroll", fout=0.5), QUIET)
+    o["kettle_whistle"] = one(take(181718, 6.0, 2.6, "kettle_whistle", snap=0.0, fout=0.6))
+    return o
+
+
+DESIGNS = [kitchen, living, bathroom, milestone_c]
 
 
 def manifest():
