@@ -35,6 +35,7 @@ const THEME_SETS := {
 	"kitchen": {"bed": "room_tone", "bed_db": -25.0, "emit": [["fridge", "fridge"], ["drip", "sink"], ["clock", "clock"]]},
 	"bathroom": {"bed": "room_tone", "bed_db": -27.0, "emit": [["drip", "tap"], ["drip", "bath"], ["pipes", "wall"], ["fan", "ceiling"]]},
 	"living_room": {"bed": "room_tone", "bed_db": -26.0, "emit": [["tv", "tv"], ["fire", "fire"], ["clock_big", "clock"]]},
+	"hallway": {"bed": "room_tone", "bed_db": -28.0, "emit": [["pipes", "wall"], ["clock", "clock"]]},   # apartment hub (house lane)
 }
 const WINDOW_SETS := {
 	"day_morning": [["birds_busy", "window"]],
@@ -101,7 +102,8 @@ func _ready() -> void:
 	if bed.stream:
 		bed.play(randf() * bed.stream.get_length())
 	var list: Array = (ts.emit as Array).duplicate()
-	list.append_array(WINDOW_SETS.get(str(mood.get("audio", "day")), WINDOW_SETS["day"]))
+	if MapBuilder.has_window(room):   # (the apartment hallway has none)
+		list.append_array(WINDOW_SETS.get(str(mood.get("audio", "day")), WINDOW_SETS["day"]))
 	for e in room.get("sounds", []):
 		list.append([str(e.get("type", "")), MapBuilder.v3(e.get("pos"))])
 	for e in list:

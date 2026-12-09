@@ -3177,10 +3177,13 @@ func _shell_sig(root: Node) -> Dictionary:
 ## Nav reachability per room: paths from every spawn to the hill, both flag bases and every toy.
 ## A target counts as reachable when the path ends within 3 units of it (same level).
 func sc_navcheck(dev: Node) -> void:
-	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room")).split("+", false)
+	var rooms: Array = str(dev.args.get("rooms", "bedroom+kitchen+bathroom+living_room+apartment")).split("+", false)
 	for room in rooms:
 		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": room})
 		await dev.wait(0.6)
+		if m.house != null:
+			await _house_navcheck(dev, m) # the connected apartment (house block at the end of this file)
+			continue
 		var targets := {"hill": m.info.hill.pos}
 		for f in m.info.flags:
 			targets["flag%d" % f.team] = f.pos
@@ -4829,3 +4832,324 @@ func sc_video(dev: Node) -> void:
 		me.camera_fps = bool(s[0])
 		await dev.frames(int(float(s[1]) * fps))
 	dev.log_line("VIDEO_END frame=%d  %s | %s" % [Engine.get_frames_drawn(), m.mode.hud_text(me), m.mode.status_text(me)])
+
+# --- house ---
+# The connected apartment (house lane, docs/HOUSE.md):
+#   shot.ps1 -Scenario apartment [-Low] [-Extra "--tod=night"]       walkthrough of every room and doorway:
+#        screenshots, streaming log, room load times (worst frame), frame-time spikes, memory per stop
+#   shot.ps1 -Scenario house_budget [-Low] [-Extra "--at=living_room"]   budget check with a room + its neighbours
+#   shot.ps1 -Scenario house_diff -Headless                            the four rooms' shells vs main's builder
+#   shot.ps1 -Scenario navcheck -Extra "--rooms=apartment"             paths between every room
+
+## Frame-time recorder (hitches while rooms stream).
+class HouseFrameProbe extends Node:
+	var times: Array[float] = []
+	func _process(dt: float) -> void:
+		times.append(dt * 1000.0)
+	func summary(dev: Node, tag: String) -> void:
+		if times.is_empty():
+			return
+		var s := times.duplicate()
+		s.sort()
+		var n := s.size()
+		var over := s.filter(func(x: float) -> bool: return x > 50.0).size()
+		dev.log_line("FRAMES %s: %d frames, median %.1f ms, p99 %.1f ms, max %.1f ms, >50 ms: %d" % [tag, n, s[n / 2], s[mini(n - 1, int(n * 0.99))], s[n - 1], over])
+		times.clear()
+
+
+## Moves a pawn along the nav path to `to` at `speed` units/s (a camera tour: positions are set, no physics).
+func _house_walk(dev: Node, m: Match, pawn: Node3D, rc: RemoteController, to: Vector3, speed := 18.0) -> void:
+	var pts := m.nav_path(pawn.global_position, to)
+	if pts.size() < 2 or pts[pts.size() - 1].distance_to(to) > 4.0:
+		pts = PackedVector3Array([pawn.global_position, to])
+	for i in range(1, pts.size()):
+		var a: Vector3 = pawn.global_position
+		var b: Vector3 = pts[i]
+		var dist := a.distance_to(b)
+		var steps := maxi(1, int(dist / (speed / 60.0)))
+		var yaw := atan2(-(b - a).x, -(b - a).z) if Vector2(b.x - a.x, b.z - a.z).length() > 0.1 else rc.aim_yaw
+		rc.set_aim(yaw, -0.12)
+		for k in steps:
+			pawn.global_position = a.lerp(b, float(k + 1) / steps) + Vector3.UP * 0.1
+			if pawn is CharacterBody3D:
+				(pawn as CharacterBody3D).velocity = Vector3.ZERO
+			await get_tree().physics_frame
+	pawn.reset_physics_interpolation()
+
+
+## Waits until a room is loaded and its door to the hallway is open (max `sec`).
+func _house_wait_open(dev: Node, h: House, room: String, sec := 8.0) -> bool:
+	var t := 0.0
+	while t < sec:
+		if h.is_loaded(room) and h.is_loaded(Apartment.HUB):
+			var open := true
+			for g in h._gates:
+				if (g.door.b == room) and bool(g.closed):
+					open = false
+			if open:
+				return true
+		await dev.wait(0.1)
+		t += 0.1
+	return false
+
+
+func _house_mem(dev: Node, h: House, tag: String) -> void:
+	dev.ws_now()
+	var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	dev._track_peaks(mem)
+	dev.log_line("MEM %s: rooms [%s] ws=%.0f MB static=%.0f MB vid=%.0f MB draws=%d nodes=%d" % [tag, ", ".join(h.rooms_loaded.keys()), dev.ws_mb, mem,
+		Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),
+		Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+
+
+func _house_shot(dev: Node, name: String) -> void:
+	if DisplayServer.get_name() != "headless":   # (no frames are drawn headless: dev.shot would wait forever)
+		await dev.shot(name)
+
+
+## Room-local point -> world.
+func _house_pt(h: House, room: String, local: Vector3) -> Vector3:
+	return (h.recs[room].xform as Transform3D) * local
+
+
+func sc_apartment(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "time_of_day": str(dev.args.get("tod", "afternoon")),
+		"time_limit": 9999.0, "score_limit": 99999})
+	var h := m.house
+	if h == null:
+		dev.log_line("FAIL: no house")
+		return
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 99999.0
+	me.camera_fps = false
+	var pawn: Node3D = me.trooper
+	var probe := HouseFrameProbe.new()
+	add_child(probe)
+	dev.log_line("start: loaded [%s]" % ", ".join(h.rooms_loaded.keys()))
+	for id in h.stats:
+		dev.log_line("LOAD %s at start: %.0f ms" % [id, h.stats[id].ms])
+	await dev.wait(1.5)
+	_house_mem(dev, h, "start")
+	var hall := Apartment.HUB
+	var hs: Vector3 = h.recs[hall].size
+	# hallway overviews
+	dev.camera_at(0, _house_pt(h, hall, Vector3(-74, 40, 26)), _house_pt(h, hall, Vector3(30, 8, -6)))
+	await dev.wait(0.6)
+	await _house_shot(dev, "hall_overview_w")
+	dev.camera_at(0, _house_pt(h, hall, Vector3(74, 40, -26)), _house_pt(h, hall, Vector3(-30, 8, 6)))
+	await dev.wait(0.6)
+	await _house_shot(dev, "hall_overview_e")
+	dev.camera_at(0, _house_pt(h, hall, Vector3(-30, 6, 8)), _house_pt(h, hall, Vector3(-56, 70, -24)))
+	await dev.wait(0.4)
+	await _house_shot(dev, "hall_cabinet")
+	dev.camera_release(0)
+	probe.times.clear()
+	var order := str(dev.args.get("order", "bedroom+bathroom+living_room+kitchen")).split("+", false)
+	for room: String in order:
+		var d: Dictionary = {}
+		for dd in h.doors:
+			if dd.b == room:
+				d = dd
+		var n: Vector3 = d.normal
+		var dp: Vector3 = d.pos
+		dev.log_line("--- %s" % room)
+		# walk to the hallway side of the door (the room streams in on the way)
+		await _house_walk(dev, m, pawn, rc, dp - n * 16.0, 18.0)
+		var ok := await _house_wait_open(dev, h, room)
+		dev.log_line("door %s open: %s" % [room, ok])
+		dev.camera_at(0, dp - n * 34.0 + Vector3.UP * 12.0 + (d.tangent as Vector3) * 8.0, dp + n * 30.0 + Vector3.UP * 8.0)
+		await dev.wait(0.5)
+		await _house_shot(dev, "door_%s_from_hall" % room)
+		dev.camera_release(0)
+		# into the room
+		var rs: Vector3 = h.recs[room].size
+		await _house_walk(dev, m, pawn, rc, h.marker(room + ".spawn").origin, 18.0)
+		await dev.wait(0.6)
+		await _house_shot(dev, "%s_player" % room)
+		dev.camera_at(0, _house_pt(h, room, Vector3(rs.x * 0.36, rs.y * 0.7, rs.z * 0.38)), _house_pt(h, room, Vector3(-rs.x * 0.15, 6, -rs.z * 0.2)))
+		await dev.wait(0.5)
+		await _house_shot(dev, "%s_overview" % room)
+		dev.camera_at(0, _house_pt(h, room, Vector3(-rs.x * 0.3, 4.0, rs.z * 0.3)), _house_pt(h, room, Vector3(rs.x * 0.2, 6, -rs.z * 0.2)))
+		await dev.wait(0.4)
+		await _house_shot(dev, "%s_toy" % room)
+		_house_mem(dev, h, room)
+		# back to the door, looking out into the hallway
+		await _house_walk(dev, m, pawn, rc, dp + n * 14.0, 18.0)
+		dev.camera_at(0, dp + n * 30.0 + Vector3.UP * 12.0 - (d.tangent as Vector3) * 6.0, dp - n * 30.0 + Vector3.UP * 8.0)
+		await dev.wait(0.5)
+		await _house_shot(dev, "door_%s_from_room" % room)
+		dev.camera_release(0)
+		await _house_walk(dev, m, pawn, rc, _house_pt(h, hall, Vector3(0, 0, 0)), 18.0)
+		await dev.wait(0.5)
+	probe.summary(dev, "walkthrough")
+	# fast pass (a racer-speed sweep): streaming must keep up
+	await _house_walk(dev, m, pawn, rc, _house_pt(h, hall, Vector3(-70, 0, 0)), 40.0)
+	await _house_walk(dev, m, pawn, rc, _house_pt(h, hall, Vector3(70, 0, 0)), 40.0)
+	await _house_walk(dev, m, pawn, rc, _house_pt(h, hall, Vector3(-70, 0, 0)), 40.0)
+	await dev.wait(2.0)
+	probe.summary(dev, "fast sweep")
+	_house_mem(dev, h, "end")
+	for id in h.stats:
+		var st: Dictionary = h.stats[id]
+		dev.log_line("LOAD %s: last %.0f ms over %d frames, work %.0f ms, worst frame %.1f ms, loads %d, %d props" % [id, st.ms, st.frames, st.work_ms, st.slice_max_ms, st.loads, st.phys])
+	for e in h.events:
+		dev.log_line("  stream " + e)
+	var names := h.marker_names()
+	dev.log_line("markers (%d): %s" % [names.size(), ", ".join(names)])
+
+
+## Memory budget with the apartment: the player stands at --at (a room, default the living room: its
+## neighbours load around it), --pins=a+b keeps more rooms loaded. Same metrics as `budget`.
+func sc_house_budget(dev: Node) -> void:
+	var dur := float(dev.args.get("dur", "30"))
+	var at := str(dev.args.get("at", "living_room"))
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "0")), "map": "apartment", "house_start": at,
+		"time_limit": dur + 120.0, "score_limit": 99999})
+	var h := m.house
+	for p in m.local_participants():
+		dev.script_controller(p)
+		p.trooper.invulnerable_time = 99999.0
+	for id in str(dev.args.get("pins", "")).split("+", false):
+		h.preload_room(id)
+	var t := 0.0
+	var pipes_mid := 0
+	while t < dur:
+		await dev.wait(5.0)
+		t += 5.0
+		dev.ws_now()
+		dev._track_peaks(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
+		if t <= dur - 15.0:
+			pipes_mid = int(dev.snapshot().pipelines)
+	dev.log_line("rooms loaded: %s" % ", ".join(h.rooms_loaded.keys()))
+	var bd: Dictionary = dev.breakdown("house_budget")
+	var s: Dictionary = dev.snapshot()
+	var measured := {
+		"ws": dev.peaks.ws, "mem": dev.peaks.mem, "vid": dev.peaks.vid, "tex_res": bd.tex_mb, "nodes": dev.peaks.nodes,
+		"objs": dev.peaks.objs, "draws": dev.peaks.draws, "shaders": bd.draw_shaders, "pipelines_late": int(s.pipelines) - pipes_mid, "orphans": s.orphans,
+	}
+	if not MemBudget.check(dev, MemBudget.profile_name(1), measured):
+		dev.exit_code = 4
+
+
+## The shells of the four rooms against main's monolithic builder (shots/old_map_builder.gd, see roomdiff)
+## built with and without the apartment's door openings: without them they must be identical.
+func sc_house_diff(dev: Node) -> void:
+	var old_path := str(dev.args.get("old", "res://shots/old_map_builder.gd"))
+	if not FileAccess.file_exists(old_path):
+		dev.log_line("house_diff: missing %s" % old_path)
+		return
+	var old: Script = load(old_path)
+	var total := 0
+	for id in ["bedroom", "kitchen", "bathroom", "living_room"]:
+		var room: Dictionary = MapLibrary.get_map(id).room
+		var size := MapBuilder.v3(room.size)
+		var a := Node3D.new()
+		var b := Node3D.new()
+		get_tree().root.add_child(a)
+		get_tree().root.add_child(b)
+		old.call("_room", room, size, a)
+		MapBuilder._room(room, size, b)
+		MeshMerge.merge(a.get_child(0) as Node3D)
+		MeshMerge.merge(b.get_child(0) as Node3D)
+		var sa := _shell_sig(a)
+		var sb := _shell_sig(b)
+		var diffs := 0
+		for k in sa:
+			if not sb.has(k) or str(sa[k]) != str(sb[k]):
+				diffs += 1
+				dev.log_line("DIFF %s %s\n  old %s\n  new %s" % [id, k, str(sa[k]), str(sb.get(k, "-"))])
+		for k in sb:
+			if not sa.has(k):
+				diffs += 1
+				dev.log_line("DIFF %s %s only in new" % [id, k])
+		dev.log_line("house_diff %s: %d groups, %d differences -> %s" % [id, sa.size(), diffs, "IDENTICAL" if diffs == 0 else "DIFFERENT"])
+		total += diffs
+		a.queue_free()
+		b.queue_free()
+		await dev.wait(0.2)
+	dev.log_line("house_diff RESULT: %s" % ("IDENTICAL" if total == 0 else "DIFFERENT"))
+
+
+## navcheck for the apartment: every room loaded (pinned), then paths from the hallway spawn to each
+## room's floor markers and between every pair of rooms.
+func _house_navcheck(dev: Node, m: Match) -> void:
+	var h := m.house
+	for id in h.recs:
+		h.preload_room(id)
+	var t := 0.0
+	while t < 40.0 and not (h.rooms_loaded.size() == h.recs.size() and h.nav_ready_for(h.recs.keys())):
+		await dev.wait(0.25)
+		t += 0.25
+	await dev.wait(0.5)
+	dev.log_line("apartment: rooms %s, nav regions ready after %.1f s" % [str(h.rooms_loaded.keys()), t])
+	var floor_marks: Array = []
+	for name in h.marker_names():
+		var xf := h.marker(name)
+		if xf.origin.y < 1.0:
+			floor_marks.append(name)
+	var from := h.marker("hallway.spawn").origin
+	var bad := 0
+	var total := 0
+	for name in floor_marks:
+		var to := h.marker(name).origin
+		var path := m.nav_path(from, to)
+		total += 1
+		var end: Vector3 = path[path.size() - 1] if path.size() > 0 else from
+		if end.distance_to(to) > 3.0:
+			bad += 1
+			dev.log_line("  apartment: hallway.spawn -> %s %s ends at %s (miss %.1f)" % [name, str(to.snapped(Vector3.ONE)), str(end.snapped(Vector3.ONE)), end.distance_to(to)])
+	for a in ["bedroom", "kitchen", "bathroom", "living_room"]:
+		for b in ["bedroom", "kitchen", "bathroom", "living_room"]:
+			if a == b:
+				continue
+			var pa := h.marker(a + ".spawn").origin
+			var pb := h.marker(b + ".spawn").origin
+			var path := m.nav_path(pa, pb)
+			total += 1
+			var end: Vector3 = path[path.size() - 1] if path.size() > 0 else pa
+			if end.distance_to(pb) > 3.0:
+				bad += 1
+				dev.log_line("  apartment: %s.spawn -> %s.spawn ends at %s (miss %.1f)" % [a, b, str(end.snapped(Vector3.ONE)), end.distance_to(pb)])
+			elif a == "bedroom" and b == "kitchen":
+				var rooms_on := {}
+				for q in path:
+					rooms_on[h.room_of(q)] = true
+				dev.log_line("  bedroom -> kitchen: %d points through %s, length %.0f" % [path.size(), str(rooms_on.keys()), _path_len(path)])
+	for e in h.events:
+		if e.contains("nav "):
+			dev.log_line("  " + e)
+	dev.log_line("navcheck apartment: %d/%d paths reach their target (%d polys in %d regions)" % [total - bad, total, h.nav_polygons(), h._nav.size()])
+
+
+func _path_len(p: PackedVector3Array) -> float:
+	var l := 0.0
+	for i in range(1, p.size()):
+		l += p[i - 1].distance_to(p[i])
+	return l
+
+
+## Where a room's shell build time goes (headless): house shell vs decor vs merge, cold and warm.
+func sc_house_prof(dev: Node) -> void:
+	var recs := Apartment.rooms()
+	for pass_i in 2:
+		for id in recs:
+			var room: Dictionary = recs[id].room
+			var size: Vector3 = recs[id].size
+			var shell := Node3D.new()
+			var t0 := Time.get_ticks_usec()
+			MapBuilder._house_shell(room, size, shell)
+			var t1 := Time.get_ticks_usec()
+			if MapBuilder.theme_of(room) == "bedroom":
+				MapBuilder._bedroom_decor(size, shell)
+			elif MapBuilder.theme_of(room) == "hallway":
+				HallwayRoom.decor(room, size, shell)
+			else:
+				HouseProps.decor(MapBuilder.theme_of(room), room, size, shell)
+			var t2 := Time.get_ticks_usec()
+			MeshMerge.merge(shell)
+			var t3 := Time.get_ticks_usec()
+			dev.log_line("prof pass %d %s: shell %.0f ms, decor %.0f ms, merge %.0f ms, nodes %d" % [pass_i, id, (t1 - t0) / 1000.0, (t2 - t1) / 1000.0, (t3 - t2) / 1000.0, shell.find_children("*", "", true, false).size()])
+			shell.free()
+		if pass_i == 0:
+			WorldBatch.trim_mesh_cache()

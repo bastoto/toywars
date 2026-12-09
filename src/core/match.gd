@@ -33,6 +33,7 @@ var _by_id := {}
 var _next_net_id := 1
 var _next_pid := 0
 var map_data := {}
+var house: House = null              ## the connected apartment (src/map/house); null on single-room maps
 var client_mode := false            ## online client: no simulation, state comes from the server
 var _pawn_by_net := {}               ## client: net id -> Pawn
 var props_by_id := {}                ## physics props (same ids on server and clients)
@@ -57,6 +58,7 @@ func _ready() -> void:
 	else:
 		map_data = MapLibrary.get_map(str(map_cfg))
 	info = MapBuilder.build(map_data, world_root)
+	house = info.get("house") # (house lane hook: the apartment streams its rooms and owns their nav meshes)
 	for pp in info.get("props", []):
 		props_by_id[(pp as PhysicsProp).prop_id] = pp
 	_create_views_root()
@@ -691,6 +693,9 @@ var nav_ready := false
 
 ## Bakes a nav mesh from the room's static colliders (runs once at match start).
 func _bake_navigation() -> void:
+	if house != null:
+		nav_ready = true # (house lane hook: each apartment room bakes its own region as it loads)
+		return
 	var t0 := Time.get_ticks_msec()
 	var nm := NavigationMesh.new()
 	nm.cell_size = 0.25

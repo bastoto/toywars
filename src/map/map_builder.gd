@@ -16,6 +16,8 @@ static func v3(a: Variant, fallback := Vector3.ZERO) -> Vector3:
 
 ## Builds everything under `parent`. Returns {spawns: [{team, xform}], toys: [{type, xform}], flags, hill, size}.
 static func build(map: Dictionary, parent: Node3D) -> Dictionary:
+	if map.has("apartment"):
+		return House.create(map, parent) # the connected apartment streams its rooms (src/map/house)
 	var t0 := Time.get_ticks_usec()
 	var room: Dictionary = map.get("room", {})
 	var size := v3(room.get("size", [144, 92, 112]))
@@ -114,6 +116,46 @@ static func door_of(room: Dictionary) -> Dictionary:
 	return {"x": float(dr.get("x", 44.0))}
 
 
+## Real door openings (the connected apartment, src/map/house): wall ("s", "n", "w", "e") -> [{at, w, h, data}].
+## `at` runs along x on the north / south walls and along z on the west / east walls. Empty on the
+## single-room maps: their door is decorative and their shell is exactly the one they always had.
+static func openings_of(room: Dictionary) -> Dictionary:
+	var out := {}
+	for o: Dictionary in room.get("openings", []):
+		var wall := str(o.get("wall", "s"))
+		if not out.has(wall):
+			out[wall] = []
+		(out[wall] as Array).append({"at": float(o.get("at", 0.0)), "w": float(o.get("w", 30.0)), "h": float(o.get("h", 72.0)), "data": o})
+	return out
+
+
+## false for a room without a window (room.window = {none: true}: the apartment hallway).
+static func has_window(room: Dictionary) -> bool:
+	return not bool((room.get("window", {}) as Dictionary).get("none", false))
+
+
+## A wall split around door holes: full-height pieces between the holes and a lintel over each one.
+## along_x: the wall runs along x (north / south walls), else along z. centre = the wall's centre (y ignored).
+static func _holed_wall(shell: Node3D, along_x: bool, length: float, h: float, t: float, centre: Vector3, holes: Array, mat: Material) -> void:
+	var list := holes.duplicate()
+	list.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.at) < float(b.at))
+	var cur := -length * 0.5
+	var piece := func(a0: float, a1: float, y0: float, y1: float) -> void:
+		if a1 - a0 < 0.01 or y1 - y0 < 0.01:
+			return
+		var mid := (a0 + a1) * 0.5
+		var sz := Vector3(a1 - a0, y1 - y0, t) if along_x else Vector3(t, y1 - y0, a1 - a0)
+		var pos := Vector3(mid, (y0 + y1) * 0.5, centre.z) if along_x else Vector3(centre.x, (y0 + y1) * 0.5, mid)
+		_static_box(shell, sz, pos, mat, 0.05)
+	for hole: Dictionary in list:
+		var lo := float(hole.at) - float(hole.w) * 0.5
+		var hi := float(hole.at) + float(hole.w) * 0.5
+		piece.call(cur, lo, 0.0, h)
+		piece.call(lo, hi, float(hole.h), h)
+		cur = hi
+	piece.call(cur, length * 0.5, 0.0, h)
+
+
 ## Room shell = the house (same in every room: floor, walls with the north window, frame, sill, glass
 ## collider, curtains, garden and sky, ceiling, mouldings, door) + the decor of the room's theme.
 static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
@@ -124,6 +166,8 @@ static func _room(room: Dictionary, size: Vector3, parent: Node3D) -> void:
 	_house_shell(room, size, shell)
 	if theme == "bedroom":
 		_bedroom_decor(size, shell)
+	elif theme == "hallway":
+		HallwayRoom.decor(room, size, shell) # src/map/house/hallway.gd
 	else:
 		HouseProps.decor(theme, room, size, shell) # src/map/rooms/*
 	if Settings.quality >= 2:
@@ -138,15 +182,28 @@ static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void
 	var hw := w * 0.5
 	var hd := d * 0.5
 	# floor
-	var floor_mat := RoomMats.floor(theme, size)
+	var floor_mat := HallwayRoom.floor_mat(size) if theme == "hallway" else RoomMats.floor(theme, size)
 	_static_box(shell, Vector3(w + WALL_T * 2, 4, d + WALL_T * 2), Vector3(0, -2, 0), floor_mat, 0.1)
 	# wallpaper / paint / tiles
-	var wp := RoomMats.walls(theme, room)
+	var wp: ShaderMaterial = HallwayRoom.walls_mat() if theme == "hallway" else RoomMats.walls(theme, room)
 	var t := WALL_T
-	# south, west, east walls (full)
-	_static_box(shell, Vector3(w + t * 2, h, t), Vector3(0, h * 0.5, hd + t * 0.5), wp, 0.05)
-	_static_box(shell, Vector3(t, h, d), Vector3(-hw - t * 0.5, h * 0.5, 0), wp, 0.05)
-	_static_box(shell, Vector3(t, h, d), Vector3(hw + t * 0.5, h * 0.5, 0), wp, 0.05)
+	# south, west, east walls (full; split around the door openings of the connected apartment)
+	var holes := openings_of(room)
+	if holes.has("s"):
+		_holed_wall(shell, true, w + t * 2, h, t, Vector3(0, 0, hd + t * 0.5), holes.s, wp)
+	else:
+		_static_box(shell, Vector3(w + t * 2, h, t), Vector3(0, h * 0.5, hd + t * 0.5), wp, 0.05)
+	if holes.has("w"):
+		_holed_wall(shell, false, d, h, t, Vector3(-hw - t * 0.5, 0, 0), holes.w, wp)
+	else:
+		_static_box(shell, Vector3(t, h, d), Vector3(-hw - t * 0.5, h * 0.5, 0), wp, 0.05)
+	if holes.has("e"):
+		_holed_wall(shell, false, d, h, t, Vector3(hw + t * 0.5, 0, 0), holes.e, wp)
+	else:
+		_static_box(shell, Vector3(t, h, d), Vector3(hw + t * 0.5, h * 0.5, 0), wp, 0.05)
+	if not has_window(room):
+		HouseShell.no_window(room, size, shell, holes, wp) # hallway: no window, plain north wall
+		return
 	# north wall with a window opening (room.window overrides, see window_of)
 	var wnd := window_of(room)
 	var win_w: float = wnd.w
@@ -219,6 +276,9 @@ static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void
 	_static_box(shell, Vector3(w + t * 2, t, d + t * 2), Vector3(0, h + t * 0.5, 0), RoomMats.ceiling(), 0.05)
 	# skirting boards with a rounded top bead, chair rail, crown moulding (one batched material)
 	var base := RoomMats.trim()
+	if not holes.is_empty():
+		HouseShell.trims_and_doors(room, size, shell, holes, wnd) # apartment: trims split at the openings, door frames
+		return
 	var door_x: float = door_of(room).x
 	var runs := [ # [length, centre, axis-is-x, inward normal]
 		[w, Vector3(0, 0, hd), true, Vector3(0, 0, -1)],

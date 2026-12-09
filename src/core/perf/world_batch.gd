@@ -25,6 +25,9 @@ const CELL := 48.0                 ## chunk size (units; a trooper is 1.8 tall, 
 const SHADOW_MAT_COLOR := Color(1, 1, 1)
 
 static var enabled := true         ## tests can turn the pass off (--no-batch)
+## Render layer of the static meshes to batch and of the chunks made (the apartment's rooms each sit on
+## their own layer, src/map/house; 1 everywhere else). Movable props stay on layer 1.
+static var batch_layer := 1
 static var last_stats := {}
 
 var _dyn_chunks: Array[Dictionary] = []    ## {mesh: ArrayMesh, mi: MeshInstance3D, aabb: AABB (chunk space), inv: Transform3D}
@@ -215,7 +218,7 @@ func _add_item(mi: MeshInstance3D, root_inv: Transform3D, body: PhysicsProp, out
 		return
 	if mi.material_overlay != null or mi.transparency > 0.0 or mi.visibility_range_end > 0.0 or mi.visibility_range_begin > 0.0:
 		return
-	if mi.layers != 1 or mi.get_script() != null or mesh.get_surface_count() != 1:
+	if mi.layers != (1 if body != null else batch_layer) or mi.get_script() != null or mesh.get_surface_count() != 1:
 		return # (multi-surface meshes stay as they are: a partly merged mesh can't be emptied)
 	if mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 		return
@@ -308,6 +311,7 @@ func _build(root: Node3D) -> void:
 		mi.material_override = first.mat
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF if proxied else cast
 		mi.transform = space_xf
+		mi.layers = batch_layer
 		add_child(mi)
 		if is_dyn:
 			var ci := _dyn_chunks.size()
@@ -393,6 +397,7 @@ func _build_cells(shadow_src: Dictionary, proxies_on: bool, occluders_on: bool) 
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED # (SDFGI: the visible chunks carry the albedo)
+			mi.layers = batch_layer
 			add_child(mi)
 			n.x += 1
 		if occluders_on:
