@@ -103,3 +103,8 @@ static func alarm_clock(b: Node3D, lid: String, at: Vector3, rot: float) -> void
 			tw.tween_property(root, "position:y", at.y, 0.1)
 		InteractFx.sound("toaster_tick", n.focus_global(), -6.0)
 	p.finish()
+
+
+## Kept for callers outside the lane (the house lane's hallway.light_switch): the switch lives in light_switch.gd.
+static func switch_cord(b: Node3D, lid: String, wall: Vector3, rot: float) -> Node3D:
+	return load(OBJ + "light_switch.gd").make(b, lid, wall, rot)
