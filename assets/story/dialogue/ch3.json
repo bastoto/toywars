@@ -355,5 +355,50 @@
 				"fr": "Mon chou, je n'ai même pas commencé."
 			}
 		]
+	},
+	"c3_laundry_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "The round door. It hums at night. Socks go in two by two and come out one by one.",
+				"fr": "La porte ronde. Elle ronronne la nuit. Les chaussettes entrent par deux et ressortent une par une."
+			},
+			{
+				"who": "gobble",
+				"en": "If I can roar at ducks, I can look at a washing machine. Probably. Stay close.",
+				"fr": "Si j'ai pu rugir sur des canards, je peux regarder une machine à laver. Sûrement. Reste près de moi."
+			}
+		]
+	},
+	"c3_laundry_close": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "It's... smaller up close. Everything is smaller up close.",
+				"fr": "Elle est... plus petite de près. Tout est plus petit de près."
+			}
+		]
+	},
+	"c3_laundry_sock": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "One stripy sock. Stuck in the rubber seal. That's the whole monster.",
+				"fr": "Une chaussette à rayures. Coincée dans le joint en caoutchouc. Voilà tout le monstre."
+			},
+			{
+				"who": "gobble",
+				"en": "Oh. Oh, I feel silly. And brave. Both. Is that allowed?",
+				"fr": "Oh. Oh, je me sens bête. Et courageux. Les deux. C'est permis ?"
+			},
+			{
+				"who": "pip",
+				"en": "That's mostly what brave is.",
+				"fr": "C'est surtout ça, le courage."
+			}
+		]
 	}
 }

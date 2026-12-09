@@ -428,5 +428,25 @@
 				"fr": "Son écriture. Il cachait des pièces partout, comme des miettes de pain. Comme s'il savait que quelqu'un viendrait chercher."
 			}
 		]
+	},
+	"c4_channels_fox": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "That's it. The fox who keeps a lantern for the lost. Noa knew every word.",
+				"fr": "C'est lui. Le renard qui garde une lanterne pour ceux qui se perdent. Noa connaissait chaque réplique."
+			},
+			{
+				"who": "bramble",
+				"en": "Grandpa got the idea for Lumen from this, I think. A light that looks after you.",
+				"fr": "Papi a eu l'idée de Lumen grâce à ça, je crois. Une lumière qui veille sur toi."
+			},
+			{
+				"who": "pip",
+				"en": "Then somewhere in Lumen there's a fox who wants to help.",
+				"fr": "Alors, quelque part dans Lumen, il y a un renard qui veut aider."
+			}
+		]
 	}
 }

@@ -87,6 +87,11 @@
 			"patch": {
 				"on": true
 			}
+		},
+		{
+			"do": "contents",
+			"id": "bathroom.washing_machine",
+			"item": "odd_sock"
 		}
 	],
 	"on_interact": {
@@ -428,7 +433,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c3_steam"
+					"id": "c3_laundry"
 				}
 			]
 		},
@@ -484,6 +489,81 @@
 							"do": "chapter_end"
 						}
 					]
+				}
+			]
+		},
+		{
+			"id": "c3_laundry",
+			"main": true,
+			"title": "The Sock Monster",
+			"title_fr": "Le monstre à chaussettes",
+			"desc": "Gobble says something lives in the washing machine and eats one sock of every pair. He wants to face it.",
+			"desc_fr": "Gobble dit que quelque chose vit dans la machine à laver et mange une chaussette de chaque paire. Il veut l'affronter.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_laundry_intro"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Gobble: it's his fear to face",
+					"text_fr": "Prends Gobble : c'est sa peur à lui",
+					"kind": "dino"
+				},
+				{
+					"type": "goto",
+					"text": "Walk Gobble up to the washing machine",
+					"text_fr": "Amène Gobble jusqu'à la machine à laver",
+					"marker": "bathroom.washer",
+					"kind": "dino",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_laundry_close",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Gobble: someone has to open the door",
+					"text_fr": "Descends de Gobble : il faut ouvrir la porte"
+				},
+				{
+					"type": "collect",
+					"text": "Open the porthole and see what's inside",
+					"text_fr": "Ouvre le hublot et regarde ce qu'il y a dedans",
+					"item": "odd_sock",
+					"marker": "bathroom.washer"
+				},
+				{
+					"type": "deliver",
+					"text": "Show Gobble the 'monster'",
+					"text_fr": "Montre le « monstre » à Gobble",
+					"item": "odd_sock",
+					"toy": "gobble",
+					"radius": 8,
+					"consume": true,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_laundry_sock",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "sticker:k_odd_sock"
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_steam"
 				}
 			]
 		}

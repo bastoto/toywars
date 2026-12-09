@@ -684,6 +684,97 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c1_drill"
+				}
+			]
+		},
+		{
+			"id": "c1_drill",
+			"main": true,
+			"title": "Platoon Drill",
+			"title_fr": "Exercice du peloton",
+			"desc": "The sergeant won't let anyone through that door without one drill. Old habits.",
+			"desc_fr": "Le sergent ne laissera personne passer cette porte sans un exercice. Vieilles habitudes.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c1_drill_intro"
+				},
+				{
+					"type": "interact",
+					"text": "Pull the light cord: drill lights on",
+					"text_fr": "Tire le cordon : lumières d'exercice",
+					"target": "bedroom.light_switch",
+					"marker": "bedroom.door"
+				},
+				{
+					"type": "goto",
+					"text": "Fall in at the camp",
+					"text_fr": "Rassemblement au camp",
+					"marker": "bedroom.camp",
+					"radius": 8,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_drill_fallin",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"text": "Dash runs the orders: ride him",
+					"text_fr": "Dash porte les ordres : prends-le",
+					"kind": "racer"
+				},
+				{
+					"type": "goto",
+					"text": "Orders to the lookout at the bookshelf",
+					"text_fr": "Les ordres à la vigie, près de la bibliothèque",
+					"marker": "bedroom.bookshelf",
+					"kind": "racer",
+					"radius": 10
+				},
+				{
+					"type": "goto",
+					"text": "And back to the toy chest, flat out",
+					"text_fr": "Et retour au coffre à jouets, à fond",
+					"marker": "bedroom.toy_chest",
+					"kind": "racer",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_drill_time",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back on foot",
+					"text_fr": "Repasse à pied"
+				},
+				{
+					"type": "interact",
+					"text": "Last order: salute the empty night-light socket",
+					"text_fr": "Dernier ordre : salue la prise vide de la veilleuse",
+					"target": "bedroom.night_light",
+					"marker": "bedroom.bed",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_drill_salute",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c1_door"
 				}
 			]

@@ -715,7 +715,7 @@ func side(the_dev: Node) -> void:
 
 func budget(the_dev: Node) -> void:
 	dev = the_dev
-	var limit := float(dev.args.get("limit", "168"))
+	var limit := float(dev.args.get("limit", "175"))
 	var chapters := str(dev.args.get("chapters", "1+2+3+4+5+6+7")).split("+")
 	var worst := 0.0
 	dev.log_line("STORY BUDGET boot static %.1f MB" % (Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0))

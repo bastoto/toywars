@@ -571,6 +571,11 @@
 			"id": "k_mirror_steam",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "k_odd_sock",
+			"room": "",
+			"reward": true
 		}
 	]
 }
