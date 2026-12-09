@@ -16,10 +16,13 @@
 	],
 	"objectives": [
 		{
-			"type": "interact",
-			"target": "bedroom.clock",
-			"text": "Wind the alarm clock: dawn must not catch you asleep",
-			"text_fr": "Remonte le réveil : l'aube ne doit pas te trouver endormi"
+			"type": "state",
+			"target": "bedroom.curtains",
+			"key": "open",
+			"op": "==",
+			"value": false,
+			"text": "Draw Noa's curtains: dawn must not wake her",
+			"text_fr": "Tire les rideaux de Noa : l'aube ne doit pas la réveiller"
 		},
 		{
 			"type": "interact",
