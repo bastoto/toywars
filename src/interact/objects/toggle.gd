@@ -249,14 +249,12 @@ func _set_room_light(on: bool) -> void:
 			while parent.get_parent() is Node3D and not parent.has_meta("room_id") and parent != (m.world_root if m else null):
 				parent = parent.get_parent()
 			var lamp := _own_light
+			# local to the room node (above its centre, under the ceiling): no tree needed to place it
+			lamp.position = Vector3(0.0, size.y - 9.0, 0.0)
 			var place := func() -> void:
 				if is_instance_valid(parent) and is_instance_valid(lamp) and lamp.get_parent() == null:
 					parent.add_child(lamp)
-					lamp.global_position = Vector3(parent.global_position.x, parent.global_position.y + size.y - 9.0, parent.global_position.z)
-			# a room restored mid-build (house teleport) is still adding its children: add the lamp once it's ready
-			if parent.is_node_ready():
-				place.call()
-			else:
-				place.call_deferred()
+			# deferred: a room restored mid-build (house teleport) is still adding its children
+			place.call_deferred()
 		elif _own_light:
 			_own_light.visible = on

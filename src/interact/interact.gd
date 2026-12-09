@@ -59,6 +59,9 @@ func get_state(id: String) -> Dictionary:
 func set_state(id: String, patch: Dictionary) -> void:
 	if not Game.is_authority():
 		return
+	if id == "interact.fade":
+		_fade(float(patch.get("to", 1.0)), float(patch.get("time", 0.6)))
+		return
 	var old := get_state(id)
 	var s := old.duplicate(true)
 	s.merge(patch, true)
@@ -212,6 +215,8 @@ func begin_match(config: Dictionary) -> void:
 	_holds.clear()
 	_hl_on.clear()
 	_masks.clear()
+	if _fade_rect:
+		_fade_rect.color.a = 0.0
 	_dark_rooms.clear()
 	_enabled = bool(config.get("interactables", str(config.get("mode", "")) == "story"))
 	if not _enabled:
@@ -222,6 +227,30 @@ func begin_match(config: Dictionary) -> void:
 ## Versus with objects on (the opt-in): the fun extras (launch pads, puddles, loud distractions).
 func is_versus() -> bool:
 	return _enabled and auto_close
+
+
+# --- a screen fade the story data can drive through the Interact API ---------------------------------
+# {"do": "set_state", "id": "interact.fade", "patch": {"to": 1.0, "time": 0.6}} fades to black (to 0.0: back),
+# e.g. to hide a blocking room build behind a teleport (ch.7's morning). Local, cosmetic.
+var _fade_layer: CanvasLayer
+var _fade_rect: ColorRect
+var _fade_tween: Tween
+
+
+func _fade(to: float, time: float) -> void:
+	if _fade_layer == null:
+		_fade_layer = CanvasLayer.new()
+		_fade_layer.layer = 50
+		_fade_rect = ColorRect.new()
+		_fade_rect.color = Color(0, 0, 0, 0)
+		_fade_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_fade_layer.add_child(_fade_rect)
+		add_child(_fade_layer)
+	if _fade_tween:
+		_fade_tween.kill()
+	_fade_tween = create_tween()
+	_fade_tween.tween_property(_fade_rect, "color:a", clampf(to, 0.0, 1.0), maxf(time, 0.01))
 
 
 # --- Lumen's winding key: hallway.lantern rides on the story's lantern node ("Lumen") -------------------

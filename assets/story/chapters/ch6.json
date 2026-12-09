@@ -953,11 +953,11 @@
 					]
 				},
 				{
-					"type": "interact",
-					"target": "kitchen.cupboard_2",
-					"verb": "open",
-					"text": "Sir Wobblesworth needs a wooden spoon. The kitchen cupboard by the stove",
-					"text_fr": "Sire Bancal a besoin d'une cuillère en bois. Le placard de la cuisine, près de la cuisinière",
+					"type": "goto",
+					"marker": "kitchen.door",
+					"radius": 12,
+					"text": "Sir Wobblesworth needs a wooden spoon. To the kitchen",
+					"text_fr": "Sire Bancal a besoin d'une cuillère en bois. À la cuisine",
 					"on_start": [
 						{
 							"do": "dialogue",
@@ -965,6 +965,13 @@
 							"scene": true
 						}
 					]
+				},
+				{
+					"type": "interact",
+					"target": "kitchen.cupboard_2",
+					"verb": "open",
+					"text": "The cupboard by the stove",
+					"text_fr": "Le placard près de la cuisinière"
 				},
 				{
 					"type": "goto",

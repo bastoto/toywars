@@ -202,9 +202,11 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
     dict(type="goto", toy="gobble", radius=9, **T("Where's Gobble? Follow the rustling wrapping paper", "Où est Gobble ? Suis le bruit du papier cadeau"),
         on_done=[say("c6_wrap")]),
     # Wobblesworth knights Pip with a wooden spoon from the kitchen
-    dict(type="interact", target="kitchen.cupboard_2", verb="open", **T(
-        "Sir Wobblesworth needs a wooden spoon. The kitchen cupboard by the stove", "Sire Bancal a besoin d'une cuillère en bois. Le placard de la cuisine, près de la cuisinière"),
+    dict(type="goto", marker="kitchen.door", radius=12, **T(
+        "Sir Wobblesworth needs a wooden spoon. To the kitchen", "Sire Bancal a besoin d'une cuillère en bois. À la cuisine"),
         on_start=[say("c6_spoon")]),
+    dict(type="interact", target="kitchen.cupboard_2", verb="open", **T(
+        "The cupboard by the stove", "Le placard près de la cuisinière")),
     dict(type="goto", marker="living_room.hearth", radius=14, **T("Bring it to the hearth: kneel", "Apporte-la devant la cheminée : agenouille-toi"),
         on_done=[say("c6_knighted")]),
     # rest: the evening after the party
@@ -436,8 +438,11 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
                   {"do": "music", "id": "story_brave"}, {"do": "cutscene", "id": "c7_wake"}]),
     # epilogue: the next morning, in Noa's room
     # memory: the night's cast goes home before Noa's room loads (their kinds' rig caches go with them)
-    dict(type="cutscene", cutscene="c7_morning", on_start=[{"do": "remove_toy", "toy": "skylark"}, {"do": "remove_toy", "toy": "wobble"}, {"do": "remove_toy", "toy": "bramble"}, {"do": "remove_toy", "toy": "clash"}, {"do": "remove_toy", "toy": "brick"},
-                                                           {"do": "teleport", "marker": "bedroom.ixc_pip_desk"}, {"do": "lantern", "marker": "bedroom.ixc_lantern_home", "glow": "warm"}],
+    # the night ends behind a fade: the morning's room builds while the screen is black
+    dict(type="cutscene", cutscene="c7_morning", on_start=[{"do": "set_state", "id": "interact.fade", "patch": {"to": 1.0, "time": 0.8}},
+                                                           {"do": "wait", "time": 0.9}, {"do": "remove_toy", "toy": "skylark"}, {"do": "remove_toy", "toy": "wobble"}, {"do": "remove_toy", "toy": "bramble"}, {"do": "remove_toy", "toy": "clash"}, {"do": "remove_toy", "toy": "brick"},
+                                                           {"do": "teleport", "marker": "bedroom.ixc_pip_desk"}, {"do": "lantern", "marker": "bedroom.ixc_lantern_home", "glow": "warm"},
+                                                           {"do": "set_state", "id": "interact.fade", "patch": {"to": 0.0, "time": 1.6}}],
          on_done=[]),
     {"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "THE END", "title_fr": "FIN", "subtitle": "Thank you for playing", "subtitle_fr": "Merci d'avoir joué"}]},
 ]}
