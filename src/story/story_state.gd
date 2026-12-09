@@ -70,6 +70,9 @@ static func path(slot_i: int) -> String:
 
 
 func save() -> bool:
+	if OS.is_debug_build() and "--story_trace_saves" in OS.get_cmdline_user_args():
+		print("[story] slot %d saved: chapter %d, %s" % [slot, chapter, marker])
+		print_stack()
 	DirAccess.make_dir_recursive_absolute(DIR)
 	var tmp := path(slot) + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
@@ -94,6 +97,8 @@ static func load_slot(slot_i: int) -> StoryState:
 		return null
 	var s := from_dict(data)
 	s.slot = slot_i
+	if OS.is_debug_build() and "--story_trace_saves" in OS.get_cmdline_user_args():
+		print("[story] slot %d loaded: chapter %d, %s" % [slot_i, s.chapter, s.marker])
 	return s
 
 

@@ -5419,6 +5419,10 @@ func sc_story_side(dev: Node) -> void:
 	await load("res://src/dev/story_scenarios.gd").new().side(dev)
 
 
+func sc_story_medals(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().medals(dev)
+
+
 # --- house ---
 # The connected apartment (house lane, docs/HOUSE.md):
 #   shot.ps1 -Scenario apartment [-Low] [-Extra "--tod=night"]       walkthrough of every room and doorway:

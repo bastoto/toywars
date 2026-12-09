@@ -361,6 +361,41 @@
 			"reward": true,
 			"note": "Every sailor has one sea he fears. Name it, and it shrinks. - J.",
 			"note_fr": "Chaque marin a une mer qui lui fait peur. Nomme-la, et elle rétrécit. - J."
+		},
+		{
+			"id": "g_ix_channel",
+			"room": "",
+			"reward": true,
+			"note": "Every channel is a window somewhere else. Pick the one with people laughing. - J.",
+			"note_fr": "Chaque chaîne est une fenêtre ouverte ailleurs. Choisis celle où les gens rient. - J."
+		},
+		{
+			"id": "g_ix_tide",
+			"room": "",
+			"reward": true,
+			"note": "The tide always comes back. So do the people who love you. - J.",
+			"note_fr": "La marée revient toujours. Les gens qui t'aiment aussi. - J."
+		},
+		{
+			"id": "g_ix_shadow",
+			"room": "",
+			"reward": true,
+			"note": "A shadow is only a light standing behind you. - J.",
+			"note_fr": "Une ombre, c'est juste une lumière qui se tient derrière toi. - J."
+		},
+		{
+			"id": "g_ix_chime",
+			"room": "",
+			"reward": true,
+			"note": "I hung the chime so the house could tell me when the wind came home. - J.",
+			"note_fr": "J'ai accroché le carillon pour que la maison me dise quand le vent rentre. - J."
+		},
+		{
+			"id": "g_ix_vigil",
+			"room": "",
+			"reward": true,
+			"note": "Someone has to keep watch. Take turns, and nobody gets too tired. - J.",
+			"note_fr": "Il faut bien que quelqu'un veille. Chacun son tour, et personne ne s'épuise. - J."
 		}
 	],
 	"sticker": [
@@ -487,6 +522,31 @@
 		},
 		{
 			"id": "k_ix_freezer",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_theo",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_tooth",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_ball",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_wash",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_moon",
 			"room": "",
 			"reward": true
 		}

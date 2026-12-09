@@ -707,6 +707,20 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
   `"toys"` (its own named cast, same format as a chapter's: `{id, type, name, marker, offset}`, spawned
   while its room is loaded and the quest runs), `"spots"` (placeholder objects like `stub_spots`, e.g.
   a curtain only a monkey can climb) and `"on_interact"` (`{object id: [actions]}` while it runs).
+- **Challenges** (replayable, with medals): add `"medals": {"gold": 16, "silver": 22, "bronze": 30}` and
+  optionally `"start": "<room>.<marker>"`.
+  - Result: the time of the quest's `race` / `timed` objectives (seconds, summed, lower is better); with no
+    race, or with `"by": "score"` in `medals`, the score (higher is better). Score comes from the
+    `{"do": "score", "add": 1}` action (e.g. in `on_interact` hooks for targets) on the running challenge.
+  - When it ends: a medal toast with the result ("New best!"), a stinger (gold `victory`, silver
+    `flag_captured`, bronze `lead`, none `draw`), and the save keeps `{best, medal, by, tries}` in
+    `flags.challenges[<id>]` (best result and best medal kept separately).
+  - Retry: Journal > Challenges (every challenge played or running, best, targets, a Retry button that
+    puts you back at `start`), a "Try again" spot at `start` once it has been played, or the
+    `{"do": "retry", "id": "<id>"}` action. Rewards in `on_done` are given again on a retry only if they
+    are not collectibles you already own.
+  - Test: `shot.ps1 -Scenario story_medals [-Extra "--only=<id>"]` plays it twice and opens the journal.
+  - Example: `s_trials` (Dash's bedroom time trial).
 - `climb {marker, time, sfx}` action: the ridden toy scrambles up to a marker (curtain, cord, hover
   jets). Pair it with a spot that `requires` the right kind.
 - Rewards: `{"do": "give_item", "item": "gear:<id>"}` / `"sticker:<id>"` / `"soldier:<id>"` gives a

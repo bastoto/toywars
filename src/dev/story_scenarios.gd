@@ -244,8 +244,11 @@ func ui(the_dev: Node) -> void:
 	var j: StoryJournal = pm.get("_sub")
 	j._set_tab(1)
 	await dev.wait(0.3)
-	await dev.shot("ui_04_journal_map")
+	await dev.shot("ui_03b_journal_challenges")
 	j._set_tab(2)
+	await dev.wait(0.3)
+	await dev.shot("ui_04_journal_map")
+	j._set_tab(3)
 	await dev.wait(0.3)
 	await dev.shot("ui_05_journal_finds")
 	# the Story menu (slots) from the main menu
@@ -712,3 +715,80 @@ func mem(the_dev: Node) -> void:
 	StoryData.dialogue("zzz_missing")
 	var m3 := Performance.get_monitor(Performance.MEMORY_STATIC)
 	dev.log_line("STORY MEM all chapters %.2f MB, all dialogue %.2f MB" % [(m2 - m1) / 1048576.0, (m3 - m2) / 1048576.0])
+
+
+# --- medals: a challenge (side quest with "medals") played twice, then retried from the journal ----------------
+
+func medals(the_dev: Node) -> void:
+	dev = the_dev
+	var id := str(dev.args.get("only", "s_trials"))
+	var sq := StoryData.quest(id)
+	var st := StoryState.new()
+	st.slot = SLOT
+	st.chapter = int(sq.get("chapter", 1))
+	st.room = str(sq.get("room", "bedroom"))
+	st.marker = str(sq.get("start", st.room + ".start"))
+	st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+	for q in StoryData.chapter(st.chapter).get("quests", []):
+		st.quests[str(q.id)] = {"status": "done", "obj": 99}
+	st.save()
+	StoryState.set_current(null)
+	StoryLaunch.start(SLOT, false)
+	await dev.wait(0.5)
+	await _attach()
+	await dev.wait(1.0)
+	var ok := true
+	for run in 2:
+		if run == 0:
+			if not d.state.quests.has(id):
+				d._start_quest(id)
+		else:
+			d.retry_challenge(id)
+		await _play_side(id, run == 1)
+		var rec: Dictionary = (d.state.flags.get("challenges", {}) as Dictionary).get(id, {})
+		dev.log_line("MEDALS run %d: %s" % [run + 1, rec])
+		if int(rec.get("tries", 0)) != run + 1 or not rec.has("best"):
+			ok = false
+	await dev.wait(1.0)
+	await dev.shot("medals_01_toast")
+	var spot: Variant = _ia().call("find", st.room + ".retry_" + id)
+	dev.log_line("MEDALS retry spot %s" % spot)
+	if sq.has("start") and spot == null:
+		ok = false
+	m.toggle_pause(p)
+	await dev.wait(0.4)
+	var pm: Node = m.get("_pause_menu")
+	pm.call("_open_sub", StoryJournal.new())
+	await dev.wait(0.3)
+	var j: StoryJournal = pm.get("_sub")
+	j._set_tab(1)
+	await dev.wait(0.4)
+	await dev.shot("medals_02_journal")
+	dev.log_line("MEDALS RESULT %s" % ("PASS" if ok else "FAIL"))
+	if not ok:
+		dev.exit_code = 6
+
+
+func _play_side(id: String, slow: bool) -> void:
+	var key := ""
+	var t0 := 0.0
+	while t0 < 40.0:
+		await dev.wait(0.3)
+		t0 += 0.3
+		if d.dialogue.is_blocking():
+			d.dialogue.dev_advance()
+			continue
+		if str(d.state.quests.get(id, {}).get("status", "")) == "done":
+			return
+		var q: Dictionary = {}
+		for a in d.active:
+			if a.id == id:
+				q = a
+		if q.is_empty():
+			continue
+		var o := d.current_objective(q)
+		if "%d" % q.i != key:
+			key = "%d" % q.i
+			if slow and str(o.get("type", "")) in ["race", "timed"]:
+				await dev.wait(3.0) # a slower second run: the best stays the first one
+		await _solve(q, o)

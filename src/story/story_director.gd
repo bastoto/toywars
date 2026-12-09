@@ -175,7 +175,7 @@ func start() -> void:
 ## Placeholders (StoryPlaceholder: minimal real Interactables) for the objects of the chapter's
 ## "stub_spots" the interact lane hasn't built yet; freed once the real object exists.
 func _setup_stub_spots() -> void:
-	for sp in _all_list("stub_spots") + _all_list("spots"):
+	for sp in _all_list("stub_spots") + _all_list("spots") + _challenge_spots():
 		if _placeholders.has(str(sp.id)):
 			continue
 		var sroom := str(sp.get("room", str(sp.id).get_slice(".", 0)))
@@ -382,6 +382,8 @@ func _on_objective_start(q: Dictionary, o: Dictionary) -> void:
 
 
 func _advance(q: Dictionary, o: Dictionary) -> void:
+	if str(o.get("type", "")) in ["race", "timed"] and _race.has("el") and str(_race.get("q", "")) == str(q.id):
+		q.result_t = float(q.get("result_t", 0.0)) + float(_race.el)
 	_race = {}
 	_clear_rings()
 	for a in o.get("on_done", []):
@@ -400,6 +402,9 @@ func _advance(q: Dictionary, o: Dictionary) -> void:
 
 func _finish_quest(q: Dictionary) -> void:
 	active.erase(q)
+	if q.def.has("medals"):
+		_award_medal(q)
+		_setup_stub_spots.call_deferred() # the "try again" spot at its start
 	state.quests[q.id] = {"status": "done", "obj": q.i}
 	if q.def.has("title"):
 		toast_msg(str(q.def.title), "done")
@@ -535,6 +540,7 @@ func _tick_race(q: Dictionary, o: Dictionary, delta: float) -> bool:
 	if bool(o.get("needs_toy", true)) and o.has("kind") and pw.kind != str(o.kind):
 		return false # the clock starts once you're in the right toy
 	_race.left = float(_race.left) - delta
+	_race.el = float(_race.get("el", 0.0)) + delta # challenge medals: the run's time
 	var cps: Array = o.get("checkpoints", [])
 	var cp := int(_race.cp)
 	if cp < cps.size() and _near(pw, str(cps[cp]), float(o.get("radius", 7.0))):
@@ -668,6 +674,8 @@ func _on_interacted(id: String, verb: String, actor: Node) -> void:
 		if item != "":
 			state.flags.erase("contents:" + cont)
 			_got_item(item)
+	if id.contains(".retry_") and _placeholders.has(id):
+		retry_challenge.call_deferred(str(_placeholders[id].sp.get("retry", "")))
 	for hooks: Dictionary in [chap.get("on_interact", {})] + _side_dicts("on_interact"):
 		if hooks.has(id):
 			for a in hooks[id]:
@@ -810,6 +818,87 @@ func pickups() -> Array:
 
 
 # --- named toys, enemies -----------------------------------------------------------------------
+
+# --- challenges (side quests with "medals") -------------------------------------------------------------
+
+const MEDALS := ["gold", "silver", "bronze"]
+const MEDAL_STING := {"gold": "victory", "silver": "flag_captured", "bronze": "lead", "": "draw"}
+
+
+## Medal for a result: times (race / timed objectives, seconds) are better when lower, scores when higher.
+static func medal_for(medals: Dictionary, result: float, by_time: bool) -> String:
+	for md in MEDALS:
+		if medals.has(md) and ((result <= float(medals[md])) if by_time else (result >= float(medals[md]))):
+			return md
+	return ""
+
+
+static func medal_rank(md: String) -> int:
+	return MEDALS.find(md) if md in MEDALS else 3
+
+
+## A finished challenge: its result, medal, best, all saved under state.flags["challenges"][id].
+func _award_medal(q: Dictionary) -> void:
+	var medals: Dictionary = q.def.medals
+	var by_time := q.has("result_t") or str(medals.get("by", "")) == "time"
+	if str(medals.get("by", "")) == "score":
+		by_time = false
+	var result := float(q.get("result_t", 0.0)) if by_time else float(q.get("score", 0))
+	var md := medal_for(medals, result, by_time)
+	var all: Dictionary = state.flags.get("challenges", {})
+	var rec: Dictionary = all.get(str(q.id), {})
+	var had := rec.has("best")
+	var better := not had or ((result < float(rec["best"])) if by_time else (result > float(rec["best"])))
+	if better:
+		rec["best"] = result
+	if medal_rank(md) < medal_rank(str(rec.get("medal", ""))) or not rec.has("medal"):
+		rec["medal"] = md
+	rec["by"] = "time" if by_time else "score"
+	rec["tries"] = int(rec.get("tries", 0)) + 1
+	all[str(q.id)] = rec
+	state.flags["challenges"] = all
+	var shown := result_text(result, by_time)
+	var names := {"gold": tr("Gold medal!"), "silver": tr("Silver medal!"), "bronze": tr("Bronze medal!"), "": tr("No medal this time")}
+	toast_msg("%s  %s%s" % [names[md], shown, ("  " + tr("New best!")) if better and had else ""], "medal")
+	Game.music.sting(str(MEDAL_STING[md]), false)
+
+
+static func result_text(v: float, by_time: bool) -> String:
+	return ("%.1f s" % v) if by_time else str(int(v))
+
+
+## Starts a challenge again (journal button, the "retry" spot at its start, or a "retry" action):
+## back to its start marker, first objective.
+func retry_challenge(id: String) -> void:
+	var def := StoryData.quest(id)
+	if def.is_empty() or not def.has("medals"):
+		return
+	for q in active.duplicate():
+		if str(q.id) == id:
+			active.erase(q)
+	state.quests.erase(id)
+	_race = {}
+	_clear_rings()
+	if def.has("start"):
+		var pw := hero_pawn()
+		if pw:
+			teleport_to(pw, str(def.start))
+	_start_quest(id)
+
+
+## A "Try again" spot at the start of every challenge already played (needs the challenge's "start" marker).
+func _challenge_spots() -> Array:
+	var out: Array = []
+	for id in (state.flags.get("challenges", {}) as Dictionary):
+		if str(state.quests.get(id, {}).get("status", "")) != "done":
+			continue
+		var def := StoryData.quest(str(id))
+		if def.has("start"):
+			var room := str(def.start).get_slice(".", 0)
+			out.append({"id": room + ".retry_" + str(id), "marker": str(def.start), "offset": [0, 0, 3], "verb": "use",
+				"prompt": tr("Try again: %s") % tr(str(def.get("title", id))), "reach": 6.0, "retry": str(id)})
+	return out
+
 
 ## A side quest with "until": N is only open up to chapter N (its toys would cost memory later on).
 func _expired(def: Dictionary) -> bool:
@@ -1045,6 +1134,14 @@ func _run_action(a: Dictionary) -> void:
 				Game.music.play(mid, float(a.get("fade", 1.5)))
 		"sting":
 			Game.music.sting(str(a.get("name", "lead")), false)
+		"score":
+			# challenge score (target practice...): the running challenge, or the quest named in "quest"
+			for cq in active:
+				if cq.def.has("medals") and (not a.has("quest") or str(cq.id) == str(a.quest)):
+					cq.score = int(cq.get("score", 0)) + int(a.get("add", 1))
+					break
+		"retry":
+			retry_challenge(str(a.get("id", "")))
 		"sfx":
 			Sfx.play_ui(str(a.get("name", "")), float(a.get("db", -4.0)), false)
 		"climb":
