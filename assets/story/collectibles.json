@@ -226,6 +226,11 @@
 			"id": "s_party_rounds",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "s_bed_sarge",
+			"room": "",
+			"reward": true
 		}
 	],
 	"gear": [
@@ -396,6 +401,13 @@
 			"reward": true,
 			"note": "Someone has to keep watch. Take turns, and nobody gets too tired. - J.",
 			"note_fr": "Il faut bien que quelqu'un veille. Chacun son tour, et personne ne s'épuise. - J."
+		},
+		{
+			"id": "g_hearth_clock",
+			"room": "",
+			"reward": true,
+			"note": "A storm is only the sky moving furniture. Hold on to someone until it's done. - J.",
+			"note_fr": "Un orage, c'est juste le ciel qui déplace des meubles. Serre quelqu'un jusqu'à ce que ça passe. - J."
 		}
 	],
 	"sticker": [
@@ -547,6 +559,16 @@
 		},
 		{
 			"id": "k_ix_moon",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_bath_flag",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_mirror_steam",
 			"room": "",
 			"reward": true
 		}

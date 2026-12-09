@@ -418,5 +418,35 @@
 				"fr": "La playlist de Sam. Il l'a faite hier soir. La première chanson, c'est celle sur laquelle Noa dansait à trois ans. Il pleure encore en l'écoutant. Mmm."
 			}
 		]
+	},
+	"c6_cake": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "There it is. Chocolate, three layers, eight candles waiting in a row. And a sticky note on the foil.",
+				"fr": "Le voilà. Chocolat, trois étages, huit bougies qui attendent en rang. Et un post-it sur le papier alu."
+			},
+			{
+				"who": "pip",
+				"en": "'SAM: this is NOT a snack. Love, Inès.' And under it, in different handwriting: 'Just one candle? - S.' And under that: 'NO.'",
+				"fr": "« SAM : ce n'est PAS un goûter. Bisous, Inès. » Et en dessous, d'une autre écriture : « Juste une bougie ? - S. » Et encore en dessous : « NON. »"
+			},
+			{
+				"who": "bramble",
+				"en": "Bramble to Pip. That's them. That's this whole family, on one sticky note. Over.",
+				"fr": "Bramble à Pip. C'est eux. C'est toute cette famille, sur un seul post-it. Terminé."
+			},
+			{
+				"who": "gobble",
+				"en": "I could guard the fridge. From the inside. It's very important cake work.",
+				"fr": "Je pourrais garder le frigo. De l'intérieur. C'est du travail de gâteau très important."
+			},
+			{
+				"who": "pip",
+				"en": "Nice try, Gobble. Shut the door. The cake's safe in here; the table's what they'll go for tonight.",
+				"fr": "Bien essayé, Gobble. Ferme la porte. Le gâteau est à l'abri ici ; c'est la table qu'ils viseront ce soir."
+			}
+		]
 	}
 }

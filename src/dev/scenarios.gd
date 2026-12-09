@@ -5994,6 +5994,73 @@ func sc_ixmem(dev: Node) -> void:
 				dev.log_line("IXMEM   free %-16s x%-3d -> %.2f MB, %d nodes" % [key, (groups[key] as Array).size(), (b0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0, nn - Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
+## The winding, in real time (not completed by script): ch.7 resumed at the winding objective, the hold driven
+## through the Interact registry's hold state like a held button, shots spaced through the 4 s.
+func sc_ixwind(dev: Node) -> void:
+	var sc = load("res://src/dev/story_scenarios.gd").new()
+	sc.dev = dev
+	var SD = load("res://src/story/story_data.gd")
+	var SS = load("res://src/story/story_state.gd")
+	var chap: Dictionary = SD.chapter(7)
+	var quest: Dictionary = chap.quests[0]
+	var idx := -1
+	for i in (quest.objectives as Array).size():
+		if str((quest.objectives[i] as Dictionary).get("target", "")) == "hallway.lantern":
+			idx = i
+	var st = SS.new()
+	st.slot = 2
+	st.chapter = 7
+	st.room = "hallway"
+	st.marker = "hallway.cabinet_top"
+	st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+	st.quests[str(quest.id)] = {"status": "active", "obj": idx}
+	st.save()
+	SS.set_current(null)
+	load("res://src/story/story_launch.gd").start(2, false)
+	await dev.wait(0.5)
+	await sc._attach()
+	sc.d.teleport_to(sc.p.pawn, "hallway.cabinet_top")
+	# let the objective start (Lumen set down on the box) and its line play
+	var t := 0.0
+	while t < 8.0:
+		await dev.wait(0.25)
+		t += 0.25
+		if sc.d.dialogue and sc.d.dialogue.is_playing() and sc.d.dialogue.is_blocking():
+			sc.d.dialogue.dev_advance()
+	Interact.set_locked("hallway.lantern", false)
+	Interact.set_state("hallway.light_switch", {"on": false}) # as in the chapter: the hall light is off
+	var key = Interact.find("hallway.lantern")
+	dev.log_line("IXWIND key %s" % ("found" if key else "MISSING"))
+	if key == null:
+		return
+	var lpos: Vector3 = key.get_parent().get_parent().global_position
+	dev.camera_at(0, lpos + Vector3(12.0, 2.0, 6.0), lpos + Vector3(1.5, 4.0, 0.0))
+	await dev.wait(0.5)
+	await dev.shot("wind_0_before")
+	var pid: int = sc.p.id
+	Interact._holds[pid] = {"id": "hallway.lantern", "t": 0.0, "need": 4.0, "verb": "use"}
+	var held := 0.0
+	var k := 1
+	while held < 4.0:
+		await get_tree().process_frame
+		var dt := get_process_delta_time()
+		held += dt
+		Interact._holds[pid] = {"id": "hallway.lantern", "t": held, "need": 4.0, "verb": "use"}
+		if held >= 0.8 * k and k <= 4:
+			await dev.shot("wind_%d_%.1fs" % [k, held])
+			dev.log_line("IXWIND %.1f s: notch %d" % [held, key._notch])
+			k += 1
+	Interact._holds.erase(pid)
+	Interact.dev_ignore_range = true
+	var ok: bool = Interact.server_try(sc.p.pawn, "hallway.lantern", "use", true)
+	Interact.dev_ignore_range = false
+	dev.log_line("IXWIND wound -> %s" % ok)
+	await dev.wait(0.6)
+	await dev.shot("wind_5_full")
+	await dev.wait(2.0)
+	await dev.shot("wind_6_after")
+
+
 ## Story chapters 6-7 beats (interact lane): each beat resumed from a save at its objective, played in real
 ## time for a while (dialogue advanced slowly, cutscenes NOT skipped), screenshots every few seconds and the
 ## static-memory peak per beat. [--beats=c6_siege+c7_end] Use with --seed=1234 and -Engine "--fixed-fps 60".
@@ -6322,6 +6389,11 @@ func sc_story_budget(dev: Node) -> void:
 		worst = maxf(worst, mem)
 		dev.log_line("STORY BUDGET ch%s: static %.1f MB  ws %.0f MB  vid %.0f MB  nodes %d" % [c, mem, dev.ws_mb,
 			Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
+		# session drift probe: what grows from chapter to chapter
+		dev.log_line("STORY DRIFT ch%s: objs %d res %d | Mats %d MeshGen %d Rig %d Fx %d/%d/%d Particles %d/%d Corpse %d Sfx %d" % [c,
+			Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
+			Mats._cache.size(), MeshGen._cache.size(), RigSkin._cache.size(), Fx._burst_mats.size(), Fx._fx_mats.size(),
+			Fx._spark_meshes.size(), Particles._pm_cache.size(), Particles._chip_cache.size(), Corpse._shapes.size(), Sfx._streams.size()])
 	var ok := worst <= limit
 	dev.log_line("STORY BUDGET RESULT: worst static %.1f MB / %.1f  %s" % [worst, limit, "PASS" if ok else "FAIL"])
 	if not ok:

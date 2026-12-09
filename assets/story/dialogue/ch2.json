@@ -410,5 +410,55 @@
 				"fr": "La lanterne de Papi. Dans un carton. Tout en haut de la commode..."
 			}
 		]
+	},
+	"c2_parts_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Power: eleven percent. Warning. Warning. I would like to stop saying warning.",
+				"fr": "Énergie : onze pour cent. Alerte. Alerte. J'aimerais arrêter de dire alerte."
+			},
+			{
+				"who": "pip",
+				"en": "The drawer by the sink. Rubber bands, candles, a battery. There's always a battery.",
+				"fr": "Le tiroir près de l'évier. Des élastiques, des bougies, une pile. Il y a toujours une pile."
+			}
+		]
+	},
+	"c2_parts_battery": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Power: one hundred percent. Oh. Oh! I can see in colour again.",
+				"fr": "Énergie : cent pour cent. Oh. Oh ! Je revois en couleur."
+			},
+			{
+				"who": "seven",
+				"en": "Your helmet is green, Pip. I had forgotten green.",
+				"fr": "Ton casque est vert, Pip. J'avais oublié le vert."
+			}
+		]
+	},
+	"c2_parts_toast": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Observe. Lever down, tick, tick, tick... DING.",
+				"fr": "Observez. Levier en bas, tic, tic, tic... DING."
+			},
+			{
+				"who": "seven",
+				"en": "Every evening at this sound, Gobble comes out from under the dog bed. He thinks the ding means dinner.",
+				"fr": "Chaque soir, à ce bruit, Gobble sort de sous le panier du chien. Il croit que le ding veut dire dîner."
+			},
+			{
+				"who": "pip",
+				"en": "So that's how we find him. And how we talk to him, maybe.",
+				"fr": "Alors c'est comme ça qu'on le trouve. Et peut-être qu'on lui parle."
+			}
+		]
 	}
 }

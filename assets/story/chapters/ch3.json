@@ -340,6 +340,142 @@
 							"scene": true
 						}
 					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_regatta"
+				}
+			]
+		},
+		{
+			"id": "c3_regatta",
+			"main": true,
+			"title": "The Truce Regatta",
+			"title_fr": "La régate de la trêve",
+			"desc": "Captain Corkbeard wants one last sail, as a friend this time, and a proper white flag.",
+			"desc_fr": "Le capitaine Barbe-Bouchon veut une dernière traversée, en ami cette fois, et un vrai drapeau blanc.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_regatta_intro"
+				},
+				{
+					"type": "interact",
+					"text": "Run the bath again: a sea for the captain",
+					"text_fr": "Refais couler le bain : une mer pour le capitaine",
+					"target": "bathroom.tap_bath",
+					"marker": "bathroom.tub_rim"
+				},
+				{
+					"type": "state",
+					"text": "Wait for the water to rise",
+					"text_fr": "Attends que l'eau monte",
+					"target": "bathroom.tap_bath",
+					"key": "water",
+					"op": ">=",
+					"value": 0.5,
+					"marker": "bathroom.tub_rim"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Captain Corkbeard",
+					"text_fr": "Prends le contrôle du capitaine Barbe-Bouchon",
+					"kind": "pirate"
+				},
+				{
+					"type": "goto",
+					"text": "Sail across the bath, from rim to plug",
+					"text_fr": "Traverse le bain, du rebord à la bonde",
+					"marker": "bathroom.bath_water",
+					"kind": "pirate",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_regatta_sail",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back on foot",
+					"text_fr": "Repasse à pied"
+				},
+				{
+					"type": "interact",
+					"text": "A white flag: pull a strip of toilet paper",
+					"text_fr": "Un drapeau blanc : tire une bande de papier toilette",
+					"target": "bathroom.toilet_roll",
+					"marker": "bathroom.toilet_lid",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_regatta_flag",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "sticker:k_bath_flag"
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_steam"
+				}
+			]
+		},
+		{
+			"id": "c3_steam",
+			"main": true,
+			"title": "Steam on the Mirror",
+			"title_fr": "Buée sur le miroir",
+			"desc": "Coco has something to say, and she wants to write it where Noa will see it.",
+			"desc_fr": "Coco a quelque chose à dire, et elle veut l'écrire là où Noa le verra.",
+			"objectives": [
+				{
+					"type": "interact",
+					"text": "Turn on the hot tap at the sink",
+					"text_fr": "Ouvre le robinet d'eau chaude du lavabo",
+					"target": "bathroom.tap_sink",
+					"marker": "bathroom.vanity_top"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Coco",
+					"text_fr": "Prends le contrôle de Coco",
+					"kind": "doll"
+				},
+				{
+					"type": "goto",
+					"text": "Up on the vanity, in front of the fogged mirror",
+					"text_fr": "Sur le meuble du lavabo, devant le miroir embué",
+					"marker": "bathroom.vanity_top",
+					"kind": "doll",
+					"radius": 9,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_steam_write",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "sticker:k_mirror_steam"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back on foot",
+					"text_fr": "Repasse à pied"
 				},
 				{
 					"type": "chapter_end",

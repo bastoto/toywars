@@ -413,5 +413,115 @@
 				"fr": "Une lanterne en laiton... La lumière chaude, la nuit de l'orage."
 			}
 		]
+	},
+	"c1_sarge_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "The sergeant. Big moustache, painted on. He used to draw maps of the room on the back of Noa's homework.",
+				"fr": "Le sergent. Grosse moustache, peinte. Il dessinait des cartes de la chambre au dos des devoirs de Noa."
+			},
+			{
+				"who": "bramble",
+				"en": "The day the bucket spilled, he made one last map. He said: if anyone gets lost, follow the X.",
+				"fr": "Le jour où le seau s'est renversé, il a fait une dernière carte. Il a dit : si quelqu'un se perd, suivez la croix."
+			},
+			{
+				"who": "pip",
+				"en": "Then let's find out where he went.",
+				"fr": "Alors allons voir où il est passé."
+			}
+		]
+	},
+	"c1_sarge_read": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The bed. The castle. The chest. And an X... on top of the bed. Right where the pillow is.",
+				"fr": "Le lit. Le château. Le coffre. Et une croix... en haut du lit. Pile à l'endroit de l'oreiller."
+			},
+			{
+				"who": "bramble",
+				"en": "Nobody can climb that. The covers are too slippery.",
+				"fr": "Personne ne peut grimper là. La couette est trop glissante."
+			},
+			{
+				"who": "clash",
+				"en": "Clash! ...I can. Monkeys can climb anything. Even when they're nervous.",
+				"fr": "Clash ! ... Moi, je peux. Les singes grimpent partout. Même quand ils ont le trac."
+			}
+		]
+	},
+	"c1_sarge_found": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Sergeant! Under the pillow, all this time?",
+				"fr": "Sergent ! Sous l'oreiller, depuis tout ce temps ?"
+			},
+			{
+				"who": "sarge",
+				"en": "Private. I stayed with the girl. Somebody had to keep the nightmares out.",
+				"fr": "Soldat. Je suis resté avec la petite. Il fallait bien que quelqu'un tienne les cauchemars à distance."
+			},
+			{
+				"who": "sarge",
+				"en": "Three years of night watch. I'd like to sit down now. Take me to the camp.",
+				"fr": "Trois ans de garde de nuit. J'aimerais bien m'asseoir, maintenant. Ramène-moi au camp."
+			}
+		]
+	},
+	"c1_clock_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Before we go... Noa's alarm clock stopped. If it doesn't ring tomorrow, she'll be late for school.",
+				"fr": "Avant de partir... le réveil de Noa s'est arrêté. S'il ne sonne pas demain, elle sera en retard à l'école."
+			},
+			{
+				"who": "pip",
+				"en": "Then we wind it. And open the curtains. A room should look cared for when its kid comes home.",
+				"fr": "Alors on le remonte. Et on ouvre les rideaux. Une chambre doit avoir l'air entretenue quand son enfant rentre."
+			}
+		]
+	},
+	"c1_clock_wound": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Tick, tock. It's hopping about like it's happy to be alive.",
+				"fr": "Tic, tac. Il sautille comme s'il était content d'être en vie."
+			},
+			{
+				"who": "dash",
+				"en": "Can I race it? I want to race it.",
+				"fr": "Je peux faire la course avec ? Je veux faire la course avec."
+			}
+		]
+	},
+	"c1_clock_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "There. Sunlight on the floor. Clock ticking. The camp full of soldiers.",
+				"fr": "Voilà. Du soleil par terre. Le réveil qui tourne. Le camp plein de soldats."
+			},
+			{
+				"who": "bramble",
+				"en": "It looks like a room somebody loves.",
+				"fr": "On dirait une chambre que quelqu'un aime."
+			},
+			{
+				"who": "pip",
+				"en": "It is. Now: the door.",
+				"fr": "C'en est une. Maintenant : la porte."
+			}
+		]
 	}
 }

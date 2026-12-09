@@ -176,7 +176,7 @@ func ch1(the_dev: Node) -> void:
 	_tp(d.local_to_world("bedroom", Vector3(54, 0, 14)), -PI * 0.5)
 	await dev.wait(0.6)
 	await dev.shot("c1_07_books")
-	await _use("bedroom.book_2")
+	await _use("bedroom.book_4") # an empty one first (book_2 holds the sergeant's map)
 	await dev.wait(0.5)
 	for k in 3: # pull the book out, open it... until the button eye is in the bag
 		if d.has_item("button_eye"):
@@ -238,6 +238,25 @@ func ch1(the_dev: Node) -> void:
 	await dev.wait(1.5)
 	await _talk("c1_16_clash_down")
 	dev.log_line("after clash: %s unlocked %s" % [_obj(), d.state.toys_unlocked])
+	# S6: the sergeant's map and the alarm clock, solved step by step (screenshots of each step)
+	var guard := 0
+	while guard < 40:
+		guard += 1
+		var cur: Dictionary = {}
+		for aq in d.active:
+			if str(aq.id) in ["c1_sarge", "c1_clock"]:
+				cur = aq
+		if cur.is_empty():
+			break
+		while d.dialogue.is_blocking():
+			d.dialogue.dev_advance()
+			await dev.wait(0.1)
+		var co := d.current_objective(cur)
+		await _solve(cur, co)
+		await dev.wait(0.8)
+		await dev.shot("c1_16b_%s_%d" % [cur.id, int(cur.i)])
+	await _be("trooper")
+	dev.log_line("after sergeant: %s soldiers %s" % [_obj(), d.state.collectibles.get("soldier", [])])
 	# Dash and the race
 	var dash := d.named_toy("dash")
 	_tp(dash.global_position + Vector3(3, 0, 0), PI * 0.5)
@@ -346,10 +365,17 @@ func _be(kind: String, named := "") -> void:
 			seen.append("%s%s%s%s" % [tp.kind, "" if tp.alive else " dead", " occ" if tp.occupant else "", " enemy" if tp.has_meta("story_enemy") else ""])
 		dev.log_line("SMOKE: no toy of kind %s (%s); hero %s; toys %s" % [kind, named, p.pawn.kind if p.pawn else "none", seen])
 		return
-	_tp(t.global_position + t.global_basis.x * (t.possess_radius * 0.6), 0.0)
-	await dev.wait(0.3)
-	rc.state.possess = true
-	await dev.wait(0.6)
+	# beside it, then (a toy up on furniture: the side may be thin air) right next to it from other sides
+	for off: Vector3 in [t.global_basis.x * (t.possess_radius * 0.6), -t.global_basis.x * (t.possess_radius * 0.6),
+			t.global_basis.z * (t.possess_radius * 0.6), Vector3.UP * 1.5]:
+		if not is_instance_valid(t):
+			return
+		_tp(t.global_position + off, 0.0)
+		await dev.wait(0.3)
+		rc.state.possess = true
+		await dev.wait(0.6)
+		if p.pawn and p.pawn.kind == kind:
+			return
 
 
 func _container_of(item: String) -> String:
@@ -417,17 +443,9 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 				# teleporting through hoops while rooms stream (multi-second frames on a loaded machine) can
 				# smash a plane into a wall: the test checks the route logic, not the flying
 				p.pawn.invulnerable_time = maxf(p.pawn.invulnerable_time, 30.0)
-			# hoop to hoop by teleport: hold streaming still meanwhile (a room loading per hoop, seconds each on
-			# a busy machine, ran the race clock out)
-			var h: Node = d.house()
-			var was: Variant = h.get("auto_stream") if h else null
-			if h:
-				h.set("auto_stream", false)
 			for cp in o.get("checkpoints", []):
 				await _tpm(str(cp))
 				await dev.wait(0.3)
-			if h and is_instance_valid(h):
-				h.set("auto_stream", was)
 		"survive":
 			q.t = maxf(float(q.t), float(o.get("time", 30.0)) + 0.1)
 		"sequence":
@@ -659,6 +677,9 @@ func side(the_dev: Node) -> void:
 	var done := 0
 	var all := StoryData.side_quests()
 	var only := str(dev.args.get("only", ""))
+	if only == "":
+		# challenges (medal courses) are checked by the interact lane's ixchk; the solver skips them
+		all = all.filter(func(q: Dictionary) -> bool: return not bool(q.get("challenge", false)))
 	for sq in all:
 		if only != "" and not (str(sq.id) in only.split("+")):
 			continue
@@ -688,11 +709,10 @@ func side(the_dev: Node) -> void:
 			cast_info.append("%s=%s" % [k, (str(tt.kind) + "@" + str(tt.global_position.snapped(Vector3.ONE)) + (" occ" if tt.occupant else "")) if tt else "null"])
 		dev.log_line("  %s: chapter %d, hero in %s, cast %s" % [sq.id, d.state.chapter, (d.house().call("room_of", p.pawn.global_position) if _has_pawn() else "-"), cast_info])
 		var key := ""
-		var t0 := 0.0
+		var started := Time.get_ticks_msec()
 		var ok := false
-		while t0 < 30.0:
+		while Time.get_ticks_msec() - started < 45000: # wall clock: a slow solve step must not stretch it
 			await dev.wait(0.3)
-			t0 += 0.3
 			if d.dialogue.is_blocking():
 				d.dialogue.dev_advance()
 				continue

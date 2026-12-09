@@ -336,5 +336,30 @@
 				"fr": "... Terminé, alors. Vas-y."
 			}
 		]
+	},
+	"c7_guard": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "That's... that's a plane like me. Dimmed. Circling the radiator like it's guarding a nest.",
+				"fr": "C'est... c'est un avion comme moi. Assombri. Il tourne autour du radiateur comme s'il gardait un nid."
+			},
+			{
+				"who": "pip",
+				"en": "Then I'll be gentle. Wake it, don't break it.",
+				"fr": "Alors je serai doux. Le réveiller, pas le casser."
+			}
+		]
+	},
+	"c7_guard_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "It's asleep. It'll wake up as itself tomorrow. ...Like me, once.",
+				"fr": "Il dort. Il se réveillera lui-même demain. ... Comme moi, une fois."
+			}
+		]
 	}
 }

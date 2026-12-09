@@ -5,7 +5,22 @@ extends RefCounted
 
 const VERSION := 1
 const SLOTS := 3
-const DIR := "user://story"
+const DIR := "user://story"          ## the player's saves (normal play)
+static var _dir := ""
+
+
+## Where the slots live. Normal play: user://story (the player's saves). Any dev scenario run
+## (--scenario=..., Settings.test_mode) saves under user://dev/<worktree>/story instead: every worktree of
+## the project shares one user:// folder with the game the player runs, so tests must never write there.
+static func dir() -> String:
+	if _dir == "":
+		_dir = DIR
+		if Settings.test_mode:
+			var root := ProjectSettings.globalize_path("res://").trim_suffix("/")
+			var tag := root.get_file().to_lower().replace(" ", "_").validate_filename()
+			_dir = "user://dev/%s_%s/story" % [tag, root.md5_text().left(6)]
+		print("[story] save dir: %s" % ProjectSettings.globalize_path(_dir))
+	return _dir
 
 static var _current: StoryState = null
 
@@ -66,14 +81,14 @@ static func from_dict(d: Dictionary) -> StoryState:
 
 
 static func path(slot_i: int) -> String:
-	return "%s/slot_%d.json" % [DIR, slot_i]
+	return "%s/slot_%d.json" % [dir(), slot_i]
 
 
 func save() -> bool:
 	if OS.is_debug_build() and "--story_trace_saves" in OS.get_cmdline_user_args():
 		print("[story] slot %d saved: chapter %d, %s" % [slot, chapter, marker])
 		print_stack()
-	DirAccess.make_dir_recursive_absolute(DIR)
+	DirAccess.make_dir_recursive_absolute(dir())
 	var tmp := path(slot) + ".tmp"
 	var f := FileAccess.open(tmp, FileAccess.WRITE)
 	if f == null:
@@ -81,7 +96,7 @@ func save() -> bool:
 	f.store_string(JSON.stringify(to_dict(), "\t"))
 	f.close()
 	# write-then-rename: a crash mid-save never leaves a broken slot
-	var d := DirAccess.open(DIR)
+	var d := DirAccess.open(dir())
 	if d == null:
 		return false
 	if d.file_exists(path(slot).get_file()):

@@ -157,6 +157,35 @@
 					]
 				},
 				{
+					"type": "defeat",
+					"tag": "c7_guard",
+					"checkpoint": "hallway.shoe_rack",
+					"text": "A Dimmed plane circles the radiator. Calm it before you climb",
+					"text_fr": "Un avion assombri tourne autour du radiateur. Calme-le avant de grimper",
+					"on_start": [
+						{
+							"do": "spawn_enemy",
+							"kind": "plane",
+							"marker": "hallway.radiator_top",
+							"tag": "c7_guard",
+							"name": "Dimmed plane",
+							"health": 0.7
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_guard",
+							"scene": false
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_guard_done",
+							"scene": false
+						}
+					]
+				},
+				{
 					"type": "goto",
 					"marker": "hallway.radiator_top",
 					"radius": 7,
@@ -520,16 +549,20 @@
 			{
 				"room": "hallway",
 				"from": [
-					-42,
-					88,
-					6
+					-70,
+					90.5,
+					-29
 				],
 				"to": [
-					-46,
-					89,
-					0
+					-67,
+					90.5,
+					-29.5
 				],
-				"look": "hallway.ixc_lumen_wind",
+				"look": [
+					-59,
+					87,
+					-24.5
+				],
 				"dur": 30.0,
 				"dialogue": "c7_wind"
 			}
@@ -538,16 +571,20 @@
 			{
 				"room": "hallway",
 				"from": [
-					-46,
-					89,
-					0
+					-67,
+					90.5,
+					-29.5
 				],
 				"to": [
-					-50,
-					92,
-					-6
+					-66,
+					91,
+					-30
 				],
-				"look": "hallway.ixc_lumen_wind",
+				"look": [
+					-59,
+					87,
+					-24.5
+				],
 				"dur": 9.0,
 				"dialogue": "c7_wake_1"
 			},

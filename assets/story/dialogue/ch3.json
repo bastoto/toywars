@@ -285,5 +285,75 @@
 				"fr": "C'était COURAGEUX."
 			}
 		]
+	},
+	"c3_regatta_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Arr. I fought ye, Pip. I lost. A captain who loses buys the next round of sailing.",
+				"fr": "Arr. Je t'ai combattu, Pip. J'ai perdu. Un capitaine qui perd offre la tournée de navigation suivante."
+			},
+			{
+				"who": "corkbeard",
+				"en": "One crossing. No cannons. And we fly a white flag, so the ducks know it's peace.",
+				"fr": "Une traversée. Sans canons. Et on hisse un drapeau blanc, pour que les canards sachent que c'est la paix."
+			}
+		]
+	},
+	"c3_regatta_sail": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Feel that? The sun through the window, gold on the water. This was all I ever wanted, matey.",
+				"fr": "Tu sens ça ? Le soleil par la fenêtre, de l'or sur l'eau. C'est tout ce que j'ai jamais voulu, moussaillon."
+			},
+			{
+				"who": "corkbeard",
+				"en": "Not treasure. Just somebody to sail with.",
+				"fr": "Pas un trésor. Juste quelqu'un avec qui naviguer."
+			}
+		]
+	},
+	"c3_regatta_flag": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "One white flag, slightly damp.",
+				"fr": "Un drapeau blanc, un peu humide."
+			},
+			{
+				"who": "corkbeard",
+				"en": "The finest I've flown. There's a sticker on the roll's end, look. Noa drew a little boat.",
+				"fr": "Le plus beau que j'aie hissé. Il y a un autocollant au bout du rouleau, regarde. Noa a dessiné un petit bateau."
+			}
+		]
+	},
+	"c3_steam_write": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Noa always draws on the mirror after her bath. A heart, a cat, her name backwards.",
+				"fr": "Noa dessine toujours sur le miroir après son bain. Un cœur, un chat, son prénom à l'envers."
+			},
+			{
+				"who": "coco",
+				"en": "I'll write: WE'RE STILL HERE. Small, in the corner. She'll think she did it.",
+				"fr": "Je vais écrire : ON EST TOUJOURS LÀ. En petit, dans le coin. Elle croira que c'est elle."
+			},
+			{
+				"who": "pip",
+				"en": "That's the nicest thing a toy's ever done in this house.",
+				"fr": "C'est la plus belle chose qu'un jouet ait faite dans cette maison."
+			},
+			{
+				"who": "coco",
+				"en": "Darling, I've barely started.",
+				"fr": "Mon chou, je n'ai même pas commencé."
+			}
+		]
 	}
 }
