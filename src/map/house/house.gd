@@ -234,7 +234,14 @@ func teleport(pawn: Node3D, marker_name: String) -> void:
 	var xf := marker(marker_name)
 	var id := marker_name.get_slice(".", 0)
 	focus = xf.origin
-	for want in _desired():
+	var want_now := _desired()
+	if not want_now.has(id) and recs.has(id):
+		want_now.append(id)
+	# free what the new spot does not need first (a teleport is behind a fade): never three rooms at once
+	for old: String in rooms_loaded.keys():
+		if not want_now.has(old) and _building != old:
+			_unload(old)
+	for want in want_now:
 		if not rooms_loaded.has(want):
 			_build(want, false)
 	if not rooms_loaded.has(id) and recs.has(id):

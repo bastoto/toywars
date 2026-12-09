@@ -565,3 +565,53 @@ func sc_house_objects(dev: Node) -> void:
 func _teleport_to(pawn: Node3D, pos: Vector3) -> void:
 	pawn.global_position = pos + Vector3.UP * 0.1
 	pawn.reset_physics_interpolation()
+
+
+## Memory budget in the story's real config (StoryLaunch: mode story, house_toys false, objects on, the
+## chapter's named toys): the player stands at --at marker (default kitchen.cat_flap: kitchen + living
+## room loaded). shot.ps1 -Scenario house_story_budget [-Low] [-Extra "--ch=2,--at=kitchen.cat_flap"]
+func sc_house_story_budget(dev: Node) -> void:
+	var slot := 2
+	StoryState.delete_slot(slot)
+	StoryState.set_current(null)
+	var ch := int(dev.args.get("ch", "2"))
+	var st := StoryState.new()
+	st.slot = slot
+	st.chapter = ch
+	var c := StoryData.chapter(ch)
+	var at := str(dev.args.get("at", "kitchen.cat_flap"))
+	st.room = at.get_slice(".", 0)
+	st.marker = at   # the match starts right there (no teleport: peaks are the state measured)
+	st.save()
+	StoryLaunch.start(slot, false)
+	while Game.match_node == null or not Game.match_node.is_node_ready():
+		await get_tree().process_frame
+	await dev.frames(8)
+	var m: Match = Game.match_node
+	m.config["stay_after_end"] = true
+	var h: House = m.house
+	var p := m.local_participants()[0]
+	dev.script_controller(p)
+	p.pawn.set("invulnerable_time", 99999.0)
+	if h.marker(at).origin.distance_to(p.pawn.global_position) > 6.0:
+		h.teleport(p.pawn, at)
+	var dur := float(dev.args.get("dur", "30"))
+	var t := 0.0
+	var pipes_mid := 0
+	while t < dur:
+		await dev.wait(5.0)
+		t += 5.0
+		dev.ws_now()
+		dev._track_peaks(Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
+		if t <= dur - 15.0:
+			pipes_mid = int(dev.snapshot().pipelines)
+	dev.log_line("rooms loaded: %s, pawns %d" % [", ".join(h.rooms_loaded.keys()), m.pawns_root.get_child_count()])
+	var bd: Dictionary = dev.breakdown("house_story_budget")
+	var s: Dictionary = dev.snapshot()
+	var measured := {
+		"ws": dev.peaks.ws, "mem": dev.peaks.mem, "vid": dev.peaks.vid, "tex_res": bd.tex_mb, "nodes": dev.peaks.nodes,
+		"objs": dev.peaks.objs, "draws": dev.peaks.draws, "shaders": bd.draw_shaders, "pipelines_late": int(s.pipelines) - pipes_mid, "orphans": s.orphans,
+	}
+	if not MemBudget.check(dev, MemBudget.profile_name(1), measured):
+		dev.exit_code = 4
+	StoryState.delete_slot(slot)
