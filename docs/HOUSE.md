@@ -86,7 +86,8 @@ bed_top (≈ bed), bookshelf_top; hallway hall_cabinet_top (≈ cabinet_top), st
 shoe_rack, radiator_top, runner_rug; kitchen fridge_top, table_top, sink, window_sill; bathroom bath_rim
 (= tub_rim), bath_water (= tub_center), toilet_lid, vanity_top, laundry, window_sill; living_room tv
 (≈ tv_front), piano_top, bookcase, sofa_seat, coffee_table (= cake_table), hearth, window_sill.
-`bathroom.washer` marks the laundry corner: there is no washing machine prop in the bathroom yet.
+`bathroom.washer` marks the laundry corner, where the interact lane's `bathroom.washing_machine` stands
+(built when objects are on). `hallway.light_switch` marks the hall light's pull cord.
 Markers live in room data (`room.markers`); the existing rooms get theirs from `Apartment.MARKERS`.
 
 ## Doors, cat flap, vent, phone (house objects, `Interact` API)
@@ -99,6 +100,7 @@ All lockable with `Interact.set_locked(id, true, reason)` (verbs refused, reason
 | `hallway.door_bedroom`, `door_kitchen`, `door_bathroom`, `door_living_room` | `{open, crawl}` | Leaf on the hallway side, verbs open / close (push its bottom corner). **open**: ajar 58–64°, vehicles pass. **closed + crawl**: the leaf hangs 2.6 above the floor: the trooper walks under it (cartoon licence), tanks and big toys do not. **closed, crawl false**: a purple draught-excluder snake lies across the gap: shut. Defaults: bedroom and bathroom closed + crawl, kitchen and living room open. The hallway's nav is baked again 1.2 s after a door moves (a shut door blocks paths, the crawl gap does not). |
 | `kitchen.cat_flap` | `{passes}` | Smoked flap in a white surround in the kitchen / living-room wall (world x 103, beside the bookcase): it swings away from whatever goes through and clacks back; `passes` counts the trips. Locked: red latch tab, solid. No prompt. |
 | `bathroom.vent` | `{open}` | Floor vent on the bathroom's east wall; a 22-unit galvanised duct to the kitchen's west wall (behind the pet bowls; the far grille hangs off one screw). Verb push: the grille pops out and drops flat (open for good). The nav link through the duct is on only once it is open. |
+| `hallway.light_switch` | `{on}` | The interact lane's pull-cord wall switch (`bedroom.gd` `switch_cord`), on the south wall west of the living-room door: verb toggle switches the hallway's three ceiling lamps (the domes stay lit decor). Real CC0 click (interact lane's `switch_click`). |
 | `hallway.phone` | `{waiting, plays}` | Answering machine on the new hall table (blinking red light while a message waits). Verb press: beep, the tape turns. Story: set `{waiting: true}`, play its line on `interacted("hallway.phone", "press", actor)`. |
 
 Recommended story use (bible §13): bedroom door `{open: false, crawl: false}` + locked during ch.1, then
@@ -123,11 +125,23 @@ Test: `shot.ps1 -Scenario house_objects` (verbs, locks, what fits through each p
   built on a worker thread, outside the tree; the `MeshGen`, `Mats` and `RoomMats` caches are
   mutex-guarded (`_cget` / `_cput`), and everything the builders load lazily is loaded first on the main
   thread (`House._warm_for_threads`). The main thread then adds the lights, puts the room on its render
-  layer, adds it in one go, batches it with `WorldBatch.apply_sliced` (yields every 6 ms) and bakes its
+  layer, adds it in one go, batches it with `WorldBatch.apply_sliced` (yields every 6 ms), spawns its
+  toys a few per frame and bakes its
   contact maps one surface per physics frame (`ContactShadows.slice_setup`). `--house_nothread` = the
   old main-thread sliced build. The start of a match and teleports still build at once (loading card).
-- **Cat flap / vent as the way out:** they count only within 30 units of the player (else they rank
-  60 units further): living room + kitchen is the heaviest pair and does not fit Low (table below).
+- **Lock-step passages (cat flap, vent):** they never count as a way out. Each has a House-owned dark
+  tunnel (floor, walls, ceiling: the player stands on something whichever side is loaded) and a veil
+  at each end, closed while that end's room is not loaded. Once the player is inside, the room it came
+  from (and the hallway) is freed first, then the room ahead is built; its veil fades when it is ready.
+  So kitchen + living room (or bathroom + kitchen) are never in memory together: a short crawl through
+  the dark, ~1–5 s depending on the room and the machine (measured: vent 1.2–1.3 s, cat flap 2.6–5 s).
+  The player is "in" once past the end veils (1.5 units inside) and "out" only beyond the faces again. A locked cat flap, or a vent grille that is shut or locked,
+  does not start the swap. `house_passages` checks it (most rooms in memory at once: 2).
+- **Freeing a room** happens a piece at a time (props one by one, then the shell's parts, ≤ 4 ms a
+  frame); a teleport frees what the new spot does not need before building (never three rooms).
+- **Veils fade** (0.4 s, `Mats.fx` alpha: no new shader variant) as soon as both sides are loaded.
+- **Prefetch:** from the hallway a room starts loading when its door is within 96 units; a held room is
+  let go as soon as the player walks away from its door towards another one.
 - **Choosing the neighbour:** doors ahead of the player's walking direction count 30 units closer, and a
   held neighbour stays while its door is within 36 units or no other door is 30 units better.
 - **Per-room render layers** (`Layers.vis_room`, bits 2–8): a room's geometry is on its own layer and
@@ -167,6 +181,15 @@ happens in that room's doorway with a short energy dip. The colour grade (3D LUT
 steps generated on a worker thread. Reverb parameters follow the blend; each loaded room's ambience
 bed plays at its weight.
 
+## Room darkness
+
+The interact lane's curtains and light switches (`room_light.gd`) hide a room's own window lights; the
+House adds the part that lives in the shared environment (`HouseLight._dark`): with a room's curtains
+shut its sun is cut, and shut with its light off (the hallway: light off, it has no window) its ambient
+light, SDFGI / SSIL and exposure drop the way `room_light.gd` does on single-room maps, plus a dim cool
+fill on the room's own render layer. These are part of the room's parameters, so they blend through the
+doorway with the rest of the mood.
+
 ## Numbers (1280×720, RTX 3060 desktop shared with other test games: timings vary ×2 run to run)
 
 **Memory** — `house_budget` (same metrics and limits as `budget`, no bots):
@@ -179,6 +202,24 @@ bed plays at its weight.
 | **living room + kitchen** (both sides of the cat flap) | — | **FAIL**: static 176 / 170, nodes 3641 / 3200 (43 toys) |
 | hallway + 3 rooms (old policy) | FAIL: static 201, VRAM 840, nodes 4981 | FAIL: ws 1042, VRAM 299, nodes 5816 |
 | all five rooms | FAIL: static 212, VRAM 868, nodes 7254 | — |
+
+**Run 3 (story config, lock-step passages)** — `house_story_budget` (StoryLaunch: story mode,
+`house_toys` false, the chapter's named toys), the player at a marker:
+
+| At | Low: rooms, static / VRAM, nodes | High |
+|---|---|---|
+| kitchen.cat_flap | kitchen + hallway: PASS 163 / 233 MB, 1670 | PASS 180 / 758 MB |
+| living_room.cat_flap | living room + hallway: PASS 165 / 237 MB, 1752 | PASS 183 / 766 MB |
+| kitchen.start, bedroom.start, bathroom.vent | PASS (159–165 MB static) | PASS |
+| before (kitchen + living room together) | FAIL 174.5 / 170 MB static | FAIL 196 / 195 |
+
+Walkthrough, run 3 (shared machine, 2–3 other test games running): High p99 25 ms, worst frame 129 ms,
+the player waited 0.0 s at every door. Low p99 30–66 ms depending on the machine's load; the player
+waited 0–2 s at a door after walking straight from another doorway (up to 6 s when the machine was
+saturated). The earlier 0.4–0.5 s frames were not pipeline compilation (0 compilations in those
+frames): they were the test's own screenshots (GPU read-back + PNG encoding), now left out of the
+measurement. Spikes left (70–130 ms, 0 pipeline compilations) fall in room loads and frees.
+`--house_throttle` (one piece of worker work per frame) and `--house_nothread` were both worse.
 
 **Load times** (`apartment` scenario: walkthrough of every room and doorway + a 40 u/s sweep).
 Before = milestone A (main-thread sliced builds); after = threaded builds (this run, 2026-12-09).

@@ -20,8 +20,8 @@ static func make(parent: Node3D, at: Vector3) -> Node3D:
 	p.reach = 6.0
 	p.target_radius = 2.2
 	p.focus = Vector3(-2.0, 1.6, 1.6)
+	p._build()   # (built before it enters the tree: _ready registers and applies the state)
 	parent.add_child(p)
-	p._build()
 	return p
 
 

@@ -76,6 +76,7 @@ func _params_of(id: String) -> Dictionary:
 		"bg": (m.sky_top as Color).lerp(m.sky_bottom, 0.35),
 		"grade": {"sat": m.sat, "curve": m.curve, "shadow_tint": m.shadow_tint, "high_tint": m.high_tint},
 		"reverb": m.get("reverb", [0.3, 0.7, 0.1]),
+		"gi": 1.0,
 	}
 
 
@@ -126,11 +127,11 @@ func _process(dt: float) -> void:
 		return
 	if bool(params[r].windowed) and t < 0.5:
 		_last_lit = r
-	var pr := _sun_from(params[r])
+	var pr := _dark(r, _sun_from(params[r]))
 	var target := pr.duplicate()
 	weights = {r: 1.0}
 	if o != "" and t > 0.0:
-		var po := _sun_from(params[o])
+		var po := _dark(o, _sun_from(params[o]))
 		target = _mix(pr, po, t)
 		weights = {r: 1.0 - t, o: t}
 		# the sun swings only where its energy dips (mid-doorway)
@@ -145,6 +146,51 @@ func _process(dt: float) -> void:
 	_set_lut(r, o if o != "" else r, roundi(t * LUT_STEPS))
 	_poll_jobs()
 	_ambience(target.reverb)
+
+
+## Room darkness (the interact lane's curtains and light switch, docs/INTERACTION.md): with the curtains
+## shut that room's sun is cut; shut (or no window) with its light off, the ambient, GI and exposure drop
+## like room_light.gd does on the single-room maps, and a dim cool fill keeps toys readable. Applied to the
+## room's parameters, so it blends through the doorway like everything else.
+func _dark(id: String, p: Dictionary) -> Dictionary:
+	var windowed := bool(params[id].windowed)
+	var curtains_open := windowed and bool(Interact.get_state(id + ".curtains").get("open", true))
+	var lamp_on := bool(Interact.get_state(id + ".light_switch").get("on", not windowed))
+	var dark := not curtains_open and not lamp_on
+	_dark_fill(id, dark)
+	if curtains_open:
+		return p
+	var q := p.duplicate()
+	if windowed:
+		q.sun_e = 0.0   # the window is covered: no sun patch, no beam in this room
+	var amb := 1.0 if lamp_on else 0.85
+	q.amb_e = float(q.amb_e) * amb
+	q.gi = amb
+	q.exposure = float(q.exposure) * lerpf(0.8, 1.0, amb)
+	return q
+
+
+## The dim cool fill of a dark room (an omni on the room's render layer, like room_light.gd's IxDarkFill).
+func _dark_fill(id: String, on: bool) -> void:
+	var root: Node3D = house.rooms_loaded.get(id)
+	if root == null:
+		return
+	var fill := root.get_node_or_null("HouseDarkFill") as OmniLight3D
+	if on and fill == null:
+		var size: Vector3 = house.recs[id].size
+		fill = OmniLight3D.new()
+		fill.name = "HouseDarkFill"
+		fill.omni_range = maxf(size.x, size.z) * 1.1
+		fill.omni_attenuation = 0.35
+		fill.light_color = Color(0.62, 0.7, 1.0)
+		fill.light_energy = 0.55
+		fill.light_specular = 0.2
+		fill.shadow_enabled = false
+		fill.light_cull_mask = int(house.recs[id].bit) | House.LIGHT_MASK_EXTRA
+		fill.position = Vector3(0, size.y * 0.75, 0)
+		root.add_child(fill)
+	if fill:
+		fill.visible = on
 
 
 ## Snap to the target next frame (teleports, chapter starts).
@@ -187,6 +233,11 @@ func _apply(p: Dictionary) -> void:
 	env.set("glow_levels/4", p.glow4)
 	env.set("glow_levels/5", p.glow5)
 	env.background_color = p.bg
+	if not env.has_meta("hl_gi"):
+		env.set_meta("hl_gi", env.sdfgi_energy)
+		env.set_meta("hl_ssil", env.ssil_intensity)
+	env.sdfgi_energy = float(env.get_meta("hl_gi")) * float(p.get("gi", 1.0))
+	env.ssil_intensity = float(env.get_meta("hl_ssil")) * float(p.get("gi", 1.0))
 
 
 # --- colour grade --------------------------------------------------------------------------------------

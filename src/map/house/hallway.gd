@@ -50,6 +50,7 @@ static func map() -> Dictionary:
 			"cabinet_base": Transform3D(Basis(Vector3.UP, deg_to_rad(0.0)), Vector3(CABINET.x, 0, CABINET.z + CAB_SIZE.z * 0.5 + 6.0)),
 			"cabinet_top": Vector3(CABINET.x + 9.0, CAB_SIZE.y, CABINET.z),
 			"phone": Transform3D(Basis(Vector3.UP, deg_to_rad(180.0)), TABLE + Vector3(0, TABLE_H, 0)),
+			"light_switch": Transform3D(Basis(Vector3.UP, deg_to_rad(0.0)), Vector3(-62, 0, 27)),
 			"spawn": Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), Vector3(0, 0, 0)),
 			"hall_cabinet_top": Vector3(CABINET.x + 8.0, CAB_SIZE.y, CABINET.z),
 			"storage_box": Vector3(CABINET.x - 3.0, CAB_SIZE.y + 13.0, CABINET.z),
@@ -87,6 +88,10 @@ static func decor(_room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	_coat_stand(shell, Vector3(58, 0, 21))
 	_shoe_rack(shell, Vector3(0, 0, hd - 6.0))
 	_hall_table(shell)
+	# hallway.light_switch: the interact lane's pull-cord wall switch (switches the three ceiling lamps),
+	# on the south wall beside the living-room door (west of it: the door leaf swings east)
+	if Interact.build_objects():
+		load("res://src/interact/objects/bedroom.gd").switch_cord(shell, "light_switch", Vector3(-62, 0, hd), PI)
 	var brass := RoomMats.brass()
 	for lx in [-56.0, 0.0, 56.0]:
 		var dome := MeshGen.inst(MeshGen.lathe(PackedVector2Array([Vector2(0, 0), Vector2(6.5, 0), Vector2(6.6, 0.4), Vector2(5.8, 2.2), Vector2(3.8, 3.2), Vector2(0, 3.6)]), 28, "hall_dome"),

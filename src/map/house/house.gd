@@ -16,13 +16,11 @@ signal room_entered(participant, room_id: String)
 signal room_loaded(room_id: String)
 signal room_unloaded(room_id: String)
 
-const LOAD_NEAR := 72.0        ## hub: load a room when the player is this close to its door
-const UNLOAD_FAR := 100.0      ## hub: free it again past this distance (hysteresis)
+const LOAD_NEAR := 96.0        ## hub: load a room when the player is this close to its door (prefetch: early)
+const UNLOAD_FAR := 120.0      ## hub: free it again past this distance (hysteresis)
 const HYSTERESIS := 30.0       ## a held neighbour gives way when another door is this much closer...
 const HOLD_NEAR := 36.0        ## ...and never while its own door is this close
 const AHEAD_BONUS := 30.0      ## a door ahead of the player counts this much closer
-const PASSAGE_NEAR := 30.0     ## the cat flap / vent count as the way out only within this distance...
-const PASSAGE_PENALTY := 60.0  ## ...else they rank this much further (kitchen + living room is the heaviest pair)
 const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
 const THREADED := true         ## streamed rooms build their static part on a worker thread (--house_nothread: off)
 const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
@@ -55,6 +53,9 @@ var _edge_margin_before := -1.0
 var _vent_link: NavigationLink3D
 var _rebake_serial := 0
 var _pending_root: Node3D = null
+var _task_sem: Semaphore = null
+var _in_passage := false
+var _came_from := ""            ## the room the player was in before entering a passage
 var _task := -1                ## worker-thread build in flight (WorkerThreadPool task id)
 var _heading := Vector3.ZERO    ## smoothed walking direction of the player (streaming prefers doors ahead)
 static var _nav_cache := {}    ## id -> NavigationMesh (baked once per session, kept while rooms unload)
@@ -93,8 +94,17 @@ func _setup() -> void:
 	recs = Apartment.rooms()
 	doors = Apartment.doors(recs)
 	_nav_cache.clear()   # door poses (story state) and room content may differ from the last match
-	for i in doors.size():
-		_gates.append(_make_gate(doors[i]))
+	for d: Dictionary in doors:
+		if d.kind == "door":
+			_gates.append(_make_gate(d, d.pos, [d.a, d.b]))
+		else:
+			# lock-step passage (cat flap, vent): its own dark tunnel and a veil at each end, closed while
+			# the room on that side is not loaded (only one of the two rooms is in memory while crossing)
+			_make_tunnel(d)
+			_make_passage_object(d)
+			var half := float(d.depth) * 0.5 - 0.3
+			_gates.append(_make_gate(d, (d.pos as Vector3) - (d.normal as Vector3) * half, [d.a], 0.6))
+			_gates.append(_make_gate(d, (d.pos as Vector3) + (d.normal as Vector3) * half, [d.b], 0.6))
 	var nm := get_world_3d().navigation_map
 	_edge_margin_before = NavigationServer3D.map_get_edge_connection_margin(nm)
 	# rooms bake their own nav meshes; their edges meet in the middle of each 8-deep doorway, 1.5 apart
@@ -140,6 +150,9 @@ func _on_object_changed(oid: String, s: Dictionary) -> void:
 func _exit_tree() -> void:
 	# a room still building on a worker thread must finish before the session caches go (Settings._exit_tree)
 	if _task >= 0:
+		if _task_sem:
+			for i in 1024:   # let the worker run to its end without waiting for frames
+				_task_sem.post()
 		WorkerThreadPool.wait_for_task_completion(_task)
 		_task = -1
 		if _pending_root and is_instance_valid(_pending_root):
@@ -234,7 +247,14 @@ func teleport(pawn: Node3D, marker_name: String) -> void:
 	var xf := marker(marker_name)
 	var id := marker_name.get_slice(".", 0)
 	focus = xf.origin
-	for want in _desired():
+	var want_now := _desired()
+	if not want_now.has(id) and recs.has(id):
+		want_now.append(id)
+	# free what the new spot does not need first (a teleport is behind a fade): never three rooms at once
+	for old: String in rooms_loaded.keys():
+		if not want_now.has(old) and _building != old:
+			_unload(old)
+	for want in want_now:
 		if not rooms_loaded.has(want):
 			_build(want, false)
 	if not rooms_loaded.has(id) and recs.has(id):
@@ -292,7 +312,25 @@ func view_position() -> Vector3:
 ## Pinned rooms (preload_room) come on top.
 func _desired() -> Array:
 	var want: Array = []
+	# crawling through a lock-step passage (cat flap, vent): only the room ahead, nothing else
+	var pz := passage_at(focus)
+	var was := _in_passage
+	_in_passage = not pz.is_empty() and not _passage_blocked(pz)
+	if _in_passage != was:
+		events.append("%.2f passage %s (came from %s, blocked %s, focus %s)" % [_now(), ("in " + str(pz.kind)) if _in_passage else "out",
+			_came_from, str(_passage_blocked(pz)) if not pz.is_empty() else "-", str(focus.snapped(Vector3.ONE))])
+	if _in_passage:
+		# the far side from the room the player came in from (sticky until it leaves the passage)
+		var dest := str(pz.b) if _came_from == str(pz.a) else (str(pz.a) if _came_from == str(pz.b) else "")
+		if dest == "":
+			dest = str(pz.b) if (focus - (pz.pos as Vector3)).dot(pz.normal) >= 0.0 else str(pz.a)
+		want.append(dest)
+		for id: String in _pins:
+			if not want.has(id):
+				want.append(id)
+		return want
 	var cur := room_of(focus)
+	_came_from = cur
 	want.append(cur)
 	var best := ""
 	var best_s := INF
@@ -307,15 +345,13 @@ func _desired() -> Array:
 			other = d.b
 		elif d.b == cur:
 			other = d.a
-		if other == "":
-			continue
+		if other == "" or d.kind != "door":
+			continue   # (passages are lock-step: their far room loads only once the player is inside)
 		var to := Vector2(d.pos.x - focus.x, d.pos.z - focus.z)
 		var dist := to.length()
 		# doors ahead of the player count as closer (walking past one door towards another must not flip)
 		var ahead := clampf(heading.dot(to / maxf(dist, 0.01)), 0.0, 1.0) if heading.length() > 0.2 else 0.0
 		var score := dist - AHEAD_BONUS * ahead
-		if d.kind != "door" and dist > PASSAGE_NEAR:
-			score += PASSAGE_PENALTY   # the cat flap / vent only win when the player is right at them
 		if score < best_s:
 			best_s = score
 			best_d = dist
@@ -326,7 +362,9 @@ func _desired() -> Array:
 			held = other
 	var pick := best
 	var pick_d := best_d
-	if held != "" and held_d < UNLOAD_FAR and (held_s < best_s + HYSTERESIS or held_d < HOLD_NEAR):
+	# a held room is let go early once the player walks away from its door (prefetch the one ahead)
+	var leaving := held != "" and held_d > 12.0 and heading.length() > 0.5 and held_s > held_d - 1.0 and best != held and best_s < best_d - 5.0
+	if held != "" and not leaving and held_d < UNLOAD_FAR and (held_s < best_s + HYSTERESIS or held_d < HOLD_NEAR):
 		pick = held
 		pick_d = held_d
 	if pick != "" and (cur != Apartment.HUB or pick_d < LOAD_NEAR or pick == held):
@@ -357,7 +395,8 @@ func _process(dt: float) -> void:
 	for q in _queue.duplicate():
 		if not want.has(q):
 			_queue.erase(q)
-	if _building == "" and not _queue.is_empty() and rooms_loaded.size() < maxi(MAX_ROOMS, want.size()):
+	var room_for := want.size() if _in_passage else maxi(MAX_ROOMS, want.size())   # lock-step: one room at a time
+	if _building == "" and not _queue.is_empty() and rooms_loaded.size() < room_for:
 		_build(_queue.pop_front(), true)
 	for id: String in rooms_loaded.keys():
 		if not want.has(id) and _building != id:
@@ -377,8 +416,8 @@ func _warm_for_threads() -> void:
 		if da == null:
 			continue
 		for f in da.get_files():
-			var n := f.trim_suffix(".remap")   # (exported builds list "x.gd.remap")
-			if n.ends_with(".gd"):
+			var n := f.trim_suffix(".remap").trim_suffix("c")   # (exported builds list "x.gd.remap" / "x.gdc")
+			if n.ends_with(".gd") and ResourceLoader.exists(dir + n):
 				load(dir + n)
 	for path in ["res://src/interact/interact_item.gd", "res://src/interact/interact_fx.gd", "res://src/map/book_prop.gd"]:
 		if ResourceLoader.exists(path):
@@ -450,12 +489,15 @@ func _build(id: String, sliced: bool) -> void:
 	if threaded:
 		# the heavy part (shell, decor, merges, every prop) on a worker thread: the nodes are outside the
 		# tree and the MeshGen / Mats / RoomMats caches are mutex-guarded. The main thread only polls.
-		var job := {"done": false}
+		var job := {"done": false, "sem": Semaphore.new() if "--house_throttle" in OS.get_cmdline_user_args() else null}
 		var task := WorkerThreadPool.add_task(func() -> void:
 			_build_static(id, root, rng, mood, phys, job), false, "house_build_" + id)
 		_task = task
+		_task_sem = job.sem
 		_pending_root = root
 		while not WorkerThreadPool.is_task_completed(task):
+			if job.sem:
+				(job.sem as Semaphore).post()   # --house_throttle: one piece of work per frame
 			await get_tree().process_frame
 			sl.frames = int(sl.frames) + 1
 		WorkerThreadPool.wait_for_task_completion(task)
@@ -531,7 +573,7 @@ func _build(id: String, sliced: bool) -> void:
 	print("[house] %s loaded: %.0f ms over %d frames (work %.0f ms, worst frame %.1f ms), %d physics props %s" % [id, st.ms, sl.frames, sl.work, sl.max, phys.size(), str(steps)])
 	events.append("%.2f loaded %s %.0f ms / %d frames, worst frame %.1f ms; steps %s" % [_now(), id, st.ms, sl.frames, sl.max, str(steps)])
 	_nav_for(id, root)
-	_spawn_toys(id)
+	_spawn_toys(id, sliced)
 	if light:
 		light.prepare_room(id)
 	room_loaded.emit(id)
@@ -546,6 +588,7 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	var size: Vector3 = rec.size
 	var sliced := bool(job.get("sliced", false))
 	var sl: Dictionary = job.get("sl", {})
+	var sem: Semaphore = job.get("sem")   # worker thread: wait for the main thread's go between pieces
 	var steps := {}
 	var mark := Time.get_ticks_usec()
 	MapBuilder._room(room, size, root)
@@ -553,8 +596,11 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 	steps["shell"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
+	if sem:
+		sem.wait()
 	mark = Time.get_ticks_usec()
-	MeshMerge.merge(shell)
+	if not ("--house_nomerge" in OS.get_cmdline_user_args()):
+		MeshMerge.merge(shell)
 	steps["merge"] = (Time.get_ticks_usec() - mark) / 1000.0
 	if sliced:
 		await _slice(sl, true)
@@ -580,6 +626,8 @@ func _build_static(id: String, root: Node3D, rng: RandomNumberGenerator, mood: D
 			steps["prop_max_type"] = str(p.get("type"))
 		if sliced:
 			await _slice(sl, false)
+		if sem:
+			sem.wait()
 	steps["props"] = prop_ms
 	steps["prop_max"] = prop_max
 	job["steps"] = steps
@@ -619,13 +667,12 @@ func _relayer(root: Node, bit: int) -> void:
 func _try_unload(id: String, dt: float) -> void:
 	# close the doorways first; wait (up to 2 s) until no closing veil is on screen
 	var visible := false
-	for i in doors.size():
-		var d: Dictionary = doors[i]
-		if (d.a == id or d.b == id) and not bool(_gates[i].closed) and _on_screen(_gates[i]):
+	for g: Dictionary in _gates:
+		if (g.rooms as Array).has(id) and not bool(g.closed) and _on_screen(g):
 			visible = true
 	var waited := float(_unload_wait.get(id, 0.0)) + dt
 	_unload_wait[id] = waited
-	if visible and waited < 2.0:
+	if visible and waited < 2.0 and not _in_passage:   # (in a passage the player is in the dark: free at once)
 		return
 	_unload_wait.erase(id)
 	_unload(id)
@@ -633,16 +680,39 @@ func _try_unload(id: String, dt: float) -> void:
 
 func _unload(id: String) -> void:
 	var root: Node3D = rooms_loaded[id]
-	for i in doors.size():
-		if doors[i].a == id or doors[i].b == id:
-			_close_gate(i)
+	for g: Dictionary in _gates:
+		if (g.rooms as Array).has(id):
+			_close_gate(g)
 	_save_props(id)
 	_despawn_toys(id)
 	rooms_loaded.erase(id)
-	root.queue_free()
+	_dispose(root)
 	events.append("%.2f unloaded %s" % [_now(), id])
 	print("[house] %s unloaded" % id)
 	room_unloaded.emit(id)
+
+
+## Frees a room a piece at a time (props one by one, then the shell's parts): freeing ~2000 nodes in one
+## frame cost ~100 ms. The room is behind closed veils and out of reach meanwhile.
+func _dispose(root: Node3D) -> void:
+	root.name = root.name + "_freeing"
+	root.process_mode = Node.PROCESS_MODE_DISABLED   # (contact shadows, batch watchers: nothing updates any more)
+	var pieces: Array[Node] = []
+	for part in ["Props", "Room"]:
+		var n := root.get_node_or_null(part)
+		if n:
+			pieces.append_array(n.get_children())
+	var t0 := Time.get_ticks_usec()
+	for n in pieces:
+		if is_instance_valid(n):
+			n.free()
+		if (Time.get_ticks_usec() - t0) / 1000.0 > 4.0:
+			await get_tree().process_frame
+			t0 = Time.get_ticks_usec()
+			if not is_instance_valid(root):
+				return
+	if is_instance_valid(root):
+		root.queue_free()
 
 
 # --- physics props ----------------------------------------------------------------------------------------
@@ -706,7 +776,7 @@ func _restore_props(id: String, phys: Array, root: Node3D) -> void:
 
 # --- toys ---------------------------------------------------------------------------------------------------
 
-func _spawn_toys(id: String) -> void:
+func _spawn_toys(id: String, sliced := false) -> void:
 	var m := Game.match_node
 	if m == null or m.client_mode or not bool(m.config.get("house_toys", true)):
 		return
@@ -715,7 +785,13 @@ func _spawn_toys(id: String) -> void:
 		for t in (recs[id].map as Dictionary).get("toys", []):
 			list.append({"type": str(t.get("type")), "xform": (recs[id].xform as Transform3D) * MapBuilder._xform(t), "toy": null, "timer": 0.0, "room": id})
 		_spawners[id] = list
+	var t0 := Time.get_ticks_usec()
 	for sp: Dictionary in _spawners[id]:
+		if sliced and (Time.get_ticks_usec() - t0) / 1000.0 > BUILD_SLICE_MS:   # a toy rig is heavy: a few per frame
+			await get_tree().process_frame
+			t0 = Time.get_ticks_usec()
+			if not rooms_loaded.has(id) or not is_inside_tree():
+				return
 		if sp.toy == null or not is_instance_valid(sp.toy):
 			var toy := ToyRegistry.create(str(sp.type))
 			if toy == null:
@@ -758,7 +834,7 @@ func _freeze_pawns() -> void:
 		if pw == null:
 			continue
 		var r := room_of(pw.global_position)
-		var off := not rooms_loaded.has(r)
+		var off := not rooms_loaded.has(r) and passage_at(pw.global_position).is_empty() and not _is_local(pw)
 		var frozen := pw.process_mode == Node.PROCESS_MODE_DISABLED
 		if off and not frozen:
 			pw.process_mode = Node.PROCESS_MODE_DISABLED
@@ -770,32 +846,107 @@ func _freeze_pawns() -> void:
 			pw.set_meta("tt_house_frozen", true)
 
 
+func _is_local(pw: Node) -> bool:
+	var m := Game.match_node
+	if m == null:
+		return false
+	for p in m.local_participants():
+		if p.pawn == pw:
+			return true
+	return false
+
+
 # --- doorway gates and veils --------------------------------------------------------------------------------
 
 ## A gate per door: an invisible wall and a dark veil in the middle of the opening, closed while either side
 ## is not loaded (nobody walks into a room that is not there, nobody sees the void behind the door).
-func _make_gate(d: Dictionary) -> Dictionary:
+func _make_gate(d: Dictionary, at: Vector3, need: Array, depth := 2.0) -> Dictionary:
 	var n: Vector3 = d.normal
 	var basis := Basis(d.tangent, Vector3.UP, n)
 	var body := StaticBody3D.new()
-	body.name = "DoorGate_%s" % d.b
+	body.name = "Gate_%s_%s" % [d.kind, "_".join(need)]
 	body.collision_layer = Layers.WORLD
 	body.collision_mask = 0
-	body.transform = Transform3D(basis, (d.pos as Vector3) + Vector3(0, float(d.h) * 0.5, 0))
+	body.transform = Transform3D(basis, at + Vector3(0, float(d.h) * 0.5, 0))
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(float(d.w), float(d.h), 2.0)
+	box.size = Vector3(float(d.w), float(d.h), depth)
 	cs.shape = box
 	body.add_child(cs)
 	add_child(body)
 	var veil := MeshGen.rbox(Vector3(float(d.w), float(d.h), 0.6), 0.05, Mats.toy(Color(0.035, 0.03, 0.045), 1.0, "matte"), Vector3.ZERO, body)
 	veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	veil.set_meta("no_merge", true)
-	return {"body": body, "cs": cs, "veil": veil, "closed": true, "door": d}
+	return {"body": body, "cs": cs, "veil": veil, "closed": true, "door": d, "rooms": need, "pos": at}
 
 
-func _close_gate(i: int) -> void:
-	var g: Dictionary = _gates[i]
+## The inside of a lock-step passage, owned by the House: floor, walls and ceiling in a dark matte, so the
+## player crawling through stands on something whichever room is loaded.
+func _make_tunnel(d: Dictionary) -> void:
+	var basis := Basis(d.tangent, Vector3.UP, d.normal)
+	var b := StaticBody3D.new()
+	b.name = "Tunnel_%s" % d.kind
+	b.collision_layer = Layers.WORLD
+	b.collision_mask = 0
+	b.transform = Transform3D(basis, d.pos)
+	add_child(b)
+	var w := float(d.w)
+	var h := float(d.h)
+	var dep := float(d.depth)
+	var dark := Mats.toy(Color(0.09, 0.08, 0.1), 0.9, "matte")
+	for p in [[Vector3(w + 0.6, 0.3, dep), Vector3(0, -0.12, 0)], [Vector3(w + 0.6, 0.3, dep), Vector3(0, h + 0.15, 0)],
+			[Vector3(0.3, h, dep), Vector3(-w * 0.5 - 0.1, h * 0.5, 0)], [Vector3(0.3, h, dep), Vector3(w * 0.5 + 0.1, h * 0.5, 0)]]:
+		var mi := MeshGen.rbox(p[0], 0.05, dark, p[1], b)
+		mi.set_meta("no_merge", true)
+		PropCatalog.box_col(b, p[0], p[1])
+
+
+## A locked cat flap / a shut or locked vent grille: the room beyond does not stream in.
+func _passage_blocked(d: Dictionary) -> bool:
+	match str(d.kind):
+		"cat_flap":
+			return Interact.is_locked("kitchen.cat_flap")
+		"vent":
+			return Interact.is_locked("bathroom.vent") or not bool(Interact.get_state("bathroom.vent").get("open", false))
+	return false
+
+
+## The passage's object (kitchen.cat_flap, bathroom.vent) belongs to the House, not to a room: it exists
+## whichever side is loaded, so it can be used from inside the tunnel (the story's ch.5 pushes the vent grille
+## from inside the duct), and pushing the grille open starts the swap. Its holder carries meta room_id
+## (room a), so the ids are the same as before and its state lives in the Interact registry as ever.
+## The vent grille sits 1 unit inside the bathroom's face, in front of the end veil (reachable from both sides).
+func _make_passage_object(d: Dictionary) -> void:
+	if not Interact.build_objects():
+		return
+	var n: Vector3 = d.normal
+	var inset := 1.0 if d.kind == "vent" else 0.0
+	var holder := Node3D.new()
+	holder.name = "Passage_%s" % d.kind
+	holder.set_meta("room_id", str(d.a))
+	holder.transform = Transform3D(Basis(d.tangent, Vector3.UP, n), (d.pos as Vector3) - n * (float(d.depth) * 0.5 - inset))
+	add_child(holder)
+	match str(d.kind):
+		"cat_flap":
+			load("res://src/map/house/cat_flap.gd").make(holder, float(d.w), float(d.h))
+		"vent":
+			load("res://src/map/house/vent.gd").make(holder, float(d.w), float(d.h))
+
+
+## Inside a lock-step passage? Returns the passage, or {}. In: past its end veils (1.5 inside); out
+## again only once back beyond its faces (hysteresis: the swap never flickers at the threshold).
+func passage_at(pos: Vector3) -> Dictionary:
+	for d: Dictionary in doors:
+		if d.kind == "door":
+			continue
+		var rel := pos - (d.pos as Vector3)
+		var depth_in := float(d.depth) * 0.5 + (1.0 if _in_passage else -1.5)
+		if absf(rel.dot(d.normal)) <= depth_in and absf(rel.dot(d.tangent)) <= float(d.w) * 0.5 + 0.5 and rel.y < float(d.h) + 1.0:
+			return d
+	return {}
+
+
+func _close_gate(g: Dictionary) -> void:
 	if bool(g.closed):
 		return
 	g.closed = true
@@ -807,19 +958,36 @@ func _close_gate(i: int) -> void:
 ## Opens the gates whose two rooms are loaded: at once when forced, else when the veil is off screen or
 ## the player is right at it.
 func _open_ready_gates(force: bool) -> void:
-	for i in _gates.size():
-		var g: Dictionary = _gates[i]
+	for g: Dictionary in _gates:
 		if not bool(g.closed):
 			continue
 		var d: Dictionary = g.door
-		if not (rooms_loaded.has(d.a) and rooms_loaded.has(d.b)):
+		var ready := true
+		for r in g.rooms:
+			ready = ready and rooms_loaded.has(r)
+		if not ready:
 			continue
-		var near := Vector2(focus.x - d.pos.x, focus.z - d.pos.z).length() < REVEAL_NEAR
-		if force or near or not _on_screen(g):
-			g.closed = false
-			(g.cs as CollisionShape3D).set_deferred("disabled", true)
+		g.closed = false
+		(g.cs as CollisionShape3D).set_deferred("disabled", true)
+		if force:
 			(g.veil as Node3D).visible = false
-			events.append("%.2f open door %s%s" % [_now(), d.b, " (near)" if near and not force else ""])
+		else:
+			_fade_veil(g)
+		events.append("%.2f open %s %s" % [_now(), d.kind, d.b])
+
+
+## The veil fades out (0.4 s) instead of popping: an unshaded alpha material of the kind the effects
+## already use (Mats.fx: no new shader variant), then hidden and given its opaque material back.
+func _fade_veil(g: Dictionary) -> void:
+	var veil := g.veil as MeshInstance3D
+	var opaque := veil.material_override
+	var fm := Mats.fx(Color(0.035, 0.03, 0.045, 1.0))
+	veil.material_override = fm
+	var tw := veil.create_tween()
+	tw.tween_property(fm, "albedo_color:a", 0.0, 0.4).set_trans(Tween.TRANS_SINE)
+	tw.tween_callback(func() -> void:
+		veil.visible = bool(g.closed)
+		veil.material_override = opaque)
 
 
 func _on_screen(g: Dictionary) -> bool:
