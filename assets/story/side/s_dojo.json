@@ -1,0 +1,59 @@
+{
+	"id": "s_dojo",
+	"chapter": 5,
+	"room": "bathroom",
+	"auto": "chapter",
+	"after": "c5_night",
+	"title": "The Silent Dojo",
+	"title_fr": "Le dojo silencieux",
+	"desc": "Hush leaves three marks in chalk. Reach them all without a sound.",
+	"desc_fr": "Chut laisse trois marques à la craie. Atteins-les toutes sans un bruit.",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "ninja",
+			"text": "Ride Hush",
+			"text_fr": "Prends le contrôle de Chut"
+		},
+		{
+			"type": "race",
+			"kind": "ninja",
+			"time": 25,
+			"radius": 6,
+			"checkpoints": [
+				"bathroom.dojo_1",
+				"bathroom.dojo_2",
+				"bathroom.dojo_3"
+			],
+			"text": "Touch Hush's three chalk marks, fast and quiet",
+			"text_fr": "Touche les trois marques à la craie de Chut, vite et sans bruit",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_dojo_done"
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_bath_dojo"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_dojo_done": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "hush",
+					"en": "...",
+					"fr": "..."
+				},
+				{
+					"who": "pip",
+					"en": "Was that a proud silence? I think that was a proud silence.",
+					"fr": "C'était un silence de fierté ? Je crois que c'était un silence de fierté."
+				}
+			]
+		}
+	}
+}

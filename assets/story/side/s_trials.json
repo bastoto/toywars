@@ -1,0 +1,63 @@
+{
+	"id": "s_trials",
+	"chapter": 1,
+	"room": "bedroom",
+	"auto": "chapter",
+	"after": "c1_door",
+	"title": "Time Trials: Bedroom",
+	"title_fr": "Contre-la-montre : chambre",
+	"desc": "Dash wants a real record. Six hoops, thirty seconds.",
+	"desc_fr": "Dash veut un vrai record. Six cerceaux, trente secondes.",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "racer",
+			"text": "Ride Dash",
+			"text_fr": "Prends le contrôle de Dash"
+		},
+		{
+			"type": "race",
+			"kind": "racer",
+			"time": 30,
+			"bonus": 2,
+			"radius": 8,
+			"checkpoints": [
+				"bedroom.trial_1",
+				"bedroom.trial_2",
+				"bedroom.trial_3",
+				"bedroom.trial_4",
+				"bedroom.trial_5",
+				"bedroom.camp"
+			],
+			"text": "Six hoops in thirty seconds!",
+			"text_fr": "Six cerceaux en trente secondes !",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_trials_done"
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_bed_trophy"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_trials_done": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "NEW RECORD! I'm counting it as a record. Someone give us a medal!",
+					"fr": "NOUVEAU RECORD ! Je compte ça comme un record. Qu'on nous donne une médaille !"
+				},
+				{
+					"who": "pip",
+					"en": "Will a sticker do?",
+					"fr": "Un autocollant, ça ira ?"
+				}
+			]
+		}
+	}
+}

@@ -170,5 +170,21 @@
 				"fr": "Il y a un courant d'air sous le plafond du couloir. Je peux monter en tournant dessus. Suis les cerceaux que Clash a accrochés pour nous !"
 			}
 		]
+	},
+	"c7_shadow_mid": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "wobble",
+				"en": "Down here, friends! The shadow is calling more of them! Hold, hold, HOLD!",
+				"fr": "En bas, mes amis ! L'ombre en appelle d'autres ! Tenez, tenez, TENEZ !"
+			},
+			{
+				"who": "bramble",
+				"en": "We're holding, Pip! Don't you dare look down!",
+				"fr": "On tient, Pip ! Ne t'avise pas de regarder en bas !",
+				"radio": true
+			}
+		]
 	}
 }

@@ -1,0 +1,57 @@
+{
+	"id": "s_flight",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"after": "c4_skylark",
+	"title": "First Flight",
+	"title_fr": "Le grand tour",
+	"desc": "Skylark wants to fly the grand tour of the living room, through Noa's hoops.",
+	"desc_fr": "Alouette veut faire le grand tour du salon, à travers les cerceaux de Noa.",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "plane",
+			"text": "Ride Skylark",
+			"text_fr": "Prends le contrôle d'Alouette"
+		},
+		{
+			"type": "race",
+			"kind": "plane",
+			"time": 50,
+			"bonus": 3,
+			"radius": 10,
+			"checkpoints": [
+				"living_room.ring_1",
+				"living_room.ring_2",
+				"living_room.ring_3",
+				"living_room.ring_4",
+				"living_room.ring_5"
+			],
+			"text": "Fly through the five hoops",
+			"text_fr": "Passe dans les cinq cerceaux",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_flight_done"
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_liv_flight"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_flight_done": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Did you see? Every hoop! Noa would say 'nyeeeow' but this time it was ME going nyeeeow!",
+					"fr": "Tu as vu ? Tous les cerceaux ! Noa dirait « nyiiiaou », mais cette fois, c'est MOI qui ai fait nyiiiaou !"
+				}
+			]
+		}
+	}
+}

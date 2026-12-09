@@ -6,7 +6,7 @@
 	"subtitle_fr": "Chapitre 7 · Samedi soir",
 	"room": "hallway",
 	"time_of_day": "night",
-	"start": "hallway.cabinet_front",
+	"start": "hallway.cabinet_base",
 	"hours": 1.5,
 	"toys": [
 		{
@@ -26,7 +26,7 @@
 			"id": "bramble",
 			"type": "teddy",
 			"name": "Bramble",
-			"marker": "hallway.by_living_room",
+			"marker": "hallway.from_living",
 			"offset": [
 				6,
 				0,
@@ -38,7 +38,7 @@
 			"type": "knight",
 			"name": "Sir Wobblesworth",
 			"name_fr": "Sire Bancal",
-			"marker": "hallway.cabinet_front",
+			"marker": "hallway.cabinet_base",
 			"offset": [
 				10,
 				0,
@@ -49,14 +49,15 @@
 	"stub_spots": [
 		{
 			"id": "hallway.lantern",
-			"marker": "hallway.hall_cabinet_top",
+			"marker": "hallway.cabinet_top",
 			"verb": "use",
 			"prompt": "Wind Lumen's key with your spark",
 			"prompt_fr": "Remonter la clé de Lumen avec ta lueur",
 			"requires": [
 				"trooper"
 			],
-			"reach": 9.0
+			"reach": 9.0,
+			"hold": 4.0
 		}
 	],
 	"setup": [
@@ -104,7 +105,7 @@
 					"toy": "skylark",
 					"text": "Take off with Skylark",
 					"text_fr": "Décolle avec Alouette",
-					"checkpoint": "hallway.cabinet_front"
+					"checkpoint": "hallway.cabinet_base"
 				},
 				{
 					"type": "race",
@@ -117,7 +118,7 @@
 						"hallway.climb_2",
 						"hallway.climb_3",
 						"hallway.climb_4",
-						"hallway.hall_cabinet_top"
+						"hallway.cabinet_top"
 					],
 					"text": "Spiral up the hall on the draught, through Clash's hoops, to the top of the cabinet",
 					"text_fr": "Monte en spirale dans le couloir, à travers les cerceaux de Clash, jusqu'en haut de la commode",
@@ -137,7 +138,7 @@
 					"on_done": [
 						{
 							"do": "teleport",
-							"marker": "hallway.hall_cabinet_top"
+							"marker": "hallway.cabinet_top"
 						},
 						{
 							"do": "music",
@@ -149,16 +150,16 @@
 							"scene": true
 						}
 					],
-					"checkpoint": "hallway.hall_cabinet_top",
+					"checkpoint": "hallway.cabinet_top",
 					"save": true
 				},
 				{
 					"type": "survive",
 					"time": 45,
-					"marker": "hallway.hall_cabinet_top",
+					"marker": "hallway.cabinet_top",
 					"text": "Hold on! Your friends are holding the line below",
 					"text_fr": "Tiens bon ! Tes amis tiennent la ligne en bas",
-					"checkpoint": "hallway.hall_cabinet_top",
+					"checkpoint": "hallway.cabinet_top",
 					"waves": [
 						{
 							"at": 1,
@@ -218,12 +219,32 @@
 							"scene": true
 						}
 					],
-					"save": true
+					"save": true,
+					"phases": [
+						{
+							"below": 0.5,
+							"do": [
+								{
+									"do": "dialogue",
+									"id": "c7_shadow_mid"
+								},
+								{
+									"do": "spawn_enemy",
+									"kind": "teddy",
+									"marker": "hallway.patrol_1",
+									"tag": "shadow",
+									"count": 2,
+									"name": "Dimmed teddy",
+									"health": 0.6
+								}
+							]
+						}
+					]
 				},
 				{
 					"type": "interact",
 					"target": "hallway.lantern",
-					"marker": "hallway.hall_cabinet_top",
+					"marker": "hallway.cabinet_top",
 					"text": "Wind Lumen's key (hold) with the last of your spark",
 					"text_fr": "Remonte la clé de Lumen (maintenir) avec le reste de ta lueur",
 					"on_done": [

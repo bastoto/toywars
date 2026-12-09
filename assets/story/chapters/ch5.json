@@ -6,7 +6,7 @@
 	"subtitle_fr": "Chapitre 5 · Vendredi soir",
 	"room": "bathroom",
 	"time_of_day": "night",
-	"start": "hallway.by_bedroom",
+	"start": "hallway.from_bedroom",
 	"hours": 2.0,
 	"toys": [
 		{
@@ -14,7 +14,7 @@
 			"type": "ninja",
 			"name": "Hush",
 			"name_fr": "Chut",
-			"marker": "hallway.by_bedroom",
+			"marker": "hallway.from_bedroom",
 			"offset": [
 				6,
 				0,
@@ -45,14 +45,6 @@
 			"prompt": "Flip the light switch",
 			"prompt_fr": "Appuyer sur l'interrupteur",
 			"reach": 5.0
-		},
-		{
-			"id": "bathroom.washing_machine",
-			"marker": "bathroom.washer_front",
-			"verb": "use",
-			"prompt": "Use the washing machine",
-			"prompt_fr": "Utiliser le lave-linge",
-			"reach": 7.0
 		},
 		{
 			"id": "hallway.light_switch",
@@ -153,7 +145,7 @@
 							"id": "c5_dark"
 						}
 					],
-					"checkpoint": "hallway.by_bedroom"
+					"checkpoint": "hallway.from_bedroom"
 				},
 				{
 					"type": "stealth",
@@ -161,7 +153,7 @@
 					"detect": 14,
 					"marker": "hallway.hide_rack",
 					"radius": 6,
-					"checkpoint": "hallway.by_bedroom",
+					"checkpoint": "hallway.from_bedroom",
 					"text": "Sneak to the shoe rack",
 					"text_fr": "Faufile-toi jusqu'à l'étagère à chaussures",
 					"fail": "Spotted! Back to the shadows.",
@@ -178,22 +170,69 @@
 					"type": "stealth",
 					"tag": "patrol",
 					"detect": 14,
-					"marker": "bathroom.door",
+					"marker": "kitchen.door",
 					"radius": 8,
 					"checkpoint": "hallway.hide_rack",
-					"text": "Cross the hall to the bathroom without being seen",
-					"text_fr": "Traverse le couloir jusqu'à la salle de bain sans te faire voir",
+					"text": "Cross the hall to the kitchen without being seen",
+					"text_fr": "Traverse le couloir jusqu'à la cuisine sans te faire voir",
 					"fail": "Spotted! Back to the shadows.",
 					"fail_fr": "Repéré ! Retour dans l'ombre."
 				},
 				{
+					"type": "goto",
+					"marker": "kitchen.vent",
+					"radius": 8,
+					"text": "The bathroom door is sealed: find the vent behind the pet bowls",
+					"text_fr": "La porte de la salle de bain est condamnée : trouve la grille d'aération derrière les gamelles",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_vent_hint"
+						}
+					],
+					"checkpoint": "kitchen.door",
+					"save": true
+				},
+				{
+					"type": "unpossess",
+					"text": "Leave Hush on guard: only a trooper fits the duct",
+					"text_fr": "Laisse Chut monter la garde : seul un soldat passe dans le conduit"
+				},
+				{
 					"type": "interact",
-					"target": "bathroom.washing_machine",
-					"marker": "bathroom.washer_front",
-					"text": "Check the washing machine",
-					"text_fr": "Va voir le lave-linge",
-					"checkpoint": "bathroom.door",
+					"target": "bathroom.vent",
+					"text": "Crawl through the duct and push the far grille open",
+					"text_fr": "Rampe dans le conduit et pousse la grille au bout",
 					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_duct"
+						}
+					],
+					"checkpoint": "kitchen.vent"
+				},
+				{
+					"type": "goto",
+					"marker": "bathroom.washer",
+					"radius": 10,
+					"text": "Get to the washing machine",
+					"text_fr": "Va jusqu'au lave-linge",
+					"checkpoint": "bathroom.vent",
+					"on_done": [
+						{
+							"do": "set_state",
+							"id": "bathroom.washing_machine",
+							"patch": {
+								"open": false,
+								"running": true
+							}
+						},
+						{
+							"do": "lock",
+							"id": "bathroom.washing_machine",
+							"reason": "Mid-cycle: the door is locked.",
+							"reason_fr": "En plein cycle : la porte est verrouillée."
+						},
 						{
 							"do": "dialogue",
 							"id": "c5_cycle",
@@ -213,21 +252,34 @@
 				{
 					"type": "survive",
 					"time": 15,
-					"marker": "bathroom.washer_front",
+					"marker": "bathroom.washer",
 					"text": "Keep them off the machine until the cycle stops",
 					"text_fr": "Tiens-les loin de la machine jusqu'à la fin du cycle",
-					"checkpoint": "bathroom.washer_front"
+					"checkpoint": "bathroom.washer"
 				},
 				{
 					"type": "defeat",
 					"tag": "cycle",
 					"text": "Calm the last of them",
-					"text_fr": "Calme les derniers"
+					"text_fr": "Calme les derniers",
+					"on_done": [
+						{
+							"do": "set_state",
+							"id": "bathroom.washing_machine",
+							"patch": {
+								"running": false
+							}
+						},
+						{
+							"do": "unlock",
+							"id": "bathroom.washing_machine"
+						}
+					]
 				},
 				{
 					"type": "interact",
 					"target": "bathroom.washing_machine",
-					"marker": "bathroom.washer_front",
+					"verb": "open",
 					"text": "The cycle has stopped: open the washing machine",
 					"text_fr": "Le cycle est fini : ouvre le lave-linge",
 					"on_done": [
@@ -242,11 +294,6 @@
 							"name": "Bramble"
 						}
 					]
-				},
-				{
-					"type": "unpossess",
-					"text": "Hop out of Hush",
-					"text_fr": "Sors de Chut"
 				},
 				{
 					"type": "possess",
@@ -264,10 +311,34 @@
 					"save": true
 				},
 				{
-					"type": "defeat",
-					"tag": "patrol",
-					"text": "They heard us! Fight your way out",
-					"text_fr": "Ils nous ont entendus ! Fraie-toi un chemin",
+					"type": "unpossess",
+					"text": "Hop out of Bramble",
+					"text_fr": "Sors de Bramble"
+				},
+				{
+					"type": "goto",
+					"marker": "kitchen.cat_flap",
+					"radius": 9,
+					"text": "Out the quiet way: back through the duct to the kitchen",
+					"text_fr": "Sortez par le chemin discret : repassez par le conduit jusqu'à la cuisine",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_out"
+						},
+						{
+							"do": "unlock",
+							"id": "hallway.door_bathroom"
+						}
+					],
+					"checkpoint": "bathroom.washer"
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.cat_flap",
+					"radius": 9,
+					"text": "Through the cat flap into the living room: the others are waiting",
+					"text_fr": "Par la chatière jusqu'au salon : les autres attendent",
 					"on_done": [
 						{
 							"do": "dialogue",
@@ -302,14 +373,24 @@
 			"reason_fr": "Fermée. Tout le monde dort."
 		},
 		{
-			"do": "unlock",
-			"id": "hallway.door_bathroom"
+			"do": "lock",
+			"id": "hallway.door_bathroom",
+			"reason": "Sealed for the night: the draught snake is across the gap.",
+			"reason_fr": "Condamnée pour la nuit : le boudin de porte bouche l'espace."
 		},
 		{
 			"do": "set_state",
 			"id": "hallway.door_bathroom",
 			"patch": {
-				"open": true
+				"open": false,
+				"crawl": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "bathroom.vent",
+			"patch": {
+				"open": false
 			}
 		}
 	],

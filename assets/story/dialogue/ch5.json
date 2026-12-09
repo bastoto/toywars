@@ -213,5 +213,50 @@
 				"fr": "... !"
 			}
 		]
+	},
+	"c5_vent_hint": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Behind the dog bowls? A vent... into the bathroom. Of course. Ninjas always know the ducts.",
+				"fr": "Derrière les gamelles ? Une grille... vers la salle de bain. Évidemment. Les ninjas connaissent toujours les conduits."
+			}
+		]
+	},
+	"c5_duct": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Dark. Dusty. Smells of soap at the far end. One good push...",
+				"fr": "Sombre. Poussiéreux. Ça sent le savon au bout. Une bonne poussée..."
+			},
+			{
+				"who": "pip",
+				"en": "...and the grille's off. I'm in.",
+				"fr": "... et la grille saute. Je suis dedans."
+			}
+		]
+	},
+	"c5_out": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "I'm too big for the duct, Pip. I'll walk out by the door, slowly, like a bear. You go the quiet way.",
+				"fr": "Je suis trop gros pour le conduit, Pip. Je sors par la porte, doucement, comme un ours. Toi, prends le chemin discret."
+			},
+			{
+				"who": "pip",
+				"en": "Kitchen, then the cat flap. Meet you in the living room. Over.",
+				"fr": "La cuisine, puis la chatière. On se retrouve au salon. À toi."
+			}
+		]
 	}
 }
