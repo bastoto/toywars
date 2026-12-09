@@ -427,3 +427,14 @@ from geometry; they want a pass with a real pad once medals show in the journal.
 
 Course start screenshots: `shot.ps1 -Scenario ixcourses` (every course drawn as hoops in the apartment;
 `-Extra "--only=kit"` for some).
+
+## Measured (milestone E)
+
+| Check | Result |
+|---|---|
+| `ixchk` (each challenge loads, starts, possesses its toy, sets up its course; headless) | 16 / 16 |
+| `ixcourses` (course start shots, looked at) | 16 shots, `shots/ixcourses/` |
+| `interact` / `interactb -Low` / `ixversus` | 38 / 38, 53 / 53, 9 / 9; 0 SCRIPT ERROR lines |
+| `budget -Low`, living room, `--seed=1234`, `-Engine "--fixed-fps 60"` | objects on and open 166.0, off 162.1 (limit 170) |
+
+No course adds props (the hoops are the story's), so no other budget runs were needed.
