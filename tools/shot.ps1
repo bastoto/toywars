@@ -3,6 +3,8 @@
 #   powershell -File tools/shot.ps1 -Scenario bots -Extra "--dur=60"
 #   powershell -File tools/shot.ps1 -Scenario budget -Low      Low/"Switch" profile: Mobile renderer + --switch-profile
 #   -OutName <name> writes to shots/<name>/ instead of shots/<scenario>/ (keep before/after runs side by side)
+#   -Exe build/ToyboxTakeover.console.exe runs an exported build (tools/export.ps1) instead of the editor binary,
+#        under the same RAM watchdog and game-slot limiter (never launch the exe any other way)
 # SAFETY: the game process is watched and killed if its RAM goes above -MaxMemMB
 # (a runaway test once froze the whole PC) or if it outlives -Timeout + 30 s.
 param(
@@ -14,7 +16,8 @@ param(
     [string[]]$Extra = @(),
     [string]$Engine = "",
     [switch]$Low,
-    [string]$OutName = ""
+    [string]$OutName = "",
+    [string]$Exe = ""
 )
 $godot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 $root = Split-Path -Parent $PSScriptRoot
@@ -28,11 +31,18 @@ Get-ChildItem $out -Filter *.png -ErrorAction SilentlyContinue | Remove-Item -Fo
 Remove-Item (Join-Path $out "ram_curve.txt") -ErrorAction SilentlyContinue
 
 # refresh imports + global class cache (new class_name scripts) — quick when nothing changed
+if (-not $Exe) {
 & $godot --path $root --headless --import 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match 'ERROR' } | Select-Object -First 20
+}
 
 $Extra = @($Extra | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 if ($Low) { $Engine = ("$Engine --rendering-method mobile").Trim(); $Extra += "--switch-profile" }
 $argList = @("--path", "`"$root`"")
+if ($Exe) {
+    $godot = if ([System.IO.Path]::IsPathRooted($Exe)) { $Exe } else { Join-Path $root $Exe }
+    if (-not (Test-Path $godot)) { "EXIT: no such exe $godot (tools/export.ps1)"; exit 6 }
+    $argList = @()   # an exported build carries its own pack
+}
 if ($Engine) { $argList += ($Engine -split ' ') }
 if ($Headless) { $argList += "--headless" } else { $argList += @("--resolution", $Resolution, "--position", "40,40") }
 $argList += @("--", "--scenario=$Scenario", "--shots=`"$out`"", "--timeout=$Timeout") + $Extra

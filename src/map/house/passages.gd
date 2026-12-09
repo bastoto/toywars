@@ -13,18 +13,13 @@ static func build(root: Node3D, kind: String, w: float, h: float, t: float, data
 	match kind:
 		"cat_flap":
 			_flap_frame(root, w, h, t)
-			if owner:
-				if Interact.build_objects():
-					load(HOUSE_DIR + "cat_flap.gd").make(root, w, h)
-				else:
-					_still_flap(root, w, h)
+			if owner and not Interact.build_objects():   # (objects on: the House owns kitchen.cat_flap)
+				_still_flap(root, w, h)
 		"vent":
 			_vent_frame(root, w, h, t)
 			if owner:
 				_duct(root, w, h, float(data.get("gap", 22.0)))
-				if Interact.build_objects():
-					load(HOUSE_DIR + "vent.gd").make(root, w, h)
-				else:
+				if not Interact.build_objects():   # (objects on: the House owns bathroom.vent)
 					_still_grille(root, w, h, 0.0)
 			else:
 				# the far end's grille hangs off one screw (it pops out from inside)

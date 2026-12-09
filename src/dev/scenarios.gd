@@ -5461,6 +5461,13 @@ func sc_house_objects(dev: Node) -> void:
 	await _house().sc_house_objects(dev)
 
 
+func sc_house_story_budget(dev: Node) -> void:
+	await _house().sc_house_story_budget(dev)
+
+
+func sc_house_passages(dev: Node) -> void:
+	await _house().sc_house_passages(dev)
+
 # --- interact milestone B: every room, every object (shot.ps1 -Scenario interactb [-Extra "--rooms=bedroom+kitchen"]) ---
 # Drives each object through Interact.server_try with the trooper (or a heavy toy) standing next to it, checks
 # the state change, and shoots a close view at toy level.
@@ -5905,3 +5912,7 @@ func sc_story_mem(dev: Node) -> void:
 	var m4 := Performance.get_monitor(Performance.MEMORY_STATIC)
 	keep.append(load("res://src/dev/story_scenarios.gd"))
 	dev.log_line("STORY MEM test harness (story_scenarios.gd) %.2f MB" % ((Performance.get_monitor(Performance.MEMORY_STATIC) - m4) / 1048576.0))
+
+
+func sc_monprobe(dev: Node) -> void:
+	await _house().sc_monprobe(dev)

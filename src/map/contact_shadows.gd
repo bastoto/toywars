@@ -125,6 +125,8 @@ func _setup() -> void:
 		_bake(r, shapes)
 		if slice_setup and is_inside_tree():
 			await get_tree().physics_frame
+			if not is_inside_tree():
+				return
 	for p in props:
 		if is_instance_valid(p):
 			_bodies[(p as Node).get_instance_id()] = _shape_bounds(p)
@@ -292,7 +294,10 @@ func _shape_corners(cs: CollisionShape3D) -> Array:
 
 func _bake(r: Receiver, shapes: Array) -> void:
 	var items: Array = []   # [weight, hull]
-	for cs: CollisionShape3D in shapes:
+	for cs_v in shapes:
+		if not is_instance_valid(cs_v):
+			continue   # (a sliced setup: something was freed between two surfaces)
+		var cs := cs_v as CollisionShape3D
 		var body := cs.get_parent() as CollisionObject3D
 		if body and body.get_instance_id() == r.collider_id:
 			continue   # the support itself
