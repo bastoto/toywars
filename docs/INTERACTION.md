@@ -238,3 +238,24 @@ Old note (A): static memory +7.5 MB against base 72a222a, measured at boot befor
 scripts with debug info), not assets: closed fridges, an off TV and unopened books build nothing extra.
 `budget -Low` still passes, but with 0.3-2 MB of headroom: milestone B will need the Low static limit
 raised a little, or leaner object scripts.
+
+## Measured (milestone B)
+
+Worst case = every door, drawer and lid open and every switch, tap, kettle, radio, TV on for the whole run
+(`--interactables=1,--ix_open=1`).
+
+| `budget` run | mem (static) | ws | vid | draws | nodes | result |
+|---|---|---|---|---|---|---|
+| `-Low`, bedroom, objects off | 164.3 / 170 | 912 | 235 | 691 | 2980 | PASS |
+| `-Low`, kitchen, objects on, worst case | 163.2 / 170 | 893 | 238 | 754 / 800 | 2418 | PASS |
+| `-Low`, living room, objects on, worst case | 164.9 / 170 | 896 | 246 | 608 | 2724 | PASS |
+| `-Low`, bedroom, objects on, worst case | 165.5 / 170 | 907 | 235 | 694 | 3069 / 3200 | PASS |
+| `-Low`, bathroom, objects on, worst case | 157.1 / 170 | 927 | 221 | 455 | 1707 | PASS |
+| High, bedroom, objects off | 179.8 / 195 | 1424 | 759 | 1915 | 3092 | PASS |
+| High, living room, objects on, worst case | 190.4 / 195 | 1424 | 791 | 1575 | 3214 | PASS |
+| High, kitchen, objects on, worst case | 185.8 / 195 | 1406 | 751 | 1650 | 2599 | PASS |
+
+Two memory fixes found on the way: `Interactable` and `InteractItem` named each other (a class cycle), which made
+Godot keep about 5 MB of parse data as soon as any object loaded; the item is now loaded by path. And a radio
+used to load a whole music track (about 2 MB); it now plays the soundtrack bed that is already streaming.
+(The High rows and the bathroom row were measured before the cycle fix: upper bounds.)
