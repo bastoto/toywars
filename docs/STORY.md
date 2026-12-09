@@ -688,3 +688,45 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - `story_smoke [-Extra "--from=N"]`: plays every chapter by solving each objective; exit code 6 if stuck.
 - `story_ui`: pause menu, journal tabs.
 - Saves of these scenarios go to slot 3 (index 2).
+
+---
+
+## 15. Memory (Low / Switch profile)
+
+Measured with `shot.ps1 -Scenario story_budget -Low [-Extra "--chapters=1+2+...,--limit=166"]`. The
+scenario starts each chapter, plays its opening and reads static memory, working set and VRAM. To see
+what each story script costs, run `story_mem -Low`.
+
+**Where the story's static memory goes (debug binary, Low):**
+- The story scripts cost about 4.4-5.0 MB of compiled GDScript together. The director alone is about
+  0.5 MB; the rest is how the class graph compiles. Comments cost nothing (tested).
+- Each toy kind present costs about 0.6 MB, for its rig and LOD caches (measured: chapter 7 lost
+  1.2 MB when its cast went from 5 to 3 kinds).
+- Parsed story data was about 1 MB with every chapter loaded. Now only the current chapter, `side`
+  and the shared files stay parsed (`StoryData.keep_only_chapter`).
+- Collectible pickups exist only in loaded rooms. The lantern script loads only in the two chapters
+  that use it.
+
+**Results** (static MB at chapter start; the limit for versus Low is 170):
+
+| Chapter | Before (in-session run) | After (in-session run) | After (fresh process) |
+|---|---|---|---|
+| 1 | 167.1 | 166.3 | 165.7 |
+| 2 | 167.9 | 166.9 | |
+| 3 | 162.6 | 161.4 | |
+| 4 | 161.4 | ~161 | |
+| 5 | 168.9 | 167.0 | |
+| 6 | 170.7 | 169.3 | 168.1 |
+| 7 | 171.5 | 170.5 (5 kinds) | 169.2 (5 kinds), 168.0 (3 kinds, kept) |
+
+The target was 166 MB or less in the worst chapter, and **it is not met**. Static memory falls
+about 1-2 MB per chapter, and the worst moments are the living-room and hallway set pieces (6-9 toy kinds
+on screen).
+
+What would close the gap:
+- release builds, which don't keep the debug compile data;
+- or toy rig/LOD caches that are freed when a kind leaves the room (perf / house lanes);
+- or a story Low limit of 170 MB, like versus. Story runs no 10-bot match, so its working set
+  (860-920 MB) and VRAM (224-243 MB) are below the versus figures.
+
+Story waves now reuse the kinds already in the chapter's cast, so fights add no new rig caches.

@@ -1,37 +1,217 @@
 {
-	"c5_arrive": {"mode": "scene", "lines": [
-		{"who": "pip", "en": "Friday night. The whole apartment is asleep. Even the fridge sounds sleepy.", "fr": "Vendredi soir. Tout l'appartement dort. Même le frigo a l'air d'avoir sommeil."},
-		{"who": "pip", "en": "Corkbeard says the cold glow went into the laundry. If Bramble's anywhere, he's there.", "fr": "Barbe-Bouchon dit que la lueur froide est partie dans le linge sale. Si Bramble est quelque part, c'est là."},
-		{"who": "hush", "en": "...", "fr": "..."},
-		{"who": "pip", "en": "WAH! Where did you come from?", "fr": "WAH ! Tu sors d'où, toi ?"},
-		{"who": "hush", "en": "...", "fr": "..."},
-		{"who": "pip", "en": "You're Hush. Noa's ninja. You... want to help? You nod a lot for someone who never speaks.", "fr": "Tu es Chut. Le ninja de Noa. Tu... veux aider ? Tu hoches beaucoup la tête pour quelqu'un qui ne parle jamais."}
-	]},
-	"c5_hush": {"mode": "radio", "lines": [
-		{"who": "hush", "en": "...", "fr": "..."},
-		{"who": "pip", "en": "Stay out of their sight, keep to the dark, go round. Got it. I think. Your silences are very clear.", "fr": "Rester hors de leur vue, longer le noir, faire le tour. Compris. Je crois. Tes silences sont très clairs."}
-	]},
-	"c5_switch": {"mode": "radio", "lines": [
-		{"who": "pip", "en": "Light on, everyone sees you. Light off, nobody does. Including me.", "fr": "Lumière allumée, tout le monde te voit. Éteinte, personne. Moi y compris."}
-	]},
-	"c5_found": {"mode": "scene", "lines": [
-		{"who": "pip", "en": "Bramble! You're... blue. And so cold.", "fr": "Bramble ! Tu es... tout bleu. Et si froid."},
-		{"who": "bramble", "en": "...Pip? I can hear you... from very far away. Like through a duvet.", "fr": "... Pip ? Je t'entends... de très loin. Comme à travers une couette."},
-		{"who": "pip", "en": "Lumen said every time I jump out of a toy, I leave some of myself behind.", "fr": "Lumen a dit que chaque fois que je sors d'un jouet, je laisse un peu de moi derrière."},
-		{"who": "pip", "en": "Good. Then I know exactly where to leave it.", "fr": "Tant mieux. Alors je sais exactement où le laisser."}
-	]},
-	"c5_rekindle": {"mode": "scene", "lines": [
-		{"who": "bramble", "en": "Oh. Oh, that's warm. That's the warmest I've ever been. Pip, you didn't have to...", "fr": "Oh. Oh, c'est chaud. Je n'ai jamais eu aussi chaud. Pip, tu n'étais pas obligé..."},
-		{"who": "pip", "en": "Yes I did. You'd have done it for me. You'd have done it slowly, but you'd have done it.", "fr": "Si, je l'étais. Tu l'aurais fait pour moi. Lentement, mais tu l'aurais fait."},
-		{"who": "bramble", "en": "You feel thinner. Like a candle at the end of a party.", "fr": "Tu as l'air plus mince. Comme une bougie à la fin d'une fête."},
-		{"who": "pip", "en": "Worth it. Now, let's get out of here before the patrol...", "fr": "Ça valait le coup. Maintenant, sortons d'ici avant que la patrouille..."},
-		{"who": "hush", "en": "...!", "fr": "... !"}
-	]},
-	"c5_end": {"mode": "scene", "lines": [
-		{"who": "bramble", "en": "We did it. You, me and the silent one.", "fr": "On a réussi. Toi, moi et le silencieux."},
-		{"who": "bramble", "en": "Pip, tomorrow is Noa's birthday. The new projector. Lumen will try something tomorrow night. Something big.", "fr": "Pip, demain, c'est l'anniversaire de Noa. Le nouveau projecteur. Lumen va tenter quelque chose demain soir. Quelque chose de gros."},
-		{"who": "pip", "en": "Then tomorrow we gather everyone. Every toy that ever had a crumb of my spark.", "fr": "Alors demain, on rassemble tout le monde. Tous les jouets qui ont eu une miette de ma lueur."},
-		{"who": "hush", "en": "...", "fr": "..."},
-		{"who": "pip", "en": "Yes, Hush. You too.", "fr": "Oui, Chut. Toi aussi."}
-	]}
+	"c5_arrive": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Friday night. The whole apartment is asleep. Even the fridge sounds sleepy.",
+				"fr": "Vendredi soir. Tout l'appartement dort. Même le frigo a l'air d'avoir sommeil."
+			},
+			{
+				"who": "pip",
+				"en": "Corkbeard says the cold glow went into the laundry. If Bramble's anywhere, he's there.",
+				"fr": "Barbe-Bouchon dit que la lueur froide est partie dans le linge sale. Si Bramble est quelque part, c'est là."
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "WAH! Where did you come from?",
+				"fr": "WAH ! Tu sors d'où, toi ?"
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "You're Hush. Noa's ninja. You... want to help? You nod a lot for someone who never speaks.",
+				"fr": "Tu es Chut. Le ninja de Noa. Tu... veux aider ? Tu hoches beaucoup la tête pour quelqu'un qui ne parle jamais."
+			}
+		]
+	},
+	"c5_hush": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Stay out of their sight, keep to the dark, go round. Got it. I think. Your silences are very clear.",
+				"fr": "Rester hors de leur vue, longer le noir, faire le tour. Compris. Je crois. Tes silences sont très clairs."
+			}
+		]
+	},
+	"c5_switch": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Light on, everyone sees you. Light off, nobody does. Including me.",
+				"fr": "Lumière allumée, tout le monde te voit. Éteinte, personne. Moi y compris."
+			}
+		]
+	},
+	"c5_found": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Bramble! You're... blue. And so cold.",
+				"fr": "Bramble ! Tu es... tout bleu. Et si froid."
+			},
+			{
+				"who": "bramble",
+				"en": "...Pip? I can hear you... from very far away. Like through a duvet.",
+				"fr": "... Pip ? Je t'entends... de très loin. Comme à travers une couette."
+			},
+			{
+				"who": "pip",
+				"en": "Lumen said every time I jump out of a toy, I leave some of myself behind.",
+				"fr": "Lumen a dit que chaque fois que je sors d'un jouet, je laisse un peu de moi derrière."
+			},
+			{
+				"who": "pip",
+				"en": "Good. Then I know exactly where to leave it.",
+				"fr": "Tant mieux. Alors je sais exactement où le laisser."
+			}
+		]
+	},
+	"c5_rekindle": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Oh. Oh, that's warm. That's the warmest I've ever been. Pip, you didn't have to...",
+				"fr": "Oh. Oh, c'est chaud. Je n'ai jamais eu aussi chaud. Pip, tu n'étais pas obligé..."
+			},
+			{
+				"who": "pip",
+				"en": "Yes I did. You'd have done it for me. You'd have done it slowly, but you'd have done it.",
+				"fr": "Si, je l'étais. Tu l'aurais fait pour moi. Lentement, mais tu l'aurais fait."
+			},
+			{
+				"who": "bramble",
+				"en": "You feel thinner. Like a candle at the end of a party.",
+				"fr": "Tu as l'air plus mince. Comme une bougie à la fin d'une fête."
+			},
+			{
+				"who": "pip",
+				"en": "Worth it. Now, let's get out of here before the patrol...",
+				"fr": "Ça valait le coup. Maintenant, sortons d'ici avant que la patrouille..."
+			},
+			{
+				"who": "hush",
+				"en": "...!",
+				"fr": "... !"
+			}
+		]
+	},
+	"c5_end": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "We did it. You, me and the silent one.",
+				"fr": "On a réussi. Toi, moi et le silencieux."
+			},
+			{
+				"who": "bramble",
+				"en": "Pip, tomorrow is Noa's birthday. The new projector. Lumen will try something tomorrow night. Something big.",
+				"fr": "Pip, demain, c'est l'anniversaire de Noa. Le nouveau projecteur. Lumen va tenter quelque chose demain soir. Quelque chose de gros."
+			},
+			{
+				"who": "pip",
+				"en": "Then tomorrow we gather everyone. Every toy that ever had a crumb of my spark.",
+				"fr": "Alors demain, on rassemble tout le monde. Tous les jouets qui ont eu une miette de ma lueur."
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Yes, Hush. You too.",
+				"fr": "Oui, Chut. Toi aussi."
+			}
+		]
+	},
+	"c5_switch_hint": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The hall light is on. Three Dimmed toys on patrol. In this light they'll see me from a mile off.",
+				"fr": "La lumière du couloir est allumée. Trois jouets assombris en patrouille. Avec cette lumière, ils vont me voir à des kilomètres."
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "The switch by the living-room door. Right. Darkness first.",
+				"fr": "L'interrupteur près de la porte du salon. D'accord. D'abord le noir."
+			}
+		]
+	},
+	"c5_dark": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Click. Dark. Now they'll only see me up close. Shoe rack first: it's good cover.",
+				"fr": "Clic. Le noir. Maintenant, ils ne me verront que de près. D'abord l'étagère à chaussures : c'est une bonne cachette."
+			}
+		]
+	},
+	"c5_cat": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "...Wait. Something big just went past the coat stand. Soft steps. A purr like an engine.",
+				"fr": "... Attends. Quelque chose de gros vient de passer devant le porte-manteau. Des pas feutrés. Un ronronnement comme un moteur."
+			},
+			{
+				"who": "pip",
+				"en": "Biscotte. The cat. Don't move. Don't. Move.",
+				"fr": "Biscotte. Le chat. Ne bouge pas. Ne. Bouge. Pas."
+			},
+			{
+				"who": "pip",
+				"en": "...Gone to the kitchen. Breathe, Pip. Toy soldiers don't breathe. Breathe anyway.",
+				"fr": "... Parti vers la cuisine. Respire, Pip. Les soldats en plastique ne respirent pas. Respire quand même."
+			}
+		]
+	},
+	"c5_cycle": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "It's running! The washing machine is mid-cycle! I can't open it now!",
+				"fr": "Elle tourne ! Le lave-linge est en plein cycle ! Je ne peux pas l'ouvrir maintenant !"
+			},
+			{
+				"who": "pip",
+				"en": "And here comes a patrol through the door. Hush, keep them off the machine until it stops!",
+				"fr": "Et voilà une patrouille qui passe la porte. Chut, empêche-les d'approcher de la machine jusqu'à ce qu'elle s'arrête !"
+			},
+			{
+				"who": "hush",
+				"en": "...!",
+				"fr": "... !"
+			}
+		]
+	}
 }

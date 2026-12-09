@@ -455,7 +455,9 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 		"stealth":
 			if pw == null:
 				return false
-			if _spotted(pw, str(o.get("tag", "")), float(o.get("detect", 16.0))):
+			# dark rooms hide you: the hall light off halves how far the patrols see
+			var seen_r := float(o.get("detect", 16.0)) * (0.5 if bool(state.flags.get("lights_off", false)) else 1.0)
+			if _spotted(pw, str(o.get("tag", "")), seen_r):
 				toast_msg(str(o.get("fail", "Spotted! Back to the shadows.")), "fail")
 				Sfx.play_ui("flag_drop", -4.0, false)
 				teleport_to(pw, _checkpoint)
@@ -479,8 +481,11 @@ func _tick_waves(q: Dictionary, o: Dictionary) -> void:
 	var waves: Array = o.get("waves", [])
 	while int(q.n) < waves.size() and float(q.t) >= float(waves[int(q.n)].get("at", 0.0)):
 		var w: Dictionary = (waves[int(q.n)] as Dictionary).duplicate()
-		w["do"] = "spawn_enemy"
-		StoryEnemies.spawn(self, w)
+		if w.has("do"):
+			_enqueue(w.do) # a beat in the middle of the fight (lights out, a line...)
+		else:
+			w["do"] = "spawn_enemy"
+			StoryEnemies.spawn(self, w)
 		q.n = int(q.n) + 1
 
 
@@ -957,7 +962,10 @@ func _run_action(a: Dictionary) -> void:
 		"music":
 			# story tracks (docs/STORY.md §10); until a track exists the room's sets just keep playing
 			var mid := str(a.get("id", ""))
-			if mid == "" or mid == "rooms":
+			if mid == "stop":
+				Game.music.context = "custom"
+				Game.music.stop(float(a.get("fade", 2.0)))
+			elif mid == "" or mid == "rooms":
 				if Game.music.context == "custom":
 					Game.music.context = "match"
 					var tr_id: Variant = Game.music.call("_set_track", Game.music.get("_set"), 0)

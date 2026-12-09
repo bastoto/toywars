@@ -344,6 +344,8 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 			for t in o.get("targets", []):
 				await _use(str(t))
 				await dev.wait(0.1)
+		"state":
+			_ia().call("set_state", str(o.target), {str(o.get("key", "open")): o.get("value", true)})
 		"talk", "cutscene", "wait", "chapter_end":
 			pass
 
