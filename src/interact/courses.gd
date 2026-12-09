@@ -48,6 +48,12 @@ const MARKERS := {
 		"ixc_tunnel_6": [60, 0.5, 0],
 		"ixc_tunnel_7": [20, 0.5, 30],
 	},
+	"hallway": {
+		"ixc_c7climb_1": [-22, 32, -12],
+		"ixc_c7climb_2": [8, 44, 4],
+		"ixc_c7climb_3": [-20, 56, 12],
+		"ixc_c7climb_4": [-40, 64, -4],
+	},
 	"kitchen": {
 		"ixc_counter_1": [0, 0.5, -20],
 		"ixc_counter_2": [30, 34, -44],
