@@ -81,8 +81,8 @@
 			"main": true,
 			"title": "The Winding Key",
 			"title_fr": "La clé du remontoir",
-			"desc": "The party is over. Lumen glows cold on the top shelf. Time to climb.",
-			"desc_fr": "La fête est finie. Lumen brille d'un éclat froid tout en haut. Il est temps de grimper.",
+			"desc": "The party's over. The house is asleep. Up on the top shelf, Lumen's spring is nearly still.",
+			"desc_fr": "La fête est finie. La maison dort. Tout en haut, le ressort de Lumen est presque arrêté.",
 			"objectives": [
 				{
 					"type": "talk",
@@ -100,12 +100,93 @@
 					]
 				},
 				{
+					"type": "state",
+					"target": "hallway.light_switch",
+					"key": "on",
+					"op": "==",
+					"value": false,
+					"marker": "hallway.light_switch",
+					"text": "Hall light off: what they can't see, they can't dim",
+					"text_fr": "Éteins la lumière du couloir : ce qu'ils ne voient pas, ils ne peuvent pas l'éteindre",
+					"on_done": [
+						{
+							"do": "flag",
+							"flag": "lights_off",
+							"value": true
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_dark",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "stealth",
+					"tag": "c7_watch",
+					"detect": 14,
+					"marker": "hallway.shoe_rack",
+					"radius": 8,
+					"checkpoint": "hallway.from_living",
+					"text": "Cross the hall to the shoe rack without being seen",
+					"text_fr": "Traverse le couloir jusqu'au range-chaussures sans être vu",
+					"fail": "Spotted! Back to the living-room door.",
+					"fail_fr": "Repéré ! Retour à la porte du salon.",
+					"on_start": [
+						{
+							"do": "music",
+							"id": "story_night_patrol"
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "teddy",
+							"marker": "hallway.patrol_1",
+							"tag": "c7_watch",
+							"name": "Dimmed teddy",
+							"health": 1.0
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "knight",
+							"marker": "hallway.patrol_2",
+							"tag": "c7_watch",
+							"name": "Dimmed knight",
+							"health": 1.0
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "hallway.radiator_top",
+					"radius": 7,
+					"checkpoint": "hallway.shoe_rack",
+					"text": "Climb: shoe rack, then up onto the radiator",
+					"text_fr": "Grimpe : le range-chaussures, puis le radiateur",
+					"on_done": [
+						{
+							"do": "clear_enemies",
+							"tag": "c7_watch"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_radiator",
+							"scene": false
+						},
+						{
+							"do": "move_toy",
+							"toy": "skylark",
+							"marker": "hallway.radiator_top"
+						}
+					],
+					"save": true
+				},
+				{
 					"type": "possess",
 					"kind": "plane",
 					"toy": "skylark",
+					"checkpoint": "hallway.radiator_top",
 					"text": "Take off with Skylark",
-					"text_fr": "Décolle avec Alouette",
-					"checkpoint": "hallway.cabinet_base"
+					"text_fr": "Décolle avec Alouette"
 				},
 				{
 					"type": "race",
@@ -114,10 +195,10 @@
 					"bonus": 6,
 					"radius": 10,
 					"checkpoints": [
-						"hallway.climb_1",
-						"hallway.climb_2",
-						"hallway.climb_3",
-						"hallway.climb_4",
+						"hallway.ixc_c7climb_1",
+						"hallway.ixc_c7climb_2",
+						"hallway.ixc_c7climb_3",
+						"hallway.ixc_c7climb_4",
 						"hallway.cabinet_top"
 					],
 					"text": "Spiral up the hall on the draught, through Clash's hoops, to the top of the cabinet",
@@ -133,8 +214,10 @@
 				},
 				{
 					"type": "unpossess",
+					"checkpoint": "hallway.cabinet_top",
+					"save": true,
 					"text": "Jump out onto the cabinet top",
-					"text_fr": "Saute sur le dessus de la commode",
+					"text_fr": "Saute sur le haut du buffet",
 					"on_done": [
 						{
 							"do": "teleport",
@@ -149,9 +232,77 @@
 							"id": "c7_face",
 							"scene": true
 						}
-					],
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "knight",
+					"toy": "wobble",
 					"checkpoint": "hallway.cabinet_top",
-					"save": true
+					"text": "Skylark flew Sir Wobblesworth up! Take his shield",
+					"text_fr": "Alouette a monté Sire Bancal ! Prends son bouclier",
+					"on_start": [
+						{
+							"do": "move_toy",
+							"toy": "wobble",
+							"marker": "hallway.cabinet_top"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_shield",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "survive",
+					"time": 35,
+					"marker": "hallway.cabinet_top",
+					"checkpoint": "hallway.cabinet_top",
+					"text": "Lumen's cold beams! Shield up and hold the top of the cabinet",
+					"text_fr": "Les rayons froids de Lumen ! Bouclier levé, tiens le haut du buffet",
+					"waves": [
+						{
+							"at": 1,
+							"kind": "plane",
+							"marker": "hallway.patrol_1",
+							"tag": "beams",
+							"count": 1,
+							"name": "Cold beam"
+						},
+						{
+							"at": 12,
+							"kind": "plane",
+							"marker": "hallway.patrol_2",
+							"tag": "beams",
+							"count": 1,
+							"name": "Cold beam"
+						},
+						{
+							"at": 22,
+							"do": [
+								{
+									"do": "dialogue",
+									"id": "c7_beams",
+									"scene": false
+								}
+							]
+						},
+						{
+							"at": 24,
+							"kind": "plane",
+							"marker": "hallway.patrol_3",
+							"tag": "beams",
+							"count": 2,
+							"name": "Cold beam"
+						}
+					],
+					"on_done": [
+						{
+							"do": "clear_enemies",
+							"tag": "beams"
+						}
+					]
 				},
 				{
 					"type": "survive",
@@ -184,6 +335,16 @@
 							"tag": "final",
 							"count": 2,
 							"name": "Dimmed knight"
+						}
+					],
+					"on_start": [
+						{
+							"do": "eject"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_line",
+							"scene": false
 						}
 					]
 				},
@@ -242,6 +403,10 @@
 					]
 				},
 				{
+					"type": "talk",
+					"dialogue": "c7_choice"
+				},
+				{
 					"type": "interact",
 					"target": "hallway.lantern",
 					"marker": "hallway.cabinet_top",
@@ -255,6 +420,7 @@
 						},
 						{
 							"do": "lantern",
+							"marker": "hallway.storage_box",
 							"glow": "warm"
 						},
 						{
@@ -274,6 +440,43 @@
 							"do": "music",
 							"id": "story_brave"
 						},
+						{
+							"do": "cutscene",
+							"id": "c7_wake"
+						}
+					],
+					"on_start": [
+						{
+							"do": "spawn_enemy",
+							"kind": "teddy",
+							"marker": "hallway.patrol_3",
+							"tag": "last",
+							"count": 2,
+							"name": "Dimmed teddy",
+							"health": 0.8
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_hold",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "cutscene",
+					"cutscene": "c7_morning",
+					"on_start": [
+						{
+							"do": "teleport",
+							"marker": "bedroom.start"
+						},
+						{
+							"do": "lantern",
+							"marker": "bedroom.nightlight",
+							"glow": "warm"
+						}
+					],
+					"on_done": [
 						{
 							"do": "dialogue",
 							"id": "c7_epilogue",
@@ -295,5 +498,74 @@
 				}
 			]
 		}
-	]
+	],
+	"cutscenes": {
+		"c7_wake": [
+			{
+				"room": "hallway",
+				"from": [
+					-60,
+					60,
+					-30
+				],
+				"to": [
+					-70,
+					72,
+					-50
+				],
+				"look": "hallway.storage_box",
+				"dur": 3.5,
+				"dialogue": "c7_wake_1"
+			},
+			{
+				"room": "hallway",
+				"from": [
+					-20,
+					12,
+					-20
+				],
+				"to": [
+					-40,
+					8,
+					-40
+				],
+				"look": "hallway.runner_rug",
+				"dur": 4.0,
+				"dialogue": "c7_wake_2"
+			}
+		],
+		"c7_morning": [
+			{
+				"room": "bedroom",
+				"from": [
+					0,
+					40,
+					40
+				],
+				"to": [
+					-30,
+					30,
+					20
+				],
+				"look": "bedroom.nightlight",
+				"dur": 4.5,
+				"dialogue": "c7_morning_1"
+			},
+			{
+				"room": "bedroom",
+				"from": [
+					20,
+					32,
+					-20
+				],
+				"to": [
+					30,
+					31,
+					-30
+				],
+				"look": "bedroom.desk_top",
+				"dur": 4.0
+			}
+		]
+	}
 }

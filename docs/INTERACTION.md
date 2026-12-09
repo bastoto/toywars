@@ -438,3 +438,57 @@ Course start screenshots: `shot.ps1 -Scenario ixcourses` (every course drawn as 
 | `budget -Low`, living room, `--seed=1234`, `-Engine "--fixed-fps 60"` | objects on and open 166.0, off 162.1 (limit 170) |
 
 No course adds props (the hoops are the story's), so no other budget runs were needed.
+
+## Chapters 6 and 7 (interact lane since milestone F)
+
+Built by `tools/story/build_ch67.py` (it rewrites `assets/story/chapters/ch6.json`, `ch7.json` and adds lines to
+`assets/story/dialogue/ch6.json`, `ch7.json`; the story lane's existing lines are kept word for word). Cast ids
+kept for the story lane's side quests: ch.6 `wobble`, `brick`, `bramble` (plus `skylark`, `gobble` in person),
+ch.7 `skylark`, `wobble`, `bramble`. Enemy kinds reuse the cast's kinds (memory).
+
+### Chapter 6, "The Party Plan" (pacing 2 -> 3 -> 5 -> 2)
+
+| Beat | What the player does (real objects) | Character moment | Minutes (first play) |
+|---|---|---|---|
+| Arrival (2) | read the room | Bramble on the misspelled banner | 2 |
+| Let the sun in | pull the living-room curtain cord (curtains shut by Dad for the banner) | Bramble: Lumen's light is cold, the sun is warm | 2 |
+| Wake the knight | goto the toy chest, ride Wobblesworth | his wobble "gives him character" | 3 |
+| Shield drill (3) | calm a Dimmed plane on the bookcase with the guard up | "courage is mostly walking" | 3 |
+| Rally | Brick, Skylark and Gobble in person | Brick's "front line" | 3 |
+| The chime call | play Grandpa's chime (keys 1-3-5-8) on the piano | Coco and Seven answer it; Bramble: "you did that, not the chime" | 3 |
+| Warm the room (puzzle) | light the fire, switch the lamp on with its foot switch, pull a book down for Gobble's wall | Bramble: warmest since Grandpa's last Christmas; Gobble behind the wall | 5 |
+| Take position | goto the cake table, TV to full volume with the remote | Lumen thanks Pip for "bringing them all"; Pip: to each other | 3 |
+| Siege I (5) | survive 40 s at the cake table: teddies, knights, a plane | Coco's lawyer | 4 |
+| Lights out | under attack: relight the fire, reopen the curtains | Wobblesworth's made-up saying | 3 |
+| Siege II: the big dino | boss fight, a tank joins at 60 %, the glow warms at 25 % | Gobble: the toy-shop dino Noa wanted, "she got me instead" | 5 |
+| Mop-up + the plan | calm the last ones; the plan to climb tonight | Pip will use what's left of his spark | 3 |
+| Evening (rest, 2) | sit by the fire | the party told after the fact: candles, one crumb, "good party, Private" | 3 |
+
+About **42 min** on a first play with the deaths and retries a siege brings (the design's 2 h counts side
+content too: `s_party_rounds`, `ix_knights_ball`, `ix_clock_chime`, `ix_wash_day`, `ix_ch_liv_targets`).
+
+### Chapter 7, "The Winding Key" (pacing 4 -> 5 -> 5 -> 1)
+
+| Beat | What the player does | Character moment | Minutes |
+|---|---|---|---|
+| Night arrival (4) | the party's leftovers | Noa asleep counting projector stars | 2 |
+| The dark hall | switch the hall light off (house's `hallway.light_switch`), sets `lights_off` | Bramble quotes Hush's lesson | 1 |
+| Stealth crossing | to the shoe rack past a Dimmed teddy and knight | | 4 |
+| The climb on foot | shoe rack, then the radiator | | 3 |
+| The flight | ride Skylark up the draught through Clash's hoops | Skylark "knows how to fly" this time | 4 |
+| Face Lumen (5) | jump onto the cabinet top | "it's written on you" | 2 |
+| Phase 1: cold beams | Skylark flies Wobblesworth up; hold the cabinet top with the shield against cold-beam planes | "POLISHED tin, madam" | 4 |
+| Phase 2: the line | on foot, hold on while the friends hold the cabinet below | Bramble takes command | 3 |
+| Phase 3: the shadow | calm Lumen's Shadow (boss, adds at 50 %) | | 4 |
+| The choice | Lumen offers Pip his spark back | "brave isn't something I keep, it's for using"; Bramble lets him go | 2 |
+| The winding key | hold to wind while two Dimmed teddies climb | Wobblesworth holds "the stairs of the cabinet" | 2 |
+| Waking (1) | cutscene: the lantern warm, the Dimmed toys wake | Lumen remembers Inès at six; Clash is himself again | 2 |
+| Morning epilogue | cutscene in Noa's room: the lantern back in the moon socket; BRAVE written again | Bramble: "It's on, Pip. Over." | 3 |
+
+About **36 min** on a first play.
+
+Checks (milestone F): `story_smoke --from=6` passes chapter 6 to its end and chapter 7 to THE END
+("SMOKE DONE: all 7 chapters"), 0 SCRIPT ERROR lines; `story_budget -Low --chapters=6+7`: ch.6 166.3 MB,
+ch.7 167.8 MB at chapter start (limit 168, PASS, tight). Chapter 7's flight now uses its own spiral
+checkpoints inside the apartment's hallway (`hallway.ixc_c7climb_1..4`, from `courses.gd`): the old
+fallback `hallway.climb_1..4` markers sat outside the apartment's hallway, so the hoops were in other rooms.
