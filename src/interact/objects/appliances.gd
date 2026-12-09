@@ -4,7 +4,6 @@ extends "res://src/interact/objects/hinge.gd"
 ## run ({running: true}) when the door is shut: the plate or drum turns, it hums, the light is on, and after
 ## `run_time` it stops (microwave: ding; washer: a final spin) with {running: false} - state_changed tells
 ## the story the run ended. Opening the door stops a run. Containers (whatever is inside shows on the plate).
-## Also builds the radios (static make_radio): toggles that play a station.
 
 var run_time := 6.0
 var spinner: Node3D                 ## turns while running (plate / drum)
@@ -91,11 +90,11 @@ static func make_microwave(b: Node3D, lid: String) -> Node3D:
 	PropCatalog.solid(b, Vector3(W, H, 0.8), Vector3(0, H * 0.5, -D * 0.5 + 0.4), shell, 0.3)
 	PropCatalog.solid(b, Vector3(0.8, H, D), Vector3(-W * 0.5 + 0.4, H * 0.5, 0), shell, 0.3)
 	PropCatalog.solid(b, Vector3(W - cav_w - 1.2, H, D), Vector3(W * 0.5 - (W - cav_w - 1.2) * 0.5, H * 0.5, 0), shell, 0.3)
-	MeshGen.rbox(Vector3(cav_w, H - 1.6, D - 1.2), 0.1, inner, Vector3(cx, H * 0.5, -0.2), b).scale = Vector3.ONE
-	MeshGen.rbox(Vector3(W - cav_w - 2.6, H - 2.0, 0.3), 0.2, dark, Vector3(W * 0.5 - (W - cav_w - 1.2) * 0.5, H * 0.5, D * 0.5 + 0.05), b)
+	InteractFx.box(Vector3(cav_w, H - 1.6, D - 1.2), 0.1, inner, Vector3(cx, H * 0.5, -0.2), b).scale = Vector3.ONE
+	InteractFx.box(Vector3(W - cav_w - 2.6, H - 2.0, 0.3), 0.2, dark, Vector3(W * 0.5 - (W - cav_w - 1.2) * 0.5, H * 0.5, D * 0.5 + 0.05), b)
 	for k in 6:
-		MeshGen.rbox(Vector3(0.9, 0.5, 0.2), 0.1, Mats.toy(Color(0.7, 0.72, 0.75), 0.4, "gloss"), Vector3(W * 0.5 - 3.8 + (k % 2) * 1.4, H - 4.0 - (k / 2) * 1.0, D * 0.5 + 0.25), b)
-	var disp := MeshGen.rbox(Vector3(2.8, 0.9, 0.1), 0.05, Mats.emissive(Color(0.4, 1.0, 0.5), 0.6), Vector3(W * 0.5 - 3.1, H - 2.2, D * 0.5 + 0.25), b)
+		InteractFx.box(Vector3(0.9, 0.5, 0.2), 0.1, Mats.toy(Color(0.7, 0.72, 0.75), 0.4, "gloss"), Vector3(W * 0.5 - 3.8 + (k % 2) * 1.4, H - 4.0 - (k / 2) * 1.0, D * 0.5 + 0.25), b)
+	var disp := InteractFx.box(Vector3(2.8, 0.9, 0.1), 0.05, Mats.emissive(Color(0.4, 1.0, 0.5), 0.6), Vector3(W * 0.5 - 3.1, H - 2.2, D * 0.5 + 0.25), b)
 	disp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mw: Node3D = load("res://src/interact/objects/appliances.gd").new()
 	mw.local_id = lid
@@ -115,9 +114,9 @@ static func make_microwave(b: Node3D, lid: String) -> Node3D:
 	b.add_child(mw)
 	var o := -mw.position
 	var lf: Node3D = mw.leaf
-	MeshGen.rbox(Vector3(cav_w + 1.0, H - 0.6, 0.8), 0.3, shell, o + Vector3(cx, H * 0.5, D * 0.5 + 0.4), lf)
-	MeshGen.rbox(Vector3(cav_w - 2.4, H - 3.6, 0.3), 0.2, Mats.toy(Color(0.1, 0.12, 0.14), 0.05, "gloss"), o + Vector3(cx - 0.4, H * 0.5, D * 0.5 + 0.85), lf)
-	MeshGen.rbox(Vector3(0.8, H - 3.0, 1.0), 0.3, Mats.toy(Color(0.7, 0.72, 0.75), 0.3, "metal"), o + Vector3(cx + cav_w * 0.5 - 0.6, H * 0.5, D * 0.5 + 1.1), lf)
+	InteractFx.box(Vector3(cav_w + 1.0, H - 0.6, 0.8), 0.3, shell, o + Vector3(cx, H * 0.5, D * 0.5 + 0.4), lf)
+	InteractFx.box(Vector3(cav_w - 2.4, H - 3.6, 0.3), 0.2, Mats.toy(Color(0.1, 0.12, 0.14), 0.05, "gloss"), o + Vector3(cx - 0.4, H * 0.5, D * 0.5 + 0.85), lf)
+	InteractFx.box(Vector3(0.8, H - 3.0, 1.0), 0.3, Mats.toy(Color(0.7, 0.72, 0.75), 0.3, "metal"), o + Vector3(cx + cav_w * 0.5 - 0.6, H * 0.5, D * 0.5 + 1.1), lf)
 	mw.grab = o + Vector3(cx + cav_w * 0.5 - 0.6, H * 0.5 - 2.0, D * 0.5 + 1.2)
 	mw.finish([[Vector3(cav_w + 1.0, H - 0.6, 0.8), o + Vector3(cx, H * 0.5, D * 0.5 + 0.4)]])
 	# turntable + light (inside, not part of the door)
@@ -126,11 +125,11 @@ static func make_microwave(b: Node3D, lid: String) -> Node3D:
 	b.add_child(plate)
 	plate.set_meta("no_merge", true)
 	MeshGen.rcyl(4.6, 0.3, 0.1, Mats.toy(Color(0.75, 0.85, 0.88), 0.05, "gloss"), Vector3(0, 0.15, 0), plate, 28)
-	MeshGen.rbox(Vector3(0.8, 0.2, 9.0), 0.1, Mats.toy(Color(0.55, 0.6, 0.62), 0.4, "satin"), Vector3(0, 0.4, 0), plate)
+	InteractFx.box(Vector3(0.8, 0.2, 9.0), 0.1, Mats.toy(Color(0.55, 0.6, 0.62), 0.4, "satin"), Vector3(0, 0.4, 0), plate)
 	mw.spinner = plate
 	var lit := Node3D.new()
 	b.add_child(lit)
-	var glow := MeshGen.rbox(Vector3(cav_w - 1.0, 0.2, D - 2.0), 0.05, Mats.emissive(Color(1.0, 0.85, 0.55), 0.5), Vector3(cx, H - 0.9, -0.2), lit)
+	var glow := InteractFx.box(Vector3(cav_w - 1.0, 0.2, D - 2.0), 0.05, Mats.emissive(Color(1.0, 0.85, 0.55), 0.5), Vector3(cx, H - 0.9, -0.2), lit)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var l := OmniLight3D.new()
 	l.position = Vector3(cx, H - 2.0, 2.0)
@@ -152,7 +151,7 @@ static func make_microwave(b: Node3D, lid: String) -> Node3D:
 	dial.add_child(dial.cap)
 	var knob := MeshGen.rcyl(1.3, 0.8, 0.3, Mats.toy(Color(0.9, 0.9, 0.92), 0.3, "gloss"), Vector3(0, 0, 0.3), dial.cap, 16)
 	knob.rotation.x = PI * 0.5
-	MeshGen.rbox(Vector3(0.3, 1.6, 0.3), 0.1, dark, Vector3(0, 0.4, 0.8), dial.cap)
+	InteractFx.box(Vector3(0.3, 1.6, 0.3), 0.1, dark, Vector3(0, 0.4, 0.8), dial.cap)
 	dial.dip = Vector3.ZERO
 	dial.turn = Vector3(0, 0, -PI * 0.75)
 	dial.snd = "microwave_beep"
@@ -161,43 +160,6 @@ static func make_microwave(b: Node3D, lid: String) -> Node3D:
 			Interact.emit_interacted(mw.id, "use", actor)
 	dial.finish()
 	return mw
-
-
-## A retro radio (kitchen.radio, living_room.radio): toggle it and a station plays from its speaker.
-static func make_radio(b: Node3D, lid: String, at: Vector3, rot_y: float, track: String) -> Node3D:
-	var root := Node3D.new()
-	root.position = at
-	root.rotation.y = rot_y
-	root.set_meta("no_merge", true)
-	b.add_child(root)
-	var body := StaticBody3D.new()
-	body.collision_layer = Layers.WORLD
-	root.add_child(body)
-	var case := Mats.toy(Color(0.62, 0.38, 0.22), 0.4, "paint")
-	var cream := Mats.toy(Color(0.93, 0.86, 0.7), 0.5, "satin")
-	MeshGen.rbox(Vector3(11.0, 6.6, 4.6), 1.2, case, Vector3(0, 3.3, 0), root)
-	PropCatalog.box_col(body, Vector3(11.0, 6.6, 4.6), Vector3(0, 3.3, 0))
-	MeshGen.rbox(Vector3(5.6, 4.6, 0.3), 0.6, cream, Vector3(-2.2, 3.3, 2.35), root)
-	for k in 5:
-		MeshGen.rbox(Vector3(4.6, 0.25, 0.2), 0.08, Mats.toy(Color(0.4, 0.26, 0.16), 0.6, "matte"), Vector3(-2.2, 1.6 + k * 0.85, 2.55), root)
-	MeshGen.rbox(Vector3(3.8, 1.2, 0.2), 0.1, Mats.toy(Color(0.95, 0.85, 0.55), 0.3, "gloss"), Vector3(2.8, 5.0, 2.4), root)
-	MeshGen.cylinder(0.12, 7.0, Mats.toy(Color(0.8, 0.8, 0.82), 0.2, "metal"), Vector3(4.0, 9.8, -1.2), root).rotation.z = -0.4
-	var t: Node3D = load("res://src/interact/objects/toggle.gd").make(root, lid, "Radio", Vector3(2.8, 2.6, 2.4), "Switch on the radio", "Switch off the radio")
-	t.music_path = track
-	t.snd_on = "radio_tune"
-	t.snd_off = "switch_click"
-	t.target_radius = 2.4
-	t.knob = Node3D.new()
-	t.add_child(t.knob)
-	var k := MeshGen.rcyl(1.1, 0.8, 0.3, cream, Vector3(0, 0, 0.3), t.knob, 16)
-	k.rotation.x = PI * 0.5
-	MeshGen.rbox(Vector3(0.25, 1.2, 0.2), 0.08, case, Vector3(0, 0.4, 0.75), t.knob)
-	t.knob_turn = Vector3(0, 0, -PI * 0.6)
-	var dial_glow := MeshGen.rbox(Vector3(3.4, 0.9, 0.1), 0.05, Mats.emissive(Color(1.0, 0.75, 0.35), 0.8), Vector3(0.0, 2.4, 0.05), t)
-	dial_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	t.on_nodes = [dial_glow]
-	t.finish()
-	return t
 
 
 ## The washing machine (front +Z, origin on the floor): a porthole door on its left hinge, a drum you can
@@ -220,8 +182,8 @@ static func make_washer(b: Node3D, lid: String) -> Node3D:
 	for s in [-1.0, 1.0]:
 		PropCatalog.solid(b, Vector3((W - hole) * 0.5, hole, 1.0), Vector3(s * (hole * 0.5 + (W - hole) * 0.25), cy, fz), white, 0.3)
 	# control panel strip, program dial area
-	MeshGen.rbox(Vector3(W - 2.0, 3.6, 0.4), 0.3, Mats.toy(Color(0.75, 0.78, 0.82), 0.3, "satin"), Vector3(0, H - 3.2, fz + 0.6), b)
-	MeshGen.rbox(Vector3(4.0, 1.4, 0.2), 0.1, Mats.emissive(Color(0.4, 0.9, 1.0), 0.5), Vector3(-5.0, H - 3.2, fz + 0.85), b).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	InteractFx.box(Vector3(W - 2.0, 3.6, 0.4), 0.3, Mats.toy(Color(0.75, 0.78, 0.82), 0.3, "satin"), Vector3(0, H - 3.2, fz + 0.6), b)
+	InteractFx.box(Vector3(4.0, 1.4, 0.2), 0.1, Mats.emissive(Color(0.4, 0.9, 1.0), 0.5), Vector3(-5.0, H - 3.2, fz + 0.85), b).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# the drum (spins while running): a grey cylinder seen through the hole, clothes inside
 	var drum := Node3D.new()
 	drum.position = Vector3(0, cy, -1.0)
@@ -259,7 +221,7 @@ static func make_washer(b: Node3D, lid: String) -> Node3D:
 	ring.rotation.x = PI * 0.5
 	var glass := MeshGen.cylinder(hole * 0.5, 0.6, Mats.toy(Color(0.25, 0.45, 0.6), 0.04, "gloss"), c + Vector3(0, 0, 0.1), wm.leaf, -1.0, 28)
 	glass.rotation.x = PI * 0.5
-	MeshGen.rbox(Vector3(1.4, 3.0, 1.2), 0.4, grey, c + Vector3(hole * 0.5 + 1.0, 0, 0.6), wm.leaf)
+	InteractFx.box(Vector3(1.4, 3.0, 1.2), 0.4, grey, c + Vector3(hole * 0.5 + 1.0, 0, 0.6), wm.leaf)
 	wm.grab = c + Vector3(hole * 0.5 + 1.0, -1.0, 0.8)
 	wm.spinner = drum
 	wm.item_anchor = Node3D.new()
@@ -273,7 +235,7 @@ static func make_washer(b: Node3D, lid: String) -> Node3D:
 	btn.add_child(btn.cap)
 	var knob := MeshGen.rcyl(1.6, 1.0, 0.3, Mats.toy(Color(0.9, 0.9, 0.92), 0.3, "gloss"), Vector3(0, 0, 0.3), btn.cap, 16)
 	knob.rotation.x = PI * 0.5
-	MeshGen.rbox(Vector3(0.4, 1.8, 0.3), 0.1, Mats.toy(Color(0.2, 0.5, 0.95), 0.3, "gloss"), Vector3(0, 0.5, 0.9), btn.cap)
+	InteractFx.box(Vector3(0.4, 1.8, 0.3), 0.1, Mats.toy(Color(0.2, 0.5, 0.95), 0.3, "gloss"), Vector3(0, 0.5, 0.9), btn.cap)
 	btn.dip = Vector3.ZERO
 	btn.turn = Vector3(0, 0, -PI * 0.5)
 	btn.snd = "switch_click"

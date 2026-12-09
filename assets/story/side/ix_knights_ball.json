@@ -1,0 +1,99 @@
+{
+	"id": "ix_knights_ball",
+	"chapter": 6,
+	"room": "living_room",
+	"auto": "chapter",
+	"title": "The Knight's Ball",
+	"title_fr": "Le bal du chevalier",
+	"desc": "Sir Wobblesworth has never danced. A knight should, he says, before a great battle. Mood lighting is required.",
+	"desc_fr": "Sire Bancal n'a jamais dansé. Un chevalier se doit de danser avant une grande bataille, dit-il. Il faut une ambiance.",
+	"objectives": [
+		{
+			"type": "state",
+			"target": "living_room.radio",
+			"key": "on",
+			"op": "==",
+			"value": true,
+			"text": "Music: switch on the radio",
+			"text_fr": "La musique : allume la radio"
+		},
+		{
+			"type": "state",
+			"target": "living_room.curtains",
+			"key": "open",
+			"op": "==",
+			"value": false,
+			"text": "Draw the curtains: a ball happens by candlelight",
+			"text_fr": "Tire les rideaux : un bal, c'est aux chandelles"
+		},
+		{
+			"type": "state",
+			"target": "living_room.lamp",
+			"key": "on",
+			"op": "==",
+			"value": false,
+			"text": "Switch off the floor lamp. The fire is candlelight enough",
+			"text_fr": "Éteins le lampadaire. Le feu suffira comme chandelle"
+		},
+		{
+			"type": "goto",
+			"marker": "living_room.stage",
+			"radius": 10,
+			"text": "Meet Sir Wobblesworth on the dance floor (the coffee table)",
+			"text_fr": "Rejoins Sire Bancal sur la piste (la table basse)",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_knights_ball_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_ix_ball"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_knights_ball_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "Private! You came. Take my gauntlet. Now: one step forward, one step back, and on no account let me fall over.",
+					"fr": "Soldat ! Tu es venu. Prends mon gantelet. Alors : un pas en avant, un pas en arrière, et surtout ne me laisse pas tomber."
+				},
+				{
+					"who": "pip",
+					"en": "You're wobbling, sir.",
+					"fr": "Vous vacillez, messire."
+				},
+				{
+					"who": "wobble",
+					"en": "I am DANCING. The wobble is the dance. ...Five years ago the child unwrapped me on this very rug. She knighted me with a wooden spoon.",
+					"fr": "Je DANSE. Le vacillement, c'est la danse. ... Il y a cinq ans, l'enfant m'a déballé sur ce même tapis. Elle m'a adoubé avec une cuillère en bois."
+				},
+				{
+					"who": "brick",
+					"en": "He fell over during the knighting.",
+					"fr": "Il est tombé pendant l'adoubement."
+				},
+				{
+					"who": "wobble",
+					"en": "I KNELT. Heavily. Tomorrow she turns eight, Pip, and tonight we fight for her. A knight should have danced once, in case.",
+					"fr": "Je me suis AGENOUILLÉ. Lourdement. Demain elle aura huit ans, Pip, et ce soir nous nous battons pour elle. Un chevalier doit avoir dansé une fois, au cas où."
+				},
+				{
+					"who": "pip",
+					"en": "Then we dance again after. That's an order, sir. From a private. Just this once.",
+					"fr": "Alors on redansera après. C'est un ordre, messire. D'un simple soldat. Pour cette fois."
+				},
+				{
+					"who": "wobble",
+					"en": "Ha! Accepted. Here: the sticker she put on my shield that day. A crown, slightly crooked. Like me.",
+					"fr": "Ha ! Accepté. Tiens : l'autocollant qu'elle avait mis sur mon bouclier ce jour-là. Une couronne, un peu de travers. Comme moi."
+				}
+			]
+		}
+	}
+}

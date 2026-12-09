@@ -147,13 +147,13 @@ func _build(b: Node3D, foam_spots: Array) -> void:
 		k.set_meta("bath_knob", true)
 		add_child(k)
 		MeshGen.rcyl(0.9, 1.8, 0.3, chrome, Vector3(0, 1.0, 0), k, 12)
-		MeshGen.rbox(Vector3(2.8, 0.5, 0.6), 0.2, chrome, Vector3(0, 2.1, 0), k)
+		InteractFx.box(Vector3(2.8, 0.5, 0.6), 0.2, chrome, Vector3(0, 2.1, 0), k)
 		MeshGen.sphere(0.35, Mats.toy(Color(0.9, 0.25, 0.22) if i == 0 else Color(0.2, 0.5, 0.95), 0.3, "gloss"), Vector3(0, 2.5, 0), k, 8)
 		for mi in merge_part(k):
 			highlight_meshes.append(mi)
 	water = Node3D.new()
 	add_child(water)
-	MeshGen.rbox(Vector3(inner.x + 0.2, 0.5, inner.y + 0.2), 0.2, RoomMats.bath_water(), Vector3(0, -0.25, 0), water)
+	InteractFx.box(Vector3(inner.x + 0.2, 0.5, inner.y + 0.2), 0.2, RoomMats.bath_water(), Vector3(0, -0.25, 0), water)
 	var foam := RoomMats.soap_foam()
 	for f in foam_spots:
 		var fs: float = f[2]

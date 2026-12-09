@@ -1,0 +1,84 @@
+{
+	"id": "ix_channel_surf",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"after": "c4_brick",
+	"title": "Channel Surfing",
+	"title_fr": "Zapping",
+	"desc": "Brick has his remote back. He says he only ever watched the news.",
+	"desc_fr": "Brique a retrouvé sa télécommande. Il dit qu'il ne regardait que les informations.",
+	"objectives": [
+		{
+			"type": "state",
+			"target": "living_room.tv",
+			"key": "on",
+			"op": "==",
+			"value": true,
+			"text": "Switch the TV on (the remote's power button)",
+			"text_fr": "Allume la télé (le bouton marche de la télécommande)"
+		},
+		{
+			"type": "state",
+			"target": "living_room.tv",
+			"key": "channel",
+			"op": "==",
+			"value": 3,
+			"text": "Find Brick's channel: number three",
+			"text_fr": "Trouve la chaîne de Brique : la trois",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_channel_surf_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_ix_channel"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_channel_surf_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Channel three. Isn't this the cartoon with the biscuit that's a detective?",
+					"fr": "La trois. C'est pas le dessin animé avec le biscuit détective ?"
+				},
+				{
+					"who": "brick",
+					"en": "It's a documentary.",
+					"fr": "C'est un documentaire."
+				},
+				{
+					"who": "pip",
+					"en": "Sir, the biscuit just solved a crime with a magnifying glass made of jam.",
+					"fr": "Chef, le biscuit vient de résoudre une enquête avec une loupe en confiture."
+				},
+				{
+					"who": "brick",
+					"en": "...Fine. Yes. The cartoon. Every Saturday, Noa and Théo on the rug, and me between them. As a pillow.",
+					"fr": "... Bon. Oui. Le dessin animé. Tous les samedis, Noa et Théo sur le tapis, et moi entre eux deux. Comme oreiller."
+				},
+				{
+					"who": "brick",
+					"en": "Nobody plays with a tank like a pillow, Private. But it was a promotion. Volume down. Somebody small is asleep upstairs.",
+					"fr": "Personne ne joue avec un char comme avec un oreiller, soldat. Mais c'était une promotion. Baisse le son. Il y a un petit qui dort."
+				},
+				{
+					"who": "skylark",
+					"en": "Brick, you were smiling.",
+					"fr": "Brique, tu souriais."
+				},
+				{
+					"who": "brick",
+					"en": "Tanks don't smile. Here. It fell out of the remote's battery hatch. Take it before I get sentimental.",
+					"fr": "Les chars ne sourient pas. Tiens. C'est tombé de la trappe à piles. Prends-le avant que je devienne sentimental."
+				}
+			]
+		}
+	}
+}
