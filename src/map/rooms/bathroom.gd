@@ -12,7 +12,7 @@ const IX := "res://src/interact/objects/"
 
 static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
 	if Interact.build_objects(): # bathroom.light_switch: a pull cord by the door
-		load(IX + "bedroom.gd").switch_cord(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, size.z * 0.5), PI)
+		load(IX + "light_switch.gd").make(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, size.z * 0.5), PI)
 	var hw := size.x * 0.5
 	var hd := size.z * 0.5
 	var h := size.y

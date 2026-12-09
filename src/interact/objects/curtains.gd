@@ -89,4 +89,4 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 			n.transform = to
 		else:
 			_tween.tween_property(n, "transform", to, 0.7).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	load("res://src/interact/objects/room_light.gd").refresh(self)
+	Interact.room_light_refresh(self)

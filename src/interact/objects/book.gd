@@ -229,12 +229,12 @@ func _dusty(at: Vector3) -> void:
 	for s in [-1.0, 1.0]:
 		var w := Node3D.new()
 		moth.add_child(w)
-		var q := MeshGen.rbox(Vector3(0.7, 0.04, 0.5), 0.02, wing, Vector3(s * 0.38, 0, 0), w)
+		var q := InteractFx.box(Vector3(0.7, 0.04, 0.5), 0.02, wing, Vector3(s * 0.38, 0, 0), w)
 		q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var fl := moth.create_tween().set_loops(12)
 		fl.tween_property(w, "rotation:z", s * 0.9, 0.08)
 		fl.tween_property(w, "rotation:z", -s * 0.3, 0.08)
-	MeshGen.rbox(Vector3(0.14, 0.12, 0.5), 0.05, Mats.toy(Color(0.55, 0.45, 0.35), 0.8, "matte"), Vector3.ZERO, moth).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	InteractFx.box(Vector3(0.14, 0.12, 0.5), 0.05, Mats.toy(Color(0.55, 0.45, 0.35), 0.8, "matte"), Vector3.ZERO, moth).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var dir := Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized()
 	var t := moth.create_tween()
 	t.tween_property(moth, "global_position", at + Vector3.UP * 5.0 + dir * 3.0, 0.9).set_trans(Tween.TRANS_SINE)

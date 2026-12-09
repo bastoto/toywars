@@ -1,0 +1,92 @@
+{
+	"id": "ix_night_kitchen",
+	"chapter": 7,
+	"room": "kitchen",
+	"auto": "chapter",
+	"title": "The Night Kitchen",
+	"title_fr": "La cuisine de nuit",
+	"desc": "Nobody can sleep before the last battle. Sir Wobblesworth proposes a vigil, with something warm.",
+	"desc_fr": "Personne n'arrive à dormir avant la dernière bataille. Sire Bancal propose une veillée, avec quelque chose de chaud.",
+	"objectives": [
+		{
+			"type": "state",
+			"target": "kitchen.light_switch",
+			"key": "on",
+			"op": "==",
+			"value": true,
+			"text": "Light the kitchen (the cord by the door)",
+			"text_fr": "Allume la cuisine (le cordon près de la porte)"
+		},
+		{
+			"type": "state",
+			"target": "kitchen.kettle",
+			"key": "on",
+			"op": "==",
+			"value": true,
+			"text": "Put the kettle on",
+			"text_fr": "Mets la bouilloire en route"
+		},
+		{
+			"type": "state",
+			"target": "kitchen.kettle",
+			"key": "done",
+			"op": ">=",
+			"value": 1,
+			"text": "Wait for the whistle",
+			"text_fr": "Attends le sifflement",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_night_kitchen_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_ix_vigil"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_night_kitchen_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "There. A vigil. Knights kept them in chapels. We have a kettle. It will serve.",
+					"fr": "Voilà. Une veillée. Les chevaliers la faisaient dans les chapelles. Nous avons une bouilloire. Ça fera l'affaire."
+				},
+				{
+					"who": "skylark",
+					"en": "Toys can't drink tea.",
+					"fr": "Les jouets ne peuvent pas boire de thé."
+				},
+				{
+					"who": "wobble",
+					"en": "We are not drinking it, Skylark. We are sitting by it. The warmth is the point.",
+					"fr": "On ne le boit pas, Alouette. On s'assoit à côté. C'est la chaleur qui compte."
+				},
+				{
+					"who": "pip",
+					"en": "I'm scared about tomorrow. Is that allowed? For a private?",
+					"fr": "J'ai peur pour demain. C'est permis ? Pour un soldat ?"
+				},
+				{
+					"who": "wobble",
+					"en": "For a private, a knight, a plane and a bear. Anyone who isn't scared hasn't understood the plan.",
+					"fr": "Pour un soldat, un chevalier, un avion et un ours. Ceux qui n'ont pas peur n'ont pas compris le plan."
+				},
+				{
+					"who": "skylark",
+					"en": "Sam makes tea at this exact time when Théo won't sleep. He hums to the kettle. I always wondered who he was humming for.",
+					"fr": "Sam fait du thé exactement à cette heure-ci quand Théo ne dort pas. Il fredonne pour la bouilloire. Je me suis toujours demandé pour qui il fredonnait."
+				},
+				{
+					"who": "pip",
+					"en": "For whoever's still awake, I think. ...Look, a gear under the kettle base. Even the kitchen wants us to win.",
+					"fr": "Pour ceux qui sont encore réveillés, je crois. ... Regardez, un engrenage sous le socle de la bouilloire. Même la cuisine veut qu'on gagne."
+				}
+			]
+		}
+	}
+}

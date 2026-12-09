@@ -93,16 +93,16 @@ func _build() -> void:
 	var chrome := RoomMats.chrome()
 	var wood := PropCatalog.wood(Color(0.92, 0.82, 0.64), false)
 	# front (same look as its neighbours) + handle
-	MeshGen.rbox(Vector3(w, h, 0.8), 0.35, front_mat, Vector3.ZERO, box)
-	MeshGen.rbox(Vector3(w * 0.38, 0.7, 0.7), 0.3, chrome, Vector3(0, 0, 0.75), box)
+	InteractFx.box(Vector3(w, h, 0.8), 0.35, front_mat, Vector3.ZERO, box)
+	InteractFx.box(Vector3(w * 0.38, 0.7, 0.7), 0.3, chrome, Vector3(0, 0, 0.75), box)
 	# the box behind it: bottom, sides, back (light wood)
 	var iw := w - 1.6
 	var ih := h - 0.8
 	var zc := -0.4 - dep * 0.5
-	MeshGen.rbox(Vector3(iw, 0.4, dep), 0.1, wood, Vector3(0, -h * 0.5 + 0.6, zc), box)
+	InteractFx.box(Vector3(iw, 0.4, dep), 0.1, wood, Vector3(0, -h * 0.5 + 0.6, zc), box)
 	for s in [-1.0, 1.0]:
-		MeshGen.rbox(Vector3(0.4, ih, dep), 0.1, wood, Vector3(s * (iw * 0.5 - 0.2), -0.2, zc), box)
-	MeshGen.rbox(Vector3(iw, ih, 0.4), 0.1, wood, Vector3(0, -0.2, -0.4 - dep + 0.2), box)
+		InteractFx.box(Vector3(0.4, ih, dep), 0.1, wood, Vector3(s * (iw * 0.5 - 0.2), -0.2, zc), box)
+	InteractFx.box(Vector3(iw, ih, 0.4), 0.1, wood, Vector3(0, -0.2, -0.4 - dep + 0.2), box)
 	var floor_y := -h * 0.5 + 0.8
 	match junk:
 		"cutlery":
@@ -131,19 +131,19 @@ func _cutlery(iw: float, dep: float, y: float, zc: float) -> void:
 	var tray := Mats.toy(Color(0.35, 0.62, 0.72), 0.4, "satin")
 	var tw := iw * 0.6
 	var tx := -iw * 0.5 + tw * 0.5 + 0.4
-	MeshGen.rbox(Vector3(tw, 0.25, dep - 1.0), 0.08, tray, Vector3(tx, y + 0.1, zc), box)
+	InteractFx.box(Vector3(tw, 0.25, dep - 1.0), 0.08, tray, Vector3(tx, y + 0.1, zc), box)
 	for k in 4:
-		MeshGen.rbox(Vector3(0.25, 1.4, dep - 1.0), 0.08, tray, Vector3(tx - tw * 0.5 + tw * k / 3.0, y + 0.8, zc), box)
+		InteractFx.box(Vector3(0.25, 1.4, dep - 1.0), 0.08, tray, Vector3(tx - tw * 0.5 + tw * k / 3.0, y + 0.8, zc), box)
 	var steel := RoomMats.chrome()
 	for k in 3:
 		var cx := tx - tw * 0.5 + tw * (k + 0.5) / 3.0
 		for j in 3:
 			var x := cx - 0.9 + j * 0.9
-			MeshGen.rbox(Vector3(0.32, 0.12, dep - 5.0), 0.05, steel, Vector3(x, y + 0.35 + j * 0.13, zc + 0.6), box)
+			InteractFx.box(Vector3(0.32, 0.12, dep - 5.0), 0.05, steel, Vector3(x, y + 0.35 + j * 0.13, zc + 0.6), box)
 			match k:
 				0: MeshGen.sphere(0.5, steel, Vector3(x, y + 0.4 + j * 0.13, zc - dep * 0.5 + 2.6), box, 8).scale = Vector3(0.9, 0.3, 1.4)
-				1: MeshGen.rbox(Vector3(0.75, 0.12, 2.2), 0.05, steel, Vector3(x, y + 0.36 + j * 0.13, zc - dep * 0.5 + 2.8), box)
-				_: MeshGen.rbox(Vector3(0.5, 0.1, 3.2), 0.05, steel, Vector3(x, y + 0.36 + j * 0.13, zc - dep * 0.5 + 3.2), box)
+				1: InteractFx.box(Vector3(0.75, 0.12, 2.2), 0.05, steel, Vector3(x, y + 0.36 + j * 0.13, zc - dep * 0.5 + 2.8), box)
+				_: InteractFx.box(Vector3(0.5, 0.1, 3.2), 0.05, steel, Vector3(x, y + 0.36 + j * 0.13, zc - dep * 0.5 + 3.2), box)
 	# odds and ends beside the tray: rubber bands, a battery, a birthday candle
 	var bx := tx + tw * 0.5 + (iw - tw) * 0.5 - 0.6
 	MeshGen.torus(0.5, 0.7, Mats.toy(Color(0.9, 0.35, 0.3), 0.6, "matte"), Vector3(bx, y + 0.1, zc + 3.0), box)
@@ -159,4 +159,4 @@ func _stationery(iw: float, _dep: float, y: float, zc: float) -> void:
 	for k in 4:
 		var c := MeshGen.rcyl(0.35, 7.0, 0.1, Mats.toy(cols[k], 0.4, "satin"), Vector3(-iw * 0.3 + k * 1.0, y + 0.35, zc), box, 8)
 		c.rotation.x = PI * 0.5
-	MeshGen.rbox(Vector3(5.0, 0.3, 6.5), 0.1, Mats.toy(Color(0.96, 0.92, 0.8), 0.8, "matte"), Vector3(iw * 0.2, y + 0.2, zc + 1.0), box)
+	InteractFx.box(Vector3(5.0, 0.3, 6.5), 0.1, Mats.toy(Color(0.96, 0.92, 0.8), 0.8, "matte"), Vector3(iw * 0.2, y + 0.2, zc + 1.0), box)

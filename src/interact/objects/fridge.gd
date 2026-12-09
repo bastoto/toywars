@@ -202,19 +202,19 @@ func _build_interior() -> void:
 	var sd := zf - zb
 	var szc := (zf + zb) * 0.5
 	# liner (the inside walls a door opening shows), crisper, glass shelves
-	MeshGen.rbox(Vector3(iw, y1 - y0, 0.3), 0.1, liner, Vector3(0, (y0 + y1) * 0.5, zb + 0.15), interior)
+	InteractFx.box(Vector3(iw, y1 - y0, 0.3), 0.1, liner, Vector3(0, (y0 + y1) * 0.5, zb + 0.15), interior)
 	for s in [-1.0, 1.0]:
-		MeshGen.rbox(Vector3(0.3, y1 - y0, fz - zb), 0.1, liner, Vector3(s * (iw * 0.5 - 0.15), (y0 + y1) * 0.5, (zb + fz) * 0.5), interior)
-	MeshGen.rbox(Vector3(iw, 0.3, fz - zb), 0.1, liner, Vector3(0, y1 - 0.15, (zb + fz) * 0.5), interior)
-	MeshGen.rbox(Vector3(iw, 0.3, fz - zb), 0.1, liner, Vector3(0, y0 + 0.15, (zb + fz) * 0.5), interior)
-	var bulb := MeshGen.rbox(Vector3(4.0, 0.6, 1.6), 0.3, Mats.emissive(Color(1.0, 0.97, 0.9), 2.0), Vector3(0, y1 - 0.5, zb + 4.0), interior)
+		InteractFx.box(Vector3(0.3, y1 - y0, fz - zb), 0.1, liner, Vector3(s * (iw * 0.5 - 0.15), (y0 + y1) * 0.5, (zb + fz) * 0.5), interior)
+	InteractFx.box(Vector3(iw, 0.3, fz - zb), 0.1, liner, Vector3(0, y1 - 0.15, (zb + fz) * 0.5), interior)
+	InteractFx.box(Vector3(iw, 0.3, fz - zb), 0.1, liner, Vector3(0, y0 + 0.15, (zb + fz) * 0.5), interior)
+	var bulb := InteractFx.box(Vector3(4.0, 0.6, 1.6), 0.3, Mats.emissive(Color(1.0, 0.97, 0.9), 2.0), Vector3(0, y1 - 0.5, zb + 4.0), interior)
 	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	# crisper: two drawers of veg under a glass cover (cover top = 11.0)
 	var crisp := Mats.toy(Color(0.62, 0.82, 0.7), 0.1, "gloss")
 	for s in [-1.0, 1.0]:
 		var cx: float = s * iw * 0.25
-		MeshGen.rbox(Vector3(iw * 0.5 - 0.6, 6.6, 0.4), 0.15, crisp, Vector3(cx, y0 + 3.6, zf - 0.2), interior)
-		MeshGen.rbox(Vector3(iw * 0.5 - 1.6, 1.2, 0.5), 0.2, chrome, Vector3(cx, y0 + 5.6, zf + 0.1), interior)
+		InteractFx.box(Vector3(iw * 0.5 - 0.6, 6.6, 0.4), 0.15, crisp, Vector3(cx, y0 + 3.6, zf - 0.2), interior)
+		InteractFx.box(Vector3(iw * 0.5 - 1.6, 1.2, 0.5), 0.2, chrome, Vector3(cx, y0 + 5.6, zf + 0.1), interior)
 	var carrot := Mats.toy(Color(0.95, 0.5, 0.12), 0.5, "satin")
 	for k in 4:
 		var c := MeshGen.cylinder(0.55, 7.0, carrot, Vector3(-6.0 + k * 1.3, y0 + 1.6 + (k % 2) * 0.8, -3.0 + k * 0.6), interior, 0.05, 8)
@@ -234,15 +234,15 @@ func _build_interior() -> void:
 ## fridge body: _build). The lowest one is the crisper's solid cover.
 func _shelf(parent: Node3D, glass: Material, chrome: Material, iw: float, sd: float, szc: float, top: float, th: float, solid := false) -> void:
 	if solid:
-		MeshGen.rbox(Vector3(iw - 0.2, th, sd), 0.1, glass, Vector3(0, top - th * 0.5, szc), parent)
+		InteractFx.box(Vector3(iw - 0.2, th, sd), 0.1, glass, Vector3(0, top - th * 0.5, szc), parent)
 	else:
 		var wire := RoomMats.chrome()
 		var n := int(iw / 1.5)
 		for i in n + 1:
-			MeshGen.rbox(Vector3(0.22, 0.22, sd - 0.4), 0.08, wire, Vector3(-iw * 0.5 + 0.4 + (iw - 0.8) * i / n, top - 0.11, szc), parent)
+			InteractFx.box(Vector3(0.22, 0.22, sd - 0.4), 0.08, wire, Vector3(-iw * 0.5 + 0.4 + (iw - 0.8) * i / n, top - 0.11, szc), parent)
 		for z in [szc - sd * 0.5 + 0.4, szc, szc + sd * 0.5 - 0.4]:
-			MeshGen.rbox(Vector3(iw - 0.4, 0.3, 0.3), 0.1, wire, Vector3(0, top - 0.3, z), parent)
-	MeshGen.rbox(Vector3(iw - 0.2, 0.7, 0.5), 0.2, chrome, Vector3(0, top - 0.2, szc + sd * 0.5), parent)
+			InteractFx.box(Vector3(iw - 0.4, 0.3, 0.3), 0.1, wire, Vector3(0, top - 0.3, z), parent)
+	InteractFx.box(Vector3(iw - 0.2, 0.7, 0.5), 0.2, chrome, Vector3(0, top - 0.2, szc + sd * 0.5), parent)
 
 
 ## What's in the fridge (invented labels only).
@@ -267,12 +267,12 @@ func _food(p: Node3D) -> void:
 		if c is CollisionShape3D:
 			c.free()
 	var carton := Mats.toy(Color(0.72, 0.6, 0.45), 0.8, "matte")
-	MeshGen.rbox(Vector3(7.0, 1.6, 4.0), 0.3, carton, Vector3(1.0, 22.2, -5.0), p)
+	InteractFx.box(Vector3(7.0, 1.6, 4.0), 0.3, carton, Vector3(1.0, 22.2, -5.0), p)
 	var egg := Mats.toy(Color(0.93, 0.85, 0.7), 0.5, "satin")
 	for i in 6:
 		var e := MeshGen.sphere(0.85, egg, Vector3(-1.6 + (i % 3) * 2.4, 23.4, -6.0 + (i / 3) * 2.0), p, 12)
 		e.scale = Vector3(1, 1.25, 1)
-	MeshGen.rbox(Vector3(4.6, 1.8, 3.0), 0.4, Mats.toy(Color(0.96, 0.86, 0.45), 0.4, "satin"), Vector3(7.0, 22.3, -6.5), p)
+	InteractFx.box(Vector3(4.6, 1.8, 3.0), 0.4, Mats.toy(Color(0.96, 0.86, 0.45), 0.4, "satin"), Vector3(7.0, 22.3, -6.5), p)
 	# shelf 3 (top 31.8): leftovers under a lid, sausages, half a lemon
 	var bowl := Mats.toy(Color(0.3, 0.55, 0.85), 0.25, "gloss")
 	HouseProps.lathe(p, [Vector2(0, 0), Vector2(2.4, 0), Vector2(3.6, 2.6), Vector2(3.8, 2.8), Vector2(0, 2.8)], bowl, Vector3(-4.5, 31.8, -4.0), "fridge_bowl", 20)
@@ -291,14 +291,14 @@ func _build_door(pv: Node3D, liner: Material, chrome: Material) -> void:
 	var dh := 41.6
 	var dy := 3.2 + dh * 0.5
 	# outer panel (same front as the old one-piece fridge), gasket, inner liner
-	MeshGen.rbox(Vector3(W - 2.6, dh, 0.6), 1.6, enamel, Vector3(xo, dy, 0.15), pv)
-	MeshGen.rbox(Vector3(W - 3.2, dh - 1.0, 0.5), 0.3, Mats.toy(Color(0.22, 0.23, 0.25), 0.7, "matte"), Vector3(xo, dy, -0.3), pv)
-	MeshGen.rbox(Vector3(W - 4.4, dh - 3.0, 0.4), 0.3, liner, Vector3(xo, dy, -0.6), pv)
+	InteractFx.box(Vector3(W - 2.6, dh, 0.6), 1.6, enamel, Vector3(xo, dy, 0.15), pv)
+	InteractFx.box(Vector3(W - 3.2, dh - 1.0, 0.5), 0.3, Mats.toy(Color(0.22, 0.23, 0.25), 0.7, "matte"), Vector3(xo, dy, -0.3), pv)
+	InteractFx.box(Vector3(W - 4.4, dh - 3.0, 0.4), 0.3, liner, Vector3(xo, dy, -0.6), pv)
 	# door bins with bottles and jars
 	var bin := Mats.toy(Color(0.6, 0.78, 0.86), 0.08, "gloss")
 	for by in [7.0, 19.0, 31.0]:
-		MeshGen.rbox(Vector3(W - 5.0, 0.4, 3.0), 0.1, bin, Vector3(xo, by, -2.1), pv)
-		MeshGen.rbox(Vector3(W - 5.0, 3.0, 0.35), 0.12, bin, Vector3(xo, by + 1.3, -3.45), pv)
+		InteractFx.box(Vector3(W - 5.0, 0.4, 3.0), 0.1, bin, Vector3(xo, by, -2.1), pv)
+		InteractFx.box(Vector3(W - 5.0, 3.0, 0.35), 0.12, bin, Vector3(xo, by + 1.3, -3.45), pv)
 	var bottles := [[3.5, 7.0, Color(0.85, 0.15, 0.15), 1.1, 6.0], [7.4, 7.0, Color(0.95, 0.55, 0.12), 1.3, 7.5], [15.0, 7.0, Color(0.45, 0.68, 0.32), 1.0, 5.0],
 		[4.0, 19.0, Color(0.85, 0.82, 0.72), 1.4, 8.5], [10.5, 19.0, Color(0.36, 0.56, 0.86), 1.2, 7.0], [17.0, 19.0, Color(0.6, 0.3, 0.55), 1.0, 5.4],
 		[5.0, 31.0, Color(0.95, 0.75, 0.2), 1.0, 4.6], [12.0, 31.0, Color(0.85, 0.15, 0.15), 1.1, 5.2]]
@@ -313,7 +313,7 @@ func _build_door(pv: Node3D, liner: Material, chrome: Material) -> void:
 		var hl: float = hd[1]
 		MeshGen.rcyl(0.6, hl, 0.25, chrome, Vector3(W - 3.3, hy, 1.8), pv, 10)
 		for s in [-1.0, 1.0]:
-			MeshGen.rbox(Vector3(1.0, 1.0, 1.6), 0.3, chrome, Vector3(W - 3.3, hy + s * (hl * 0.5 - 0.6), 0.9), pv)
+			InteractFx.box(Vector3(1.0, 1.0, 1.6), 0.3, chrome, Vector3(W - 3.3, hy + s * (hl * 0.5 - 0.6), 0.9), pv)
 	var letters := [["A", Color(0.92, 0.25, 0.22), Vector3(6.0, 25.0, 0)], ["B", Color(0.2, 0.5, 0.95), Vector3(8.2, 22.5, 0)],
 		["C", Color(1.0, 0.78, 0.15), Vector3(5.2, 19.0, 0)], ["Z", Color(0.3, 0.75, 0.35), Vector3(-7.0, 12.0, 0)], ["!", Color(0.95, 0.5, 0.75), Vector3(-4.6, 11.0, 0)]]
 	for l in letters:

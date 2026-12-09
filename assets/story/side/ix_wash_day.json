@@ -1,0 +1,89 @@
+{
+	"id": "ix_wash_day",
+	"chapter": 6,
+	"room": "bathroom",
+	"auto": "chapter",
+	"title": "Wash Day",
+	"title_fr": "Jour de lessive",
+	"desc": "Sir Wobblesworth's cape (a red napkin) has cake on it. The party is tomorrow. This is a laundry emergency.",
+	"desc_fr": "La cape de Sire Bancal (une serviette rouge) est pleine de gâteau. La fête, c'est demain. Urgence lessive.",
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "bathroom.washing_machine",
+			"verb": "open",
+			"text": "Open the washing machine and put the cape in",
+			"text_fr": "Ouvre le lave-linge et mets la cape dedans"
+		},
+		{
+			"type": "state",
+			"target": "bathroom.washing_machine",
+			"key": "open",
+			"op": "==",
+			"value": false,
+			"text": "Close the door",
+			"text_fr": "Ferme la porte"
+		},
+		{
+			"type": "state",
+			"target": "bathroom.washing_machine",
+			"key": "running",
+			"op": "==",
+			"value": true,
+			"text": "Turn the dial to start the wash",
+			"text_fr": "Tourne le bouton pour lancer la lessive"
+		},
+		{
+			"type": "state",
+			"target": "bathroom.washing_machine",
+			"key": "running",
+			"op": "==",
+			"value": false,
+			"text": "Wait for the final spin",
+			"text_fr": "Attends l'essorage final",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_wash_day_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_ix_wash"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_wash_day_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "You put a knight's cape on 'cottons, forty degrees'. Bold.",
+					"fr": "Tu as mis une cape de chevalier en « coton, quarante degrés ». Audacieux."
+				},
+				{
+					"who": "pip",
+					"en": "It's clean! Slightly pink. Mostly clean.",
+					"fr": "Elle est propre ! Un peu rose. Surtout propre."
+				},
+				{
+					"who": "brick",
+					"en": "Sam does the laundry on Sundays and sings the spin cycle. The whole spin cycle. Every Sunday. I have heard things, Private.",
+					"fr": "Sam fait la lessive le dimanche et il chante l'essorage. Tout l'essorage. Chaque dimanche. J'en ai entendu, soldat."
+				},
+				{
+					"who": "pip",
+					"en": "Something was stuck to the cape. A sticker, still dry somehow. A little washing machine with a smiley face.",
+					"fr": "Il y avait un truc collé à la cape. Un autocollant, encore sec on ne sait comment. Un petit lave-linge avec un sourire."
+				},
+				{
+					"who": "brick",
+					"en": "Noa draws everything in this flat a face. Even me. Especially me. Keep it.",
+					"fr": "Noa dessine un visage à tout ce qu'il y a dans cet appartement. Même moi. Surtout moi. Garde-le."
+				}
+			]
+		}
+	}
+}

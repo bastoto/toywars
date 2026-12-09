@@ -224,7 +224,7 @@ func _build() -> void:
 		add_child(k)
 		MeshGen.rcyl(0.8, 1.6, 0.3, chrome, Vector3(0, 0.8, 0), k, 12)
 		MeshGen.sphere(0.45, Mats.toy(Color(0.9, 0.25, 0.22) if i == 0 else Color(0.2, 0.5, 0.95), 0.3, "gloss"), Vector3(0, 1.8, 0), k, 8)
-		var lever := MeshGen.rbox(Vector3(2.4, 0.5, 0.6), 0.2, chrome, Vector3(0, 1.4, 0), k)
+		var lever := InteractFx.box(Vector3(2.4, 0.5, 0.6), 0.2, chrome, Vector3(0, 1.4, 0), k)
 		lever.rotation.y = 0.0
 		_knobs.append(k)
 		for mi in Interactable.merge_part(k):
@@ -234,7 +234,7 @@ func _build() -> void:
 	_stream.material_override = Mats.toy(Color(0.42, 0.76, 0.97), 0.02, "gloss")
 	_stream.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(_stream)
-	_water = MeshGen.rbox(Vector3(basin_size.x, 0.25, basin_size.y), 0.1, water_mat, basin_center, self)
+	_water = InteractFx.box(Vector3(basin_size.x, 0.25, basin_size.y), 0.1, water_mat, basin_center, self)
 	_water.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_foam = Node3D.new()
 	_foam.position = basin_center

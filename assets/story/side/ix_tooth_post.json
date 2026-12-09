@@ -1,0 +1,67 @@
+{
+	"id": "ix_tooth_post",
+	"chapter": 5,
+	"room": "bathroom",
+	"auto": "chapter",
+	"title": "The Tooth Mouse's Mail",
+	"title_fr": "Le courrier de la petite souris",
+	"desc": "Something rattles in the mirror cabinet whenever Hush walks past. He keeps pointing at it.",
+	"desc_fr": "Quelque chose cliquette dans l'armoire à miroir chaque fois que Chut passe devant. Il n'arrête pas de la montrer du doigt.",
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "bathroom.mirror_cabinet",
+			"verb": "open",
+			"text": "Open the mirror cabinet over the sink",
+			"text_fr": "Ouvre l'armoire à miroir au-dessus du lavabo",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_tooth_post_open",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "sticker:k_ix_tooth"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_tooth_post_open": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "A matchbox. There's a tiny tooth inside. And a note, in pencil.",
+					"fr": "Une boîte d'allumettes. Il y a une toute petite dent dedans. Et un mot, au crayon."
+				},
+				{
+					"who": "pip",
+					"en": "'Dear Tooth Mouse, I am NOT scared of you. But please come before it gets dark. Love, Noa. P.S. the light switch is by the door.'",
+					"fr": "« Chère petite souris, je n'ai PAS peur de toi. Mais viens avant qu'il fasse noir, s'il te plaît. Bisous, Noa. P.S. l'interrupteur est près de la porte. »"
+				},
+				{
+					"who": "hush",
+					"en": "...",
+					"fr": "..."
+				},
+				{
+					"who": "pip",
+					"en": "You've been guarding it all night, haven't you? In case the mouse came in the dark.",
+					"fr": "Tu l'as gardée toute la nuit, hein ? Au cas où la souris viendrait dans le noir."
+				},
+				{
+					"who": "hush",
+					"en": "...",
+					"fr": "..."
+				},
+				{
+					"who": "bramble",
+					"en": "Bramble to Pip. He nodded, didn't he. I can hear him nodding. Mum swaps the tooth for a coin in the morning. Leave the note, Pip. Take the little star she drew on the box. Over.",
+					"fr": "Bramble à Pip. Il a hoché la tête, hein. Je l'entends hocher la tête. Maman échange la dent contre une pièce le matin. Laisse le mot, Pip. Prends la petite étoile qu'elle a dessinée sur la boîte. Terminé."
+				}
+			]
+		}
+	}
+}
