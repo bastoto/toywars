@@ -23,6 +23,7 @@
 | Physics | ~117 physical props with realistic mass (books 2 kg, blocks 2.6–6 kg, chest 20 kg, crayons, piggy bank, trophy, cactus); hinged books fall open and flutter; weapons push by impulse, toys by momentum; breakable into debris |
 | Effects | Particle fireballs, smoke, sparks, dust, splinters, paper; scorch marks; burning/smoking damaged toys; wrecks break into charred per-bone parts |
 | Parachute | Eject from planes any time (ejection seat), parachute with opening delay + steering, fall damage |
+| Story mode | "The Winding Key": 7-chapter campaign (en/fr), quests/dialogue/cutscenes/saves (3 slots), journal + compass, Dimmed enemies and bosses; chapter 1 polished, chapters 2-7 rough on single-room maps until the apartment lands; ~2 h built of 13.5 h designed (`docs/STORY.md` §11) |
 | Perf | Colour-batched merging, one draw per book/skinned toy, shared shader variants; 60 s bots on High ~1.5 GB peak, ~136 fps; Low static+VRAM ~380 MB; `budget` scenario guards limits (`docs/PERFORMANCE.md`) |
 
 **Known gaps / next:** CTF bot flag-running needs tuning · client-side prediction for online movement ·

@@ -418,9 +418,31 @@ Until they exist the story uses the room sets and the `possess` / `lead` stinger
 
 ## 11. Hours: designed vs built (kept honest)
 
-(Filled in as content is built; see section 12.)
+"Designed" is the target length of the chapter in the bible. "Built now" is our estimate for a first-time
+player of what exists today. It is not measured with players, and it is based on the number of objectives,
+the walking distances and the fights. "Verified" means that `story_smoke` (all objectives solved by script)
+passes and that screenshots were checked. It does **not** mean that a person played the chapter by hand.
 
----
+| Chapter | Room (single-room fallback until the apartment lands) | Designed | Built | Built now (est.) | Verified playable |
+|---|---|---|---|---|---|
+| 1 BRAVE | bedroom | 1.5 h | yes (vertical slice: 4 quests, 15 objectives, cutscenes, boss, race, 10 finds) | 20-30 min | yes: `story_ch1` walkthrough + `story_smoke` (screens checked) |
+| 2 The Long Hall | kitchen (the hallway part is told in dialogue for now) | 2 h | partial (3 quests, boss with oven-light mechanic) | 15-20 min | smoke only |
+| 3 High Tide | bathroom | 2 h | partial (1 quest, 8 objectives, boss with plug mechanic) | 15 min | smoke only |
+| 4 Channel Surfing (midpoint) | living room | 2.5 h | partial (4 quests, piano puzzle, letter, the reveal) | 20-25 min | smoke only |
+| 5 Lights Out | bathroom at night | 2 h | partial (stealth, rescue) | 10-15 min | smoke only |
+| 6 The Party Plan | living room | 2 h | partial (siege with 4 waves) | 10-15 min | smoke only |
+| 7 The Winding Key | living room (bookcase top stands in for the hall cabinet) | 1.5 h | partial (ascent, waves, shadow boss, climax, epilogue) | 10-15 min | smoke only |
+| **Main path** | | **13.5 h** | | **~1.7-2.3 h** | |
+| Side quests (§7) | all | 5-8 h | no (data format ready, none written yet) | 0 | no |
+| Collectibles (§8) | all | 2-4 h | partial (bedroom: 5 soldiers, 2 gears, 3 stickers) | ~10 min | ch1 |
+
+The gap between designed and built is mostly in three places:
+- the connected apartment (the hallway, travelling between rooms, revisits with new abilities);
+- side quests;
+- the many collectibles per room.
+
+There is also per-chapter padding by real exploration puzzles, which only works once the interact lane's
+objects are in. The systems and data formats are built for that. See §14.
 
 ## 12. Interactables needed (for the interact lane)
 
@@ -540,3 +562,90 @@ room's local space; on the single-room maps the story falls back to these values
 | `living_room.tv_front`, `living_room.piano`, `living_room.bookcase_top`, `living_room.under_sofa`, `living_room.cake_table` | ch4, ch6 |
 
 Each room also needs a `<room>.start` marker, the default spawn when a save or chapter starts there.
+
+---
+
+## 14. How the story is built (for the lead and other lanes)
+
+**Code** (`src/story/`):
+- `story_director.gd`: `match.story`. It runs quests, actions and enemies, and handles saves.
+- `mode_story.gd`: the `"story"` game mode.
+- `story_state.gd`: the save data (see `docs/STORY_CONTRACTS.md` §3).
+- `story_data.gd`: loads JSON.
+- `story_launch.gd`: starts the story from a slot.
+- `story_rooms.gd`: builds the single-room story maps.
+- `story_markers.gd`: fallback markers.
+- `story_enemies.gd` and `story_enemy_controller.gd`: Dimmed toys on the bot AI. Beaten ones fall asleep.
+- `story_pickup.gd`: walk-over collectibles.
+- `story_lantern.gd`: Lumen.
+- `story_mood.gd`: the cold light.
+- `ui/`: HUD (objective, compass, waypoint, toasts, boss bar, titles), dialogue box with the synthesized
+  `voice.gd` blips and the drawn `portrait.gd`, the `cutscene.gd` camera rail, `story_menu.gd` (3 slots)
+  and `journal.gd`.
+- `story_api.gd` + `stubs/`: the only door to the Interact and House APIs. The stubs go once those lanes
+  are merged.
+
+**Data** (`assets/story/`):
+- `cast.json`: speakers (name, colour, voice pitch/timbre, portrait look).
+- `items.json`, `collectibles.json`, `side_quests.json`.
+- `chapters/chN.json`.
+- `dialogue/*.json`.
+
+French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue line).
+`tools/i18n/fr_story.py` collects it into `strings.csv`; run `python tools/i18n/make_csv.py`.
+
+**A chapter** (`chapters/chN.json`):
+- `title`, `subtitle`, `room`, `time_of_day`, `start` (marker), `hours`.
+- `toys`: the named cast, `[{id, type, name, marker, offset, rot}]`. `id` is used by objectives (`toy`).
+- `setup`: actions run on every load (locks, contents).
+- `on_interact`: `{object id: [actions]}`, flavour reactions.
+- `cutscenes`: `{id: [shots]}`.
+- `first_quest`, `quests`.
+- `stub_spots`: fake hotspots for testing before the interact lane lands.
+
+**A quest:**
+- `{id, main, title, desc, objectives: [...], on_start, on_done}`.
+- An objective is `{type, text, marker, checkpoint, save, on_start, on_done, ...}`.
+
+| type | fields | done when |
+|---|---|---|
+| `goto` | marker, radius | the hero is near the marker |
+| `interact` | target (id, `*` suffix = prefix), verb?, kind? | `Interact.interacted` fires for it (by that toy kind) |
+| `state` | target, key, op, value | `Interact.get_state(target)[key] op value` |
+| `collect` / `have` | item, count | the item is in the bag (a revealed `<container>.item` collected gives it) |
+| `deliver` | item, toy or marker, radius, consume | the hero brings the item there |
+| `possess` / `unpossess` | kind?, toy? | the hero rides that toy / is back on foot |
+| `defeat` | tag | every enemy spawned with that tag is beaten |
+| `race` | checkpoints [markers], time, bonus, kind, radius | all hoops passed in time (it restarts on failure) |
+| `survive` | time, waves [{at, kind, marker, count, tag}] | the time has passed |
+| `stealth` | marker, tag, detect | the marker is reached without a Dimmed toy of that tag hunting you (else back to the checkpoint) |
+| `sequence` | targets [ids] | the ids are interacted with in that order |
+| `talk` / `cutscene` / `wait` | dialogue / cutscene / time | it played |
+| `flag`, `room`, `chapter_end` | | |
+
+**Actions:**
+- story flow: `dialogue {id, scene, once}`, `note`, `cutscene`, `title`, `start_quest {id, requires}`, `chapter_end`;
+- toys and the bag: `unlock_toy {kind, name}`, `give_item`, `take_item`, `move_toy`, `remove_toy`, `flag`;
+- objects (through the Interact API): `lock` / `unlock`, `contents`, `set_state`;
+- enemies: `spawn_enemy {kind, marker, tag, count, boss, health, shielded, wreck}`, `unshield {tag}`, `clear_enemies`;
+- position and saving: `teleport`, `checkpoint`, `save`;
+- presentation: `mood {cold|normal}`, `lantern {marker, glow cold|warm|off|remove}`, `toast`, `sting`, `sfx`, `wait`;
+- `launch`: stub only.
+
+**A dialogue** (`dialogue/*.json`):
+- `{id: {mode: "scene" | "radio", lines: [{who, en, fr, radio?}]}}`.
+- Scene dialogues stop the game and advance with A / Space / E (B skips).
+- Radio dialogues play while you move.
+
+**A collectible** (`collectibles.json`):
+- categories `soldier` / `gear` / `sticker`, each `{id, room, pos | marker}`, or `container` (an
+  Interact id), plus `note` (gears).
+- Free ones are walk-over pickups; the ones in a container come out through `set_contents`.
+
+**An interactable:** see `docs/INTERACTION.md` (interact lane). The story needs the ids in §12.
+
+**Tests:**
+- `tools/shot.ps1 -Scenario story_ch1`: chapter 1 walkthrough, screenshots.
+- `story_smoke [-Extra "--from=N"]`: plays every chapter by solving each objective; exit code 6 if stuck.
+- `story_ui`: pause menu, journal tabs.
+- Saves of these scenarios go to slot 3 (index 2).
