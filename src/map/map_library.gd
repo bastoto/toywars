@@ -382,7 +382,7 @@ static func living_room() -> Dictionary:
 			{"type": "game_box", "pos": [60, 0, -18], "rot": 40, "params": {"kind": 2}},
 			{"type": "cushion", "pos": [-24, 0, 44], "rot": 20, "params": {"color": "#e0735a"}},
 			{"type": "cushion", "pos": [-44, 16.0, 12], "rot": 10, "params": {"color": "#f2c14e"}},
-			{"type": "remote", "pos": [8, 16.0, 6], "rot": 30},
+			{"type": "remote", "pos": [6, 16.0, 9], "rot": -20}, # clear of the book stack: its big buttons get jumped on (living_room.remote_*)
 			{"type": "vase", "pos": [-101, 41.2, 18], "rot": 0},
 			{"type": "book_stack", "pos": [8, 16.0, -2], "rot": 10, "params": {"count": 3}},
 			{"type": "book_stack", "pos": [-18, 0, 58], "rot": -20, "params": {"count": 4}},

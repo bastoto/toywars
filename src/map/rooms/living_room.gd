@@ -192,6 +192,9 @@ static func _tv_stand(b: Node3D) -> void:
 	var scr := HouseProps.label_quad(b, "tv_show", 49.0, Vector3(0, H + 19.0, tz + 0.82), Vector3.ZERO)
 	scr.material_override = RoomMats.screen()
 	scr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# the working TV (on/off, cartoons, channels, volume): living_room.tv, src/interact/objects/tv.gd
+	var r: Rect2 = HouseArt.R["tv_show"]
+	TVInteract.build(b, scr, Vector2(49.0, 49.0 * r.size.y / r.size.x * HouseArt.ASPECT), Vector3(21.5, H + 4.7, tz + 0.95))
 	PropCatalog.solid(b, Vector3(30.0, 2.4, 2.6), Vector3(0, H + 1.2, D * 0.5 - 2.4), black, 1.0)
 	# its glow light comes from Lighting.practicals (prop type contains "tv")
 
@@ -264,6 +267,7 @@ static func _bookcase(b: Node3D, rng: RandomNumberGenerator) -> void:
 	MeshGen.rbox(Vector3(W - 2.0, 3.0, 1.0), 0.4, wd, Vector3(0, 1.5, D * 0.5 - 0.2), b)
 	var fr := func(x: float, y: float, bw: float, bd: float) -> Transform3D:
 		return Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(x, y, -D * 0.5 + 1.0 + bd))
+	var book_n := 0
 	for si in shelves.size():
 		var shelf_y: float = shelves[si] + 0.8
 		var x := -W * 0.5 + 2.2
@@ -293,6 +297,11 @@ static func _bookcase(b: Node3D, rng: RandomNumberGenerator) -> void:
 				PropCatalog.box_col(book, Vector3(bw, bh, bd), Vector3.ZERO)
 				book.setup_book(bd, bh, bw, f, design)
 				b.add_child(book)
+				# pull it out, open it, find what's hidden inside: living_room.book_<n> (src/interact/objects/book.gd)
+				book_n += 1
+				var bi := BookInteract.build(book, "book_%d" % book_n)
+				if book_n == 3:
+					bi.default_contents = "photo"
 			else:
 				PropCatalog.book_mesh(b, bd, bh, bw, design, fr.call(x + bw * 0.5, shelf_y + bh * 0.5, bw, bd))
 			x += bw + 0.2
@@ -496,15 +505,18 @@ static func _brick_tower(b: Node3D, params: Dictionary) -> void:
 			ci += 1
 
 
+## TV remote (the -Z end points at the TV): big buttons a trooper can jump on (living_room.remote_*:
+## power, channel up / down, volume; src/interact/objects/remote.gd), a number pad, an IR window.
 static func _remote(b: Node3D) -> void:
 	var black := Mats.toy(Color(0.14, 0.14, 0.16), 0.35, "gloss")
-	PropCatalog.solid(b, Vector3(2.4, 0.9, 7.4), Vector3(0, 0.45, 0), black, 0.4)
-	MeshGen.sphere(0.35, Mats.toy(Color(0.9, 0.2, 0.2), 0.3, "gloss"), Vector3(0.5, 0.95, -2.9), b, 8)
-	var cols := [Color(0.95, 0.85, 0.2), Color(0.3, 0.75, 0.35), Color(0.25, 0.5, 0.95), Color(0.9, 0.3, 0.3)]
-	for i in 4:
-		MeshGen.rbox(Vector3(0.55, 0.2, 0.55), 0.1, Mats.toy(cols[i], 0.3, "gloss"), Vector3(-0.7 + (i % 2) * 1.4, 0.95, -1.2 + (i / 2) * 1.2), b)
+	PropCatalog.solid(b, Vector3(3.0, 1.0, 8.4), Vector3(0, 0.5, 0), black, 0.45)
+	MeshGen.rbox(Vector3(1.4, 0.5, 0.2), 0.1, Mats.toy(Color(0.35, 0.1, 0.12), 0.1, "gloss"), Vector3(0, 0.55, -4.2), b)
 	for i in 6:
-		MeshGen.rbox(Vector3(0.5, 0.15, 0.45), 0.1, Mats.toy(Color(0.7, 0.72, 0.75), 0.4, "gloss"), Vector3(-0.6 + (i % 3) * 0.6, 0.95, 1.4 + (i / 3) * 0.9), b)
+		MeshGen.rbox(Vector3(0.62, 0.16, 0.5), 0.08, Mats.toy(Color(0.7, 0.72, 0.75), 0.4, "gloss"), Vector3(-0.75 + (i % 3) * 0.75, 1.02, 1.9 + (i / 3) * 0.85), b)
+	RemoteButton.build(b, "power", Vector3(0.7, 1.0, -3.2), Vector3(1.0, 0.3, 1.0), Color(0.92, 0.2, 0.2), true)
+	RemoteButton.build(b, "ch_up", Vector3(-0.65, 1.0, -1.5), Vector3(1.05, 0.28, 0.9), Color(0.3, 0.75, 0.35))
+	RemoteButton.build(b, "ch_down", Vector3(-0.65, 1.0, -0.4), Vector3(1.05, 0.28, 0.9), Color(0.3, 0.75, 0.35))
+	RemoteButton.build(b, "vol", Vector3(0.7, 1.0, -0.95), Vector3(1.05, 0.28, 2.0), Color(0.25, 0.5, 0.95))
 
 
 static func _vase(b: Node3D) -> void:

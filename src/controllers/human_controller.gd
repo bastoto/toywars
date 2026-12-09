@@ -9,6 +9,8 @@ extends PawnController
 ##   North possess/exit · West reload · R/RB special · L/LB or L3 sprint/boost · R3 camera · +/Start pause
 ## Keyboard: WASD move · mouse look · LMB fire · RMB alt · Space jump · Ctrl/C crouch · Shift sprint
 ##   E/F possess · R reload · Q special · V/MMB camera · Tab scoreboard · Esc pause
+## Interact (use household objects): E / West (X on Xbox). It shares its button with possess / reload:
+## while an object is targeted the press goes to the object, otherwise to the other action.
 
 signal camera_toggled
 signal pause_requested
@@ -27,7 +29,9 @@ var pad_look_speed := Vector2(3.4, 2.3)     ## rad/s at full deflection
 var invert_y := false
 var deadzone := 0.18
 
-const EDGE_ACTIONS := ["possess", "reload", "special", "camera", "pause", "scoreboard", "sprint"]
+const EDGE_ACTIONS := ["interact", "possess", "reload", "special", "camera", "pause", "scoreboard", "sprint"]
+## Actions a used interact press swallows when they share its button.
+const SHARED_WITH_INTERACT := ["possess", "reload", "special"]
 
 var _edge_possess := false
 var _edge_reload := false
@@ -89,6 +93,7 @@ func _input(event: InputEvent) -> void:
 	if not owns_event(event):
 		return
 	var pad_event := event is InputEventJoypadButton or event is InputEventJoypadMotion
+	var used_by_object := false
 	for action: String in EDGE_ACTIONS:
 		for code in Settings.binding_list(action, pad_event):
 			var r: Variant = Bindings.event_matches(code, event)
@@ -100,6 +105,11 @@ func _input(event: InputEvent) -> void:
 				if bool(_axis_down.get(key, false)) == down:
 					continue
 				_axis_down[key] = down
+			if action == "interact":
+				used_by_object = participant != null and Interact.press(participant, down)
+				continue
+			if used_by_object and action in SHARED_WITH_INTERACT:
+				continue
 			_on_action(action, down)
 
 
@@ -129,6 +139,8 @@ func _on_action(action: String, down: bool) -> void:
 
 func _process(delta: float) -> void:
 	_watch_damage()
+	if participant and enabled:
+		Interact.hold_tick(participant, delta)
 	# Gamepad look integrates per render frame for smooth cameras.
 	if not enabled or device == -1:
 		return

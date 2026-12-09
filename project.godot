@@ -25,6 +25,7 @@ Settings="*res://src/core/settings.gd"
 Game="*res://src/core/game.gd"
 Net="*res://src/net/net.gd"
 Dev="*res://src/dev/dev.gd"
+Interact="*res://src/interact/interact.gd"
 
 [display]
 

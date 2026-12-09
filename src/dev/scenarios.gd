@@ -4833,6 +4833,535 @@ func sc_video(dev: Node) -> void:
 		await dev.frames(int(float(s[1]) * fps))
 	dev.log_line("VIDEO_END frame=%d  %s | %s" % [Engine.get_frames_drawn(), m.mode.hud_text(me), m.mode.status_text(me)])
 
+# --- interact ---
+# Household objects (docs/INTERACTION.md). shot.ps1 -Scenario interact [-Extra "--only=fridge+tv"] [-Low]
+#   fridge, tv, book, tap, toaster, drawer: each section opens / uses its object through the real request
+#   path (Interact.request from the local participant), with prompt + highlight shots at toy level.
+
+func _ix_aim(rc: RemoteController, pawn: Pawn, at: Vector3) -> void:
+	var from := pawn.global_position + Vector3.UP * 1.55
+	var d := (at - from).normalized()
+	rc.set_aim(atan2(-d.x, -d.z), asin(clampf(d.y, -1.0, 1.0)))
+
+
+func _ix_place(dev: Node, p: Participant, rc: RemoteController, pos: Vector3, look: Vector3) -> void:
+	_teleport(p.pawn, pos)
+	_ix_aim(rc, p.pawn, look)
+	await dev.wait(0.15)
+	_teleport(p.pawn, pos)
+
+
+func _ix_check(dev: Node, what: String, ok: bool) -> void:
+	dev.log_line("%s %s" % ["PASS" if ok else "FAIL", what])
+	if not ok:
+		dev.exit_code = 3
+
+
+func _ix_use(dev: Node, p: Participant, id: String, verb := "") -> void:
+	var n: Interactable = Interact.find(id)
+	if n == null:
+		_ix_check(dev, "%s exists" % id, false)
+		return
+	Interact.request(p, id, verb if verb != "" else n.primary_verb())
+	await dev.wait(0.05)
+
+
+func sc_interact(dev: Node) -> void:
+	var only := str(dev.args.get("only", "fridge+tv+book+tap+toaster+drawer"))
+	Interact.interacted.connect(func(id: String, verb: String, actor: Node) -> void:
+		dev.log_line("interacted %s %s by %s" % [id, verb, actor.name if actor else "-"]))
+	Interact.item_revealed.connect(func(cid: String, item: String) -> void: dev.log_line("item_revealed %s %s" % [cid, item]))
+	if only.contains("fridge") or only.contains("tap") or only.contains("toaster") or only.contains("drawer"):
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "kitchen", "interactables": true,
+			"time_of_day": str(dev.args.get("tod", "afternoon"))})
+		var p := m.local_participants()[0]
+		var rc: RemoteController = dev.script_controller(p)
+		p.trooper.invulnerable_time = 9999.0
+		dev.log_line("kitchen ids: %s" % [Interact.live_ids()])
+		if only.contains("fridge"):
+			await _ix_fridge(dev, m, p, rc)
+		if only.contains("tap"):
+			await _ix_tap(dev, m, p, rc)
+		if only.contains("toaster"):
+			await _ix_toaster(dev, m, p, rc)
+		if only.contains("drawer"):
+			await _ix_drawer(dev, m, p, rc)
+	if only.contains("tv") or only.contains("book"):
+		var m2: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "living_room", "interactables": true,
+			"time_of_day": str(dev.args.get("tod", "afternoon"))})
+		var p2 := m2.local_participants()[0]
+		var rc2: RemoteController = dev.script_controller(p2)
+		p2.trooper.invulnerable_time = 9999.0
+		dev.log_line("living room ids: %s" % [Interact.live_ids()])
+		if only.contains("tv"):
+			await _ix_tv(dev, m2, p2, rc2)
+		if only.contains("book"):
+			await _ix_book(dev, m2, p2, rc2)
+	dev.log_line("interact done")
+
+
+func _ix_fridge(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var f: FridgeInteract = Interact.find("kitchen.fridge")
+	_ix_check(dev, "kitchen.fridge registered", f != null)
+	if f == null:
+		return
+	Interact.set_contents("kitchen.fridge", "gear")
+	var fp := f.focus_global()
+	await _ix_place(dev, p, rc, Vector3(fp.x + 1.5, 0.3, fp.z + 4.0), fp)
+	await dev.wait(0.4)
+	var t := Interact.target_for(p)
+	_ix_check(dev, "fridge targeted from the floor (got %s)" % (t.id if t else "none"), t == f)
+	await dev.shot("fridge_prompt")
+	await _ix_use(dev, p, "kitchen.fridge")
+	await dev.wait(0.25)
+	await dev.shot("fridge_opening")
+	await dev.wait(1.2)
+	_ix_check(dev, "fridge open", bool(Interact.get_state("kitchen.fridge").get("open", false)))
+	await dev.shot("fridge_open_player")
+	var base := f.global_position
+	dev.camera_at(0, base + Vector3(10, 9, 30), base + Vector3(0, 22, 0))
+	await dev.wait(0.3)
+	await dev.shot("fridge_open_wide")
+	dev.camera_at(0, base + Vector3(3, 14, 18), base + Vector3(-1, 18, -2))
+	await dev.wait(0.3)
+	await dev.shot("fridge_inside_close")
+	dev.camera_at(0, base + Vector3(14, 6, 40), base + Vector3(-12, 16, 14))
+	await dev.wait(0.3)
+	await dev.shot("fridge_door_bins")
+	dev.camera_at(0, base + Vector3(4, 2.2, 22), base + Vector3(0, 6, 8))
+	await dev.wait(0.3)
+	await dev.shot("fridge_toy_level")
+	dev.camera_release(0)
+	# stand on the middle shelf (walkable), take the item
+	await _ix_place(dev, p, rc, base + Vector3(0, 22.4, 2.0), f.item_anchor.global_position)
+	await dev.wait(0.6)
+	dev.log_line("trooper on shelf at y=%.1f (shelf top 21.4)" % (p.pawn.global_position.y - base.y))
+	_ix_check(dev, "stands on the fridge shelf", absf(p.pawn.global_position.y - base.y - 21.4) < 0.8)
+	t = Interact.target_for(p)
+	dev.log_line("target on shelf: %s" % (t.id if t else "none"))
+	await dev.shot("fridge_shelf_item")
+	if t and t.id == "kitchen.fridge.item":
+		await _ix_use(dev, p, t.id)
+	await dev.wait(0.3)
+	_ix_check(dev, "item collected", Interact.get_contents("kitchen.fridge") == "" and bool(Interact.get_state("kitchen.fridge.item").get("collected", false)))
+	# close it
+	var cf := f.focus_global()
+	await _ix_place(dev, p, rc, Vector3(cf.x + 3.0, 0.3, cf.z + 3.0), cf)
+	await dev.wait(0.3)
+	await _ix_use(dev, p, "kitchen.fridge")
+	await dev.wait(1.0)
+	_ix_check(dev, "fridge closed", not bool(Interact.get_state("kitchen.fridge").get("open", true)))
+	dev.camera_at(0, base + Vector3(10, 9, 30), base + Vector3(0, 22, 0))
+	await dev.wait(0.2)
+	await dev.shot("fridge_closed")
+	dev.camera_release(0)
+
+
+func _ix_tap(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var t: TapInteract = Interact.find("kitchen.tap")
+	_ix_check(dev, "kitchen.tap registered", t != null)
+	if t == null:
+		return
+	var knob := t.focus_global()
+	await _ix_place(dev, p, rc, knob + Vector3(5.0, -1.0, -0.6), knob)
+	await dev.wait(0.4)
+	var tg := Interact.target_for(p)
+	_ix_check(dev, "tap targeted from behind the sink (got %s)" % (tg.id if tg else "none"), tg == t)
+	await dev.shot("tap_prompt")
+	await _ix_use(dev, p, "kitchen.tap")
+	await dev.wait(0.6)
+	_ix_check(dev, "tap on", bool(Interact.get_state("kitchen.tap").get("on", false)))
+	var sink := t.global_transform * t.basin_center
+	dev.camera_at(0, sink + Vector3(9, 6, 12), sink + Vector3(0, 3, -2))
+	await dev.wait(0.3)
+	await dev.shot("tap_running")
+	# the funny bit: stand under the jet
+	var sp := t.global_transform * t.spout
+	_teleport(p.pawn, Vector3(sp.x, sink.y + 0.3, sp.z))
+	await dev.wait(0.5)
+	dev.log_line("trooper under the jet moved to %s (spout %s)" % [str(p.pawn.global_position.snapped(Vector3.ONE * 0.1)), str(sp.snapped(Vector3.ONE * 0.1))])
+	await dev.wait(5.0)
+	dev.camera_at(0, sink + Vector3(9, 6, 12), sink + Vector3(0, 3, -2))
+	await dev.wait(0.2)
+	await dev.shot("tap_basin_full")
+	dev.camera_at(0, sink + Vector3(3, 1.8, 9), sink + Vector3(0, 2.5, -3))
+	await dev.wait(0.2)
+	await dev.shot("tap_toy_level")
+	dev.camera_release(0)
+	await _ix_place(dev, p, rc, knob + Vector3(5.0, -1.0, -0.6), knob)
+	await dev.wait(0.3)
+	await _ix_use(dev, p, "kitchen.tap")
+	await dev.wait(2.0)
+	_ix_check(dev, "tap off", not bool(Interact.get_state("kitchen.tap").get("on", true)))
+	dev.camera_at(0, sink + Vector3(9, 6, 12), sink + Vector3(0, 3, -2))
+	await dev.wait(0.2)
+	await dev.shot("tap_draining")
+	dev.camera_release(0)
+
+
+func _ix_toaster(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var t: ToasterInteract = Interact.find("kitchen.toaster")
+	_ix_check(dev, "kitchen.toaster registered", t != null)
+	if t == null:
+		return
+	var lv := t.focus_global()
+	await _ix_place(dev, p, rc, Vector3(lv.x + 3.2, t.global_position.y + 0.3, lv.z + 3.5), lv)
+	await dev.wait(0.4)
+	var tg := Interact.target_for(p)
+	_ix_check(dev, "toaster targeted (got %s)" % (tg.id if tg else "none"), tg == t)
+	await dev.shot("toaster_prompt")
+	await _ix_use(dev, p, "kitchen.toaster")
+	await dev.wait(0.5)
+	var c := t.global_position
+	dev.camera_at(0, c + Vector3(6, 6, 11), c + Vector3(0, 4, 0))
+	await dev.wait(0.2)
+	await dev.shot("toaster_down_glow")
+	# hop on top for the launch
+	_teleport(p.pawn, c + Vector3(0, 6.6, 0))
+	var y0 := p.pawn.global_position.y
+	var peak := y0
+	var tt := 0.0
+	var shot_done := false
+	while tt < 5.0:
+		await dev.wait(0.05)
+		tt += 0.05
+		peak = maxf(peak, p.pawn.global_position.y)
+		if not shot_done and p.pawn.global_position.y > y0 + 8.0:
+			shot_done = true
+			dev.camera_at(0, c + Vector3(14, 10, 24), c + Vector3(-4, 14, 0))
+			await dev.shot("toaster_pop_launch")
+	dev.camera_release(0)
+	dev.log_line("toaster launch: peak %.1f units above the toaster top (y0 %.1f), landed at %s" % [peak - y0, y0, str(p.pawn.global_position.snapped(Vector3.ONE * 0.1))])
+	_ix_check(dev, "toaster popped (pops=%d)" % int(Interact.get_state("kitchen.toaster").get("pops", 0)), int(Interact.get_state("kitchen.toaster").get("pops", 0)) >= 1)
+	_ix_check(dev, "toaster launched the trooper high (%.1f)" % (peak - y0), peak - y0 > 25.0)
+
+
+func _ix_drawer(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var d: DrawerInteract = Interact.find("kitchen.drawer_3")
+	_ix_check(dev, "kitchen.drawer_3 registered", d != null)
+	if d == null:
+		return
+	Interact.set_contents("kitchen.drawer_3", "battery")
+	var f := d.focus_global()
+	await _ix_place(dev, p, rc, Vector3(f.x + 2.0, 33.3, f.z - 1.8), f)
+	await dev.wait(0.4)
+	var tg := Interact.target_for(p)
+	_ix_check(dev, "drawer targeted from the worktop (got %s)" % (tg.id if tg else "none"), tg == d)
+	await dev.shot("drawer_prompt")
+	await _ix_use(dev, p, "kitchen.drawer_3")
+	await dev.wait(0.8)
+	_ix_check(dev, "drawer open", bool(Interact.get_state("kitchen.drawer_3").get("open", false)))
+	var c := d.box.global_position
+	dev.camera_at(0, c + Vector3(7, 9, 10), c + Vector3(0, -1, -3))
+	await dev.wait(0.2)
+	await dev.shot("drawer_open")
+	dev.camera_at(0, c + Vector3(-4, 1.2, 9), c + Vector3(2, -0.5, -2))
+	await dev.wait(0.2)
+	await dev.shot("drawer_toy_level")
+	# step into it, then shut it: the spring flings the trooper out
+	_teleport(p.pawn, c + Vector3(-4.0, -1.2, -1.0))
+	await dev.wait(0.6)
+	dev.log_line("trooper in drawer at %s" % str(p.pawn.global_position.snapped(Vector3.ONE * 0.1)))
+	Interact.server_try(p.pawn, "kitchen.drawer_3", "close")
+	var y0 := p.pawn.global_position.y
+	var peak := y0
+	for i in 20:
+		await dev.wait(0.05)
+		peak = maxf(peak, p.pawn.global_position.y)
+	_ix_check(dev, "drawer closed", not bool(Interact.get_state("kitchen.drawer_3").get("open", true)))
+	_ix_check(dev, "closing the drawer flung the trooper (%.1f up)" % (peak - y0), peak - y0 > 3.0)
+	dev.camera_release(0)
+
+
+func _ix_tv(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var tv: TVInteract = Interact.find("living_room.tv")
+	_ix_check(dev, "living_room.tv registered", tv != null)
+	_ix_check(dev, "remote buttons registered", Interact.find("living_room.remote_power") != null and Interact.find("living_room.remote_ch_up") != null)
+	if tv == null:
+		return
+	var scr := tv.global_position
+	var front := tv.global_basis.z
+	# the TV's own power button, from the top of the TV stand
+	var btn := tv.focus_global()
+	var stand := btn + front * 3.5
+	stand.y = scr.y - 18.6
+	await _ix_place(dev, p, rc, stand, btn)
+	await dev.wait(0.4)
+	var tg := Interact.target_for(p)
+	_ix_check(dev, "TV power button targeted from the stand (got %s)" % (tg.id if tg else "none"), tg == tv)
+	await dev.shot("tv_prompt")
+	await _ix_use(dev, p, "living_room.tv")
+	await dev.wait(1.0)
+	_ix_check(dev, "TV on", bool(Interact.get_state("living_room.tv").get("on", false)))
+	var cam := scr + front * 34.0 + Vector3(0, -12, 0)
+	dev.camera_at(0, cam, scr)
+	await dev.wait(0.5)
+	await dev.shot("tv_ch1")
+	# the remote on the coffee table: press its buttons (aimed), then jump on one
+	var pw: RemoteButton = Interact.find("living_room.remote_power")
+	var up: RemoteButton = Interact.find("living_room.remote_ch_up")
+	var vol: RemoteButton = Interact.find("living_room.remote_vol")
+	var rpos := up.global_position
+	await _ix_place(dev, p, rc, rpos + Vector3(2.6, 0.2, 2.6), up.focus_global())
+	await dev.wait(0.4)
+	tg = Interact.target_for(p)
+	dev.log_line("remote target: %s" % (tg.id if tg else "none"))
+	await dev.shot("remote_prompt")
+	dev.camera_at(0, rpos + Vector3(5, 3.5, 6), rpos + Vector3(0, 0.5, 0))
+	await dev.wait(0.2)
+	await dev.shot("remote_close")
+	dev.camera_release(0)
+	for ch in [2, 3, 4]:
+		await _ix_use(dev, p, "living_room.remote_ch_up", "press")
+		await dev.wait(0.7)
+		_ix_check(dev, "channel %d" % ch, int(Interact.get_state("living_room.tv").get("channel", 0)) == ch)
+		dev.camera_at(0, cam, scr)
+		await dev.wait(0.35)
+		await dev.shot("tv_ch%d" % ch)
+		dev.camera_release(0)
+		await dev.wait(0.1)
+	_ix_check(dev, "remote state records presses", int(Interact.get_state("living_room.remote").get("presses", 0)) >= 3)
+	for k in 2:
+		await _ix_use(dev, p, "living_room.remote_vol", "press")
+		await dev.wait(0.3)
+	_ix_check(dev, "volume 3 (max)", int(Interact.get_state("living_room.tv").get("volume", 0)) == 3)
+	# physical: jump onto the power button -> the TV goes off
+	var pb := pw.focus_global()
+	_teleport(p.pawn, pb + Vector3(0, 4.0, 0))
+	await dev.wait(1.2)
+	dev.log_line("after the jump: trooper at %s, power button presses %s, tv %s" % [str(p.pawn.global_position.snapped(Vector3.ONE * 0.1)), str(Interact.get_state("living_room.remote_power")), str(Interact.get_state("living_room.tv"))])
+	_ix_check(dev, "landing on the power button turned the TV off", not bool(Interact.get_state("living_room.tv").get("on", true)))
+	dev.camera_at(0, cam, scr)
+	await dev.wait(0.6)
+	await dev.shot("tv_off")
+	dev.camera_release(0)
+	# lock: the story can lock the remote
+	Interact.set_locked("living_room.remote", true, "Needs a heavy toy")
+	await _ix_place(dev, p, rc, rpos + Vector3(2.6, 0.2, 2.6), pw.focus_global())
+	await dev.wait(0.4)
+	await dev.shot("remote_locked_prompt")
+	await _ix_use(dev, p, "living_room.remote_power", "press")
+	await dev.wait(0.3)
+	_ix_check(dev, "locked remote refuses", not bool(Interact.get_state("living_room.tv").get("on", true)))
+	Interact.set_locked("living_room.remote", false)
+	# leave it on for the rest (book shots get the TV glow)
+	await _ix_use(dev, p, "living_room.remote_power", "press")
+	await dev.wait(0.3)
+
+
+func _ix_book(dev: Node, m: Match, p: Participant, rc: RemoteController) -> void:
+	var bk: BookInteract = Interact.find("living_room.book_3")
+	_ix_check(dev, "living_room.book_3 registered", bk != null)
+	if bk == null:
+		return
+	dev.log_line("book_3 contents: '%s'" % Interact.get_contents("living_room.book_3"))
+	var fp := bk.focus_global()
+	var out := -(bk.book.global_basis * bk.book.frame.basis).x
+	await _ix_place(dev, p, rc, Vector3(fp.x + out.x * 5.0, 0.3, fp.z + out.z * 5.0), fp)
+	await dev.wait(0.4)
+	var tg := Interact.target_for(p)
+	_ix_check(dev, "book targeted in the shelf (got %s)" % (tg.id if tg else "none"), tg == bk)
+	await dev.shot("book_prompt")
+	dev.camera_at(0, fp + out * 14.0 + Vector3(4, 3, 0), fp)
+	await dev.wait(0.2)
+	await dev.shot("book_shelf")
+	dev.camera_release(0)
+	# pull from the side (a falling book lands where you stand)
+	var side := out.cross(Vector3.UP).normalized()
+	await _ix_place(dev, p, rc, Vector3(fp.x + out.x * 3.0 - side.x * 4.0, 0.3, fp.z + out.z * 3.0 - side.z * 4.0), fp)
+	await _ix_use(dev, p, "living_room.book_3")
+	await dev.wait(0.35)
+	dev.camera_at(0, fp + out * 14.0 + Vector3(4, 3, 0), fp)
+	await dev.shot("book_falling")
+	await dev.wait(2.0)
+	dev.camera_release(0)
+	var lying := bk.focus_global()
+	dev.log_line("book pulled out: now at %s (was %s)" % [str(lying.snapped(Vector3.ONE * 0.1)), str(fp.snapped(Vector3.ONE * 0.1))])
+	_ix_check(dev, "book left the shelf", lying.distance_to(fp) > 3.0)
+	await _ix_place(dev, p, rc, Vector3(lying.x + out.x * 4.5, 0.3, lying.z + out.z * 4.5), lying)
+	await dev.wait(0.4)
+	tg = Interact.target_for(p)
+	_ix_check(dev, "fallen book targeted (got %s, verb %s)" % [tg.id if tg else "none", tg.primary_verb() if tg else "-"], tg == bk)
+	await dev.shot("book_open_prompt")
+	await _ix_use(dev, p, "living_room.book_3")
+	await dev.wait(0.5)
+	var c := bk.focus_global()
+	dev.camera_at(0, c + out * 7.0 + Vector3(0, 5, 0), c)
+	await dev.shot("book_opening")
+	await dev.wait(1.2)
+	_ix_check(dev, "book open", bool(Interact.get_state("living_room.book_3").get("open", false)))
+	c = bk.focus_global()
+	dev.camera_at(0, c + out * 7.0 + Vector3(0, 5, 0), c)
+	await dev.wait(0.2)
+	await dev.shot("book_open_item")
+	dev.camera_at(0, c + out * 10.0 + Vector3(3, 2.0, 0), c)
+	await dev.wait(0.2)
+	await dev.shot("book_open_toy_level")
+	dev.camera_release(0)
+	var item: Interactable = Interact.find("living_room.book_3.item")
+	_ix_check(dev, "the hidden photo shows", item != null)
+	if item:
+		await _ix_place(dev, p, rc, Vector3(c.x + out.x * 3.5, 0.3, c.z + out.z * 3.5), item.focus_global())
+		await dev.wait(0.4)
+		tg = Interact.target_for(p)
+		dev.log_line("item target: %s" % (tg.id if tg else "none"))
+		await dev.shot("book_item_prompt")
+		await _ix_use(dev, p, "living_room.book_3.item")
+		await dev.wait(0.3)
+		_ix_check(dev, "photo collected", Interact.get_contents("living_room.book_3") == "")
+	# an empty book: dust and a moth
+	var b2: BookInteract = Interact.find("living_room.book_5")
+	if b2:
+		var f2 := b2.focus_global()
+		var sd := out.cross(Vector3.UP).normalized()
+		await _ix_place(dev, p, rc, Vector3(f2.x + out.x * 3.0 - sd.x * 4.0, 0.3, f2.z + out.z * 3.0 - sd.z * 4.0), f2)
+		await _ix_use(dev, p, "living_room.book_5")
+		await dev.wait(2.2)
+		var l2 := b2.focus_global()
+		await _ix_place(dev, p, rc, Vector3(l2.x + out.x * 4.5, 0.3, l2.z + out.z * 4.5), l2)
+		dev.log_line("book_5 before open: state %s at %s" % [str(Interact.get_state("living_room.book_5")), str(b2.book.global_position.snapped(Vector3.ONE * 0.1))])
+		await _ix_use(dev, p, "living_room.book_5")
+		await dev.wait(0.7)
+		dev.log_line("book_5 after open: state %s at %s frozen %s" % [str(Interact.get_state("living_room.book_5")).left(60), str(b2.book.global_position.snapped(Vector3.ONE * 0.1)), b2.book.freeze])
+		dev.camera_at(0, l2 + out * 8.0 + Vector3(2, 5, 0), l2 + Vector3(0, 3, 0))
+		await dev.wait(0.1)
+		await dev.shot("book_empty_moth")
+		dev.camera_release(0)
+	# export / import round trip (story saves)
+	var saved := Interact.export_state()
+	Interact.set_state("living_room.book_3", {"open": false})
+	await dev.wait(0.6)
+	Interact.import_state(saved)
+	await dev.wait(0.3)
+	_ix_check(dev, "export/import restores the open book", bool(Interact.get_state("living_room.book_3").get("open", false)))
+
+
+# Online: host (window) + client (window), both see the fridge the client opens and the tap the host
+# turns on. Run with tools/nettest_interact.ps1 (port 24708).
+func sc_ixhost(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24708"))
+	var cfg := {"mode": "tdm", "bots": 2, "map": "kitchen", "interactables": true, "stay_after_end": true, "time_limit": 900.0,
+		"locals": [{"name": "Host", "device": -1}]}
+	if not Net.host(cfg, port):
+		_ix_check(dev, "host on port %d (%s)" % [port, Net.last_error], false)
+		return
+	var t := 0.0
+	while (Game.match_node == null or not Game.match_node.is_node_ready()) and t < 20.0:
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	await dev.wait(1.0)
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 9999.0
+	var opened_by := []
+	Interact.interacted.connect(func(id: String, verb: String, actor: Node) -> void:
+		opened_by.append([id, verb, actor])
+		dev.log_line("interacted %s %s by %s" % [id, verb, (actor as Pawn).participant.name if actor and (actor as Pawn).participant else "-"]))
+	var f: FridgeInteract = Interact.find("kitchen.fridge")
+	var tap: TapInteract = Interact.find("kitchen.tap")
+	# wait for a client
+	var client: Participant = null
+	t = 0.0
+	while client == null and t < 45.0:
+		await dev.wait(0.5)
+		t += 0.5
+		for q in m.participants:
+			if not q.is_bot and q != me:
+				client = q
+	_ix_check(dev, "a client joined", client != null)
+	if client == null:
+		return
+	while client.pawn == null and t < 60.0:
+		await dev.wait(0.25)
+		t += 0.25
+	client.pawn.invulnerable_time = 9999.0
+	# put the client's soldier at the fridge door (server authority), the host by the sink
+	var fp := f.focus_global()
+	_teleport(client.pawn, Vector3(fp.x + 1.5, 0.3, fp.z + 4.0))
+	var knob := tap.focus_global()
+	await _ix_place(dev, me, rc, knob + Vector3(5.0, -1.0, -0.6), knob)
+	dev.log_line("client %s placed at the fridge" % client.name)
+	t = 0.0
+	while not bool(Interact.get_state("kitchen.fridge").get("open", false)) and t < 30.0:
+		await dev.wait(0.25)
+		t += 0.25
+		if client.pawn and client.pawn.global_position.distance_to(Vector3(fp.x + 1.5, 0.3, fp.z + 4.0)) > 3.0:
+			_teleport(client.pawn, Vector3(fp.x + 1.5, 0.3, fp.z + 4.0))
+	var by_client := opened_by.any(func(e: Array) -> bool: return e[0] == "kitchen.fridge" and e[1] == "open" and (e[2] as Pawn).participant == client)
+	_ix_check(dev, "host: the client opened the fridge (server-validated request)", by_client)
+	await dev.wait(1.0)
+	var base := f.global_position
+	dev.camera_at(0, base + Vector3(10, 9, 30), base + Vector3(0, 22, 0))
+	await dev.wait(0.3)
+	await dev.shot("host_fridge_open")
+	dev.camera_release(0)
+	# the host turns on the tap: the client must see it
+	await _ix_use(dev, me, "kitchen.tap")
+	await dev.wait(0.5)
+	_ix_check(dev, "host: tap on", bool(Interact.get_state("kitchen.tap").get("on", false)))
+	# a refused request: the client asks for the toaster from across the room (out of reach)
+	await dev.wait(12.0)
+	_ix_check(dev, "host: far-away toaster request refused", int(Interact.get_state("kitchen.toaster").get("pops", 0)) == 0 and not bool(Interact.get_state("kitchen.toaster").get("down", false)))
+	dev.log_line("host done")
+
+
+func sc_ixclient(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24708"))
+	await dev.wait(float(dev.args.get("delay", "6")))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 30.0 and (Game.match_node == null or Game.match_node.views.is_empty()):
+		await dev.wait(0.25)
+		t += 0.25
+	var m := Game.match_node
+	if m == null or m.views.is_empty():
+		_ix_check(dev, "joined the host (%s)" % Net.last_error, false)
+		return
+	dev.log_line("joined after %.1fs as pid %d" % [t, Net.my_pid])
+	var p := m.get_participant(Net.my_pid)
+	var f: FridgeInteract = Interact.find("kitchen.fridge")
+	_ix_check(dev, "client: objects on (mode enabled from the server)", Interact.is_mode_enabled() and f != null)
+	if f == null:
+		return
+	# wait for the server to bring us to the fridge
+	var fp := f.focus_global()
+	t = 0.0
+	while t < 30.0 and (p.pawn == null or p.pawn.global_position.distance_to(fp) > 7.5):
+		await dev.wait(0.25)
+		t += 0.25
+	dev.log_line("at the fridge after %.1fs (pawn %s)" % [t, str(p.pawn.global_position.snapped(Vector3.ONE * 0.1)) if p.pawn else "-"])
+	# a request the server must refuse first: the toaster across the room
+	Interact.request(p, "kitchen.toaster", "push")
+	await dev.wait(0.6)
+	_ix_check(dev, "client: far toaster stays up", not bool(Interact.get_state("kitchen.toaster").get("down", false)))
+	Interact.request(p, "kitchen.fridge", "open")
+	t = 0.0
+	while t < 5.0 and not bool(Interact.get_state("kitchen.fridge").get("open", false)):
+		await dev.wait(0.1)
+		t += 0.1
+	_ix_check(dev, "client: fridge open replicated (%.1fs)" % t, bool(Interact.get_state("kitchen.fridge").get("open", false)))
+	await dev.wait(1.0)
+	_ix_check(dev, "client: the door swung open locally (%.2f rad)" % f.door.rotation.y, f.door.rotation.y < -1.5)
+	var base := f.global_position
+	dev.camera_at(0, base + Vector3(10, 9, 30), base + Vector3(0, 22, 0))
+	await dev.wait(0.3)
+	await dev.shot("client_fridge_open")
+	t = 0.0
+	while t < 10.0 and not bool(Interact.get_state("kitchen.tap").get("on", false)):
+		await dev.wait(0.2)
+		t += 0.2
+	_ix_check(dev, "client: sees the host's tap running", bool(Interact.get_state("kitchen.tap").get("on", false)))
+	var tap: TapInteract = Interact.find("kitchen.tap")
+	await dev.wait(3.0)
+	var sink := tap.global_transform * tap.basin_center
+	dev.camera_at(0, sink + Vector3(9, 6, 12), sink + Vector3(0, 3, -2))
+	await dev.wait(0.3)
+	await dev.shot("client_tap_running")
+	dev.camera_release(0)
+	dev.log_line("client done")
+
+
 # --- house ---
 # The connected apartment (house lane, docs/HOUSE.md):
 #   shot.ps1 -Scenario apartment [-Low] [-Extra "--tod=night"]       walkthrough of every room and doorway:
