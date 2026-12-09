@@ -2150,7 +2150,10 @@ func sc_churn(dev: Node) -> void:
 func sc_budget(dev: Node) -> void:
 	var players := int(dev.args.get("players", "1"))
 	var dur := float(dev.args.get("dur", "40"))
-	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6, "locals": _locals(players), "time_limit": dur + 120.0, "score_limit": 99999})
+	# fixed seed by default (bots, toy spawns, possession choices, particles' CPU side): --seed=0 = random
+	seed(int(dev.args.get("seed", "1234")) if int(dev.args.get("seed", "1234")) != 0 else randi())
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": int(dev.args.get("n", "10")), "bot_skill": 0.6, "locals": _locals(players), "time_limit": dur + 120.0, "score_limit": 99999,
+		"seed": int(dev.args.get("seed", "1234"))})
 	for p in m.local_participants():
 		dev.script_controller(p)
 		p.trooper.invulnerable_time = 99999.0
@@ -5916,3 +5919,7 @@ func sc_story_mem(dev: Node) -> void:
 
 func sc_monprobe(dev: Node) -> void:
 	await _house().sc_monprobe(dev)
+
+
+func sc_house_quitbuild(dev: Node) -> void:
+	await _house().sc_house_quitbuild(dev)

@@ -797,3 +797,16 @@ func sc_monprobe(dev: Node) -> void:
 		print("[monprobe] %s = %s" % [pair[0], str(Performance.get_monitor(pair[1]))])
 	dev.log_line("monprobe ws_now=%.0f" % dev.ws_now())
 	dev.log_line("snapshot: " + str(dev.snapshot()))
+
+
+## Quit while a room is building on the worker thread (exit must not hang): preload a room, end at once.
+func sc_house_quitbuild(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway"})
+	var h: House = m.house
+	await dev.wait(1.0)
+	for id in ["living_room", "kitchen", "bedroom"]:
+		if not h.is_loaded(id):
+			h.preload_room(id)
+			break
+	await dev.wait(float(dev.args.get("after", "0.4")))
+	dev.log_line("quitting while building '%s' (task %d)" % [h._building, h._task])
