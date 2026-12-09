@@ -588,5 +588,80 @@
 				"fr": "... Oui, chef."
 			}
 		]
+	},
+	"c1_nap_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Pip, FREEZE. Hear that hum? The disc. It's awake.",
+				"fr": "Pip, PAS UN GESTE. Tu entends ce bourdonnement ? Le disque. Il est réveillé."
+			},
+			{
+				"who": "bramble",
+				"en": "It swallowed a whole platoon of marbles last spring. It doesn't see us. It just... eats.",
+				"fr": "Il a avalé tout un peloton de billes au printemps dernier. Il ne nous voit pas. Il... mange, c'est tout."
+			},
+			{
+				"who": "pip",
+				"en": "Then we move when it turns. Cover to cover.",
+				"fr": "Alors on bouge quand il tourne. D'abri en abri."
+			}
+		]
+	},
+	"c1_nap_desk": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Good. Now its plug, in the corner. I'm heavy enough to pull it. I think. I hope.",
+				"fr": "Bien. Maintenant sa prise, dans le coin. Je suis assez lourd pour la tirer. Je crois. J'espère."
+			}
+		]
+	},
+	"c1_nap_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "...It stopped. It's just a plate with wheels now.",
+				"fr": "... Il s'est arrêté. Ce n'est plus qu'une assiette à roulettes."
+			},
+			{
+				"who": "pip",
+				"en": "Mum'll think the battery died. Nobody gets eaten today.",
+				"fr": "Maman croira que la batterie est morte. Personne ne se fait manger aujourd'hui."
+			}
+		]
+	},
+	"c1_x_sketch": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A folded sketch inside: a moon on a brass stand, and Grandpa's handwriting all around it.",
+				"fr": "Un croquis plié à l'intérieur : une lune sur un pied en laiton, et l'écriture de Papi tout autour."
+			}
+		]
+	},
+	"c1_x_star": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Noa's 'best reader' star. She hid it so her brother couldn't tease her.",
+				"fr": "L'étoile « meilleure lectrice » de Noa. Elle l'a cachée pour que son frère ne se moque pas."
+			}
+		]
+	},
+	"c1_x_bookmark": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A soldier used as a bookmark! Page 41. He's been waiting for the story to continue.",
+				"fr": "Un soldat qui sert de marque-page ! Page 41. Il attend la suite de l'histoire."
+			}
+		]
 	}
 }

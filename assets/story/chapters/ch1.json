@@ -96,6 +96,30 @@
 				"marker": "bedroom.bed_top",
 				"time": 1.6
 			}
+		],
+		"bedroom.book_5": [
+			{
+				"do": "dialogue",
+				"id": "c1_x_sketch",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bedroom.book_8": [
+			{
+				"do": "dialogue",
+				"id": "c1_x_star",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bedroom.book_11": [
+			{
+				"do": "dialogue",
+				"id": "c1_x_bookmark",
+				"scene": false,
+				"once": true
+			}
 		]
 	},
 	"cutscenes": {
@@ -622,7 +646,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c1_clock"
+					"id": "c1_nap"
 				}
 			]
 		},
@@ -778,6 +802,153 @@
 					"id": "c1_door"
 				}
 			]
+		},
+		{
+			"id": "c1_nap",
+			"main": true,
+			"title": "The Buzzing Disc",
+			"title_fr": "Le disque bourdonnant",
+			"desc": "Mum set the robot vacuum going before she left. It eats anything small on the floor. Soldiers are small.",
+			"desc_fr": "Maman a lancé l'aspirateur robot avant de partir. Il avale tout ce qui est petit par terre. Les soldats sont petits.",
+			"markers": {
+				"bedroom.vac_1": [
+					-34,
+					0,
+					-6
+				],
+				"bedroom.vac_2": [
+					34,
+					0,
+					-6
+				],
+				"bedroom.vac_3": [
+					34,
+					0,
+					24
+				],
+				"bedroom.vac_4": [
+					-34,
+					0,
+					24
+				],
+				"bedroom.vac_dock_m": [
+					-56,
+					0,
+					40
+				],
+				"bedroom.hide_chest": [
+					-8,
+					0,
+					26
+				],
+				"bedroom.hide_shelf": [
+					52,
+					0,
+					14
+				],
+				"bedroom.hide_bed": [
+					-50,
+					0,
+					6
+				]
+			},
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "vacuum",
+					"look": "vacuum",
+					"path": [
+						"bedroom.vac_1",
+						"bedroom.vac_2",
+						"bedroom.vac_3",
+						"bedroom.vac_4"
+					],
+					"speed": 11,
+					"radius": 10,
+					"pause": 1.5
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c1_nap_intro"
+				},
+				{
+					"type": "evade",
+					"text": "Reach the shadow under the desk. When the disc comes, hide by the chest, the bookshelf or the bed",
+					"text_fr": "Atteins l'ombre sous le bureau. Quand le disque arrive, cache-toi près du coffre, de la bibliothèque ou du lit",
+					"hazard": "vacuum",
+					"marker": "bedroom.floor_desk",
+					"radius": 9,
+					"hides": [
+						"bedroom.hide_chest",
+						"bedroom.hide_shelf",
+						"bedroom.hide_bed"
+					],
+					"hide_radius": 7,
+					"checkpoint": "bedroom.camp",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_nap_desk",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"text": "Only Bramble can pull that plug: ride him",
+					"text_fr": "Seul Bramble peut tirer cette prise : prends-le",
+					"kind": "teddy"
+				},
+				{
+					"type": "evade",
+					"text": "Bramble too: sneak to the vacuum's dock in the corner",
+					"text_fr": "Bramble aussi : faufile-toi jusqu'à la base de l'aspirateur, dans le coin",
+					"hazard": "vacuum",
+					"marker": "bedroom.vac_dock_m",
+					"kind": "teddy",
+					"radius": 10,
+					"hides": [
+						"bedroom.hide_chest",
+						"bedroom.hide_shelf",
+						"bedroom.hide_bed"
+					],
+					"hide_radius": 8
+				},
+				{
+					"type": "interact",
+					"text": "Pull the plug!",
+					"text_fr": "Tire la prise !",
+					"target": "bedroom.vac_dock",
+					"kind": "teddy",
+					"marker": "bedroom.vac_dock_m",
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "vacuum"
+						},
+						{
+							"do": "dialogue",
+							"id": "c1_nap_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Bramble",
+					"text_fr": "Descends de Bramble"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c1_clock"
+				}
+			]
 		}
 	],
 	"stub_spots": [
@@ -796,6 +967,21 @@
 				"monkey"
 			],
 			"reach": 7.0
+		},
+		{
+			"id": "bedroom.vac_dock",
+			"pos": [
+				-62,
+				0,
+				44
+			],
+			"verb": "pull",
+			"prompt": "Pull the vacuum's plug",
+			"prompt_fr": "Tirer la prise de l'aspirateur",
+			"requires": [
+				"teddy"
+			],
+			"reach": 8.0
 		}
 	]
 }

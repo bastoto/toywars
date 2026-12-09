@@ -6343,6 +6343,23 @@ func sc_story_budget(dev: Node) -> void:
 			var cs: Variant = dir.get("cutscene")
 			if cs and int(cs.get("_i")) >= 0:
 				cs.call("_end")
+		if dev.args.has("inplay"):
+			# in-play worst case: one of every enemy kind the chapter (and its side quests) can spawn, at once
+			var kinds := {}
+			var stack: Array = [ch]
+			while not stack.is_empty():
+				var o: Variant = stack.pop_back()
+				if o is Dictionary:
+					var od: Dictionary = o
+					if od.has("kind") and (str(od.get("do", "")) == "spawn_enemy" or od.has("at")):
+						kinds[str(od.kind)] = true
+					stack.append_array(od.values())
+				elif o is Array:
+					stack.append_array(o)
+			for k in kinds:
+				dir.call("_run_action", {"do": "spawn_enemy", "kind": k, "marker": str(ch.get("start", "hallway.spawn")), "tag": "budget", "count": 1})
+			await dev.wait(3.0)
+			dev.log_line("STORY BUDGET ch%s in-play: enemy kinds %s" % [c, kinds.keys()])
 		dev.ws_now()
 		var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 		worst = maxf(worst, mem)

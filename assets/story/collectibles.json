@@ -231,6 +231,21 @@
 			"id": "s_bed_sarge",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "s_bed_bookmark",
+			"room": "bedroom",
+			"container": "bedroom.book_11"
+		},
+		{
+			"id": "s_kit_jar",
+			"room": "kitchen",
+			"container": "kitchen.cupboard_3"
+		},
+		{
+			"id": "s_liv_shelf",
+			"room": "living_room",
+			"container": "living_room.book_10"
 		}
 	],
 	"gear": [
@@ -408,6 +423,34 @@
 			"reward": true,
 			"note": "A storm is only the sky moving furniture. Hold on to someone until it's done. - J.",
 			"note_fr": "Un orage, c'est juste le ciel qui déplace des meubles. Serre quelqu'un jusqu'à ce que ça passe. - J."
+		},
+		{
+			"id": "g_bed_sketch",
+			"room": "bedroom",
+			"container": "bedroom.book_5",
+			"note": "A lamp shaped like the moon, so she's never alone in the dark. Version four. - J.",
+			"note_fr": "Une lampe en forme de lune, pour qu'elle ne soit jamais seule dans le noir. Version quatre. - J."
+		},
+		{
+			"id": "g_kit_recipe",
+			"room": "kitchen",
+			"container": "kitchen.cupboard_1",
+			"note": "Inès's soup: leeks, potatoes, too much pepper. Noa will say it's too much pepper. Let her. - J.",
+			"note_fr": "La soupe d'Inès : poireaux, pommes de terre, trop de poivre. Noa dira qu'il y a trop de poivre. Laisse-la dire. - J."
+		},
+		{
+			"id": "g_kit_night",
+			"room": "kitchen",
+			"container": "kitchen.cupboard_4",
+			"note": "Night light, version one: a jam jar and a torch. She laughed. That was the point. - J.",
+			"note_fr": "Veilleuse, version un : un pot de confiture et une lampe de poche. Elle a ri. C'était le but. - J."
+		},
+		{
+			"id": "g_liv_glasses",
+			"room": "",
+			"reward": true,
+			"note": "I can't see the small parts any more. Finish it for me, whoever finds this. Make it kind. - J.",
+			"note_fr": "Je ne vois plus les petites pièces. Finis-la pour moi, qui que tu sois. Fais-la gentille. - J."
 		}
 	],
 	"sticker": [
@@ -576,6 +619,21 @@
 			"id": "k_odd_sock",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "k_bed_star",
+			"room": "bedroom",
+			"container": "bedroom.book_8"
+		},
+		{
+			"id": "k_kit_magnet",
+			"room": "kitchen",
+			"container": "kitchen.cupboard_2"
+		},
+		{
+			"id": "k_liv_fox",
+			"room": "living_room",
+			"container": "living_room.book_8"
 		}
 	]
 }

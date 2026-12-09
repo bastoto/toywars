@@ -129,6 +129,30 @@
 				"id": "c2_phone",
 				"once": true
 			}
+		],
+		"kitchen.cupboard_1": [
+			{
+				"do": "dialogue",
+				"id": "c2_x_recipe",
+				"scene": false,
+				"once": true
+			}
+		],
+		"kitchen.cupboard_2": [
+			{
+				"do": "dialogue",
+				"id": "c2_x_magnet",
+				"scene": false,
+				"once": true
+			}
+		],
+		"kitchen.cupboard_3": [
+			{
+				"do": "dialogue",
+				"id": "c2_x_jar",
+				"scene": false,
+				"once": true
+			}
 		]
 	},
 	"cutscenes": {
@@ -593,6 +617,145 @@
 					"text_fr": "Retour à la cuisine avant que Gobble se réveille",
 					"marker": "kitchen.door",
 					"radius": 10
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c2_rush"
+				}
+			]
+		},
+		{
+			"id": "c2_rush",
+			"main": true,
+			"title": "Dinner Rush",
+			"title_fr": "Le coup de feu du dîner",
+			"desc": "Dad is home and cooking. Big slippers, fast feet. Get across the kitchen without being kicked under the fridge.",
+			"desc_fr": "Papa est rentré et il cuisine. Grosses pantoufles, pieds rapides. Traverse la cuisine sans te faire envoyer sous le frigo.",
+			"markers": {
+				"kitchen.dad_1": [
+					-56,
+					0,
+					-26
+				],
+				"kitchen.dad_2": [
+					36,
+					0,
+					-26
+				],
+				"kitchen.dad_3": [
+					0,
+					0,
+					6
+				],
+				"kitchen.dad_4": [
+					44,
+					0,
+					30
+				],
+				"kitchen.hide_table": [
+					0,
+					0,
+					16
+				],
+				"kitchen.hide_chair": [
+					-24,
+					0,
+					20
+				],
+				"kitchen.hide_bin": [
+					62,
+					0,
+					-6
+				]
+			},
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "dad",
+					"look": "slippers",
+					"path": [
+						"kitchen.dad_1",
+						"kitchen.dad_2",
+						"kitchen.dad_3"
+					],
+					"speed": 15,
+					"radius": 9,
+					"pause": 2.0
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c2_rush_intro"
+				},
+				{
+					"type": "evade",
+					"text": "Cross to the dog bed while Dad works the counter (hide under the table or by a chair)",
+					"text_fr": "Va jusqu'au panier du chien pendant que Papa est au plan de travail (cache-toi sous la table ou près d'une chaise)",
+					"hazard": "dad",
+					"marker": "kitchen.pet_corner",
+					"radius": 10,
+					"hides": [
+						"kitchen.hide_table",
+						"kitchen.hide_chair"
+					],
+					"hide_radius": 8,
+					"checkpoint": "kitchen.door"
+				},
+				{
+					"type": "interact",
+					"text": "The microwave's dial: a ping will send Dad to the far side",
+					"text_fr": "Le bouton du micro-ondes : un « ding » enverra Papa de l'autre côté",
+					"target": "kitchen.microwave_dial",
+					"marker": "kitchen.counter",
+					"on_done": [
+						{
+							"do": "hazard",
+							"id": "dad",
+							"look": "slippers",
+							"path": [
+								"kitchen.dad_2",
+								"kitchen.dad_4",
+								"kitchen.dad_2"
+							],
+							"speed": 15,
+							"radius": 9,
+							"pause": 3.0
+						},
+						{
+							"do": "dialogue",
+							"id": "c2_rush_ping",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "evade",
+					"text": "Now the other way: back to the door, round the bin",
+					"text_fr": "Maintenant dans l'autre sens : retour à la porte, en contournant la poubelle",
+					"hazard": "dad",
+					"marker": "kitchen.door",
+					"radius": 10,
+					"hides": [
+						"kitchen.hide_table",
+						"kitchen.hide_bin"
+					],
+					"hide_radius": 8,
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "dad"
+						},
+						{
+							"do": "dialogue",
+							"id": "c2_rush_done",
+							"scene": true
+						}
+					]
 				}
 			],
 			"on_done": [

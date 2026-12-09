@@ -47,6 +47,14 @@
 				"marker": "living_room.window_sill",
 				"time": 1.0
 			}
+		],
+		"kitchen.cupboard_4": [
+			{
+				"do": "dialogue",
+				"id": "c5_x_jar",
+				"scene": false,
+				"once": true
+			}
 		]
 	},
 	"first_quest": "c5_night",
@@ -468,6 +476,112 @@
 				}
 			],
 			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c5_cat"
+				}
+			]
+		},
+		{
+			"id": "c5_cat",
+			"main": true,
+			"title": "Night Prowler",
+			"title_fr": "Le rôdeur de la nuit",
+			"desc": "The cat woke up when the fire did. It hunts anything that moves on the rug. The window is on the other side.",
+			"desc_fr": "Le chat s'est réveillé en même temps que le feu. Il chasse tout ce qui bouge sur le tapis. La fenêtre est de l'autre côté.",
+			"markers": {
+				"living_room.cat_1": [
+					-34,
+					0,
+					-30
+				],
+				"living_room.cat_2": [
+					34,
+					0,
+					-30
+				],
+				"living_room.cat_3": [
+					34,
+					0,
+					24
+				],
+				"living_room.cat_4": [
+					-34,
+					0,
+					24
+				],
+				"living_room.under_window": [
+					-10,
+					0,
+					-70
+				],
+				"living_room.hide_sofa": [
+					-50,
+					0,
+					-10
+				],
+				"living_room.hide_chair": [
+					50,
+					0,
+					10
+				],
+				"living_room.hide_piano": [
+					54,
+					0,
+					-58
+				]
+			},
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "cat",
+					"look": "cat",
+					"path": [
+						"living_room.cat_1",
+						"living_room.cat_2",
+						"living_room.cat_3",
+						"living_room.cat_4"
+					],
+					"speed": 13,
+					"radius": 12,
+					"pause": 2.5
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c5_cat_intro"
+				},
+				{
+					"type": "evade",
+					"text": "To the window, under the cat's nose: freeze by the sofa, the armchair or the piano",
+					"text_fr": "Jusqu'à la fenêtre, sous le nez du chat : fige-toi près du canapé, du fauteuil ou du piano",
+					"hazard": "cat",
+					"marker": "living_room.under_window",
+					"radius": 10,
+					"hides": [
+						"living_room.hide_sofa",
+						"living_room.hide_chair",
+						"living_room.hide_piano"
+					],
+					"hide_radius": 9,
+					"checkpoint": "living_room.hearth",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_cat_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "hazard_stop",
+					"id": "cat"
+				},
 				{
 					"do": "start_quest",
 					"id": "c5_moon"
