@@ -349,6 +349,7 @@ func _build(id: String, sliced: bool) -> void:
 	var root := Node3D.new()
 	root.name = "Room_" + id
 	root.transform = rec.xform
+	root.set_meta("room_id", id)   # interactables take their id prefix from it (docs/INTERACTION.md)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(m.get("name", "room"))   # same as MapBuilder.build: the same props as the single-room map
 	var steps := {}

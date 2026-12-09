@@ -5686,3 +5686,77 @@ func sc_house_prof(dev: Node) -> void:
 			shell.free()
 		if pass_i == 0:
 			WorldBatch.trim_mesh_cache()
+
+
+## Interactables inside the apartment (interact lane objects): ids carry the right room, the fridge, TV,
+## remote, books, tap, toaster and drawers work through the real request path, and their state survives
+## the room being unloaded and rebuilt. shot.ps1 -Scenario house_interact [-Low]
+func sc_house_interact(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "kitchen",
+		"time_limit": 9999.0, "score_limit": 99999})
+	var h := m.house
+	var p := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(p)
+	p.trooper.invulnerable_time = 99999.0
+	Interact.dev_ignore_range = true   # requests from wherever the test stands (targeting is the interact lane's test)
+	var plan := {"kitchen": ["fridge", "toaster", "tap", "drawer"], "living_room": ["tv", "remote_power", "book_3"]}
+	var bad := 0
+	for room: String in plan:
+		h.teleport(p.pawn, room + ".spawn")
+		await dev.wait(1.5)
+		var ids: Array = Interact.live_ids().filter(func(x: String) -> bool: return x.begins_with(room + "."))
+		var wrong: Array = Interact.live_ids().filter(func(x: String) -> bool:
+			var n: Node = Interact.find(x)
+			return n != null and h.room_of((n as Node3D).global_position) != x.get_slice(".", 0) and x.get_slice(".", 0) in h.recs)
+		dev.log_line("%s: %d live ids (%s)" % [room, ids.size(), ", ".join(ids.slice(0, 40))])
+		if not wrong.is_empty():
+			bad += 1
+			dev.log_line("FAIL ids whose object stands in another room: %s" % str(wrong))
+		var after := {}
+		for key: String in plan[room]:
+			var id := ""
+			for x: String in ids:
+				if x == room + "." + key or (id == "" and x.begins_with(room + "." + key)):
+					id = x
+			var n: Interactable = Interact.find(id) if id != "" else null
+			if n == null:
+				bad += 1
+				dev.log_line("FAIL %s.%s not found" % [room, key])
+				continue
+			var before := Interact.get_state(id).duplicate(true)
+			var verb := n.primary_verb()
+			Interact.request(p, id, verb)
+			await dev.wait(1.0)
+			var now := Interact.get_state(id).duplicate(true)
+			var changed := str(now) != str(before) or Interact.get_state(n.lock_parent if n.lock_parent != "" else id) != before
+			dev.log_line("%s %s '%s': %s -> %s" % ["PASS" if changed else "FAIL", id, verb, str(before), str(now)])
+			if not changed:
+				bad += 1
+			after[id] = now
+			var fp := n.focus_global()
+			dev.camera_at(0, fp + (n.global_basis.z * 16.0) + Vector3(4, 6, 0), fp)
+			await dev.wait(0.3)
+			await _house_shot(dev, "ix_%s" % id.replace(".", "_"))
+		dev.camera_release(0)
+		# leave: the room is freed; come back: rebuilt objects must show the same state
+		h.teleport(p.pawn, "bedroom.spawn")
+		var t := 0.0
+		while h.is_loaded(room) and t < 8.0:
+			await dev.wait(0.25)
+			t += 0.25
+		dev.log_line("%s unloaded: %s (live %s ids now %d)" % [room, not h.is_loaded(room), room, Interact.live_ids().filter(func(x: String) -> bool: return x.begins_with(room + ".") and Interact.find(x) != null).size()])
+		if h.is_loaded(room):
+			bad += 1
+		h.teleport(p.pawn, room + ".spawn")
+		await dev.wait(1.5)
+		for id: String in after:
+			var n: Interactable = Interact.find(id)
+			var reg := Interact.get_state(id)
+			var ok := n != null and str(n.state) == str(reg)
+			dev.log_line("%s %s after reload: node %s registry %s" % ["PASS" if ok else "FAIL", id, str(n.state) if n else "missing", str(reg)])
+			if not ok:
+				bad += 1
+		await _house_shot(dev, "ix_%s_reloaded" % room)
+	dev.log_line("house_interact RESULT: %s (%d failures)" % ["PASS" if bad == 0 else "FAIL", bad])
+	if bad > 0:
+		dev.exit_code = 3
