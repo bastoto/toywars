@@ -429,14 +429,14 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 | 1 BRAVE | bedroom, then the crawl gap under the shut door | 1.5 h | yes (slice: cutscenes, Clash boss, Dash race, base camp) | 20-30 min | `story_ch1` walkthrough in the apartment, screenshots read |
 | 2 The Long Hall | hallway (the cabinet signpost), then the kitchen (real fridge, tap, toaster) | 2 h | partial, deepened (4 quests, 22 steps: tap-jet crossing, two-phase Gobble boss, the window talk) | 30-40 min | `story_smoke` |
 | 3 High Tide | hallway, then the bathroom | 2 h | partial, deepened (16 steps: Coco's mirror, the bath taps, two-phase Corkbeard, Gobble faces the ducks) | 25-35 min | `story_smoke` |
-| 4 Channel Surfing (midpoint) | hallway, then the living room (real TV and remote) | 2.5 h | partial (4 quests, piano puzzle, letter, the reveal) | 20-25 min | `story_smoke` |
-| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial (stealth across the hall, rescue) | 10-15 min | `story_smoke` |
-| 6 The Party Plan | living room | 2 h | partial (siege with 4 waves) | 10-15 min | `story_smoke` |
-| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial (flight up the cabinet, waves, shadow boss, climax, epilogue) | 10-15 min | `story_smoke` |
-| **Main path** | | **13.5 h** | | **~2.2-3 h** | |
+| 4 Channel Surfing (midpoint) | hallway, then the living room (real TV, remote, bookcase) | 2.5 h | partial, deepened (5 quests: storm photo in the real bookcase, quiet moment with Bramble, piano, letter, Pip forced out as Bramble is taken, silent search ending on his eye) | 35-45 min | `story_smoke` |
+| 5 Lights Out | hallway at night (patrols), then the bathroom laundry | 2 h | partial, deepened (hall light off = shorter sight, two stealth legs, the cat, a washing-machine cycle to defend, rescue) | 25-35 min | `story_smoke` |
+| 6 The Party Plan | living room | 2 h | partial, deepened (real TV volume draws the siege, 5 waves + lights-out beat, big dino, tank) | 20-25 min | `story_smoke` |
+| 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall through hoops, waves incl. a Dimmed plane, shadow boss, climax, epilogue) | 15-25 min | `story_smoke` |
+| **Main path** | | **13.5 h** | | **~3-4 h** | |
 | Side quests (§7) | per room | 5-8 h | partial (10 written, one per friend, 2-4 objectives each) | ~40-60 min | `story_side` 10/10 |
 | Collectibles (§8) | all rooms | 2-4 h | partial (24 soldiers, 13 watch parts with notes, 13 stickers; base camp fills up) | ~30 min | `story_finds` (placement), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~3.5-4.5 h** | |
+| **Total today** | | **20-25 h** | | **~4.5-5.5 h** | |
 
 The gap between designed and built is mostly in three places:
 - revisits: the apartment is connected now, but chapters still mostly stay in one or two rooms; old rooms
