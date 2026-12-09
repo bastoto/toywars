@@ -1,5 +1,7 @@
 class_name BathroomRoom
 extends RefCounted
+## Household objects (interact lane) are loaded on first use only, when the match has them on.
+const IX := "res://src/interact/objects/"
 ## The bathroom of the house: decor (ceiling light, framed print, bathrobe on the door) and its props
 ## (bathtub full of bubbly water with a sloped end, toilet with a roll stand, vanity with a mirror,
 ## towel rails, laundry basket, scale, bath mat, wall shelf, toilet-roll pyramids, shampoo, soap,
@@ -9,6 +11,8 @@ extends RefCounted
 # --- decor ------------------------------------------------------------------------------------------
 
 static func decor(room: Dictionary, size: Vector3, shell: Node3D) -> void:
+	if Interact.build_objects(): # bathroom.light_switch: a pull cord by the door
+		load(IX + "bedroom.gd").switch_cord(shell, "light_switch", Vector3(MapBuilder.door_of(room).x - 16.0, 0, size.z * 0.5), PI)
 	var hw := size.x * 0.5
 	var hd := size.z * 0.5
 	var h := size.y
@@ -63,6 +67,7 @@ static func _framed(parent: Node3D, region: String, pos: Vector3, rot: Vector3, 
 
 static func build(type: String, b: Node3D, params: Dictionary, rng: RandomNumberGenerator) -> bool:
 	match type:
+		"washing_machine": _washer(b)
 		"bathtub": _bathtub(b, params)
 		"toilet": _toilet(b)
 		"vanity": _vanity(b)
@@ -108,8 +113,12 @@ static func _bathtub(b: Node3D, params: Dictionary) -> void:
 	MeshGen.rbox(Vector3(L - 1.0, 1.6, 0.6), 0.3, Mats.toy(Color(0.82, 0.86, 0.88), 0.4, "satin"), Vector3(0, 0.8, D * 0.5 - 0.1), b)
 	# water: wade-able floor 0.6 under the surface
 	var inner := Vector2(L - t * 2.0, D - t * 2.0)
-	PropCatalog.box_col(b, Vector3(inner.x, wl - 0.6, inner.y), Vector3(0, (wl - 0.6) * 0.5, 0))
-	MeshGen.rbox(Vector3(inner.x + 0.2, 0.5, inner.y + 0.2), 0.2, RoomMats.bath_water(), Vector3(0, wl - 0.25, 0), b)
+	var working := Interact.build_objects()
+	if not working:
+		PropCatalog.box_col(b, Vector3(inner.x, wl - 0.6, inner.y), Vector3(0, (wl - 0.6) * 0.5, 0))
+		MeshGen.rbox(Vector3(inner.x + 0.2, 0.5, inner.y + 0.2), 0.2, RoomMats.bath_water(), Vector3(0, wl - 0.25, 0), b)
+	else:
+		MeshGen.rbox(Vector3(inner.x, 0.4, inner.y), 0.1, RoomMats.porcelain(), Vector3(0, 1.8, 0), b) # the tub bottom (empty bath)
 	# sloped end inside at -X: from the water floor up to the rim
 	var run := 10.0
 	var foot := Vector3(-L * 0.5 + t + run, wl - 0.6, 0)
@@ -121,22 +130,35 @@ static func _bathtub(b: Node3D, params: Dictionary) -> void:
 	# bubbles piled up toward the tap end
 	var foam := RoomMats.soap_foam()
 	var spots := [[8.0, -5.0, 1.3], [14.0, 3.0, 1.5], [20.0, -3.5, 1.1], [3.0, 5.0, 0.9], [-4.0, -6.0, 0.8], [24.0, 5.5, 1.0], [10.0, 7.0, 0.8], [-10.0, 4.0, 0.7], [18.0, -7.5, 0.9]]
-	for f in spots:
-		var fs: float = f[2]
-		MeshGen.inst(MeshGen.blob(Vector3(7.0, 3.2, 6.0) * fs, 2.2, 0.0, 14), foam, Vector3(float(f[0]), wl + fs * 0.7, float(f[1])), b)
-	for k in 10:
-		MeshGen.sphere(0.4 + 0.15 * (k % 3), foam, Vector3(-14.0 + k * 3.6, wl + 2.2 + (k % 2) * 1.4, (k % 3) * 3.0 - 3.0), b, 8)
+	if not working:
+		for f in spots:
+			var fs: float = f[2]
+			MeshGen.inst(MeshGen.blob(Vector3(7.0, 3.2, 6.0) * fs, 2.2, 0.0, 14), foam, Vector3(float(f[0]), wl + fs * 0.7, float(f[1])), b)
+		for k in 10:
+			MeshGen.sphere(0.4 + 0.15 * (k % 3), foam, Vector3(-14.0 + k * 3.6, wl + 2.2 + (k % 2) * 1.4, (k % 3) * 3.0 - 3.0), b, 8)
 	# spout + taps on the +X deck, overflow plate
 	var chrome := RoomMats.chrome()
 	var sx := L * 0.5 - t * 0.5
 	var pts := PackedVector3Array([Vector3(sx, H + 0.4, 0), Vector3(sx, H + 3.2, 0), Vector3(sx - 1.0, H + 4.6, 0), Vector3(sx - 3.2, H + 4.6, 0), Vector3(sx - 4.0, H + 3.6, 0)])
 	MeshGen.inst(MeshGen.tube(pts, 0.75, 10, "tub_spout"), chrome, Vector3.ZERO, b)
-	for s in [-1.0, 1.0]:
-		MeshGen.rcyl(0.9, 1.8, 0.3, chrome, Vector3(sx, H + 1.0, s * 4.6), b, 12)
-		var cross := MeshGen.rbox(Vector3(2.8, 0.5, 0.6), 0.2, chrome, Vector3(sx, H + 2.1, s * 4.6), b)
-		cross.rotation.y = 0.6
-		MeshGen.sphere(0.35, Mats.toy(Color(0.9, 0.25, 0.22) if s < 0.0 else Color(0.2, 0.5, 0.95), 0.3, "gloss"), Vector3(sx, H + 2.5, s * 4.6), b, 8)
+	if working:
+		# bathroom.tap_bath (the level rises / falls: {on, water}) and bathroom.plug (the chain over the rim)
+		load(IX + "bath.gd").build(b, "tap_bath", Vector3(sx - 4.0, H + 3.4, 0), [Vector3(sx, H, -4.6), Vector3(sx, H, 4.6)], inner, 2.0, wl, spots)
+		load(IX + "bath.gd").build_plug(b, "plug", Vector3(L * 0.5 - t - 1.2, H + 0.4, -6.0))
+	else:
+		for s in [-1.0, 1.0]:
+			MeshGen.rcyl(0.9, 1.8, 0.3, chrome, Vector3(sx, H + 1.0, s * 4.6), b, 12)
+			var cross := MeshGen.rbox(Vector3(2.8, 0.5, 0.6), 0.2, chrome, Vector3(sx, H + 2.1, s * 4.6), b)
+			cross.rotation.y = 0.6
+			MeshGen.sphere(0.35, Mats.toy(Color(0.9, 0.25, 0.22) if s < 0.0 else Color(0.2, 0.5, 0.95), 0.3, "gloss"), Vector3(sx, H + 2.5, s * 4.6), b, 8)
 	MeshGen.rcyl(1.3, 0.3, 0.1, chrome, Vector3(L * 0.5 - t - 0.1, H - 4.0, 0), b, 16).rotation.z = PI * 0.5
+
+
+## Washing machine (front +Z): bathroom.washing_machine (+ _dial), only when objects are on.
+static func _washer(b: Node3D) -> void:
+	# only with objects on (story, versus opt-in): the versus bathroom stays as it was (spawns, flags, nav)
+	if Interact.build_objects():
+		load(IX + "appliances.gd").make_washer(b, "washing_machine")
 
 
 ## Toilet (front +Z, tank at -Z) with a closed lid (step at 16) and a toilet-roll stand at +X.
@@ -160,6 +182,25 @@ static func _toilet(b: Node3D) -> void:
 	PropCatalog.solid(b, Vector3(15.0, 13.0, 6.4), Vector3(0, 21.5, -9.6), p, 1.2)
 	PropCatalog.solid(b, Vector3(16.0, 1.2, 7.2), Vector3(0, 28.6, -9.6), p, 0.5)
 	MeshGen.rcyl(1.3, 0.5, 0.2, chrome, Vector3(0, 29.3, -9.6), b, 16)
+	if Interact.build_objects():
+		# bathroom.toilet: the flush lever on the tank (whoosh, swirl; whoever stands on the lid gets a rumble)
+		var fl: Node3D = load(IX + "press.gd").make(b, "toilet", "Toilet", Vector3(-5.0, 26.0, -6.2), "press", "Flush")
+		fl.snd = "toilet_flush"
+		fl.cooldown = 3.5
+		fl.reach = 12.0
+		fl.target_radius = 2.4
+		fl.cap = Node3D.new()
+		fl.add_child(fl.cap)
+		MeshGen.rbox(Vector3(4.0, 0.9, 1.0), 0.35, chrome, Vector3(1.6, 0, 0.6), fl.cap)
+		MeshGen.rcyl(0.7, 1.0, 0.2, chrome, Vector3(0, 0, 0.3), fl.cap, 12).rotation.x = PI * 0.5
+		fl.dip = Vector3.ZERO
+		fl.turn = Vector3(0, 0, -0.6)
+		fl.effect = func(n: Node3D) -> void:
+			InteractFx.splash_burst(n.get_parent().global_transform * Vector3(0, 14.0, 2.4))
+		fl.server_effect = func(n: Node3D, _a: Pawn) -> void:
+			for pw in n.pawns_in_box(n.get_parent(), Vector3(0, 17.5, 2.4), Vector3(6.5, 2.0, 8.5)):
+				pw.velocity.y = maxf(pw.velocity.y, 7.0)
+		fl.finish()
 	MeshGen.rbox(Vector3(9.0, 7.0, 5.0), 0.8, p, Vector3(0, 11.0, -8.4), b)
 	PropCatalog.box_col(b, Vector3(9.0, 15.0, 5.0), Vector3(0, 7.5, -8.4))
 	# toilet-roll stand: weighted base, pole, arm with a roll, a spare roll on top
@@ -198,16 +239,48 @@ static func _vanity(b: Node3D) -> void:
 	MeshGen.rcyl(0.7, 0.2, 0.05, chrome, Vector3(0, H + 0.95, 1.0), b, 12)
 	var tp := PackedVector3Array([Vector3(0, H, -5.8), Vector3(0, H + 5.0, -5.8), Vector3(0, H + 6.0, -4.6), Vector3(0, H + 5.6, -2.8)])
 	MeshGen.inst(MeshGen.tube(tp, 0.45, 8, "vanity_tap"), chrome, Vector3.ZERO, b)
-	var lever := MeshGen.rbox(Vector3(0.5, 0.5, 3.0), 0.2, chrome, Vector3(0, H + 6.4, -6.6), b)
-	lever.rotation.x = -0.4
+	var working := Interact.build_objects()
+	if working:
+		# bathroom.tap_sink
+		load(IX + "tap.gd").build(b, "tap_sink", Vector3(0, H, -7.2), Vector3(0, H + 5.2, -2.8), Vector3(0, H + 0.3, 1.0), Vector2(8.6, 5.6), 0.45, 2.2)
+	else:
+		var lever := MeshGen.rbox(Vector3(0.5, 0.5, 3.0), 0.2, chrome, Vector3(0, H + 6.4, -6.6), b)
+		lever.rotation.x = -0.4
 	# mirror on the wall above, white frame, light bar
 	var mz := -D * 0.5 + 0.5
 	var frame := Mats.toy(Color(0.98, 0.98, 0.97), 0.35, "satin")
-	MeshGen.rbox(Vector3(W - 2.0, 28.0, 0.8), 0.6, frame, Vector3(0, 53.0, mz), b)
-	MeshGen.rbox(Vector3(W - 5.0, 25.0, 0.3), 0.2, RoomMats.mirror(), Vector3(0, 53.0, mz + 0.5), b)
+	var mp: Node3D = b
+	var mo := Vector3.ZERO
+	var cab: Node3D = null
+	if working:
+		# bathroom.mirror_cabinet: the mirror is the door of a shallow cabinet (shelves of bottles inside)
+		var cd := 4.6
+		PropCatalog.solid(b, Vector3(W - 2.0, 28.0, 0.6), Vector3(0, 53.0, mz), frame, 0.3)
+		for s in [-1.0, 1.0]:
+			PropCatalog.solid(b, Vector3(0.8, 28.0, cd), Vector3(s * (W * 0.5 - 1.4), 53.0, mz + cd * 0.5), frame, 0.3)
+		for y in [39.4, 53.0, 66.6]:
+			PropCatalog.solid(b, Vector3(W - 2.0, 0.8, cd), Vector3(0, y, mz + cd * 0.5), frame, 0.3)
+		var bcols := [Color(0.95, 0.5, 0.6), Color(0.35, 0.7, 0.9), Color(0.95, 0.8, 0.3), Color(0.5, 0.8, 0.5)]
+		for k in 6:
+			HouseProps.lathe(b, [Vector2(0, 0), Vector2(1.0, 0), Vector2(1.0, 3.6), Vector2(0.5, 4.4), Vector2(0, 4.4)], Mats.toy(bcols[k % 4], 0.25, "gloss"), Vector3(-9.0 + k * 3.6, 39.8 + (k / 3) * 13.6, mz + 2.2), "cab_bottle", 12)
+		var piv := Vector3(-(W - 2.0) * 0.5, 0, mz + cd)
+		cab = load(IX + "hinge.gd").make(b, "mirror_cabinet", "Mirror cabinet", piv, Vector3.UP, -1.7, {"open": "Open the cabinet", "close": "Close the cabinet"})
+		cab.container = true
+		mp = cab.leaf
+		mo = -piv + Vector3(0, 0, cd)
+	MeshGen.rbox(Vector3(W - 2.0, 28.0, 0.8), 0.6, frame, mo + Vector3(0, 53.0, mz), mp)
+	MeshGen.rbox(Vector3(W - 5.0, 25.0, 0.3), 0.2, RoomMats.mirror(), mo + Vector3(0, 53.0, mz + 0.5), mp)
 	for st in [[-4.0, 1.6, 9.0], [1.0, 0.8, 7.0], [6.5, 1.2, 5.0]]:
-		var streak := MeshGen.rbox(Vector3(float(st[1]), float(st[2]) * 2.0, 0.1), 0.05, RoomMats.mirror_streak(), Vector3(float(st[0]), 55.0, mz + 0.7), b)
+		var streak := MeshGen.rbox(Vector3(float(st[1]), float(st[2]) * 2.0, 0.1), 0.05, RoomMats.mirror_streak(), mo + Vector3(float(st[0]), 55.0, mz + 0.7), mp)
 		streak.rotation.z = -0.7
+	if cab:
+		cab.grab = mo + Vector3((W - 2.0) * 0.5 - 1.5, 41.0, mz + 0.8)
+		cab.target_radius = 3.0
+		cab.reach = 12.0
+		cab.item_anchor = Node3D.new()
+		cab.item_anchor.position = Vector3(3.0, 53.6, mz + 2.4)
+		b.add_child(cab.item_anchor)
+		cab.finish([[Vector3(W - 2.0, 28.0, 0.8), mo + Vector3(0, 53.0, mz)]])
 	var bar := MeshGen.rcyl(0.9, W - 8.0, 0.4, Mats.emissive(Color(1.0, 0.97, 0.9), 1.6), Vector3(0, 69.5, mz + 1.6), b, 12)
 	bar.rotation.z = PI * 0.5
 	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

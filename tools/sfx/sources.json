@@ -664,5 +664,438 @@
    "264889",
    "482121"
   ]
+ },
+ "household": {
+  "note": "Household object sounds built by tools/sfx/build_household.py (file -> source keys).",
+  "sources": {
+   "386772": {
+    "author": "ken788",
+    "title": "Open_Fridge.wav",
+    "url": "https://freesound.org/people/ken788/sounds/386772/",
+    "preview": "https://cdn.freesound.org/previews/386/386772_5768130-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "386740": {
+    "author": "ken788",
+    "title": "Close_Fridge.wav",
+    "url": "https://freesound.org/people/ken788/sounds/386740/",
+    "preview": "https://cdn.freesound.org/previews/386/386740_5768130-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "403527": {
+    "author": "LamaMakesMusic",
+    "title": "Fridge_Filled_Open_Close_Bottles.wav",
+    "url": "https://freesound.org/people/LamaMakesMusic/sounds/403527/",
+    "preview": "https://cdn.freesound.org/previews/403/403527_3012788-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "200979": {
+    "author": "NHumphrey",
+    "title": "Refridgerator hum.wav",
+    "url": "https://freesound.org/people/NHumphrey/sounds/200979/",
+    "preview": "https://cdn.freesound.org/previews/200/200979_3430035-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "400682": {
+    "author": "supersnd",
+    "title": "Microwave running stopping",
+    "url": "https://freesound.org/people/supersnd/sounds/400682/",
+    "preview": "https://cdn.freesound.org/previews/400/400682_3877322-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "400687": {
+    "author": "supersnd",
+    "title": "Microwave door open",
+    "url": "https://freesound.org/people/supersnd/sounds/400687/",
+    "preview": "https://cdn.freesound.org/previews/400/400687_3877322-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "219506": {
+    "author": "JarredGibb",
+    "title": "Microwave Bleeps 01.wav",
+    "url": "https://freesound.org/people/JarredGibb/sounds/219506/",
+    "preview": "https://cdn.freesound.org/previews/219/219506_4056007-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "264152": {
+    "author": "Reitanna",
+    "title": "microwave ding.wav",
+    "url": "https://freesound.org/people/Reitanna/sounds/264152/",
+    "preview": "https://cdn.freesound.org/previews/264/264152_950925-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "489739": {
+    "author": "ShadowSilhouette",
+    "title": "toaster_up 01.wav",
+    "url": "https://freesound.org/people/ShadowSilhouette/sounds/489739/",
+    "preview": "https://cdn.freesound.org/previews/489/489739_9306973-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "426370": {
+    "author": "pbharri",
+    "title": "Toaster",
+    "url": "https://freesound.org/people/pbharri/sounds/426370/",
+    "preview": "https://cdn.freesound.org/previews/426/426370_7124140-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "204103": {
+    "author": "maphill",
+    "title": "Kitchen Timer",
+    "url": "https://freesound.org/people/maphill/sounds/204103/",
+    "preview": "https://cdn.freesound.org/previews/204/204103_573247-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "272232": {
+    "author": "spanrucker",
+    "title": "toaster lever",
+    "url": "https://freesound.org/people/spanrucker/sounds/272232/",
+    "preview": "https://cdn.freesound.org/previews/272/272232_220835-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "212177": {
+    "author": "OwlStorm",
+    "title": "Tap Water 1",
+    "url": "https://freesound.org/people/OwlStorm/sounds/212177/",
+    "preview": "https://cdn.freesound.org/previews/212/212177_140737-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "16740": {
+    "author": "kijjaz",
+    "title": "running water bubbles-02.aif",
+    "url": "https://freesound.org/people/kijjaz/sounds/16740/",
+    "preview": "https://cdn.freesound.org/previews/16/16740_26950-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "184304": {
+    "author": "swiftoid",
+    "title": "Emptying the Bath Gurgle",
+    "url": "https://freesound.org/people/swiftoid/sounds/184304/",
+    "preview": "https://cdn.freesound.org/previews/184/184304_854782-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "168651": {
+    "author": "0XMUSEX0",
+    "title": "BathFill.wav",
+    "url": "https://freesound.org/people/0XMUSEX0/sounds/168651/",
+    "preview": "https://cdn.freesound.org/previews/168/168651_3079181-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "802695": {
+    "author": "Vrymaa",
+    "title": "Furniture - Drawers open & close",
+    "url": "https://freesound.org/people/Vrymaa/sounds/802695/",
+    "preview": "https://cdn.freesound.org/previews/802/802695_13973196-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "237379": {
+    "author": "squareal",
+    "title": "Cutlery Drawer Closing 01",
+    "url": "https://freesound.org/people/squareal/sounds/237379/",
+    "preview": "https://cdn.freesound.org/previews/237/237379_1502374-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "389757": {
+    "author": "buzbe20",
+    "title": "book hits floor.wav",
+    "url": "https://freesound.org/people/buzbe20/sounds/389757/",
+    "preview": "https://cdn.freesound.org/previews/389/389757_5111994-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "397548": {
+    "author": "LilMati",
+    "title": "Page Turn 01",
+    "url": "https://freesound.org/people/LilMati/sounds/397548/",
+    "preview": "https://cdn.freesound.org/previews/397/397548_6142149-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "136778": {
+    "author": "davidbain",
+    "title": "Page Turn",
+    "url": "https://freesound.org/people/davidbain/sounds/136778/",
+    "preview": "https://cdn.freesound.org/previews/136/136778_2207512-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "146805": {
+    "author": "kforetek",
+    "title": "Wood Chest Slid.3.wav",
+    "url": "https://freesound.org/people/kforetek/sounds/146805/",
+    "preview": "https://cdn.freesound.org/previews/146/146805_583328-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "615059": {
+    "author": "afectos.de.sonido",
+    "title": "MECHClik_Plastic Button on off remote_SonicAgency.wav",
+    "url": "https://freesound.org/people/afectos.de.sonido/sounds/615059/",
+    "preview": "https://cdn.freesound.org/previews/615/615059_8175772-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "693860": {
+    "author": "Fission9",
+    "title": "CRT TV Switches On",
+    "url": "https://freesound.org/people/Fission9/sounds/693860/",
+    "preview": "https://cdn.freesound.org/previews/693/693860_9395330-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "648174": {
+    "author": "Cloud-10",
+    "title": "Turning the TV off",
+    "url": "https://freesound.org/people/Cloud-10/sounds/648174/",
+    "preview": "https://cdn.freesound.org/previews/648/648174_10403690-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "478760": {
+    "author": "f-r-a-g-i-l-e",
+    "title": "Sixties TV Static",
+    "url": "https://freesound.org/people/f-r-a-g-i-l-e/sounds/478760/",
+    "preview": "https://cdn.freesound.org/previews/478/478760_8466114-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "454259": {
+    "author": "kyles",
+    "title": "tv channel change static blips",
+    "url": "https://freesound.org/people/kyles/sounds/454259/",
+    "preview": "https://cdn.freesound.org/previews/454/454259_612689-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "274448": {
+    "author": "lorenzgillner",
+    "title": "Toilet Flushing",
+    "url": "https://freesound.org/people/lorenzgillner/sounds/274448/",
+    "preview": "https://cdn.freesound.org/previews/274/274448_5169846-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "160691": {
+    "author": "qubodup",
+    "title": "Electric Water Kettle Finale",
+    "url": "https://freesound.org/people/qubodup/sounds/160691/",
+    "preview": "https://cdn.freesound.org/previews/160/160691_71257-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "469124": {
+    "author": "Manim8",
+    "title": "Kettle_Switch_On",
+    "url": "https://freesound.org/people/Manim8/sounds/469124/",
+    "preview": "https://cdn.freesound.org/previews/469/469124_4996003-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "259706": {
+    "author": "davidbain",
+    "title": "FM Radio Tuning Sweep",
+    "url": "https://freesound.org/people/davidbain/sounds/259706/",
+    "preview": "https://cdn.freesound.org/previews/259/259706_2207512-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "379347": {
+    "author": "Leafs67",
+    "title": "Spin Cycle.wav",
+    "url": "https://freesound.org/people/Leafs67/sounds/379347/",
+    "preview": "https://cdn.freesound.org/previews/379/379347_2802105-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "257958": {
+    "author": "FillSoko",
+    "title": "Light Switch ON / OFF",
+    "url": "https://freesound.org/people/FillSoko/sounds/257958/",
+    "preview": "https://cdn.freesound.org/previews/257/257958_3025911-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "573654": {
+    "author": "The_Frisbee_of_Peace",
+    "title": "Wooden Chest Open.wav",
+    "url": "https://freesound.org/people/The_Frisbee_of_Peace/sounds/573654/",
+    "preview": "https://cdn.freesound.org/previews/573/573654_6614920-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "83134": {
+    "author": "Meg",
+    "title": "Manthey-F4.WAV",
+    "url": "https://freesound.org/people/Meg/sounds/83134/",
+    "preview": "https://cdn.freesound.org/previews/83/83134_95830-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "414260": {
+    "author": "tenkism",
+    "title": "windingOldAlarmClock.wav",
+    "url": "https://freesound.org/people/tenkism/sounds/414260/",
+    "preview": "https://cdn.freesound.org/previews/414/414260_2422703-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "214355": {
+    "author": "edhutschek",
+    "title": "Oven door ",
+    "url": "https://freesound.org/people/edhutschek/sounds/214355/",
+    "preview": "https://cdn.freesound.org/previews/214/214355_2444153-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "143619": {
+    "author": "Zabuhailo",
+    "title": "pulling out plugs from bath.wav",
+    "url": "https://freesound.org/people/Zabuhailo/sounds/143619/",
+    "preview": "https://cdn.freesound.org/previews/143/143619_2580450-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "180687": {
+    "author": "DapperDaniel",
+    "title": "Curtains",
+    "url": "https://freesound.org/people/DapperDaniel/sounds/180687/",
+    "preview": "https://cdn.freesound.org/previews/180/180687_3363535-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "630491": {
+    "author": "jimbo555",
+    "title": "Toilet Lid Close.wav",
+    "url": "https://freesound.org/people/jimbo555/sounds/630491/",
+    "preview": "https://cdn.freesound.org/previews/630/630491_10616645-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   },
+   "702997": {
+    "author": "Funky_Audio",
+    "title": "TOONTwang_door stopper twangs_Funky Audio_FASS.wav",
+    "url": "https://freesound.org/people/Funky_Audio/sounds/702997/",
+    "preview": "https://cdn.freesound.org/previews/702/702997_14953219-hq.mp3",
+    "license": "CC0 1.0 (https://creativecommons.org/publicdomain/zero/1.0/)"
+   }
+  },
+  "files": {
+   "bath_run": [
+    "168651"
+   ],
+   "book_close": [
+    "389757"
+   ],
+   "book_open": [
+    "389757",
+    "397548"
+   ],
+   "book_slide": [
+    "146805"
+   ],
+   "book_thud": [
+    "389757"
+   ],
+   "chest_close": [
+    "389757"
+   ],
+   "chest_open": [
+    "573654"
+   ],
+   "clock_wind": [
+    "414260"
+   ],
+   "curtain_pull": [
+    "180687"
+   ],
+   "drain_gurgle": [
+    "184304"
+   ],
+   "drawer_boing": [
+    "702997"
+   ],
+   "drawer_close": [
+    "237379",
+    "802695"
+   ],
+   "drawer_open": [
+    "237379",
+    "802695"
+   ],
+   "fridge_alarm": [
+    "219506"
+   ],
+   "fridge_close": [
+    "386740",
+    "403527"
+   ],
+   "fridge_hum": [
+    "200979"
+   ],
+   "fridge_open": [
+    "386772",
+    "403527"
+   ],
+   "kettle_boil": [
+    "160691"
+   ],
+   "kettle_click": [
+    "469124"
+   ],
+   "microwave_beep": [
+    "219506"
+   ],
+   "microwave_ding": [
+    "264152"
+   ],
+   "microwave_door": [
+    "400687"
+   ],
+   "microwave_hum": [
+    "400682"
+   ],
+   "oven_close": [
+    "214355"
+   ],
+   "oven_open": [
+    "214355"
+   ],
+   "page_flip": [
+    "136778",
+    "397548"
+   ],
+   "piano_note": [
+    "83134"
+   ],
+   "plug_pull": [
+    "143619"
+   ],
+   "radio_tune": [
+    "259706"
+   ],
+   "remote_click": [
+    "615059"
+   ],
+   "switch_click": [
+    "257958"
+   ],
+   "tap_run": [
+    "16740",
+    "212177"
+   ],
+   "tap_squeak": [
+    "212177"
+   ],
+   "toaster_launch": [
+    "426370",
+    "702997"
+   ],
+   "toaster_lever": [
+    "272232",
+    "489739"
+   ],
+   "toaster_pop": [
+    "426370"
+   ],
+   "toaster_tick": [
+    "204103"
+   ],
+   "toilet_flush": [
+    "274448"
+   ],
+   "toilet_lid": [
+    "630491"
+   ],
+   "tv_off": [
+    "648174"
+   ],
+   "tv_on": [
+    "693860"
+   ],
+   "tv_static": [
+    "454259",
+    "478760"
+   ],
+   "washer_spin": [
+    "379347"
+   ]
+  }
  }
 }
