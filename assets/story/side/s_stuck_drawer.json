@@ -1,0 +1,72 @@
+{
+	"id": "s_stuck_drawer",
+	"chapter": 2,
+	"until": 5,
+	"room": "bedroom",
+	"auto": "chapter",
+	"title": "The Stuck Drawer",
+	"title_fr": "Le tiroir coincé",
+	"desc": "The second desk drawer hasn't opened since Noa jammed a ruler in it. It needs a strong toy.",
+	"desc_fr": "Le deuxième tiroir du bureau ne s'ouvre plus depuis que Noa y a coincé une règle. Il faut un jouet costaud.",
+	"toys": [
+		{
+			"id": "bramble_bed",
+			"type": "teddy",
+			"name": "Bramble",
+			"marker": "bedroom.camp",
+			"offset": [
+				-6,
+				0,
+				0
+			]
+		}
+	],
+	"on_start": [
+		{
+			"do": "requires",
+			"id": "bedroom.drawer_2",
+			"kinds": [
+				"teddy",
+				"tank",
+				"dino"
+			]
+		},
+		{
+			"do": "contents",
+			"id": "bedroom.drawer_2",
+			"item": "gear:g_stuck_drawer"
+		}
+	],
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "bedroom.drawer_2",
+			"kind": "teddy",
+			"text": "As Bramble, yank the stuck desk drawer open",
+			"text_fr": "Avec Bramble, tire fort sur le tiroir coincé",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_stuck_drawer_done"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_stuck_drawer_done": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Hnnngh... POP! Oh. I'm stronger than I look. I look very soft.",
+					"fr": "Hnnngh... POP ! Oh. Je suis plus fort que j'en ai l'air. J'ai l'air très mou."
+				},
+				{
+					"who": "pip",
+					"en": "There's a gear in there. Grab it before the drawer changes its mind.",
+					"fr": "Il y a un engrenage là-dedans. Attrape-le avant que le tiroir change d'avis."
+				}
+			]
+		}
+	}
+}

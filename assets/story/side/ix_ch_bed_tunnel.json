@@ -5,15 +5,15 @@
 	"auto": "chapter",
 	"challenge": true,
 	"medals": {
-		"gold": 15,
-		"silver": 21,
-		"bronze": 29,
+		"gold": 17,
+		"silver": 23,
+		"bronze": 33,
 		"unit": "seconds"
 	},
-	"title": "Bedside Express",
-	"title_fr": "L'express du lit",
-	"desc": "Along the bed end to end, round the block towers, past the desk and home along the shelf.",
-	"desc_fr": "Le long du lit d'un bout à l'autre, autour des tours de cubes, devant le bureau et retour le long de l'étagère.",
+	"title": "Under-Bed Express",
+	"title_fr": "L'express sous le lit",
+	"desc": "Under the bed end to end (mind the legs), round the block towers, past the desk and home along the shelf.",
+	"desc_fr": "Sous le lit d'un bout à l'autre (attention aux pieds), autour des tours de cubes, devant le bureau et retour le long de l'étagère.",
 	"on_start": [
 		{
 			"do": "dialogue",
@@ -30,7 +30,7 @@
 		},
 		{
 			"type": "race",
-			"time": 38,
+			"time": 43,
 			"radius": 8,
 			"checkpoints": [
 				"bedroom.ixc_tunnel_1",
@@ -41,8 +41,8 @@
 				"bedroom.ixc_tunnel_6",
 				"bedroom.ixc_tunnel_7"
 			],
-			"text": "Along the bed, round the blocks, past the desk, home",
-			"text_fr": "Le long du lit, autour des cubes, devant le bureau, retour",
+			"text": "Under the bed, round the blocks, past the desk, home",
+			"text_fr": "Sous le lit, autour des cubes, devant le bureau, retour",
 			"fail": "Too slow! Back to the start.",
 			"fail_fr": "Trop lent ! Retour au départ.",
 			"on_done": [
@@ -61,8 +61,8 @@
 			"lines": [
 				{
 					"who": "dash",
-					"en": "Bedside lane, block chicane, desk straight. And the socks: socks are just speed bumps with feelings.",
-					"fr": "Ligne droite du lit, chicane des cubes, ligne droite du bureau. Et les chaussettes : c'est des ralentisseurs avec des sentiments."
+					"en": "Under the bed it's dark and full of socks. Perfect race track. Socks are just speed bumps with feelings.",
+					"fr": "Sous le lit, il fait noir et c'est plein de chaussettes. Piste parfaite. Les chaussettes, c'est des ralentisseurs avec des sentiments."
 				}
 			]
 		},

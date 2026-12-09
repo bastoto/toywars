@@ -152,6 +152,9 @@ func start() -> void:
 	for qid in state.quests:
 		var q: Dictionary = state.quests[qid]
 		if str(q.get("status", "")) == "active":
+			if _expired(StoryData.quest(str(qid))):
+				q.status = "missed" # a side quest of the week's earlier days: its toys have moved on
+				continue
 			_resume_quest(str(qid), int(q.get("obj", 0)))
 			if bool(StoryData.quest(str(qid)).get("main", false)):
 				any = true
@@ -172,7 +175,9 @@ func start() -> void:
 ## Placeholders (StoryPlaceholder: minimal real Interactables) for the objects of the chapter's
 ## "stub_spots" the interact lane hasn't built yet; freed once the real object exists.
 func _setup_stub_spots() -> void:
-	for sp in chap.get("stub_spots", []):
+	for sp in _all_list("stub_spots") + _all_list("spots") + _challenge_spots():
+		if _placeholders.has(str(sp.id)):
+			continue
 		var sroom := str(sp.get("room", str(sp.id).get_slice(".", 0)))
 		if sp.has("marker"):
 			sroom = str(sp.marker).get_slice(".", 0)
@@ -206,7 +211,7 @@ func _offer_side_quests() -> void:
 	var room := str(house().call("room_of", Vector3.ZERO))
 	for q in StoryData.side_quests():
 		var id := str(q.id)
-		if state.quests.has(id) or str(q.get("auto", "")) != "chapter" or int(q.get("chapter", 99)) > state.chapter:
+		if state.quests.has(id) or str(q.get("auto", "")) != "chapter" or int(q.get("chapter", 99)) > state.chapter or _expired(q):
 			continue
 		if str(q.get("room", "")) not in ["", room] and m.get("house") == null:
 			continue
@@ -214,6 +219,11 @@ func _offer_side_quests() -> void:
 		if after != "" and str(state.quests.get(after, {}).get("status", "")) != "done":
 			continue
 		_start_quest(id)
+	# only the running side quests stay parsed (27+ files, other lanes add more)
+	var running: Array = []
+	for aq in active:
+		running.append(str(aq.id))
+	StoryData.keep_side(running)
 
 
 func _build_ui() -> void:
@@ -297,6 +307,8 @@ func _start_quest(id: String) -> void:
 	state.quests[id] = {"status": "active", "obj": 0}
 	var q := {"id": id, "def": def, "i": 0, "t": 0.0, "n": 0, "started": false}
 	active.append(q)
+	if def.has("toys") or def.has("spots"):
+		_side_extras_changed.call_deferred()
 	if bool(def.get("main", false)) or def.has("title"):
 		toast_msg(str(def.get("title", "")), "quest" if bool(def.get("main", false)) else "side")
 	for a in def.get("on_start", []):
@@ -310,6 +322,8 @@ func _resume_quest(id: String, obj_i: int) -> void:
 		return
 	var q := {"id": id, "def": def, "i": obj_i, "t": 0.0, "n": 0, "started": false}
 	active.append(q)
+	if def.has("toys") or def.has("spots"):
+		_side_extras_changed.call_deferred()
 	objective_changed.emit()
 
 
@@ -368,6 +382,8 @@ func _on_objective_start(q: Dictionary, o: Dictionary) -> void:
 
 
 func _advance(q: Dictionary, o: Dictionary) -> void:
+	if str(o.get("type", "")) in ["race", "timed"] and _race.has("el") and str(_race.get("q", "")) == str(q.id):
+		q.result_t = float(q.get("result_t", 0.0)) + float(_race.el)
 	_race = {}
 	_clear_rings()
 	for a in o.get("on_done", []):
@@ -386,6 +402,9 @@ func _advance(q: Dictionary, o: Dictionary) -> void:
 
 func _finish_quest(q: Dictionary) -> void:
 	active.erase(q)
+	if q.def.has("medals"):
+		_award_medal(q)
+		_setup_stub_spots.call_deferred() # the "try again" spot at its start
 	state.quests[q.id] = {"status": "done", "obj": q.i}
 	if q.def.has("title"):
 		toast_msg(str(q.def.title), "done")
@@ -521,6 +540,7 @@ func _tick_race(q: Dictionary, o: Dictionary, delta: float) -> bool:
 	if bool(o.get("needs_toy", true)) and o.has("kind") and pw.kind != str(o.kind):
 		return false # the clock starts once you're in the right toy
 	_race.left = float(_race.left) - delta
+	_race.el = float(_race.get("el", 0.0)) + delta # challenge medals: the run's time
 	var cps: Array = o.get("checkpoints", [])
 	var cp := int(_race.cp)
 	if cp < cps.size() and _near(pw, str(cps[cp]), float(o.get("radius", 7.0))):
@@ -654,10 +674,12 @@ func _on_interacted(id: String, verb: String, actor: Node) -> void:
 		if item != "":
 			state.flags.erase("contents:" + cont)
 			_got_item(item)
-	var hooks: Dictionary = chap.get("on_interact", {})
-	if hooks.has(id):
-		for a in hooks[id]:
-			_enqueue([a])
+	if id.contains(".retry_") and _placeholders.has(id):
+		retry_challenge.call_deferred(str(_placeholders[id].sp.get("retry", "")))
+	for hooks: Dictionary in [chap.get("on_interact", {})] + _side_dicts("on_interact"):
+		if hooks.has(id):
+			for a in hooks[id]:
+				_enqueue([a])
 
 
 func _on_item_revealed(container_id: String, item_id: String) -> void:
@@ -797,12 +819,116 @@ func pickups() -> Array:
 
 # --- named toys, enemies -----------------------------------------------------------------------
 
+# --- challenges (side quests with "medals") -------------------------------------------------------------
+
+const MEDALS := ["gold", "silver", "bronze"]
+const MEDAL_STING := {"gold": "victory", "silver": "flag_captured", "bronze": "lead", "": "draw"}
+
+
+## Medal for a result: times (race / timed objectives, seconds) are better when lower, scores when higher.
+static func medal_for(medals: Dictionary, result: float, by_time: bool) -> String:
+	for md in MEDALS:
+		if medals.has(md) and ((result <= float(medals[md])) if by_time else (result >= float(medals[md]))):
+			return md
+	return ""
+
+
+static func medal_rank(md: String) -> int:
+	return MEDALS.find(md) if md in MEDALS else 3
+
+
+## A finished challenge: its result, medal, best, all saved under state.flags["challenges"][id].
+func _award_medal(q: Dictionary) -> void:
+	var medals: Dictionary = q.def.medals
+	var by_time := q.has("result_t") or str(medals.get("by", "")) == "time"
+	if str(medals.get("by", "")) == "score":
+		by_time = false
+	var result := float(q.get("result_t", 0.0)) if by_time else float(q.get("score", 0))
+	var md := medal_for(medals, result, by_time)
+	var all: Dictionary = state.flags.get("challenges", {})
+	var rec: Dictionary = all.get(str(q.id), {})
+	var had := rec.has("best")
+	var better := not had or ((result < float(rec["best"])) if by_time else (result > float(rec["best"])))
+	if better:
+		rec["best"] = result
+	if medal_rank(md) < medal_rank(str(rec.get("medal", ""))) or not rec.has("medal"):
+		rec["medal"] = md
+	rec["by"] = "time" if by_time else "score"
+	rec["tries"] = int(rec.get("tries", 0)) + 1
+	all[str(q.id)] = rec
+	state.flags["challenges"] = all
+	var shown := result_text(result, by_time)
+	var names := {"gold": tr("Gold medal!"), "silver": tr("Silver medal!"), "bronze": tr("Bronze medal!"), "": tr("No medal this time")}
+	toast_msg("%s  %s%s" % [names[md], shown, ("  " + tr("New best!")) if better and had else ""], "medal")
+	Game.music.sting(str(MEDAL_STING[md]), false)
+
+
+static func result_text(v: float, by_time: bool) -> String:
+	return ("%.1f s" % v) if by_time else str(int(v))
+
+
+## Starts a challenge again (journal button, the "retry" spot at its start, or a "retry" action):
+## back to its start marker, first objective.
+func retry_challenge(id: String) -> void:
+	var def := StoryData.quest(id)
+	if def.is_empty() or not def.has("medals"):
+		return
+	for q in active.duplicate():
+		if str(q.id) == id:
+			active.erase(q)
+	state.quests.erase(id)
+	_race = {}
+	_clear_rings()
+	if def.has("start"):
+		var pw := hero_pawn()
+		if pw:
+			teleport_to(pw, str(def.start))
+	_start_quest(id)
+
+
+## A "Try again" spot at the start of every challenge already played (needs the challenge's "start" marker).
+func _challenge_spots() -> Array:
+	var out: Array = []
+	for id in (state.flags.get("challenges", {}) as Dictionary):
+		if str(state.quests.get(id, {}).get("status", "")) != "done":
+			continue
+		var def := StoryData.quest(str(id))
+		if def.has("start"):
+			var room := str(def.start).get_slice(".", 0)
+			out.append({"id": room + ".retry_" + str(id), "marker": str(def.start), "offset": [0, 0, 3], "verb": "use",
+				"prompt": tr("Try again: %s") % tr(str(def.get("title", id))), "reach": 6.0, "retry": str(id)})
+	return out
+
+
+## A side quest with "until": N is only open up to chapter N (its toys would cost memory later on).
+func _expired(def: Dictionary) -> bool:
+	return int(def.get("until", 99)) < state.chapter
+
+
+## A list from the chapter plus every running side quest ("toys", "spots"...): side quests bring their own
+## friends and placeholders into the rooms they use (revisits with later toys).
+func _all_list(key: String) -> Array:
+	var out: Array = (chap.get(key, []) as Array).duplicate()
+	for q in active:
+		if not bool(q.def.get("main", false)):
+			out.append_array(q.def.get(key, []))
+	return out
+
+
+func _side_dicts(key: String) -> Array:
+	var out: Array = []
+	for q in active:
+		if not bool(q.def.get("main", false)) and q.def.has(key):
+			out.append(q.def[key])
+	return out
+
+
 ## The chapter's named cast appears room by room, when its room is loaded (story toys only: the
 ## apartment's own versus toys are off in story mode, config house_toys = false).
 func _spawn_cast_loaded() -> void:
 	var h := house()
 	var i := 0
-	for t in chap.get("toys", []):
+	for t in _all_list("toys"):
 		var room := str(t.get("room", str(t.get("marker", state.room + ".x")).get_slice(".", 0)))
 		var key := str(t.get("id", "toy_%d" % i))
 		i += 1
@@ -811,14 +937,31 @@ func _spawn_cast_loaded() -> void:
 		var xf := marker_xform(str(t.get("marker", room + ".spawn")))
 		var pos := xf.origin + room_xform(room).basis * MapBuilder.v3(t.get("offset"), Vector3.ZERO) + Vector3.UP * 0.2
 		var yaw := xf.basis.get_euler().y if not t.has("rot") else room_xform(room).basis.get_euler().y + deg_to_rad(float(t.rot))
+		pos = ground_at(pos)
 		var sp := {"type": str(t.type), "xform": Transform3D(Basis(Vector3.UP, yaw), pos), "toy": null, "timer": 0.0}
 		m.toy_spawners.append(sp)
 		m._spawn_toy(sp)
 		_named[key] = sp
 
 
-func _on_room_loaded(room_id: String) -> void:
+## A spawn point resting on what is under it (a marker or offset may sit a little inside a table or in
+## the air): a ray down from above finds the surface. Toys spawned inside furniture used to die at once.
+func ground_at(pos: Vector3) -> Vector3:
+	var space := m.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(pos + Vector3.UP * 1.5, pos + Vector3.DOWN * 8.0, Layers.WORLD)
+	var hit := space.intersect_ray(q)
+	if hit.is_empty():
+		return pos
+	return (hit.position as Vector3) + Vector3.UP * 0.25
+
+
+func _side_extras_changed() -> void:
 	_spawn_cast_loaded()
+	_setup_stub_spots()
+
+
+func _on_room_loaded(room_id: String) -> void:
+	_spawn_cast_loaded.call_deferred() # a physics frame later: the room's colliders are in the space
 	_place_collectibles.call_deferred()
 	_refresh_placeholders.call_deferred()
 	if room_id == "bedroom":
@@ -991,8 +1134,34 @@ func _run_action(a: Dictionary) -> void:
 				Game.music.play(mid, float(a.get("fade", 1.5)))
 		"sting":
 			Game.music.sting(str(a.get("name", "lead")), false)
+		"score":
+			# challenge score (target practice...): the running challenge, or the quest named in "quest"
+			for cq in active:
+				if cq.def.has("medals") and (not a.has("quest") or str(cq.id) == str(a.quest)):
+					cq.score = int(cq.get("score", 0)) + int(a.get("add", 1))
+					break
+		"retry":
+			retry_challenge(str(a.get("id", "")))
 		"sfx":
 			Sfx.play_ui(str(a.get("name", "")), float(a.get("db", -4.0)), false)
+		"climb":
+			# a climbing toy scrambles up a curtain / cord / towel to a marker (story-driven climb)
+			var cp := hero_pawn()
+			if cp:
+				var to := marker_pos(str(a.get("marker", "")))
+				var mid := Vector3(cp.global_position.x, to.y, cp.global_position.z)
+				busy_begin()
+				set_humans(false)
+				var tw := create_tween()
+				tw.tween_property(cp, "global_position", mid, float(a.get("time", 1.4))).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(cp, "global_position", to + Vector3.UP * 0.3, 0.4)
+				tw.tween_callback(func() -> void:
+					if is_instance_valid(cp):
+						cp.velocity = Vector3.ZERO
+						cp.reset_physics_interpolation()
+					set_humans(true)
+					busy_end())
+				Sfx.play_at(str(a.get("sfx", "monkey_dash")), cp.global_position, -4.0)
 		"teleport":
 			var p := hero()
 			if p and p.pawn:
@@ -1066,11 +1235,31 @@ func toast_msg(text: String, kind := "info") -> void:
 func save_now() -> void:
 	if m.is_online() and not Game.is_authority():
 		return
+	if StoryState.current() != state or not is_inside_tree():
+		# a director on its way out (its match is being replaced) never writes the slot again
+		print("[story] save from a stale director skipped (chapter %d, %s)" % [state.chapter, state.room])
+		return
 	state.marker = _checkpoint
 	var ix := ia()
 	if ix.has_method("export_state"):
 		state.interact = ix.call("export_state")
 	state.save()
+
+
+## Before the match is replaced (next chapter, menu): stop streaming and let a room that is building on a
+## worker thread finish. Freeing the house mid-build froze the game for good (House._exit_tree waits on the
+## task; seen in story_side after a teleport queued a room right before the next launch).
+func settle_house() -> void:
+	var h := house()
+	if h == null or not is_instance_valid(h):
+		return
+	h.set("auto_stream", false)
+	var t := 0.0
+	while t < 15.0 and (int(h.get("_task")) >= 0 or str(h.get("_building")) != ""):
+		await get_tree().process_frame
+		t += get_process_delta_time()
+		if not is_instance_valid(h):
+			return
 
 
 func _chapter_end(a: Dictionary) -> void:
@@ -1081,6 +1270,9 @@ func _chapter_end(a: Dictionary) -> void:
 	chapter_title.emit(str(a.get("title", "To be continued..." if last else "Chapter complete")), str(a.get("subtitle", chap.get("title", ""))))
 	Game.music.sting("lead", false)
 	await get_tree().create_timer(4.0).timeout
+	await settle_house()
+	if StoryState.current() != state:
+		return
 	if last:
 		state.flags["story_done"] = true
 		save_now()
@@ -1093,4 +1285,4 @@ func _chapter_end(a: Dictionary) -> void:
 	state.marker = str(nc.get("start", state.room + ".start"))
 	_checkpoint = state.marker
 	state.save()
-	StoryLaunch.start(state.slot, false)
+	StoryLaunch.start(state.slot, false, state.difficulty, state)

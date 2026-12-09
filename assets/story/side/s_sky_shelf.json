@@ -1,0 +1,75 @@
+{
+	"id": "s_sky_shelf",
+	"chapter": 4,
+	"until": 5,
+	"room": "bedroom",
+	"auto": "chapter",
+	"title": "Skylark's Lookout",
+	"title_fr": "Le belvédère d'Alouette",
+	"desc": "The top of Noa's bookshelf: no toy has ever been up there. Skylark wants to see it.",
+	"desc_fr": "Le haut de la bibliothèque de Noa : aucun jouet n'y est jamais monté. Alouette veut voir ça.",
+	"toys": [
+		{
+			"id": "skylark_bed",
+			"type": "plane",
+			"name": "Skylark",
+			"name_fr": "Alouette",
+			"marker": "bedroom.camp",
+			"offset": [
+				10,
+				0,
+				0
+			]
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "plane",
+			"toy": "skylark_bed",
+			"text": "Take Skylark for a spin in the bedroom",
+			"text_fr": "Emmène Alouette faire un tour dans la chambre"
+		},
+		{
+			"type": "goto",
+			"kind": "plane",
+			"marker": "bedroom.bookshelf_top",
+			"radius": 12,
+			"text": "Land on top of the bookshelf",
+			"text_fr": "Pose-toi en haut de la bibliothèque",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_sky_shelf_done",
+					"scene": true
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_sky_shelf"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_sky_shelf_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Dust. Two lost marbles. A paper plane Noa folded when she was five. It never flew.",
+					"fr": "De la poussière. Deux billes perdues. Un avion en papier que Noa a plié à cinq ans. Il n'a jamais volé."
+				},
+				{
+					"who": "skylark",
+					"en": "I'll tell it how it feels. Someone should.",
+					"fr": "Je vais lui raconter ce que ça fait. Il faut bien que quelqu'un le fasse."
+				},
+				{
+					"who": "pip",
+					"en": "Something brass behind it. Another of Grandpa's gears.",
+					"fr": "Quelque chose en laiton derrière. Encore un engrenage de Papi."
+				}
+			]
+		}
+	}
+}

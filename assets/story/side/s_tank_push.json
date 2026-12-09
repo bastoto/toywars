@@ -1,0 +1,74 @@
+{
+	"id": "s_tank_push",
+	"chapter": 4,
+	"until": 5,
+	"room": "hallway",
+	"auto": "chapter",
+	"title": "Brick's Shove",
+	"title_fr": "La poussée de Brique",
+	"desc": "Something green is stuck behind the shoe rack. Only a tank shoves that hard.",
+	"desc_fr": "Quelque chose de vert est coincé derrière l'étagère à chaussures. Seul un char pousse aussi fort.",
+	"toys": [
+		{
+			"id": "brick_hall",
+			"type": "tank",
+			"name": "Brick",
+			"name_fr": "Brique",
+			"marker": "hallway.east"
+		}
+	],
+	"spots": [
+		{
+			"id": "hallway.shoe_rack_push",
+			"marker": "hallway.shoe_rack",
+			"offset": [
+				0,
+				-9,
+				-6
+			],
+			"verb": "push",
+			"prompt": "Shove the shoe rack",
+			"prompt_fr": "Pousser l'étagère à chaussures",
+			"requires": [
+				"tank"
+			],
+			"reach": 9.0
+		}
+	],
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "hallway.shoe_rack_push",
+			"kind": "tank",
+			"text": "As Brick, shove the shoe rack",
+			"text_fr": "Avec Brique, pousse l'étagère à chaussures",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "s_tank_push_done"
+				},
+				{
+					"do": "give_item",
+					"item": "soldier:s_hall_rack"
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"s_tank_push_done": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "Shoved. A tank's whole job, in one word.",
+					"fr": "Poussé. Tout le métier de char, en un mot."
+				},
+				{
+					"who": "pip",
+					"en": "A green soldier was stuck back there! Sergeant... Sergeant Shoelace. I'll call him that.",
+					"fr": "Un soldat vert était coincé là-derrière ! Sergent... Sergent Lacet. Je vais l'appeler comme ça."
+				}
+			]
+		}
+	}
+}
