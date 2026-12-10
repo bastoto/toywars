@@ -62,6 +62,7 @@ CODE = {
     "No medal this time": "Pas de médaille cette fois",
     "New best!": "Nouveau record !",
     "Try again: %s": "Réessayer : %s",
+    "Start: %s": "Commencer : %s",
     "Challenges": "Défis",
     "Retry": "Réessayer",
     "Best: %s": "Record : %s",

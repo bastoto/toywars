@@ -137,17 +137,6 @@
 				"who": "coco",
 				"en": "That is NOT a tradition.",
 				"fr": "Ce n'est PAS une tradition."
-			},
-			{
-				"who": "bramble",
-				"radio": true,
-				"en": "Pip... Noa's back from school. She's taking me downstairs to watch cartoons tomorrow. Come find me in the living room?",
-				"fr": "Pip... Noa est rentrée de l'école. Demain, elle m'emmène regarder les dessins animés au salon. Tu viens me retrouver ?"
-			},
-			{
-				"who": "pip",
-				"en": "Wouldn't miss it, Bramble. Over and out.",
-				"fr": "Pour rien au monde, Bramble. Terminé."
 			}
 		]
 	},
@@ -353,6 +342,17 @@
 				"who": "coco",
 				"en": "Darling, I've barely started.",
 				"fr": "Mon chou, je n'ai même pas commencé."
+			},
+			{
+				"who": "bramble",
+				"radio": true,
+				"en": "Pip... Noa's back from school. She's taking me downstairs to watch cartoons tomorrow. Come find me in the living room?",
+				"fr": "Pip... Noa est rentrée de l'école. Demain, elle m'emmène regarder les dessins animés au salon. Tu viens me retrouver ?"
+			},
+			{
+				"who": "pip",
+				"en": "Wouldn't miss it, Bramble. Over and out.",
+				"fr": "Pour rien au monde, Bramble. Terminé."
 			}
 		]
 	},
@@ -466,8 +466,13 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "There's a height chart pencilled inside the cupboard door here. 'Noa, 4.' 'Noa, 5.' 'Noa, 6.' And a last line: 'Jules, still taller.'",
-				"fr": "Il y a une toise au crayon à l'intérieur de la porte du placard. « Noa, 4 ans. » « Noa, 5 ans. » « Noa, 6 ans. » Et une dernière ligne : « Jules, toujours plus grand. »"
+				"en": "There's a height chart pencilled inside the cupboard door here.",
+				"fr": "Il y a une toise au crayon à l'intérieur de la porte du placard."
+			},
+			{
+				"who": "pip",
+				"en": "'Noa, 4.' 'Noa, 5.' 'Noa, 6.' And a last line: 'Jules, still taller.'",
+				"fr": "« Noa, 4 ans. » « Noa, 5 ans. » « Noa, 6 ans. » Et une dernière ligne : « Jules, toujours plus grand. »"
 			}
 		]
 	},
@@ -566,8 +571,8 @@
 		"lines": [
 			{
 				"who": "corkbeard",
-				"en": "Bosun Bob. Little Lou. The Cork With No Name. Scattered by the squall. A captain counts his crew, matey.",
-				"fr": "Le maître d'équipage Bob. Petite Lou. Le Bouchon Sans Nom. Dispersés par le grain. Un capitaine compte son équipage, moussaillon."
+				"en": "My REAL crew, not the cold ones the moon lent me. Bosun Bob, Little Lou, the Cork With No Name. Scattered by the squall.",
+				"fr": "Mon VRAI équipage, pas les glacés que la lune m'avait prêtés. Le maître Bob, Petite Lou, le Bouchon Sans Nom. Dispersés par le grain."
 			}
 		]
 	},
@@ -681,8 +686,8 @@
 		"lines": [
 			{
 				"who": "coco",
-				"en": "Hold still, darling. Toothpaste on a tissue: a dinosaur, chin up, very brave.",
-				"fr": "Ne bouge pas, mon chou. Du dentifrice sur un mouchoir : un dinosaure, menton levé, très courageux."
+				"en": "Hold still, darling. Toothpaste on a tissue: a dinosaur, chin up, very fierce.",
+				"fr": "Ne bouge pas, mon chou. Du dentifrice sur un mouchoir : un dinosaure, menton levé, très féroce."
 			},
 			{
 				"who": "gobble",

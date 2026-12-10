@@ -86,8 +86,13 @@
 			"lines": [
 				{
 					"who": "pip",
-					"en": "Felt-tips, a ruler, a sticker sheet... and a drawing of a shoebox with a door cut in it. 'DASH'S GARAGE. KEEP OUT. (EXCEPT DASH.)'",
-					"fr": "Des feutres, une règle, des autocollants... et un dessin de boîte à chaussures avec une porte découpée. « GARAGE DE DASH. DÉFENSE D'ENTRER. (SAUF DASH.) »"
+					"en": "Felt-tips, a ruler, a sticker sheet... and a drawing of a shoebox with a door cut in it.",
+					"fr": "Des feutres, une règle, des autocollants... et un dessin de boîte à chaussures avec une porte découpée."
+				},
+				{
+					"who": "pip",
+					"en": "'DASH'S GARAGE. KEEP OUT. (EXCEPT DASH.)'",
+					"fr": "« GARAGE DE DASH. DÉFENSE D'ENTRER. (SAUF DASH.) »"
 				},
 				{
 					"who": "dash",

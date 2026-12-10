@@ -393,7 +393,7 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 				await _be(str(o.kind))
 			if o.has("toy") and d.named_toy(str(o.toy)):
 				_tp(d.named_toy(str(o.toy)).global_position + Vector3(3, 0, 0), 0.0)
-			else:
+			elif o.has("marker"):
 				await _tpm(str(o.marker))
 		"evade":
 			if o.has("kind"):

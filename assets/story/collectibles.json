@@ -391,6 +391,90 @@
 			],
 			"hint": "Under the curled end of the hall runner.",
 			"hint_fr": "Sous le bout recourbé du tapis du couloir."
+		},
+		{
+			"id": "s_bed_bedfoot",
+			"room": "bedroom",
+			"marker": "bedroom.bed_top",
+			"pos": [
+				0,
+				0.3,
+				-8
+			],
+			"hint": "At the foot of Noa's bed, in a fold of the duvet.",
+			"hint_fr": "Au pied du lit de Noa, dans un pli de la couette."
+		},
+		{
+			"id": "s_bed_edge",
+			"room": "bedroom",
+			"marker": "bedroom.desk_edge",
+			"pos": [
+				-4,
+				0.3,
+				2
+			],
+			"hint": "At the very edge of the desk. One more step and he'd fall.",
+			"hint_fr": "Tout au bord du bureau. Un pas de plus et il tombait."
+		},
+		{
+			"id": "s_kit_counter2",
+			"room": "kitchen",
+			"marker": "kitchen.counter",
+			"pos": [
+				-20,
+				0.3,
+				0
+			],
+			"hint": "At the far end of the counter, by the knife block.",
+			"hint_fr": "Au bout du plan de travail, près du bloc à couteaux."
+		},
+		{
+			"id": "s_bath_rim2",
+			"room": "bathroom",
+			"marker": "bathroom.bath_rim",
+			"pos": [
+				8,
+				0.3,
+				-4
+			],
+			"hint": "On the far end of the bath rim, beside the shampoo.",
+			"hint_fr": "Au bout du rebord du bain, à côté du shampoing."
+		},
+		{
+			"id": "s_liv_table2",
+			"room": "living_room",
+			"marker": "living_room.coffee_table",
+			"pos": [
+				-10,
+				0.3,
+				-4
+			],
+			"hint": "On the coffee table, in the bowl of keys.",
+			"hint_fr": "Sur la table basse, dans le bol à clés."
+		},
+		{
+			"id": "s_liv_piano2",
+			"room": "living_room",
+			"marker": "living_room.piano_top",
+			"pos": [
+				8,
+				0.3,
+				0
+			],
+			"hint": "On the piano, inside the metronome's shadow.",
+			"hint_fr": "Sur le piano, dans l'ombre du métronome."
+		},
+		{
+			"id": "s_hall_radiator2",
+			"room": "hallway",
+			"marker": "hallway.radiator_top",
+			"pos": [
+				10,
+				0.3,
+				0
+			],
+			"hint": "On the radiator's far end, warming his feet.",
+			"hint_fr": "Au bout du radiateur, en train de se réchauffer les pieds."
 		}
 	],
 	"gear": [
@@ -580,8 +664,8 @@
 			"id": "g_kit_recipe",
 			"room": "kitchen",
 			"container": "kitchen.cupboard_1",
-			"note": "Inès's soup: leeks, potatoes, too much pepper. Noa will say it's too much pepper. Let her. - J.",
-			"note_fr": "La soupe d'Inès : poireaux, pommes de terre, trop de poivre. Noa dira qu'il y a trop de poivre. Laisse-la dire. - J."
+			"note": "Her soup, my pepper: leeks, potatoes, too much pepper. Noa will say it's too much pepper. Let her. - J.",
+			"note_fr": "Sa soupe, mon poivre : poireaux, pommes de terre, trop de poivre. Noa dira qu'il y a trop de poivre. Laisse-la dire. - J."
 		},
 		{
 			"id": "g_kit_night",
@@ -1015,6 +1099,30 @@
 			"id": "k_ix_reunion",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "k_bath_vanity2",
+			"room": "bathroom",
+			"marker": "bathroom.vanity_top",
+			"pos": [
+				-8,
+				0.3,
+				-2
+			],
+			"hint": "On the vanity, stuck to the soap dish.",
+			"hint_fr": "Sur le meuble du lavabo, collé au porte-savon."
+		},
+		{
+			"id": "k_liv_sofa2",
+			"room": "living_room",
+			"marker": "living_room.sofa_seat",
+			"pos": [
+				-12,
+				0.3,
+				0
+			],
+			"hint": "Down the other side of the sofa, near the remote's old spot.",
+			"hint_fr": "De l'autre côté du canapé, près de l'ancienne place de la télécommande."
 		}
 	],
 	"page": [
@@ -1029,8 +1137,8 @@
 			],
 			"hint": "Up where only wings reach, above the bedtime books.",
 			"hint_fr": "Là où seules les ailes arrivent, au-dessus des livres du soir.",
-			"note": "Page 1. Noa won't sleep with the light off. Inès says she'll grow out of it. I say: then let's give the dark a friend.",
-			"note_fr": "Page 1. Noa ne veut pas dormir lumière éteinte. Inès dit que ça passera. Moi je dis : alors donnons un ami au noir."
+			"note": "Page 1. Inès won't sleep with the light off. Her mother says she'll grow out of it. I say: then let's give the dark a friend.",
+			"note_fr": "Page 1. Inès ne veut pas dormir lumière éteinte. Sa mère dit que ça passera. Moi je dis : alors donnons un ami au noir."
 		},
 		{
 			"id": "p_02",
@@ -1043,8 +1151,8 @@
 			],
 			"hint": "On the kitchen table, among the breakfast crumbs.",
 			"hint_fr": "Sur la table de la cuisine, parmi les miettes du petit-déjeuner.",
-			"note": "Page 2. Sketched a moon over coffee. Inès drew a face on it. A moon with a face is less lonely, she says.",
-			"note_fr": "Page 2. J'ai dessiné une lune en buvant mon café. Inès lui a fait un visage. Une lune avec un visage est moins seule, dit-elle."
+			"note": "Page 2. Sketched a moon over coffee. Little Inès drew a face on it. A moon with a face is less lonely, she says.",
+			"note_fr": "Page 2. J'ai dessiné une lune en buvant mon café. La petite Inès lui a fait un visage. Une lune avec un visage est moins seule, dit-elle."
 		},
 		{
 			"id": "p_03",
@@ -1085,8 +1193,8 @@
 			],
 			"hint": "Up on the hall cabinet. The drawers make a staircase.",
 			"hint_fr": "En haut de la commode du couloir. Les tiroirs font un escalier.",
-			"note": "Page 5. First light! It glowed the warm orange of the fire. Noa clapped. Then the spring slipped and it went cold blue. Must fix.",
-			"note_fr": "Page 5. Premier allumage ! Elle a brillé de l'orange chaud du feu. Noa a applaudi. Puis le ressort a glissé et elle est devenue bleu froid. À réparer."
+			"note": "Page 5. First light! It glowed the warm orange of the fire. Inès clapped. Then the spring slipped and it went cold blue. Must fix.",
+			"note_fr": "Page 5. Premier allumage ! Elle a brillé de l'orange chaud du feu. Inès a applaudi. Puis le ressort a glissé et elle est devenue bleu froid. À réparer."
 		},
 		{
 			"id": "p_06",
@@ -1113,8 +1221,8 @@
 			],
 			"hint": "On top of the fridge, where the cereal boxes hide.",
 			"hint_fr": "Sur le frigo, là où se cachent les boîtes de céréales.",
-			"note": "Page 7. Tired today. Hands shaking. The small screws are hard. Noa held the torch for me. Best assistant in the world.",
-			"note_fr": "Page 7. Fatigué aujourd'hui. Les mains tremblent. Les petites vis sont difficiles. Noa m'a tenu la lampe. La meilleure assistante du monde."
+			"note": "Page 7. Thirty years on. Her spring is tired. Noa sleeps under her light now, as her mother did. I'm making a new spring. My hands shake; Noa holds the torch.",
+			"note_fr": "Page 7. Trente ans plus tard. Son ressort est fatigué. Noa dort sous sa lumière maintenant, comme sa mère avant elle. Je lui fais un ressort neuf. Mes mains tremblent ; Noa tient la lampe."
 		},
 		{
 			"id": "p_08",
