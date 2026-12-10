@@ -1033,7 +1033,7 @@ func sc_house_circle(dev: Node) -> void:
 ## A leak outside Godot's tracked memory shows as ws/private growing lap after lap while static stays flat.
 func sc_house_cycle(dev: Node) -> void:
 	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "hallway",
-		"time_limit": 9999.0, "score_limit": 99999})
+		"time_limit": 9999.0, "score_limit": 99999, "house_toys": not dev.args.has("notoys")})
 	var h: House = m.house
 	var p := m.local_participants()[0]
 	dev.script_controller(p)

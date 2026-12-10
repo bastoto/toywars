@@ -80,8 +80,12 @@ func _ready() -> void:
 	model = Node3D.new()
 	model.name = "Model"
 	add_child(model)
+	var tb := Time.get_ticks_usec()
 	_build()
+	var tw := Time.get_ticks_usec()
 	rig = RigSkin.bake(model, _rig_key())
+	if "--rig-debug" in OS.get_cmdline_user_args():
+		print("[rig] %s _build %.0f ms, bake %.0f ms" % [kind, (tw - tb) / 1000.0, (Time.get_ticks_usec() - tw) / 1000.0])
 	if rig == null:
 		MeshMerge.merge_per_pivot(model)
 	_apply_tint()
