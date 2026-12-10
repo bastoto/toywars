@@ -5512,6 +5512,10 @@ func sc_apartment(dev: Node) -> void:
 	await _house().sc_apartment(dev)
 
 
+func sc_story_retain(dev: Node) -> void:
+	await _house().sc_story_retain(dev)
+
+
 func sc_house_budget(dev: Node) -> void:
 	await _house().sc_house_budget(dev)
 

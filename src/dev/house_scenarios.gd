@@ -1153,3 +1153,108 @@ func sc_rig_bake(dev: Node) -> void:
 		for fn in d.get_files():
 			bytes += FileAccess.get_file_as_bytes(dir + fn).size()
 	dev.log_line("RIG BAKE: hash %s, quality %d, %d kinds, %.1f MB, %.0f s" % [MeshBake.rig_hash(), Settings.quality, done, bytes / 1048576.0, (Time.get_ticks_msec() - t0) / 1000.0])
+
+
+## Memory left behind by a story chapter (shot.ps1 -Scenario story_retain -Low [-Extra "--chapters=5,--inplay"]):
+## menu static, the chapter (in play), back to the menu, then each session cache dropped one at a time with
+## the static memory it held. What is still above the first menu after every cache is gone is a leak.
+func sc_story_retain(dev: Node) -> void:
+	var data: Variant = load("res://src/story/story_data.gd")
+	var state_cls: Variant = load("res://src/story/story_state.gd")
+	var launch: Variant = load("res://src/story/story_launch.gd")
+	var mb := func() -> float: return Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	var objs := func() -> String: return "objs %d res %d nodes %d orphans %d" % [Performance.get_monitor(Performance.OBJECT_COUNT),
+		Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)]
+	await dev.wait(2.0)
+	var base: float = mb.call()
+	dev.log_line("RETAIN menu: static %.1f MB  %s" % [base, objs.call()])
+	for c in str(dev.args.get("chapters", "5")).split("+"):
+		var st: Object = state_cls.new()
+		st.set("slot", 2)
+		st.set("chapter", 7 if c == "pg" else int(c))
+		var ch: Dictionary = data.call("postgame") if c == "pg" else data.call("chapter", int(c))
+		if c == "pg":
+			st.set("flags", {"story_done": true})
+		st.set("room", str(ch.get("start", "hallway.spawn")).get_slice(".", 0))
+		st.set("marker", str(ch.get("start", "hallway.spawn")))
+		st.set("toys_unlocked", ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"])
+		st.call("save")
+		state_cls.call("set_current", null)
+		launch.call("start", 2, false)
+		await dev.wait(0.5)
+		while Game.match_node == null or not Game.match_node.is_node_ready() or Game.match_node.get("story") == null:
+			await get_tree().process_frame
+		var dir: Node = Game.match_node.get("story")
+		var t := 0.0
+		while t < 12.0:
+			await dev.wait(0.5)
+			t += 0.5
+			var dlg: Variant = dir.get("dialogue")
+			if dlg and dlg.call("is_blocking"):
+				dlg.call("dev_advance")
+			var cs: Variant = dir.get("cutscene")
+			if cs and int(cs.get("_i")) >= 0:
+				cs.call("_end")
+		if dev.args.has("room"):
+			var hero_p: Variant = Game.match_node.local_participants()[0]
+			for lap in int(dev.args.get("laps", "1")):
+				for stop in str(dev.args.get("room", "")).split("+"):
+					dir.call("teleport_to", hero_p.pawn, stop + ".start")
+					await dev.wait(8.0)
+					dev.log_line("RETAIN lap %d %s: static %.1f MB  %s | Mats %d MeshGen %d Rig %d WB %d Sfx %d rooms %s" % [lap, stop, mb.call(), objs.call(),
+						Mats._cache.size(), MeshGen._cache.size(), RigSkin._cache.size(), WorldBatch._class_cache.size(), Sfx._streams.size(), Game.match_node.house.rooms_loaded.keys()])
+		if dev.args.has("inplay"):
+			var kinds := {}
+			var stack: Array = [ch]
+			while not stack.is_empty():
+				var o: Variant = stack.pop_back()
+				if o is Dictionary:
+					var od: Dictionary = o
+					if od.has("kind") and (str(od.get("do", "")) == "spawn_enemy" or od.has("at")):
+						kinds[str(od.kind)] = true
+					stack.append_array(od.values())
+				elif o is Array:
+					stack.append_array(o)
+			for k in kinds:
+				dir.call("_run_action", {"do": "spawn_enemy", "kind": k, "marker": str(ch.get("start", "hallway.spawn")), "tag": "budget", "count": 1})
+			await dev.wait(3.0)
+		dev.log_line("RETAIN ch%s in play: static %.1f MB  %s" % [c, mb.call(), objs.call()])
+		_retain_sizes(dev)
+	Game.go_to_menu()
+	await dev.wait(4.0)
+	var after: float = mb.call()
+	dev.log_line("RETAIN back at the menu: static %.1f MB (+%.1f over the first menu)  %s" % [after, after - base, objs.call()])
+	_retain_sizes(dev)
+	# drop the session caches one at a time
+	var steps := [
+		["Sfx streams", func() -> void: Sfx._streams.clear()],
+		["StoryVoice/StoryData", func() -> void: load("res://src/story/ui/voice.gd").call("clear_cache"); data.call("clear_cache")],
+		["RigSkin", func() -> void: RigSkin.keep_cache = false; RigSkin.trim_unused(); RigSkin._cache.clear(); RigSkin._debris_mats.clear()],
+		["WorldBatch mesh cache", func() -> void: WorldBatch.trim_mesh_cache(); WorldBatch._class_cache.clear()],
+		["MeshGen", func() -> void: MeshGen._cache.clear()],
+		["Mats", func() -> void: Mats._cache.clear()],
+		["RoomMats", func() -> void: RoomMats._cache.clear()],
+		["Fx/Particles/Debris/Corpse", func() -> void: Fx.clear_caches(); Debris.clear_caches(); Corpse.clear_caches()],
+		["Scorch", func() -> void: Scorch._marks.clear()],
+		["Lighting", func() -> void: Lighting.clear_caches()],
+		["House nav cache", func() -> void: House._nav_cache.clear()],
+		["Tap meshes", func() -> void: TapInteract._stream_meshes.clear()],
+		["ShaderKeepAlive", func() -> void: ShaderKeepAlive._keep.clear()],
+	]
+	var prev := after
+	for s in steps:
+		(s[1] as Callable).call()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var now: float = mb.call()
+		dev.log_line("RETAIN drop %-28s -%.2f MB  (static %.1f)" % [s[0], prev - now, now])
+		prev = now
+	dev.log_line("RETAIN RESULT: chapter left +%.1f MB at the menu; with every cache dropped +%.1f MB (unexplained)  %s" % [after - base, prev - base, objs.call()])
+
+
+func _retain_sizes(dev: Node) -> void:
+	dev.log_line("  caches: Mats %d MeshGen %d Rig %d (refs %d) RoomMats %d Fx %d/%d/%d Debris %d/%d Corpse %d Sfx %d nav %d keep %d luts %d scorch %d WB class %d" % [
+		Mats._cache.size(), MeshGen._cache.size(), RigSkin._cache.size(), RigSkin._refs.size(), RoomMats._cache.size(),
+		Fx._burst_mats.size(), Fx._fx_mats.size(), Fx._spark_meshes.size(), Debris._chunk_mats.size(), Debris._charred.size(),
+		Corpse._shapes.size(), Sfx._streams.size(), House._nav_cache.size(), ShaderKeepAlive._keep.size(), Lighting._luts.size(),
+		Scorch._marks.size(), WorldBatch._class_cache.size()])

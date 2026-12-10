@@ -117,6 +117,11 @@ func _setup() -> void:
 			if recs.has(id) and str(times[id]) in Lighting.TIMES:
 				(recs[id].room as Dictionary)["time_of_day"] = str(times[id])
 	_nav_cache.clear()   # door poses (story state) and room content may differ from the last match
+	if Settings.quality == 0 and not "--no-trim" in OS.get_cmdline_user_args():
+		# what the last scene (menu, previous chapter) left in the caches and nothing uses any more
+		var tm := Mats.trim_unused()
+		var tg := WorldBatch.trim_mesh_cache()
+		print("[house] match start: trimmed %d unused materials, %d source meshes" % [tm, tg])
 	for d: Dictionary in doors:
 		if d.kind == "door":
 			_gates.append(_make_gate(d, d.pos, [d.a, d.b]))
@@ -1002,6 +1007,34 @@ func _dispose(root: Node3D) -> void:
 				return
 	if is_instance_valid(root):
 		root.queue_free()
+	if Settings.quality == 0 and "--trim-unload" in OS.get_cmdline_user_args():
+		_trim_session_caches()
+
+
+## Low (memory): once a room is gone, drop the materials and source meshes only the session caches still
+## hold (free play climbed ~4 MB static over the first lap of the flat: materials of rooms that left).
+## Waits for any room build on the worker thread to finish first (the caches are shared with it).
+func _trim_session_caches() -> void:
+	if _trim_waiting:
+		return
+	_trim_waiting = true
+	var t := 0.0
+	while is_inside_tree() and (_building != "" or t < 0.1) and t < 20.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_trim_waiting = false
+	if not is_inside_tree() or _building != "":
+		return
+	var t0 := Time.get_ticks_usec()
+	var mats := Mats.trim_unused()
+	var t1 := Time.get_ticks_usec()
+	var meshes := WorldBatch.trim_mesh_cache()
+	var t2 := Time.get_ticks_usec()
+	events.append("%.2f trimmed %d materials (%.1f ms), %d meshes (%.1f ms)" % [_now(), mats, (t1 - t0) / 1000.0, meshes, (t2 - t1) / 1000.0])
+	print("[house] trimmed %d unused materials (%.1f ms), %d source meshes (%.1f ms)" % [mats, (t1 - t0) / 1000.0, meshes, (t2 - t1) / 1000.0])
+
+
+var _trim_waiting := false
 
 
 # --- physics props ----------------------------------------------------------------------------------------

@@ -678,3 +678,22 @@ static func _cput(k: Variant, v: Variant) -> void:
 	_mx.lock()
 	_cache[k] = v
 	_mx.unlock()
+
+
+## Drops cached materials nothing uses any more (only the cache holds them): rooms that streamed out
+## left ~100 of them (~3 MB static on Low after one lap of the flat). Shaders, textures and the other
+## entries stay (recompiling or regenerating those would stutter). A later build makes a fresh copy of
+## a material it needs. Call it when no room is building on a worker thread. Returns the count.
+static func trim_unused() -> int:
+	var probe := {"p": StandardMaterial3D.new()}
+	var pv: Variant = probe["p"]   # (read the same way as the entries below: the local holds one ref)
+	var only_dict := (pv as RefCounted).get_reference_count()
+	var n := 0
+	_mx.lock()
+	for k in _cache.keys():
+		var v: Variant = _cache[k]
+		if v is Material and (v as RefCounted).get_reference_count() <= only_dict:
+			_cache.erase(k)
+			n += 1
+	_mx.unlock()
+	return n
