@@ -298,6 +298,22 @@ static func _build_local(room: Dictionary, size: Vector3, parent: Node3D, m: Dic
 			cl.light_specular = 0.3
 			cl.light_volumetric_fog_energy = 0.0
 			parent.add_child(cl)
+			# window-less room with SDFGI (the apartment hallway on High): SDFGI replaces the ambient light and
+			# the probe's, and a closed box gets almost none: its walls rendered near black (60-70 % of the picture
+			# under 5 % luma; Medium and Low were fine). A soft unshadowed fill stands in; it hangs under the first
+			# ceiling lamp so the wall switch turns it off with the lamps.
+			if i == 0 and not windowed and gi_on and not off("fill"):
+				var gf := OmniLight3D.new()
+				gf.name = "GIFill"
+				gf.position = Vector3(0, size.y * 0.62, 0) - cl.position
+				gf.omni_range = maxf(size.x, size.z) * 1.3
+				gf.omni_attenuation = 0.2
+				gf.light_color = (m.amb_col as Color).lerp(Color(1.0, 0.86, 0.72), 0.5)
+				gf.light_energy = float(m.get("gi_fill", 1.2)) * float(m.amb_e)
+				gf.light_specular = 0.0
+				gf.light_volumetric_fog_energy = 0.0
+				gf.shadow_enabled = false
+				cl.add_child(gf)
 	# ceiling glow stars: brighter at night (shared cached material, set on every build)
 	Mats.emissive(Color(0.92, 1.0, 0.78), 0.55).emission_energy_multiplier = m.stars_glow
 	if not off("lamps"):
