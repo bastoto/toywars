@@ -8,31 +8,7 @@
 	"time_of_day": "morning",
 	"start": "living_room.door",
 	"hours": 2.0,
-	"toys": [
-		{
-			"id": "wobble",
-			"type": "knight",
-			"name": "Sir Wobblesworth",
-			"name_fr": "Sire Bancal",
-			"marker": "living_room.toy_chest",
-			"offset": [
-				0,
-				0,
-				-8
-			]
-		},
-		{
-			"id": "bramble",
-			"type": "teddy",
-			"name": "Bramble",
-			"marker": "living_room.start",
-			"offset": [
-				-10,
-				0,
-				-4
-			]
-		}
-	],
+	"toys": [],
 	"first_quest": "c6_party",
 	"quests": [
 		{
@@ -103,6 +79,12 @@
 							"do": "unlock_toy",
 							"kind": "knight",
 							"name": "Sir Wobblesworth"
+						}
+					],
+					"on_start": [
+						{
+							"do": "start_quest",
+							"id": "c6_wobble"
 						}
 					]
 				},
@@ -202,7 +184,13 @@
 					"kind": "teddy",
 					"toy": "bramble",
 					"text": "The next piece is in Théo's toy box. Ride Bramble: the lid is heavy",
-					"text_fr": "Le morceau suivant est dans le coffre de Théo. Prends le contrôle de Bramble : le couvercle est lourd"
+					"text_fr": "Le morceau suivant est dans le coffre de Théo. Prends le contrôle de Bramble : le couvercle est lourd",
+					"on_start": [
+						{
+							"do": "start_quest",
+							"id": "c6_bramble"
+						}
+					]
 				},
 				{
 					"type": "interact",
@@ -1236,6 +1224,57 @@
 				{
 					"type": "flag",
 					"flag": "c6_gobble_never",
+					"text": "",
+					"text_fr": ""
+				}
+			]
+		},
+		{
+			"id": "c6_wobble",
+			"main": false,
+			"toys": [
+				{
+					"id": "wobble",
+					"type": "knight",
+					"name": "Sir Wobblesworth",
+					"name_fr": "Sire Bancal",
+					"marker": "living_room.toy_chest",
+					"offset": [
+						0,
+						0,
+						-8
+					]
+				}
+			],
+			"objectives": [
+				{
+					"type": "flag",
+					"flag": "c6_wobble_never",
+					"text": "",
+					"text_fr": ""
+				}
+			]
+		},
+		{
+			"id": "c6_bramble",
+			"main": false,
+			"toys": [
+				{
+					"id": "bramble",
+					"type": "teddy",
+					"name": "Bramble",
+					"marker": "living_room.start",
+					"offset": [
+						-10,
+						0,
+						-4
+					]
+				}
+			],
+			"objectives": [
+				{
+					"type": "flag",
+					"flag": "c6_bramble_never",
 					"text": "",
 					"text_fr": ""
 				}
