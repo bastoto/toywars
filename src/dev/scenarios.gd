@@ -154,10 +154,21 @@ func sc_bots(dev: Node) -> void:
 	while t < dur:
 		await dev.wait(1.0)
 		t += 1.0 * Engine.time_scale
-		me.trooper.invulnerable_time = 9999.0 if me.trooper else 0.0
+		if not is_instance_valid(m) or m.is_over():
+			dev.log_line("t=%.0f match over" % t)
+			break
+		if is_instance_valid(me.trooper):
+			me.trooper.invulnerable_time = 9999.0
 		for p in m.participants:
 			if p.is_bot and p.pawn and p.pawn.is_toy:
 				possessions[p.pawn.kind] = possessions.get(p.pawn.kind, 0) + 1
+		if m.mode is ModeCTF:
+			# flag runs: where the carrier is and how they're doing (bot CTF tuning)
+			for f in (m.mode as ModeCTF).flags:
+				var cp: Participant = f.carrier
+				if f.state == "carried" and cp and is_instance_valid(cp.pawn):
+					var own: Dictionary = (m.mode as ModeCTF).flags[1 - int(f.team)]
+					dev.log_line("ctf t=%.0f %s carries: %.0f from home, hp %.0f%%, own flag %s" % [t, cp.name, cp.pawn.global_position.distance_to(own.home), cp.pawn.health_ratio() * 100.0, own.state])
 		if int(t) % 10 == 0 or t >= dur:
 			var c: Array = cams[shot_i % cams.size()]
 			dev.camera_at(0, c[0], c[1])
@@ -166,14 +177,16 @@ func sc_bots(dev: Node) -> void:
 			dev.log_line("t=%.0f fps=%d  %s | %s" % [t, Engine.get_frames_per_second(), m.mode.hud_text(me), m.mode.status_text(me)])
 			shot_i += 1
 	Engine.time_scale = 1.0
+	if not is_instance_valid(m):
+		return
 	var lines: Array[String] = []
 	for p in m.participants:
-		lines.append("%s team=%d k=%d d=%d pawn=%s" % [p.name, p.team, p.kills, p.deaths, p.pawn.kind if p.pawn else "-"])
+		lines.append("%s team=%d k=%d d=%d pawn=%s" % [p.name, p.team, p.kills, p.deaths, p.pawn.kind if is_instance_valid(p.pawn) else "-"])
 	dev.log_line("\n".join(lines))
 	dev.log_line("score: %s  possession-seconds: %s" % [m.mode.hud_text(me), possessions])
 	# follow a bot in third person for a final gameplay-like shot
 	for p in m.participants:
-		if p.is_bot and p.pawn:
+		if p.is_bot and is_instance_valid(p.pawn) and not m.is_over():
 			m.views[0].rig.participant = p
 			break
 	dev.camera_release(0)

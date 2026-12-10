@@ -16,6 +16,7 @@ var _last_seen_pos := Vector3.ZERO
 var _goal := Vector3.ZERO
 var _goal_kind := "roam"
 var _goal_urgent := false
+var _goal_carry := false ## carrying the flag: run, only shoot what's in the way
 var _goal_toy: Pawn = null
 var _path := PackedVector3Array()
 var _path_i := 0
@@ -117,6 +118,7 @@ func _think(me: Pawn) -> void:
 	if not obj.is_empty() and obj.has("eject_near") and in_toy and me.global_position.distance_to(obj.pos) < float(obj.eject_near):
 		_want_possess = true # hop out: objectives (flags) are taken on foot
 	_goal_urgent = false
+	_goal_carry = obj.get("carry", false)
 	if not obj.is_empty() and obj.get("urgent", false):
 		_set_goal(obj.pos, "objective")
 		_goal_urgent = true
@@ -262,7 +264,7 @@ func fill_input(pawn: Pawn, out: InputState, delta: float) -> void:
 func _update_stuck(me: Pawn, delta: float) -> void:
 	var moved := me.global_position.distance_to(_last_pos)
 	_last_pos = me.global_position
-	if moved < 1.5 * delta and _goal_kind != "target":
+	if moved < 1.5 * delta and _goal_kind != "target" and me.global_position.distance_to(_goal) > 2.5:
 		_stuck_t += delta
 	else:
 		_stuck_t = maxf(_stuck_t - delta * 2.0, 0.0)
@@ -325,6 +327,12 @@ func _drive_walker(me: Pawn, out: InputState, delta: float) -> void:
 				_want_possess = true
 				_toy_time = 0.0
 	var fighting := _target != null and _target_seen_t < 0.6
+	if fighting and _goal_kind == "objective" and _goal_urgent and move_dir != Vector3.ZERO:
+		# on a mission (flag run, flag carry): don't turn round to duel, only shoot what's ahead and keep sprinting
+		var tdir := _target.global_position - me.global_position
+		tdir.y = 0.0
+		if tdir.length() > 0.1 and move_dir.angle_to(tdir.normalized()) > (0.8 if _goal_carry else 1.2):
+			fighting = false
 	if fighting:
 		var tp := _target_point(me)
 		if me.kind == "teddy":
@@ -392,7 +400,7 @@ func _drive_walker(me: Pawn, out: InputState, delta: float) -> void:
 			var fwd := Vector3(-sin(aim_yaw), 0, -cos(aim_yaw))
 			var right := Vector3(cos(aim_yaw), 0, -sin(aim_yaw))
 			out.move = Vector2(move_dir.dot(right), move_dir.dot(fwd)).limit_length(1.0)
-			out.sprint = dist_goal > 15.0
+			out.sprint = dist_goal > (3.0 if _goal_urgent else 15.0)
 		aim_pitch = lerpf(aim_pitch, 0.0, delta * 2.0)
 	if _unstuck_t > 0.0:
 		out.jump = true

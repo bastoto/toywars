@@ -232,24 +232,58 @@ func bot_objective(bot: Participant) -> Dictionary:
 	var pos: Vector3 = bot.pawn.global_position if bot.pawn and is_instance_valid(bot.pawn) else own.home
 	var in_toy: bool = bot.pawn != null and is_instance_valid(bot.pawn) and bot.pawn.is_toy
 	var role := bot.id % 3     # 0 = runner (on foot), 1 = defender, 2 = rider (uses toys)
-	# carrying: run home
+	# carrying: run home (no fighting on the way: "carry" makes the bot sprint and only shoot what's ahead)
 	if enemy.carrier == bot:
-		return {"pos": own.home, "urgent": true}
+		return {"pos": own.home, "urgent": true, "carry": true}
+	# we hold their flag but they hold ours: nobody can score until ours is back, so everyone goes for it
+	var we_hold: bool = enemy.state == "carried" and enemy.carrier != null and (enemy.carrier as Participant).team == bot.team
 	# our flag is lying on the floor: whoever is near goes to return it
-	if own.state == "dropped" and (role == 1 or pos.distance_to(own.pos) < 35.0):
+	if own.state == "dropped" and (role == 1 or we_hold or pos.distance_to(own.pos) < 35.0):
 		return {"pos": own.pos, "urgent": true, "eject_near": 4.0}
 	# our flag was stolen: defenders and anyone close chase the thief
 	if own.state == "carried" and own.carrier and own.carrier.pawn and is_instance_valid(own.carrier.pawn):
 		var thief: Vector3 = (own.carrier.pawn as Pawn).global_position
-		if role == 1 or pos.distance_to(thief) < 40.0:
+		if role == 1 or we_hold or pos.distance_to(thief) < 40.0:
 			return {"pos": thief, "urgent": true}
 	if role == 1:
-		return {"pos": own.home + Vector3(randf_range(-7, 7), 0, randf_range(-7, 7))}
+		# guard: a fixed post per bot (not a new random point every think), a little out from the flag
+		var a := float(bot.id) * 2.39996
+		return {"pos": own.home + Vector3(cos(a), 0, sin(a)) * 6.0}
 	# a teammate has their flag: escort
-	if enemy.state == "carried" and enemy.carrier and enemy.carrier.pawn and is_instance_valid(enemy.carrier.pawn):
-		return {"pos": (enemy.carrier.pawn as Pawn).global_position + Vector3(randf_range(-6, 6), 0, randf_range(-6, 6))}
+	if we_hold and enemy.carrier.pawn and is_instance_valid(enemy.carrier.pawn):
+		return {"pos": (enemy.carrier.pawn as Pawn).global_position + Vector3(float(bot.id % 5) - 2.0, 0, float(bot.id % 3) - 1.0) * 3.0}
 	var target: Vector3 = enemy.pos if enemy.state == "dropped" else enemy.home
 	# riders take a toy there, then hop out next to the flag
+	if role == 2 and in_toy:
+		return {"pos": target, "urgent": true, "eject_near": 7.0}
+	# don't walk into their defence alone: wait at the edge of their base for a teammate (a few seconds at most)
+	var d_flag := pos.distance_to(target)
+	if enemy.state == "home" and not in_toy and d_flag < STAGE_FAR and d_flag > STAGE_NEAR:
+		var since: float = _stage_since.get(bot.id, -1.0)
+		if since < 0.0:
+			since = m.elapsed
+			_stage_since[bot.id] = since
+		if m.elapsed - since < STAGE_WAIT and _buddies_near(bot, pos, 14.0) == 0:
+			return {"pos": pos, "urgent": false, "stage": true}
+	elif d_flag >= STAGE_FAR:
+		_stage_since.erase(bot.id)
 	if role == 2:
-		return {"pos": target, "urgent": in_toy, "eject_near": 7.0}
+		return {"pos": target, "urgent": false, "eject_near": 7.0}
 	return {"pos": target, "urgent": true, "eject_near": 7.0}
+
+
+const STAGE_FAR := 42.0  ## attackers gather this far from the enemy flag...
+const STAGE_NEAR := 24.0 ## ...until they are this close (then they commit)
+const STAGE_WAIT := 6.0  ## seconds an attacker waits for a buddy before going alone
+var _stage_since := {}
+
+
+## Living teammates (not defenders guarding home) within r of pos.
+func _buddies_near(bot: Participant, pos: Vector3, r: float) -> int:
+	var n := 0
+	for p in m.participants:
+		if p == bot or p.team != bot.team or p.pawn == null or not is_instance_valid(p.pawn) or not p.pawn.alive:
+			continue
+		if p.pawn.global_position.distance_to(pos) < r:
+			n += 1
+	return n
