@@ -90,8 +90,13 @@
 				},
 				{
 					"who": "pip",
-					"en": "Then I'll tell you stories. I've got a lot now. A knight with his visor up. A robot who counts peas. A cat who can be distracted by fish.",
-					"fr": "Alors je te raconterai des histoires. J'en ai plein maintenant. Un chevalier visière levée. Un robot qui compte les petits pois. Un chat qu'on distrait avec des poissons."
+					"en": "Then I'll tell you stories. I've got a lot now. A knight with his visor up.",
+					"fr": "Alors je te raconterai des histoires. J'en ai plein maintenant. Un chevalier visière levée."
+				},
+				{
+					"who": "pip",
+					"en": "A robot who counts peas. A cat who can be distracted by fish.",
+					"fr": "Un robot qui compte les petits pois. Un chat qu'on distrait avec des poissons."
 				},
 				{
 					"who": "lumen_named",

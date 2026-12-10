@@ -304,8 +304,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "Bramble... when I gave you the spark, something went with it. I can't remember the smell of the toy shop any more. Is that bad?",
-				"fr": "Bramble... quand je t'ai donné l'étincelle, quelque chose est parti avec. Je ne me souviens plus de l'odeur du magasin de jouets. C'est grave ?"
+				"en": "Bramble... when I gave you the spark, something went with it.",
+				"fr": "Bramble... quand je t'ai donné l'étincelle, quelque chose est parti avec."
+			},
+			{
+				"who": "pip",
+				"en": "I can't remember the smell of the toy shop any more. Is that bad?",
+				"fr": "Je ne me souviens plus de l'odeur du magasin de jouets. C'est grave ?"
 			},
 			{
 				"who": "bramble",
@@ -434,8 +439,13 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "Click. Just the fridge hum and the blue clock on the oven. And two shapes by the table, glowing cold. They didn't notice the light go. They're looking for light, not for us.",
-				"fr": "Clic. Juste le ronron du frigo et l'horloge bleue du four. Et deux formes près de la table, qui brillent froid. Ils n'ont pas remarqué la lumière s'éteindre. Ils cherchent de la lumière, pas nous."
+				"en": "Click. Just the fridge hum and the blue clock on the oven. And two shapes by the table, glowing cold.",
+				"fr": "Clic. Juste le ronron du frigo et l'horloge bleue du four. Et deux formes près de la table, qui brillent froid."
+			},
+			{
+				"who": "pip",
+				"en": "They didn't notice the light go. They're looking for light, not for us.",
+				"fr": "Ils n'ont pas remarqué la lumière s'éteindre. Ils cherchent de la lumière, pas nous."
 			}
 		]
 	},
@@ -594,8 +604,13 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Nobody throws anything away in this family, Pip. Not jars, not lamps, not bears who smell of soap. Mmm. Hush keeps this one safe. I think he's been waiting for someone to show it to.",
-				"fr": "Dans cette famille, on ne jette rien, Pip. Ni les pots, ni les lampes, ni les ours qui sentent le savon. Mmm. Chut garde celui-là en sécurité. Je crois qu'il attendait quelqu'un à qui le montrer."
+				"en": "Nobody throws anything away in this family, Pip. Not jars, not lamps, not bears who smell of soap.",
+				"fr": "Dans cette famille, on ne jette rien, Pip. Ni les pots, ni les lampes, ni les ours qui sentent le savon."
+			},
+			{
+				"who": "bramble",
+				"en": "Mmm. Hush keeps this one safe. I think he's been waiting for someone to show it to.",
+				"fr": "Mmm. Chut garde celui-là en sécurité. Je crois qu'il attendait quelqu'un à qui le montrer."
 			}
 		]
 	},
@@ -644,8 +659,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "He's pointing down. Low. Under the table, along the skirting, to the cat flap. Lesson three: grown-ups look at eye height. Dimmed look at the light. Nobody looks at the floor.",
-				"fr": "Il montre le bas. Au ras du sol. Sous la table, le long de la plinthe, jusqu'à la chatière. Troisième leçon : les grands regardent à hauteur d'yeux. Les assombris regardent la lumière. Personne ne regarde par terre."
+				"en": "He's pointing down. Low. Under the table, along the skirting, to the cat flap.",
+				"fr": "Il montre le bas. Au ras du sol. Sous la table, le long de la plinthe, jusqu'à la chatière."
+			},
+			{
+				"who": "pip",
+				"en": "Lesson three: grown-ups look at eye height. Dimmed look at the light. Nobody looks at the floor.",
+				"fr": "Troisième leçon : les grands regardent à hauteur d'yeux. Les assombris regardent la lumière. Personne ne regarde par terre."
 			}
 		]
 	},
@@ -699,8 +719,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "He's miming a fish. Swimming. Then pointing at the TV. Lesson five: don't fight what's bigger. Give it something it loves more than you.",
-				"fr": "Il mime un poisson. Qui nage. Puis il montre la télé. Cinquième leçon : on ne combat pas ce qui est plus gros. On lui donne quelque chose qu'il aime plus que toi."
+				"en": "He's miming a fish. Swimming. Then pointing at the TV.",
+				"fr": "Il mime un poisson. Qui nage. Puis il montre la télé."
+			},
+			{
+				"who": "pip",
+				"en": "Lesson five: don't fight what's bigger. Give it something it loves more than you.",
+				"fr": "Cinquième leçon : on ne combat pas ce qui est plus gros. On lui donne quelque chose qu'il aime plus que toi."
 			}
 		]
 	},

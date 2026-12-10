@@ -429,8 +429,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "'SAM: this is NOT a snack. Love, Inès.' And under it, in different handwriting: 'Just one candle? - S.' And under that: 'NO.'",
-				"fr": "« SAM : ce n'est PAS un goûter. Bisous, Inès. » Et en dessous, d'une autre écriture : « Juste une bougie ? - S. » Et encore en dessous : « NON. »"
+				"en": "'SAM: this is NOT a snack.",
+				"fr": "« SAM : ce n'est PAS un goûter."
+			},
+			{
+				"who": "pip",
+				"en": "Love, Inès.' And under it, in different handwriting: 'Just one candle? - S.' And under that: 'NO.'",
+				"fr": "Bisous, Inès. » Et en dessous, d'une autre écriture : « Juste une bougie ? - S. » Et encore en dessous : « NON. »"
 			},
 			{
 				"who": "bramble",
@@ -649,8 +654,13 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "It's the party. Noa in her paper crown, slightly crooked. Théo eating the wrapping paper. Inès laughing so hard she drops the camera.",
-				"fr": "C'est la fête. Noa dans sa couronne en papier, un peu de travers. Théo qui mange le papier cadeau. Inès qui rit tellement qu'elle fait tomber la caméra."
+				"en": "It's the party. Noa in her paper crown, slightly crooked.",
+				"fr": "C'est la fête. Noa dans sa couronne en papier, un peu de travers."
+			},
+			{
+				"who": "pip",
+				"en": "Théo eating the wrapping paper. Inès laughing so hard she drops the camera.",
+				"fr": "Théo qui mange le papier cadeau. Inès qui rit tellement qu'elle fait tomber la caméra."
 			},
 			{
 				"who": "bramble",
@@ -744,8 +754,13 @@
 		"lines": [
 			{
 				"who": "wobble",
-				"en": "Private. Today you held a table against an army. That is not a private's work. Fetch me a wooden spoon: there is a ceremony that must be done properly.",
-				"fr": "Soldat. Aujourd'hui, tu as tenu une table contre une armée. Ce n'est pas le travail d'un soldat. Va me chercher une cuillère en bois : il y a une cérémonie qui doit être faite dans les règles."
+				"en": "Private. Today you held a table against an army. That is not a private's work.",
+				"fr": "Soldat. Aujourd'hui, tu as tenu une table contre une armée. Ce n'est pas le travail d'un soldat."
+			},
+			{
+				"who": "wobble",
+				"en": "Fetch me a wooden spoon: there is a ceremony that must be done properly.",
+				"fr": "Va me chercher une cuillère en bois : il y a une cérémonie qui doit être faite dans les règles."
 			},
 			{
 				"who": "brick",
@@ -864,8 +879,13 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "A paper crown, taped back together. Eight candles, a bit bent. Forty-three crumbs. And a bit of everyone's fingerprints in the icing.",
-				"fr": "Une couronne en papier, recollée au scotch. Huit bougies, un peu tordues. Quarante-trois miettes. Et un peu des empreintes de tout le monde dans le glaçage."
+				"en": "A paper crown, taped back together. Eight candles, a bit bent.",
+				"fr": "Une couronne en papier, recollée au scotch. Huit bougies, un peu tordues."
+			},
+			{
+				"who": "pip",
+				"en": "Forty-three crumbs. And a bit of everyone's fingerprints in the icing.",
+				"fr": "Quarante-trois miettes. Et un peu des empreintes de tout le monde dans le glaçage."
 			},
 			{
 				"who": "bramble",

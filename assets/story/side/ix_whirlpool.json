@@ -89,8 +89,13 @@
 				},
 				{
 					"who": "corkbeard",
-					"en": "Then I'll tell you a secret, Private: the legend was mine. I made it up the night I lost my hat down the plughole. A captain doesn't lose hats. He loses them to monsters.",
-					"fr": "Alors je vais te confier un secret, soldat : la légende, c'est moi qui l'ai inventée. Le soir où j'ai perdu mon chapeau dans la bonde. Un capitaine ne perd pas son chapeau. Il se le fait voler par des monstres."
+					"en": "Then I'll tell you a secret, Private: the legend was mine.",
+					"fr": "Alors je vais te confier un secret, soldat : la légende, c'est moi qui l'ai inventée."
+				},
+				{
+					"who": "corkbeard",
+					"en": "I made it up the night I lost my hat down the plughole. A captain doesn't lose hats. He loses them to monsters.",
+					"fr": "Le soir où j'ai perdu mon chapeau dans la bonde. Un capitaine ne perd pas son chapeau. Il se le fait voler par des monstres."
 				},
 				{
 					"who": "coco",
