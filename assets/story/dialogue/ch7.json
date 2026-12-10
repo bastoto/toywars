@@ -501,5 +501,250 @@
 				"fr": "Laisse-moi faire une chose utile ce soir. Les soldats ne grimpent pas aux tuyaux. Les singes, si. ... Sans bruit. J'ai scotché mes cymbales."
 			}
 		]
+	},
+	"c7_ram": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "A pile of Dimmed at the foot of the cabinet. Somebody stacked them like sandbags. In, Private. I came out of retirement for this.",
+				"fr": "Un tas d'assombris au pied du buffet. Quelqu'un les a empilés comme des sacs de sable. Monte, soldat. Je suis sorti de ma retraite pour ça."
+			}
+		]
+	},
+	"c7_ram_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "Path's clear. From here it's up, and tanks don't do up. ...Bring her back warm, Private. That's an order from a lower rank.",
+				"fr": "Le passage est libre. À partir d'ici, ça monte, et les chars ne montent pas. ... Ramène-la au chaud, soldat. C'est un ordre d'un grade inférieur."
+			}
+		]
+	},
+	"c7_mem1": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "Do you know the first night? A storm. Inès was six. Every flash, she counted, like her father taught her. She got to three and hid under the blanket.",
+				"fr": "Tu connais la première nuit ? Un orage. Inès avait six ans. À chaque éclair, elle comptait, comme son père lui avait appris. Elle arrivait à trois et se cachait sous la couverture."
+			},
+			{
+				"who": "lumen_named",
+				"en": "Jules wound me and set me by her bed, and she came out from under the blanket. Just her eyes. Then her nose. Then all of her.",
+				"fr": "Jules m'a remontée et posée près de son lit, et elle est sortie de sous la couverture. Juste les yeux. Puis le nez. Puis tout entière."
+			},
+			{
+				"who": "pip",
+				"en": "You kept her brave.",
+				"fr": "Tu l'as rendue courageuse."
+			},
+			{
+				"who": "lumen_named",
+				"en": "I kept her company. It is not the same thing. It took me forty years to learn that.",
+				"fr": "Je lui ai tenu compagnie. Ce n'est pas la même chose. Il m'a fallu quarante ans pour l'apprendre."
+			}
+		]
+	},
+	"c7_mem2": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "Do you know what STORAGE means, little soldier? It means 'later'. And 'later' is a place where nobody ever goes.",
+				"fr": "Tu sais ce que veut dire RANGEMENT, petit soldat ? Ça veut dire « plus tard ». Et « plus tard », c'est un endroit où personne ne va jamais."
+			},
+			{
+				"who": "lumen_named",
+				"en": "I have heard the boxes up here. The roller skates. The cot. The tape player. Nobody winds them. Nobody even remembers they ran.",
+				"fr": "J'ai entendu les boîtes, là-haut. Les patins à roulettes. Le berceau. Le lecteur de cassettes. Personne ne les remonte. Personne ne se souvient même qu'ils marchaient."
+			},
+			{
+				"who": "pip",
+				"en": "Noa drew you. Last week. 'MY MOON.' In crayon. She coloured you yellow so hard she broke the crayon.",
+				"fr": "Noa t'a dessinée. La semaine dernière. « MA LUNE ». Au crayon. Elle t'a coloriée en jaune si fort qu'elle a cassé le crayon."
+			},
+			{
+				"who": "lumen_named",
+				"en": "...Then why does it still feel like going dark?",
+				"fr": "... Alors pourquoi ai-je encore l'impression de m'éteindre ?"
+			}
+		]
+	},
+	"c7_boxes": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Boxes. 'INES - SKATES.' 'BABY - COT.' 'JULES - TOOLS - DO NOT THROW AWAY', underlined three times.",
+				"fr": "Des boîtes. « INÈS - PATINS. » « BÉBÉ - BERCEAU. » « JULES - OUTILS - NE PAS JETER », souligné trois fois."
+			},
+			{
+				"who": "pip",
+				"en": "Nobody throws anything away in this family. They just put it up high, where it's safe and a bit sad.",
+				"fr": "Personne ne jette rien dans cette famille. Ils mettent juste les choses en hauteur, là où c'est à l'abri et un peu triste."
+			},
+			{
+				"who": "bramble",
+				"en": "Bramble to Pip. Then she was never going in the bin. Tell her that. Over.",
+				"fr": "Bramble à Pip. Alors elle n'allait jamais finir à la poubelle. Dis-lui ça. Terminé."
+			}
+		]
+	},
+	"c7_book": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "'The Moon Who Was Afraid of the Dark.' The cover's held on with tape. Inside, in big wobbly letters: INÈS. And under it, in smaller ones: NOA.",
+				"fr": "« La lune qui avait peur du noir. » La couverture tient avec du scotch. Dedans, en grosses lettres tremblées : INÈS. Et en dessous, plus petit : NOA."
+			},
+			{
+				"who": "bramble",
+				"en": "Inès read it to her every night for a year. The moon in the story hides behind the clouds because she thinks nobody needs her. Then a little girl calls her name.",
+				"fr": "Inès le lui a lu tous les soirs pendant un an. La lune de l'histoire se cache derrière les nuages parce qu'elle croit que personne n'a besoin d'elle. Et puis une petite fille l'appelle par son nom."
+			},
+			{
+				"who": "pip",
+				"en": "How does it end?",
+				"fr": "Ça finit comment ?"
+			},
+			{
+				"who": "bramble",
+				"en": "The last page is torn out. Noa tore it when she was two. Nobody's sure any more. Mmm. Maybe that's tonight's job.",
+				"fr": "La dernière page est déchirée. Noa l'a arrachée à deux ans. Plus personne n'est sûr. Mmm. C'est peut-être le travail de ce soir."
+			}
+		]
+	},
+	"c7_goodnight": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Goodnight, Noa. You were eight all day. You did it very well.",
+				"fr": "Bonne nuit, Noa. Tu as eu huit ans toute la journée. Tu l'as très bien fait."
+			},
+			{
+				"who": "pip",
+				"en": "I'm going to get your moon. She's scared. That's all. Being scared isn't the same as being bad. You taught me that, when you checked under the bed and then said hello to whatever was there.",
+				"fr": "Je vais chercher ta lune. Elle a peur. C'est tout. Avoir peur, ce n'est pas être méchant. C'est toi qui me l'as appris, quand tu regardais sous le lit et que tu disais bonjour à ce qu'il y avait dessous."
+			},
+			{
+				"who": "skylark",
+				"en": "She's smiling in her sleep. That counts as permission. Let's go.",
+				"fr": "Elle sourit en dormant. Ça compte comme une permission. On y va."
+			}
+		]
+	},
+	"c7_search": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Bramble to Pip. Before you cross, the hall has things in it the Dimmed don't know about. Grown-up things. Warm things. Over.",
+				"fr": "Bramble à Pip. Avant de traverser, le couloir cache des choses que les assombris ne connaissent pas. Des choses de grands. Des choses chaudes. Terminé."
+			}
+		]
+	},
+	"c7_valve": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "clash",
+				"en": "Pipes clanking! That's warm going up! Nothing cold will sit on that radiator now. Clash climbs it in four seconds. Three, if you clap.",
+				"fr": "Les tuyaux cognent ! C'est le chaud qui monte ! Rien de froid ne restera sur ce radiateur. Clash le grimpe en quatre secondes. Trois, si tu applaudis."
+			}
+		]
+	},
+	"c7_pocket": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Noa's raincoat. In the pocket: a conker, a bus ticket, and a little brass key. Too small for a door.",
+				"fr": "L'imperméable de Noa. Dans la poche : un marron, un ticket de bus, et une petite clé en laiton. Trop petite pour une porte."
+			},
+			{
+				"who": "bramble",
+				"en": "That's a spare. Lumen's spare winding key. Grandpa gave it to Inès, and Inès gave it to Noa, and Noa put it in a pocket and forgot it. Like you do with things you're sure you'll always have.",
+				"fr": "C'est un double. La clé de secours de Lumen. Papi l'a donnée à Inès, Inès l'a donnée à Noa, et Noa l'a mise dans une poche et l'a oubliée. Comme on fait avec les choses qu'on est sûr de toujours avoir."
+			},
+			{
+				"who": "pip",
+				"en": "Then she was never meant to stay up there. Somebody always had the key.",
+				"fr": "Alors elle n'a jamais été censée rester là-haut. Quelqu'un avait toujours la clé."
+			}
+		]
+	},
+	"c7_receipt": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Screwdrivers. String. And a yellow card, folded in four: 'Moon lamp. Repaired, 1987. Repaired, 1995. Repaired, 2009. Not for the bin. J.'",
+				"fr": "Des tournevis. De la ficelle. Et une carte jaune, pliée en quatre : « Lampe lune. Réparée, 1987. Réparée, 1995. Réparée, 2009. Pas pour la poubelle. J. »"
+			},
+			{
+				"who": "wobble",
+				"en": "Three times mended. Like my shield. A thing that's been mended three times is not old, Private. It's loved on purpose.",
+				"fr": "Réparée trois fois. Comme mon bouclier. Une chose réparée trois fois n'est pas vieille, soldat. Elle est aimée exprès."
+			}
+		]
+	},
+	"c7_tour": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "The hall. I haven't seen it in... I don't know. Up here, time is just dust. Is it still the same green rug?",
+				"fr": "Le couloir. Je ne l'ai pas vu depuis... je ne sais pas. Ici, le temps, c'est juste de la poussière. C'est toujours le même tapis vert ?"
+			},
+			{
+				"who": "skylark",
+				"en": "Climb aboard, Pip. Let's show her. Slowly. A moon should see everything, slowly.",
+				"fr": "Monte, Pip. On lui montre. Doucement. Une lune doit tout voir, doucement."
+			}
+		]
+	},
+	"c7_tour_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "The rug is the same. The coats are new. And the toys on the floor, waking up. They are all looking at me, and none of them are afraid.",
+				"fr": "Le tapis est le même. Les manteaux sont nouveaux. Et les jouets par terre, qui se réveillent. Ils me regardent tous, et aucun n'a peur."
+			},
+			{
+				"who": "skylark",
+				"en": "That's what it looks like from the outside, Lumen. From up high. I've only just found out, too.",
+				"fr": "C'est à ça que ça ressemble, vu de dehors, Lumen. De là-haut. Moi aussi, je viens juste de le découvrir."
+			}
+		]
+	},
+	"c7_mem3": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "lumen_named",
+				"en": "Little soldier. When Inès went away to school, she wrote me a letter. A real one, with a stamp. Jules read it to me, because lamps can't read.",
+				"fr": "Petit soldat. Quand Inès est partie en pension, elle m'a écrit une lettre. Une vraie, avec un timbre. Jules me l'a lue, parce que les lampes ne savent pas lire."
+			},
+			{
+				"who": "lumen_named",
+				"en": "'Dear Moon. I am not scared at night any more. Please look after the next one.' I thought it meant goodbye. I put myself in the box so I wouldn't have to hear it again.",
+				"fr": "« Chère Lune. Je n'ai plus peur la nuit. S'il te plaît, occupe-toi du prochain. » J'ai cru que ça voulait dire adieu. Je me suis mise dans la boîte pour ne plus l'entendre."
+			},
+			{
+				"who": "pip",
+				"en": "It wasn't goodbye. It was a job. The next one is asleep in there, with your book on her shelf.",
+				"fr": "Ce n'était pas un adieu. C'était un travail. La prochaine dort là-dedans, avec ton livre sur son étagère."
+			},
+			{
+				"who": "lumen_named",
+				"en": "...Then I had better be there when she wakes up.",
+				"fr": "... Alors je ferais bien d'être là quand elle se réveillera."
+			}
+		]
 	}
 }

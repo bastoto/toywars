@@ -500,5 +500,170 @@
 				"fr": "Samedi. On a jusqu'à samedi."
 			}
 		]
+	},
+	"c2_rush_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Warning. Large feet. Pattern: counter, stove, counter, fridge. Speed: hungry.",
+				"fr": "Alerte. Grands pieds. Trajet : plan de travail, cuisinière, plan de travail, frigo. Vitesse : affamé."
+			},
+			{
+				"who": "pip",
+				"en": "Then we time it. Move when he turns to the pans.",
+				"fr": "Alors on compte. On bouge quand il se tourne vers les casseroles."
+			}
+		]
+	},
+	"c2_rush_ping": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Ping. He goes to the microwave. Every time. Humans are very predictable around food.",
+				"fr": "Ding. Il va au micro-ondes. À chaque fois. Les humains sont très prévisibles quand il y a de la nourriture."
+			}
+		]
+	},
+	"c2_rush_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Made it. He never saw a thing.",
+				"fr": "Réussi. Il n'a rien vu."
+			},
+			{
+				"who": "seven",
+				"en": "He saw a sock. I told him I was a sock. Telepathically.",
+				"fr": "Il a vu une chaussette. Je lui ai dit que j'étais une chaussette. Par télépathie."
+			}
+		]
+	},
+	"c2_x_recipe": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "A recipe card, stained. Grandma's handwriting, with Grandpa's notes in the margin.",
+				"fr": "Une fiche de recette, tachée. L'écriture de Mamie, avec les notes de Papi dans la marge."
+			}
+		]
+	},
+	"c2_x_magnet": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Noa's first drawing of the family. Everyone is a potato. Grandpa is the tallest potato.",
+				"fr": "Le premier dessin de la famille par Noa. Tout le monde est une pomme de terre. Papi est la plus grande."
+			}
+		]
+	},
+	"c2_x_jar": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A soldier in the pasta jar! How long have you been in here?",
+				"fr": "Un soldat dans le bocal de pâtes ! Depuis combien de temps tu es là-dedans ?"
+			}
+		]
+	},
+	"c2_catnap_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The cat. Asleep. Mostly.",
+				"fr": "Le chat. Endormi. Presque."
+			},
+			{
+				"who": "seven",
+				"en": "Its ears turn toward sound before its eyes open. Move when the ears face away.",
+				"fr": "Ses oreilles se tournent vers le bruit avant que ses yeux s'ouvrent. Bouge quand ses oreilles regardent ailleurs."
+			}
+		]
+	},
+	"c2_catnap_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Through. It sighed in its sleep. I think it was dreaming about us.",
+				"fr": "Passé. Il a soupiré dans son sommeil. Je crois qu'il rêvait de nous."
+			},
+			{
+				"who": "seven",
+				"en": "Dreaming of being stepped past by a brave soldier. A good dream.",
+				"fr": "Il rêvait qu'un courageux soldat passait à côté de lui. Un beau rêve."
+			}
+		]
+	},
+	"c2_tea_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Hypothesis: Gobble roars because nobody has been kind to him since the dog left.",
+				"fr": "Hypothèse : Gobble rugit parce que personne n'a été gentil avec lui depuis le départ du chien."
+			},
+			{
+				"who": "pip",
+				"en": "Then we're kind first. Fight second, if we have to.",
+				"fr": "Alors on est gentils d'abord. On se bat ensuite, s'il le faut."
+			}
+		]
+	},
+	"c2_tea_kettle": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Steam. It smells like the mornings when the family was all here.",
+				"fr": "De la vapeur. Ça sent les matins où toute la famille était là."
+			}
+		]
+	},
+	"c2_tea_left": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "...is that for me?",
+				"fr": "... c'est pour moi ?"
+			},
+			{
+				"who": "pip",
+				"en": "It's for whoever's under there.",
+				"fr": "C'est pour celui qui est là-dessous."
+			},
+			{
+				"who": "gobble",
+				"en": "Nobody leaves things for me. I'm the scary one. I'm SUPPOSED to be scary.",
+				"fr": "Personne ne me laisse rien. Je suis celui qui fait peur. Je suis CENSÉ faire peur."
+			}
+		]
+	},
+	"c2_x_cups": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "The good cups. Only for birthdays. One has a chip shaped like a moon.",
+				"fr": "Les belles tasses. Seulement pour les anniversaires. L'une a un éclat en forme de lune."
+			}
+		]
+	},
+	"c2_x_oven": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Grandma's cookie tray is still in here. Burnt at one corner, every time, she says. On purpose, for Grandpa.",
+				"fr": "La plaque à biscuits de Mamie est toujours là. Brûlée dans un coin, à chaque fois, dit-elle. Exprès, pour Papi."
+			}
+		]
 	}
 }

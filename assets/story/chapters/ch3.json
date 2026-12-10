@@ -106,6 +106,44 @@
 				"do": "dialogue",
 				"id": "c3_sink",
 				"once": true
+			},
+			{
+				"do": "dialogue",
+				"id": "c3_x_tap",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bathroom.toilet_roll": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_roll",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bathroom.toilet_lid": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_lid",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bathroom.lid_pad": [
+			{
+				"do": "climb",
+				"marker": "bathroom.vanity_top",
+				"time": 1.2,
+				"sfx": "robot_overheat"
+			}
+		],
+		"bathroom.mirror_cabinet": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_cabinet",
+				"scene": false,
+				"once": true
 			}
 		]
 	},
@@ -350,7 +388,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c3_regatta"
+					"id": "c3_storm"
 				}
 			]
 		},
@@ -563,9 +601,330 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c3_drips"
+				}
+			]
+		},
+		{
+			"id": "c3_storm",
+			"main": true,
+			"title": "Squall",
+			"title_fr": "Le grain",
+			"desc": "Gobble kicked the tap on full: the bath is a storm. Corkbeard's crew is still out on the water.",
+			"desc_fr": "Gobble a ouvert le robinet à fond : le bain est une tempête. L'équipage de Barbe-Bouchon est encore sur l'eau.",
+			"markers": {
+				"bathroom.wave_1": [
+					-25,
+					11.5,
+					-44
+				],
+				"bathroom.wave_2": [
+					-25,
+					11.5,
+					-20
+				],
+				"bathroom.storm_far": [
+					-40,
+					11.5,
+					-32
+				],
+				"bathroom.duck_1": [
+					-12,
+					11.5,
+					-40
+				],
+				"bathroom.duck_2": [
+					-34,
+					11.5,
+					-26
+				]
+			},
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bathroom.tap_bath",
+					"patch": {
+						"on": true
+					}
+				},
+				{
+					"do": "hazard",
+					"id": "wave",
+					"look": "wave",
+					"path": [
+						"bathroom.wave_1",
+						"bathroom.wave_2"
+					],
+					"speed": 9,
+					"radius": 8,
+					"pause": 0.5
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_storm_intro"
+				},
+				{
+					"type": "possess",
+					"text": "Take the helm: ride Corkbeard",
+					"text_fr": "Prends la barre : prends le contrôle de Barbe-Bouchon",
+					"kind": "pirate"
+				},
+				{
+					"type": "evade",
+					"text": "Cross the bath behind the wave, shelter by the rubber ducks",
+					"text_fr": "Traverse le bain derrière la vague, abrite-toi près des canards",
+					"hazard": "wave",
+					"marker": "bathroom.storm_far",
+					"kind": "pirate",
+					"radius": 9,
+					"hides": [
+						"bathroom.duck_1",
+						"bathroom.duck_2"
+					],
+					"hide_radius": 6,
+					"checkpoint": "bathroom.tub_rim",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_storm_crew",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off the ship",
+					"text_fr": "Quitte le navire"
+				},
+				{
+					"type": "interact",
+					"text": "End the storm: pull the bath plug",
+					"text_fr": "Fais cesser la tempête : tire la bonde",
+					"target": "bathroom.plug",
+					"marker": "bathroom.tub_rim",
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "wave"
+						},
+						{
+							"do": "set_state",
+							"id": "bathroom.tap_bath",
+							"patch": {
+								"on": false
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c3_storm_calm",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_bounce"
+				}
+			]
+		},
+		{
+			"id": "c3_bounce",
+			"main": true,
+			"title": "Seven Learns to Fly",
+			"title_fr": "Sept apprend à voler",
+			"desc": "Seven's jets are too weak for the vanity. Coco knows a trick: the toilet lid bounces anything on it when you flush.",
+			"desc_fr": "Les réacteurs de Sept sont trop faibles pour le meuble du lavabo. Coco connaît une astuce : l'abattant fait rebondir tout ce qui est dessus quand on tire la chasse.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_bounce_intro"
+				},
+				{
+					"type": "state",
+					"text": "Shut the toilet lid: a launch pad",
+					"text_fr": "Ferme l'abattant : une rampe de lancement",
+					"target": "bathroom.toilet_lid",
+					"key": "open",
+					"op": "==",
+					"value": false,
+					"marker": "bathroom.toilet_lid"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Seven",
+					"text_fr": "Prends Sept",
+					"kind": "robot"
+				},
+				{
+					"type": "goto",
+					"text": "Seven onto the lid",
+					"text_fr": "Sept sur l'abattant",
+					"marker": "bathroom.toilet_lid",
+					"kind": "robot",
+					"radius": 8
+				},
+				{
+					"type": "interact",
+					"text": "Coco flushes... jump!",
+					"text_fr": "Coco tire la chasse... saute !",
+					"target": "bathroom.lid_pad",
+					"kind": "robot",
+					"marker": "bathroom.toilet_lid"
+				},
+				{
+					"type": "goto",
+					"text": "Land on the vanity",
+					"text_fr": "Atterris sur le meuble du lavabo",
+					"marker": "bathroom.vanity_top",
+					"kind": "robot",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_bounce_land",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Seven",
+					"text_fr": "Descends de Sept"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_regatta"
+				}
+			]
+		},
+		{
+			"id": "c3_drips",
+			"main": true,
+			"title": "Rain on the Vanity",
+			"title_fr": "Pluie sur le lavabo",
+			"desc": "The sink tap drips across the vanity top. Coco's mascara wand is at the far end, past the falling drops.",
+			"desc_fr": "Le robinet du lavabo goutte sur le meuble. Le pinceau de mascara de Coco est à l'autre bout, derrière les gouttes.",
+			"markers": {
+				"bathroom.drip_1": [
+					-55,
+					30,
+					10
+				],
+				"bathroom.drip_2": [
+					-40,
+					30,
+					10
+				],
+				"bathroom.drip_far": [
+					-55,
+					30,
+					20
+				],
+				"bathroom.drip_hide": [
+					-47,
+					30,
+					6
+				]
+			},
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bathroom.tap_sink",
+					"patch": {
+						"on": true
+					}
+				},
+				{
+					"do": "hazard",
+					"id": "drips",
+					"look": "wave",
+					"path": [
+						"bathroom.drip_1",
+						"bathroom.drip_2"
+					],
+					"speed": 7,
+					"radius": 5,
+					"pause": 0.6
+				}
+			],
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Ride Coco",
+					"text_fr": "Prends Coco",
+					"kind": "doll"
+				},
+				{
+					"type": "evade",
+					"text": "Along the vanity between the drips (the soap dish keeps you dry)",
+					"text_fr": "Longe le meuble entre les gouttes (le porte-savon te garde au sec)",
+					"hazard": "drips",
+					"marker": "bathroom.drip_far",
+					"kind": "doll",
+					"radius": 6,
+					"hides": [
+						"bathroom.drip_hide"
+					],
+					"hide_radius": 4,
+					"checkpoint": "bathroom.vanity_top",
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "drips"
+						},
+						{
+							"do": "set_state",
+							"id": "bathroom.tap_sink",
+							"patch": {
+								"on": false
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c3_drips_done",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "sticker:k_bath_wand"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Coco",
+					"text_fr": "Descends de Coco"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c3_steam"
 				}
 			]
+		}
+	],
+	"stub_spots": [
+		{
+			"id": "bathroom.lid_pad",
+			"marker": "bathroom.toilet_lid",
+			"verb": "use",
+			"prompt": "Jump on the lid as it springs",
+			"prompt_fr": "Sauter sur l'abattant quand il rebondit",
+			"requires": [
+				"robot"
+			],
+			"reach": 8.0
 		}
 	]
 }

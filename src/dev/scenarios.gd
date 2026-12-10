@@ -5998,6 +5998,36 @@ func sc_ixmem(dev: Node) -> void:
 				dev.log_line("IXMEM   free %-16s x%-3d -> %.2f MB, %d nodes" % [key, (groups[key] as Array).size(), (b0 - Performance.get_monitor(Performance.MEMORY_STATIC)) / 1048576.0, nn - Performance.get_monitor(Performance.OBJECT_NODE_COUNT)])
 
 
+## A room restored mid-build with its light switch on must come up lit (no add_child error): ch.6 (day),
+## bedroom.light_switch on in the registry, then a story teleport into the bedroom.
+func sc_ixswitch(dev: Node) -> void:
+	var sc = load("res://src/dev/story_scenarios.gd").new()
+	sc.dev = dev
+	var SS = load("res://src/story/story_state.gd")
+	var st = SS.new()
+	st.slot = 2
+	st.chapter = 6
+	st.room = "living_room"
+	st.marker = "living_room.door"
+	st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+	st.save()
+	SS.set_current(null)
+	load("res://src/story/story_launch.gd").start(2, false)
+	await dev.wait(0.5)
+	await sc._attach()
+	Interact.set_state("bedroom.light_switch", {"on": true})
+	sc.d.teleport_to(sc.p.pawn, "bedroom.door")
+	await dev.wait(2.0)
+	var sw = Interact.find("bedroom.light_switch")
+	var lamps: Array = Game.match_node.world_root.find_children("SwitchLamp", "OmniLight3D", true, false)
+	var lit := false
+	for l in lamps:
+		if (l as Node3D).is_visible_in_tree():
+			lit = true
+	dev.log_line("IXSWITCH switch %s on=%s, SwitchLamp nodes %d, lit %s" % ["found" if sw else "MISSING", Interact.get_state("bedroom.light_switch").get("on"), lamps.size(), lit])
+	await dev.shot("switch_bedroom_lit")
+
+
 ## The winding, in real time (not completed by script): ch.7 resumed at the winding objective, the hold driven
 ## through the Interact registry's hold state like a held button, shots spaced through the 4 s.
 func sc_ixwind(dev: Node) -> void:
@@ -6090,6 +6120,9 @@ func sc_ixbeats(dev: Node) -> void:
 		["c6_chase", 6, func(o): return str(o.get("tag", "")) == "c6_thief", 12.0, -1.0],
 		["c7_ambush", 7, func(o): return str(o.get("type", "")) == "survive" and str(o.get("text", "")).begins_with("Hold Noa"), 25.0, -1.0],
 		["c7_clash", 7, func(o): return str(o.get("kind", "")) == "monkey" and str(o.get("type", "")) == "goto", 10.0, -1.0],
+		["c6_video", 6, func(o): return str(o.get("key", "")) == "channel", 8.0, -1.0],
+		["c6_song", 6, func(o): return str(o.get("type", "")) == "sequence" and "piano_key_6" in str(o.get("targets", [])), 8.0, -1.0],
+		["c7_ram", 7, func(o): return str(o.get("tag", "")) == "c7_pile", 8.0, -1.0],
 		["c7_end", 7, func(o): return str(o.get("target", "")) == "hallway.lantern", 115.0, 4.0],
 	]
 	var only := str(dev.args.get("beats", ""))
@@ -6138,6 +6171,7 @@ func sc_ixbeats(dev: Node) -> void:
 				done_by_hand = true
 				var lid := str((quest.objectives[idx] as Dictionary).get("target", ""))
 				Interact.set_locked(lid, false)
+				await dev.wait(1.0) # the key attaches to Lumen once unlocked (Interact polls twice a second)
 				Interact.dev_ignore_range = true
 				var ok: bool = Interact.server_try(sc.p.trooper if sc.p.trooper else sc.p.pawn, lid, "use", true)
 				Interact.dev_ignore_range = false
@@ -6399,6 +6433,23 @@ func sc_story_budget(dev: Node) -> void:
 			var cs: Variant = dir.get("cutscene")
 			if cs and int(cs.get("_i")) >= 0:
 				cs.call("_end")
+		if dev.args.has("inplay"):
+			# in-play worst case: one of every enemy kind the chapter (and its side quests) can spawn, at once
+			var kinds := {}
+			var stack: Array = [ch]
+			while not stack.is_empty():
+				var o: Variant = stack.pop_back()
+				if o is Dictionary:
+					var od: Dictionary = o
+					if od.has("kind") and (str(od.get("do", "")) == "spawn_enemy" or od.has("at")):
+						kinds[str(od.kind)] = true
+					stack.append_array(od.values())
+				elif o is Array:
+					stack.append_array(o)
+			for k in kinds:
+				dir.call("_run_action", {"do": "spawn_enemy", "kind": k, "marker": str(ch.get("start", "hallway.spawn")), "tag": "budget", "count": 1})
+			await dev.wait(3.0)
+			dev.log_line("STORY BUDGET ch%s in-play: enemy kinds %s" % [c, kinds.keys()])
 		dev.ws_now()
 		var mem := Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
 		worst = maxf(worst, mem)

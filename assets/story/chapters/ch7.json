@@ -50,6 +50,12 @@
 			"type": "monkey",
 			"name": "Clash",
 			"marker": "hallway.shoe_rack"
+		},
+		{
+			"id": "brick",
+			"type": "tank",
+			"name": "Brick",
+			"marker": "hallway.from_living"
 		}
 	],
 	"stub_spots": [],
@@ -65,6 +71,28 @@
 			"id": "hallway.door_living_room",
 			"reason": "Shut. The party guests are asleep on the sofa.",
 			"reason_fr": "Fermée. Les invités dorment sur le canapé."
+		},
+		{
+			"do": "set_state",
+			"id": "bedroom.book_6",
+			"patch": {
+				"pulled": false,
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.coat_pocket",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.cabinet_1",
+			"patch": {
+				"open": false
+			}
 		}
 	],
 	"first_quest": "c7_key",
@@ -143,6 +171,47 @@
 					]
 				},
 				{
+					"type": "possess",
+					"kind": "tank",
+					"toy": "brick",
+					"text": "The Dimmed have piled up at the foot of the cabinet. Ride Brick",
+					"text_fr": "Les assombris se sont entassés au pied du buffet. Prends le contrôle de Brique",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c7_ram",
+							"scene": false
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "teddy",
+							"marker": "hallway.cabinet_base",
+							"tag": "c7_pile",
+							"count": 3,
+							"name": "Dimmed teddy",
+							"health": 0.7
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c7_pile",
+					"text": "Ram through the pile",
+					"text_fr": "Fonce dans le tas",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_ram_done",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop out of Brick",
+					"text_fr": "Descends de Brique"
+				},
+				{
 					"type": "goto",
 					"marker": "bedroom.door",
 					"radius": 10,
@@ -194,6 +263,34 @@
 						{
 							"do": "dialogue",
 							"id": "c7_lamp",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "bedroom.book_6",
+					"verb": "pull",
+					"text": "A book sticks out of Noa's shelf, read to bits. Pull it out",
+					"text_fr": "Un livre dépasse de l'étagère de Noa, lu et relu. Tire-le",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_book",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "bedroom.bed",
+					"radius": 16,
+					"text": "Say goodnight to Noa. Quietly",
+					"text_fr": "Dis bonne nuit à Noa. Tout doucement",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_goodnight",
 							"scene": true
 						}
 					]
@@ -270,6 +367,58 @@
 					"type": "unpossess",
 					"text": "Back on foot",
 					"text_fr": "Retour à pied"
+				},
+				{
+					"type": "state",
+					"target": "hallway.radiator_valve",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"marker": "hallway.radiator_valve",
+					"text": "Clash will climb the radiator pipe. Turn the valve: the Dimmed hate warm metal",
+					"text_fr": "Clash va grimper le long du tuyau du radiateur. Tourne la vanne : les assombris détestent le métal chaud",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c7_search",
+							"scene": true
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_valve",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "hallway.coat_pocket",
+					"verb": "open",
+					"text": "Something glints in the pocket of the coat on the floor",
+					"text_fr": "Quelque chose brille dans la poche du manteau par terre",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_pocket",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "hallway.cabinet_1",
+					"verb": "open",
+					"text": "The cabinet's bottom drawer: the one nobody opens",
+					"text_fr": "Le tiroir du bas du buffet : celui que personne n'ouvre",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_receipt",
+							"scene": true
+						}
+					]
 				},
 				{
 					"type": "stealth",
@@ -417,6 +566,20 @@
 						{
 							"do": "teleport",
 							"marker": "hallway.cabinet_top"
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"marker": "hallway.hall_cabinet_top",
+					"radius": 6,
+					"text": "The top of the cabinet. Boxes everywhere. Look around, quietly",
+					"text_fr": "Le haut du buffet. Des boîtes partout. Regarde autour de toi, sans bruit",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_boxes",
+							"scene": true
 						},
 						{
 							"do": "music",
@@ -496,6 +659,11 @@
 						{
 							"do": "clear_enemies",
 							"tag": "beams"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_mem1",
+							"scene": true
 						}
 					]
 				},
@@ -530,6 +698,13 @@
 							"tag": "final",
 							"count": 2,
 							"name": "Dimmed knight"
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_mem2",
+							"scene": true
 						}
 					],
 					"on_start": [
@@ -699,9 +874,76 @@
 					"marker": "hallway.ixc_lumen_wind"
 				},
 				{
+					"type": "possess",
+					"kind": "plane",
+					"toy": "skylark",
+					"checkpoint": "hallway.cabinet_top",
+					"text": "Lumen wants to see the hall in her own warm light. Fly Skylark down through it",
+					"text_fr": "Lumen veut voir le couloir dans sa propre lumière chaude. Descends-y avec Alouette",
+					"on_start": [
+						{
+							"do": "move_toy",
+							"toy": "skylark",
+							"marker": "hallway.cabinet_top"
+						},
+						{
+							"do": "dialogue",
+							"id": "c7_tour",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "race",
+					"kind": "plane",
+					"time": 70,
+					"bonus": 6,
+					"radius": 10,
+					"checkpoints": [
+						"hallway.ixc_c7climb_4",
+						"hallway.ixc_c7climb_3",
+						"hallway.ixc_c7climb_2",
+						"hallway.ixc_c7climb_1",
+						"hallway.from_bedroom"
+					],
+					"text": "Spiral down the hall, back through Clash's hoops, to Noa's door",
+					"text_fr": "Descends en spirale dans le couloir, à travers les cerceaux de Clash, jusqu'à la porte de Noa",
+					"fail": "Too fast for her to see! Again, gently.",
+					"fail_fr": "Trop vite pour qu'elle voie ! Encore, doucement.",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c7_tour_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"checkpoint": "hallway.from_bedroom",
+					"text": "Land by Noa's door",
+					"text_fr": "Atterris près de la porte de Noa"
+				},
+				{
+					"type": "talk",
+					"dialogue": "c7_mem3"
+				},
+				{
 					"type": "cutscene",
 					"cutscene": "c7_morning",
 					"on_start": [
+						{
+							"do": "set_state",
+							"id": "interact.fade",
+							"patch": {
+								"to": 1.0,
+								"time": 0.8
+							}
+						},
+						{
+							"do": "wait",
+							"time": 0.9
+						},
 						{
 							"do": "remove_toy",
 							"toy": "skylark"
@@ -719,6 +961,10 @@
 							"toy": "clash"
 						},
 						{
+							"do": "remove_toy",
+							"toy": "brick"
+						},
+						{
 							"do": "teleport",
 							"marker": "bedroom.ixc_pip_desk"
 						},
@@ -726,6 +972,14 @@
 							"do": "lantern",
 							"marker": "bedroom.ixc_lantern_home",
 							"glow": "warm"
+						},
+						{
+							"do": "set_state",
+							"id": "interact.fade",
+							"patch": {
+								"to": 0.0,
+								"time": 1.6
+							}
 						}
 					],
 					"on_done": []

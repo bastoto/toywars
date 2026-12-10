@@ -33,7 +33,8 @@ var _events: Array = []                 ## interaction events this tick: [id, ve
 var _named := {}                        ## toy id -> spawner {type, xform, toy, timer} (chapter cast)
 var _cast_room := {}                    ## room id -> true once its cast is spawned
 var _enemies := {}                      ## tag -> Array[Pawn]
-var _pickups: Array = []                ## StoryPickup nodes (walk-over collectibles)
+var _pickups: Array = []
+var _hazards := {}                       ## hazard id -> StoryHazard node (set pieces; script loaded on demand)                ## StoryPickup nodes (walk-over collectibles)
 var _pickup_ids := {}                   ## collectible id -> true while its pickup node exists
 var _last_trooper: Pawn = null
 var _checkpoint := ""                   ## marker name: respawn and save position
@@ -409,8 +410,10 @@ func _on_objective_start(q: Dictionary, o: Dictionary) -> void:
 func _advance(q: Dictionary, o: Dictionary) -> void:
 	if str(o.get("type", "")) in ["race", "timed"] and _race.has("el") and str(_race.get("q", "")) == str(q.id):
 		q.result_t = float(q.get("result_t", 0.0)) + float(_race.el)
-	_race = {}
-	_clear_rings()
+	if str(_race.get("q", q.id)) == str(q.id):
+		# only this quest's race: another quest moving on (a side quest's goto on the way) must not wipe it
+		_race = {}
+		_clear_rings()
 	for a in o.get("on_done", []):
 		_enqueue([a])
 	q.i += 1
@@ -515,6 +518,24 @@ func _objective_done(q: Dictionary, o: Dictionary, delta: float) -> bool:
 				toast_msg(str(o.get("fail", "Spotted! Back to the shadows.")), "fail")
 				Sfx.play_ui("flag_drop", -4.0, false)
 				teleport_to(pw, _checkpoint)
+				return false
+			return _near(pw, str(o.get("marker", "")), float(o.get("radius", 6.0)))
+		"evade":
+			# a set piece: reach the marker while the hazard roams; caught in the open -> back to the checkpoint
+			if pw == null:
+				return false
+			var hz: Variant = _hazards.get(str(o.get("hazard", "")))
+			if hz != null and is_instance_valid(hz) and (hz as Node).call("catches", pw.global_position):
+				var safe := false
+				for hm in o.get("hides", []):
+					if _near(pw, str(hm), float(o.get("hide_radius", 6.0))):
+						safe = true
+				if not safe:
+					toast_msg(str(o.get("fail", "Caught in the open! Back to cover.")), "fail")
+					Sfx.play_ui("flag_drop", -4.0, false)
+					teleport_to(pw, _checkpoint)
+					return false
+			if o.has("kind") and pw.kind != str(o.kind):
 				return false
 			return _near(pw, str(o.get("marker", "")), float(o.get("radius", 6.0)))
 		"wait":
@@ -1246,6 +1267,13 @@ func _run_action(a: Dictionary) -> void:
 					(e as Pawn).invulnerable_time = 0.0
 					(e as Pawn).remove_meta("story_shield")
 			toast_msg(str(a.get("text", "")), "info")
+		"hazard":
+			hazard_stop(str(a.get("id", "hazard")))
+			var hz: Variant = load("res://src/story/story_hazard.gd").call("spawn", self, a)
+			if hz != null:
+				_hazards[str(a.get("id", "hazard"))] = hz
+		"hazard_stop":
+			hazard_stop(str(a.get("id", "")))
 		"lantern":
 			load("res://src/story/story_lantern.gd").call("place", self, str(a.get("marker", "")), str(a.get("glow", "cold"))) # loaded on demand (2 chapters)
 		"":
@@ -1317,6 +1345,13 @@ func release_story() -> void:
 	Sfx._streams.clear()
 	if Settings.quality == 0:
 		WorldBatch.trim_mesh_cache()
+
+
+func hazard_stop(hid: String) -> void:
+	var hz: Variant = _hazards.get(hid)
+	if hz != null and is_instance_valid(hz):
+		(hz as Node).queue_free()
+	_hazards.erase(hid)
 
 
 func _chapter_end(a: Dictionary) -> void:

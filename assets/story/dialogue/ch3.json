@@ -400,5 +400,130 @@
 				"fr": "C'est surtout ça, le courage."
 			}
 		]
+	},
+	"c3_storm_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "A SQUALL! My crew's out past the soap dish! Give me the wheel, matey!",
+				"fr": "UN GRAIN ! Mon équipage est au-delà du porte-savon ! Donne-moi la barre, moussaillon !"
+			},
+			{
+				"who": "gobble",
+				"en": "I'm sorry I'm sorry I only touched it a little",
+				"fr": "Pardon pardon je l'ai juste un peu touché"
+			}
+		]
+	},
+	"c3_storm_crew": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Crew aboard! Every last cork of them. Now somebody stop the sky falling into my sea!",
+				"fr": "Équipage à bord ! Jusqu'au dernier bouchon. Maintenant, que quelqu'un empêche le ciel de tomber dans ma mer !"
+			}
+		]
+	},
+	"c3_storm_calm": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Calm water. A captain never forgets who pulled the plug on a storm.",
+				"fr": "Eau calme. Un capitaine n'oublie jamais qui a tiré la bonde d'une tempête."
+			},
+			{
+				"who": "gobble",
+				"en": "Is it bad that I liked the storm a tiny bit?",
+				"fr": "C'est grave si j'ai un tout petit peu aimé la tempête ?"
+			}
+		]
+	},
+	"c3_x_roll": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Grandpa used to fold the end into a little point, like a hotel. Grandma never noticed. He did it for himself.",
+				"fr": "Papi pliait le bout en pointe, comme à l'hôtel. Mamie ne l'a jamais remarqué. Il le faisait pour lui."
+			}
+		]
+	},
+	"c3_x_tap": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Noa brushes her teeth singing the fox song. Badly. Wonderfully.",
+				"fr": "Noa se brosse les dents en chantant la chanson du renard. Faux. Merveilleusement."
+			}
+		]
+	},
+	"c3_x_lid": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "There's a height chart pencilled inside the cupboard door here. 'Noa, 4.' 'Noa, 5.' 'Noa, 6.' And a last line: 'Jules, still taller.'",
+				"fr": "Il y a une toise au crayon à l'intérieur de la porte du placard. « Noa, 4 ans. » « Noa, 5 ans. » « Noa, 6 ans. » Et une dernière ligne : « Jules, toujours plus grand. »"
+			}
+		]
+	},
+	"c3_bounce_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "I have calculated it four times. My jets lift me nine centimetres. The vanity is seventy.",
+				"fr": "J'ai fait le calcul quatre fois. Mes réacteurs me soulèvent de neuf centimètres. Le lavabo est à soixante-dix."
+			},
+			{
+				"who": "coco",
+				"en": "Darling, the toilet lid is a trampoline if you believe in yourself. And if somebody flushes.",
+				"fr": "Mon chou, l'abattant est un trampoline si on croit en soi. Et si quelqu'un tire la chasse."
+			}
+		]
+	},
+	"c3_bounce_land": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "I flew. Partly. Mostly I was thrown. I am counting it.",
+				"fr": "J'ai volé. En partie. Surtout, on m'a lancé. Je le compte quand même."
+			},
+			{
+				"who": "coco",
+				"en": "That's all flying is, sweetie. Being thrown with style.",
+				"fr": "C'est tout ce qu'est voler, mon cœur. Se faire lancer avec style."
+			}
+		]
+	},
+	"c3_drips_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "My wand! Noa used it to paint me eyelashes. They came out crooked. I've never looked better.",
+				"fr": "Mon pinceau ! Noa s'en servait pour me peindre des cils. Ils étaient de travers. Je n'ai jamais été aussi belle."
+			},
+			{
+				"who": "pip",
+				"en": "There's a sticker stuck to the handle.",
+				"fr": "Il y a un autocollant collé sur le manche."
+			}
+		]
+	},
+	"c3_x_cabinet": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Grandpa's shaving brush, still here. Nobody had the heart to throw it out.",
+				"fr": "Le blaireau de Papi, toujours là. Personne n'a eu le cœur de le jeter."
+			}
+		]
 	}
 }

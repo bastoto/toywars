@@ -123,6 +123,16 @@
 			"do": "contents",
 			"id": "living_room.book_6",
 			"item": "photo"
+		},
+		{
+			"do": "contents",
+			"id": "living_room.book_9",
+			"item": "jules_glasses"
+		},
+		{
+			"do": "contents",
+			"id": "living_room.book_11",
+			"item": "jules_ticket"
 		}
 	],
 	"on_interact": {
@@ -165,6 +175,45 @@
 			{
 				"do": "dialogue",
 				"id": "c4_clock"
+			}
+		],
+		"living_room.book_8": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_fox",
+				"scene": false,
+				"once": true
+			}
+		],
+		"living_room.book_10": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_soldier",
+				"scene": false,
+				"once": true
+			}
+		],
+		"living_room.bookcase_climb": [
+			{
+				"do": "climb",
+				"marker": "living_room.bookcase_top",
+				"time": 2.2
+			}
+		],
+		"living_room.book_12": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_basket",
+				"scene": false,
+				"once": true
+			}
+		],
+		"living_room.radio": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_radio",
+				"scene": false,
+				"once": true
 			}
 		]
 	},
@@ -276,7 +325,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_album"
+					"id": "c4_napping"
 				}
 			]
 		},
@@ -370,7 +419,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_hearth",
+					"id": "c4_summit",
 					"requires": [
 						"c4_skylark",
 						"c4_brick"
@@ -428,7 +477,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_hearth",
+					"id": "c4_summit",
 					"requires": [
 						"c4_skylark",
 						"c4_brick"
@@ -731,9 +780,360 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c4_fort"
+				}
+			]
+		},
+		{
+			"id": "c4_fort",
+			"main": true,
+			"title": "Cushion Fort",
+			"title_fr": "Le fort de coussins",
+			"desc": "Dimmed toys pour out of the toy basket. Brick says a fort on the sofa can hold them off.",
+			"desc_fr": "Des jouets assombris débordent du panier à jouets. Brique dit qu'un fort sur le canapé peut les retenir.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c4_fort_intro"
+				},
+				{
+					"type": "goto",
+					"text": "Up onto the sofa: the fort",
+					"text_fr": "Monte sur le canapé : le fort",
+					"marker": "living_room.sofa_seat",
+					"radius": 12
+				},
+				{
+					"type": "survive",
+					"text": "Hold the cushion fort!",
+					"text_fr": "Tiens le fort de coussins !",
+					"time": 40,
+					"marker": "living_room.sofa_seat",
+					"waves": [
+						{
+							"at": 2,
+							"kind": "teddy",
+							"marker": "living_room.arena_e",
+							"count": 2,
+							"tag": "fort",
+							"name": "Dimmed teddy"
+						},
+						{
+							"at": 14,
+							"kind": "monkey",
+							"marker": "living_room.arena_w",
+							"count": 2,
+							"tag": "fort",
+							"name": "Dimmed monkey"
+						},
+						{
+							"at": 22,
+							"do": [
+								{
+									"do": "dialogue",
+									"id": "c4_fort_breach",
+									"scene": false
+								},
+								{
+									"do": "mood",
+									"mood": "cold"
+								}
+							]
+						},
+						{
+							"at": 26,
+							"kind": "teddy",
+							"marker": "living_room.arena_n",
+							"count": 2,
+							"tag": "fort",
+							"name": "Dimmed teddy"
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"text": "Calm the last of them",
+					"text_fr": "Calme les derniers",
+					"tag": "fort",
+					"on_done": [
+						{
+							"do": "mood",
+							"mood": "normal"
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_fort_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_hunt"
+				}
+			]
+		},
+		{
+			"id": "c4_hunt",
+			"main": true,
+			"title": "Grandpa's Things",
+			"title_fr": "Les affaires de Papi",
+			"desc": "Bramble is sure Grandpa left more than a letter in this room. His glasses, his ticket, his pencil. Find them.",
+			"desc_fr": "Bramble est sûr que Papi a laissé plus qu'une lettre dans cette pièce. Ses lunettes, son billet, son crayon. Trouve-les.",
+			"on_start": [
+				{
+					"do": "contents",
+					"id": "living_room.sofa_cushion_1",
+					"item": "jules_pencil"
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c4_hunt_intro"
+				},
+				{
+					"type": "collect",
+					"text": "His reading glasses: tucked in a book on the low shelf",
+					"text_fr": "Ses lunettes de lecture : glissées dans un livre de l'étagère du bas",
+					"item": "jules_glasses",
+					"marker": "living_room.bookcase",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_hunt_glasses",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "collect",
+					"text": "His cinema ticket: another book, further along",
+					"text_fr": "Son billet de cinéma : un autre livre, un peu plus loin",
+					"item": "jules_ticket",
+					"marker": "living_room.bookcase",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_hunt_ticket",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "collect",
+					"text": "His pencil: under the sofa cushion, where pencils go to hide",
+					"text_fr": "Son crayon : sous le coussin du canapé, là où les crayons vont se cacher",
+					"item": "jules_pencil",
+					"marker": "living_room.sofa_seat",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_hunt_pencil",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "deliver",
+					"text": "Lay them out by the hearth for Bramble",
+					"text_fr": "Dispose-les près de la cheminée pour Bramble",
+					"item": "jules_glasses",
+					"marker": "living_room.hearth",
+					"radius": 10,
+					"consume": false,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_hunt_done",
+							"scene": true
+						},
+						{
+							"do": "take_item",
+							"item": "jules_glasses"
+						},
+						{
+							"do": "take_item",
+							"item": "jules_ticket"
+						},
+						{
+							"do": "take_item",
+							"item": "jules_pencil"
+						},
+						{
+							"do": "give_item",
+							"item": "gear:g_liv_glasses"
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c4_tune"
 				}
 			]
+		},
+		{
+			"id": "c4_napping",
+			"main": true,
+			"title": "Dad's Nap",
+			"title_fr": "La sieste de Papa",
+			"desc": "Dad fell asleep on the sofa. His socked feet twitch in his dreams. The album is past them.",
+			"desc_fr": "Papa s'est endormi sur le canapé. Ses pieds en chaussettes s'agitent dans ses rêves. L'album est de l'autre côté.",
+			"markers": {
+				"living_room.feet_1": [
+					-36,
+					0,
+					-8
+				],
+				"living_room.feet_2": [
+					-36,
+					0,
+					16
+				],
+				"living_room.nap_hide": [
+					-14,
+					0,
+					4
+				],
+				"living_room.nap_hide2": [
+					-60,
+					0,
+					30
+				]
+			},
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "feet",
+					"look": "slippers",
+					"path": [
+						"living_room.feet_1",
+						"living_room.feet_2"
+					],
+					"speed": 6,
+					"radius": 9,
+					"pause": 2.5
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c4_nap_intro"
+				},
+				{
+					"type": "evade",
+					"text": "Past Dad's twitching feet to the bookcase (duck behind the coffee table leg or the basket)",
+					"text_fr": "Passe les pieds de Papa jusqu'à la bibliothèque (cache-toi derrière le pied de la table basse ou le panier)",
+					"hazard": "feet",
+					"marker": "living_room.bookcase",
+					"radius": 12,
+					"hides": [
+						"living_room.nap_hide",
+						"living_room.nap_hide2"
+					],
+					"hide_radius": 7,
+					"checkpoint": "living_room.door",
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "feet"
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_nap_done",
+							"scene": false
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_album"
+				}
+			]
+		},
+		{
+			"id": "c4_summit",
+			"main": true,
+			"title": "The Bookcase Summit",
+			"title_fr": "Le sommet de la bibliothèque",
+			"desc": "Skylark spotted something glinting on top of the bookcase, behind the framed photos. Wings can't get behind; hands can.",
+			"desc_fr": "Alouette a repéré quelque chose qui brille en haut de la bibliothèque, derrière les photos encadrées. Les ailes ne passent pas derrière ; les mains, si.",
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Clash climbs: ride him",
+					"text_fr": "Clash grimpe : prends-le",
+					"kind": "monkey"
+				},
+				{
+					"type": "interact",
+					"text": "Up the bookcase, shelf by shelf",
+					"text_fr": "Escalade la bibliothèque, étagère par étagère",
+					"target": "living_room.bookcase_climb",
+					"kind": "monkey",
+					"marker": "living_room.bookcase"
+				},
+				{
+					"type": "goto",
+					"text": "Behind the photo frames on top",
+					"text_fr": "Derrière les cadres, tout en haut",
+					"marker": "living_room.bookcase_top",
+					"kind": "monkey",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_summit_top",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "gear:g_liv_summit"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back down",
+					"text_fr": "Redescends"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_hearth"
+				}
+			]
+		}
+	],
+	"stub_spots": [
+		{
+			"id": "living_room.bookcase_climb",
+			"marker": "living_room.bookcase",
+			"offset": [
+				8,
+				0,
+				-6
+			],
+			"verb": "use",
+			"prompt": "Climb the bookcase",
+			"prompt_fr": "Grimper à la bibliothèque",
+			"requires": [
+				"monkey"
+			],
+			"reach": 8.0
 		}
 	]
 }
