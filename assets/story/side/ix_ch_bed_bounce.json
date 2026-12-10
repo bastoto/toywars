@@ -5,9 +5,9 @@
 	"auto": "chapter",
 	"challenge": true,
 	"medals": {
-		"gold": 33,
-		"silver": 45,
-		"bronze": 63,
+		"gold": 35,
+		"silver": 48,
+		"bronze": 67,
 		"unit": "seconds"
 	},
 	"title": "Bramble's Bounce",
@@ -31,7 +31,7 @@
 		},
 		{
 			"type": "race",
-			"time": 82,
+			"time": 88,
 			"radius": 8,
 			"checkpoints": [
 				"bedroom.ixc_bounce_1",

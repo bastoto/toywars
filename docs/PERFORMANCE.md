@@ -472,3 +472,14 @@ Every map gets WorldBatch + LODs automatically (end of `MapBuilder.build()`); `-
 4. Measure an **exported release** build; consider the 4.5+ shader baker for consoles.
 5. Engine: ReflectionProbe atlas leak when a scenario is freed (worked around by sharing the root
    World3D) — worth an upstream report with the `probeleak` scenario.
+
+
+## Online traffic and the MTU (run 6)
+
+Unreliable packets must fit one ENet packet (MTU 1392 bytes): a fragmented unreliable packet is lost
+whole if any fragment is. `net.gd` splits snapshots (19 floats a pawn) and prop rows (8 floats a prop)
+into parts of at most 1100 payload bytes (`MAX_UNRELIABLE_BYTES`). Each snapshot part updates its pawns
+at once; a pawn missing from a snapshot is only removed once every part of that snapshot arrived, so a
+lost part never deletes anybody. The server prints `[net] snapshot N: pawns, bytes in parts` every 10 s.
+nettest, 10 bots: 32 pawns = 2432 B in 3 parts (one 2140-byte packet before); two clients on one server
+both joined and moved.

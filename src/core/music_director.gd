@@ -453,8 +453,8 @@ func _process(delta: float) -> void:
 			_menu_pending = ""
 	if context != "match" or not enabled():
 		return
-	if _m == null or not is_instance_valid(_m) or _m.is_over():
-		return
+	if _m == null or not is_instance_valid(_m) or _m.is_over() or not _m.is_inside_tree():
+		return   # (a match leaving the tree: its pawns have no global transform any more)
 	if _start_wait > 0.0:
 		_start_wait -= delta
 		if _start_wait <= 0.0 and enabled():
@@ -511,7 +511,7 @@ func _measure(dt: float) -> void:
 		var pw := p.pawn
 		var key := "p%d" % p.id
 		var prev: Dictionary = _seen.get(key, {})
-		var alive := pw != null and is_instance_valid(pw) and pw.alive
+		var alive := pw != null and is_instance_valid(pw) and pw.alive and pw.is_inside_tree()
 		if alive:
 			if pw.get_instance_id() == int(prev.get("pawn", 0)) and pw.health < float(prev.get("hp", pw.health)) - 0.5:
 				_heat += 0.25
@@ -522,7 +522,7 @@ func _measure(dt: float) -> void:
 				if o == p or (_m.mode.team_based and o.team == p.team):
 					continue
 				var ep := o.pawn
-				if ep and is_instance_valid(ep) and ep.alive and ep.global_position.distance_to(pw.global_position) < NEAR_RANGE:
+				if ep and is_instance_valid(ep) and ep.alive and ep.is_inside_tree() and ep.global_position.distance_to(pw.global_position) < NEAR_RANGE:
 					n += 1
 			near = maxi(near, n)
 		if p.kills > int(prev.get("kills", p.kills)):

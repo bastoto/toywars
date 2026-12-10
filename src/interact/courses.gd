@@ -34,7 +34,7 @@ const MARKERS := {
 		"ixc_climb_2": [-8, 21, 44],
 		"ixc_climb_3": [38, 29, -38],
 		"ixc_climb_4": [62, 67, 14],
-		"ixc_bounce_1": [-8, 0.5, 20],
+		"ixc_bounce_1": [6, 0.5, 18],
 		"ixc_bounce_2": [-53, 19, 20],
 		"ixc_bounce_3": [-53, 19, -4],
 		"ixc_bounce_4": [-8, 21, 44],
