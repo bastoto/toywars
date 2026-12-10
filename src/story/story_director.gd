@@ -833,6 +833,8 @@ func _place_collectibles() -> void:
 			var cid := str(c.get("id", ""))
 			if cid in (state.collectibles.get(cat, []) as Array) or bool(c.get("reward", false)):
 				continue
+			if bool(c.get("postgame", false)) and not postgame():
+				continue # hidden for free play after THE END
 			if c.has("container"):
 				ia().call("set_contents", str(c.container), "%s:%s" % [cat, cid])
 				continue

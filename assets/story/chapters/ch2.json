@@ -128,13 +128,6 @@
 				"once": true
 			}
 		],
-		"hallway.phone": [
-			{
-				"do": "dialogue",
-				"id": "c2_phone",
-				"once": true
-			}
-		],
 		"kitchen.cupboard_1": [
 			{
 				"do": "dialogue",

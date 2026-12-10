@@ -448,8 +448,8 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 | 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall, waves, shadow boss with a phase, 4 s hold to wind Lumen, epilogue; Night Watch rounds) | about 1.5 h (interact lane, at design) | `story_smoke` |
 | **Main path** | | **13.5 h** | | **~13-13.5 h** (ch.1-4 about 7.5-8 h, ch.5-7 about 5.5 h) | |
 | Side quests (§7) + revisit secrets | per room | 5-8 h | partial (53 files: 23 story quests (friends, secrets, 7 ability-gated revisits, 3 friend rounds) + 14 object quests and 16 medal challenges from the interact lane) | ~2-2.5 h | `story_side` |
-| Collectibles (§8) | all rooms | 2-4 h | 41 lost soldiers, 10 journal pages (how Lumen was made), watch parts with notes, stickers, room sets with prizes, hints in the journal | ~1.5-2 h | `story_finds` (placement), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~17-18.5 h** | |
+| Collectibles (§8) | all rooms | 2-4 h | 45 lost soldiers, 11 journal pages (one in free play), 35 watch parts, 46 stickers (5 appear only in free play), room sets with prizes, hints in the journal; hallway finds and post-game finds | ~2-2.5 h | `story_finds` (placement), ch1 pickups played |
+| **Total today** | | **20-25 h** | | **~17.5-19 h** | |
 
 The gap between designed and built is mostly in three places:
 - revisits: 7 ability-gated secrets now send later toys back to earlier rooms (flight, curtain climbing,
