@@ -6278,6 +6278,9 @@ func sc_ixchk(dev: Node) -> void:
 			if str(o.get("type", "")) == "possess":
 				await sc._be(kind)
 				continue
+			if str(o.get("type", "")) == "goto" and sc._has_pawn(): # a challenge on foot: step onto its start
+				sc.d.teleport_to(sc.p.pawn, str(o.get("marker", "")))
+				continue
 			break
 		var ty := str(o.get("type", ""))
 		var good: bool = not q.is_empty() and ty in ["race", "sequence", "defeat", "stealth"] and (kind == "" or (sc.p.pawn != null and sc.p.pawn.kind == kind))

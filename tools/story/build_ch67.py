@@ -85,7 +85,7 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         on_start=[say("c6_crown")], on_done=[say("c6_crown_1", False)]),
     dict(type="possess", kind="teddy", toy="bramble", **T("The next piece is in Théo's toy box. Ride Bramble: the lid is heavy",
         "Le morceau suivant est dans le coffre de Théo. Prends le contrôle de Bramble : le couvercle est lourd")),
-    dict(type="interact", target="living_room.toy_chest", verb="open", kind="teddy", **T(
+    dict(type="interact", target="living_room.toy_chest", verb="open", kind="teddy", marker="living_room.toy_chest", **T(
         "Lift the toy box lid", "Soulève le couvercle du coffre"), on_done=[say("c6_crown_2")]),
     dict(type="goto", marker="living_room.tv_front", radius=10, **T(
         "The last piece went where Théo always crawls: behind the TV", "Le dernier morceau est là où Théo rampe toujours : derrière la télé"),
