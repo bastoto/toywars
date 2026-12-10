@@ -660,3 +660,5 @@ Hush teaches Pip the night, one lesson per beat; the washing-machine rescue is t
 | The last lesson | ride Hush, defeat two robots that followed through the cat flap | Hush's first real sentences: "the dark is where you keep watch" |
 
 Lumen is "she" in ch.5 now too (as in ch.6, ch.7 and the bedroom).
+
+Minutes on a first play (estimates): **ch.5 about 110 min** (from about 55-70), close to the 2 h design; one more beat would close the gap.
