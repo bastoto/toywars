@@ -427,6 +427,10 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 			var c := _container_of(str(o.item))
 			if c != "":
 				await _be("trooper")
+				# the container's room may not be streamed in yet: walk (teleport) to the objective's marker first
+				if _ia().call("find", c) == null and str(o.get("marker", "")) != "":
+					await _tpm(str(o.get("marker", "")))
+					await dev.wait(1.5)
 				_ia().call("set_locked", c, false, "")
 				for k in 3: # pull, open... until the item shows
 					if d.has_item(str(o.item)) or _ia().call("find", c + ".item") != null:
