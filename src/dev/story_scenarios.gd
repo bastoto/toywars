@@ -743,6 +743,10 @@ func side(the_dev: Node) -> void:
 		# the chapter's main quests count as done (no scenes in the way), except the side quest's
 		for q in c.get("quests", []):
 			st.quests[str(q.id)] = {"status": "done", "obj": 99}
+		if bool(sq.get("postgame", false)): # interact lane: a post-game quest runs in free play (after THE END)
+			st.flags["story_done"] = true
+			st.room = str(StoryData.chapter_for(st).get("start", "hallway.mid")).get_slice(".", 0)
+			st.marker = str(StoryData.chapter_for(st).get("start", "hallway.mid"))
 		st.save()
 		StoryState.set_current(null)
 		if d != null and is_instance_valid(d):
@@ -780,7 +784,7 @@ func side(the_dev: Node) -> void:
 			var o := d.current_objective(q)
 			if "%d" % q.i != key:
 				key = "%d" % q.i
-				dev.log_line("  %s #%s %s" % [sq.id, key, o.get("type", "")])
+				dev.log_line("  %s #%s %s  (static %.1f MB, peak so far %.1f)" % [sq.id, key, o.get("type", ""), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, peak])
 			await _solve(q, o)
 		dev.log_line("SIDE %s %s (static peak %.1f MB)" % [sq.id, "DONE" if ok else "STUCK", peak])
 		if ok:

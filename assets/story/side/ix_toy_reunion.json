@@ -90,9 +90,9 @@
 			"id": "ix_re_wobble",
 			"type": "knight",
 			"name": "Sir Wobblesworth",
-			"marker": "living_room.hearth",
+			"marker": "hallway.coat_stand",
 			"offset": [
-				10,
+				-6,
 				0,
 				0
 			]
@@ -101,18 +101,18 @@
 			"id": "ix_re_brick",
 			"type": "tank",
 			"name": "Brick",
-			"marker": "living_room.door",
+			"marker": "kitchen.door",
 			"offset": [
-				-12,
+				-10,
 				0,
-				-10
+				-8
 			]
 		},
 		{
 			"id": "ix_re_skylark",
 			"type": "plane",
 			"name": "Skylark",
-			"marker": "living_room.window_sill",
+			"marker": "bedroom.window_sill",
 			"offset": [
 				0,
 				0,
@@ -123,7 +123,7 @@
 			"id": "ix_re_hush",
 			"type": "ninja",
 			"name": "Hush",
-			"marker": "hallway.cabinet_top",
+			"marker": "bathroom.vanity_top",
 			"offset": [
 				0,
 				0,
@@ -158,6 +158,10 @@
 					"do": "dialogue",
 					"id": "ix_re_bramble",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_bramble"
 				}
 			]
 		},
@@ -173,6 +177,10 @@
 					"do": "dialogue",
 					"id": "ix_re_dash",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_dash"
 				}
 			]
 		},
@@ -188,6 +196,10 @@
 					"do": "dialogue",
 					"id": "ix_re_clash",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_clash"
 				}
 			]
 		},
@@ -203,6 +215,10 @@
 					"do": "dialogue",
 					"id": "ix_re_seven",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_seven"
 				}
 			]
 		},
@@ -218,6 +234,10 @@
 					"do": "dialogue",
 					"id": "ix_re_gobble",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_gobble"
 				}
 			]
 		},
@@ -233,6 +253,10 @@
 					"do": "dialogue",
 					"id": "ix_re_corkbeard",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_corkbeard"
 				}
 			]
 		},
@@ -248,13 +272,17 @@
 					"do": "dialogue",
 					"id": "ix_re_coco",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_coco"
 				}
 			]
 		},
 		{
 			"type": "goto",
 			"toy": "ix_re_wobble",
-			"marker": "living_room.hearth",
+			"marker": "hallway.coat_stand",
 			"radius": 10,
 			"text": "Find Sir Wobblesworth",
 			"text_fr": "Trouve Sire Bancal",
@@ -263,13 +291,17 @@
 					"do": "dialogue",
 					"id": "ix_re_wobble",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_wobble"
 				}
 			]
 		},
 		{
 			"type": "goto",
 			"toy": "ix_re_brick",
-			"marker": "living_room.door",
+			"marker": "kitchen.door",
 			"radius": 10,
 			"text": "Find Brick",
 			"text_fr": "Trouve Brique",
@@ -278,13 +310,17 @@
 					"do": "dialogue",
 					"id": "ix_re_brick",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_brick"
 				}
 			]
 		},
 		{
 			"type": "goto",
 			"toy": "ix_re_skylark",
-			"marker": "living_room.window_sill",
+			"marker": "bedroom.window_sill",
 			"radius": 10,
 			"text": "Find Skylark",
 			"text_fr": "Trouve Alouette",
@@ -293,13 +329,17 @@
 					"do": "dialogue",
 					"id": "ix_re_skylark",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_skylark"
 				}
 			]
 		},
 		{
 			"type": "goto",
 			"toy": "ix_re_hush",
-			"marker": "hallway.cabinet_top",
+			"marker": "bathroom.vanity_top",
 			"radius": 10,
 			"text": "Find Hush",
 			"text_fr": "Trouve Chut",
@@ -308,6 +348,10 @@
 					"do": "dialogue",
 					"id": "ix_re_hush",
 					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_hush"
 				}
 			]
 		},

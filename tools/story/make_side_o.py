@@ -328,7 +328,8 @@ quest("ix_jules_last_page", 7, "hallway", "c7_key", "The Last Page", "La derniè
            L("lumen_named", "Three turns, little soldier. Not four. And start with the cat.", "Trois tours, petit soldat. Pas quatre. Et commence par le chat.")]}},
       reward="k_ix_last_page", postgame=True)
 
-# the reunion: every friend somewhere in the apartment, each with a line after the story
+# the reunion: every friend somewhere in the apartment, each with a line after the story. Memory: at most
+# three toy kinds per room, two in the hall and one in the living room (the heaviest room) (every room borders the hall, two rooms load at once)
 R = [("bramble", "teddy", "Bramble", "bedroom.bed_top", [0, 0, 0],
       "On Noa's bed, where I belong. She sleeps with the lantern on one side and me on the other. Two moons, she says. One of them is a bear. Mmm.",
       "Sur le lit de Noa, là où est ma place. Elle dort avec la lanterne d'un côté et moi de l'autre. Deux lunes, elle dit. L'une des deux est un ours. Mmm."),
@@ -350,23 +351,25 @@ R = [("bramble", "teddy", "Bramble", "bedroom.bed_top", [0, 0, 0],
      ("coco", "doll", "Coco", "living_room.piano", [0, 0, 8],
       "Darling! The ribbon has been to three tea parties and a bath. It's never looked better. Neither have I.",
       "Mon chou ! Le ruban est allé à trois goûters et dans un bain. Il n'a jamais été aussi beau. Moi non plus."),
-     ("wobble", "knight", "Sir Wobblesworth", "living_room.hearth", [10, 0, 0],
+     ("wobble", "knight", "Sir Wobblesworth", "hallway.coat_stand", [-6, 0, 0],
       "Visor up, Sir Pip! I have knighted the cat. She did not notice. That is the highest honour a cat can give.",
       "Visière levée, Sire Pip ! J'ai adoubé le chat. Elle n'a rien remarqué. C'est le plus grand honneur qu'un chat puisse accorder."),
-     ("brick", "tank", "Brick", "living_room.door", [-12, 0, -10],
+     ("brick", "tank", "Brick", "kitchen.door", [-10, 0, -8],
       "Night shift's quiet now, Private. I keep doing it anyway. Somebody stays up, so everybody else can sleep.",
       "La garde de nuit est calme maintenant, soldat. Je continue quand même. Quelqu'un veille, pour que tout le monde puisse dormir."),
-     ("skylark", "plane", "Skylark", "living_room.window_sill", [0, 0, 0],
+     ("skylark", "plane", "Skylark", "bedroom.window_sill", [0, 0, 0],
       "The pigeon came back. Every morning, same wire. We have an understanding. I wave a wing. It ignores me. Best friends.",
       "Le pigeon est revenu. Tous les matins, le même fil. On a un accord. Je fais coucou d'une aile. Il m'ignore. Meilleurs amis."),
-     ("hush", "ninja", "Hush", "hallway.cabinet_top", [0, 0, 0],
+     ("hush", "ninja", "Hush", "bathroom.vanity_top", [0, 0, 0],
       "...You found me. Nobody finds me. ...Good. Keep watch with me a minute.",
       "... Tu m'as trouvé. Personne ne me trouve. ... Bien. Monte la garde avec moi une minute.")]
 objs, dlg, toys = [], {}, []
 for tid, kind, name, marker, off, en, fr in R:
     toys.append({"id": "ix_re_" + tid, "type": kind, "name": name, "marker": marker, "offset": off})
     objs.append(dict(type="goto", toy="ix_re_" + tid, marker=marker, radius=10, **T("Find %s" % name, "Trouve %s" % ({"Sir Wobblesworth": "Sire Bancal", "Skylark": "Alouette", "Brick": "Brique", "Corkbeard": "Barbe-Bouchon", "Seven": "Sept", "Hush": "Chut"}.get(name, name))),
-                     on_done=[say("ix_re_" + tid, False)]))
+                     # memory: a friend found goes back to their own business (their kind's rig cache is freed;
+                     # eleven kinds kept at once would pass the Low budget)
+                     on_done=[say("ix_re_" + tid, False), {"do": "remove_toy", "toy": "ix_re_" + tid}]))
     dlg["ix_re_" + tid] = {"mode": "radio", "lines": [L(tid, en, fr)]}
 objs.append(dict(type="talk", dialogue="ix_re_done"))
 dlg["ix_re_done"] = {"mode": "scene", "lines": [
