@@ -160,14 +160,6 @@
 				"once": true
 			}
 		],
-		"kitchen.oven": [
-			{
-				"do": "dialogue",
-				"id": "c2_x_oven",
-				"scene": false,
-				"once": true
-			}
-		],
 		"kitchen.cupboard_7": [
 			{
 				"do": "dialogue",
@@ -462,6 +454,22 @@
 							"text": "There! The light shows it. Now, calm him down!",
 							"text_fr": "Là ! La lumière la montre. Maintenant, calme-le !"
 						}
+					],
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "kitchen.curtains",
+							"patch": {
+								"open": false
+							}
+						},
+						{
+							"do": "set_state",
+							"id": "kitchen.light_switch",
+							"patch": {
+								"on": false
+							}
+						}
 					]
 				},
 				{
@@ -471,6 +479,13 @@
 					"text": "Calm Gobble down (and his friends)",
 					"text_fr": "Calme Gobble (et ses amis)",
 					"on_done": [
+						{
+							"do": "set_state",
+							"id": "kitchen.curtains",
+							"patch": {
+								"open": true
+							}
+						},
 						{
 							"do": "mood",
 							"mood": "normal"

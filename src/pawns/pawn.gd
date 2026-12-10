@@ -249,6 +249,15 @@ func _physics_process(delta: float) -> void:
 			_simulate(delta)
 			_track_rest(was)
 		input.clear_edges()
+	elif predicted:
+		# blend in the outstanding correction (no snap unless it is large)
+		if _pred_fix.length() > 6.0:
+			global_position += _pred_fix
+			_pred_fix = Vector3.ZERO
+		elif _pred_fix.length_squared() > 0.0:
+			var d := _pred_fix * (1.0 - exp(-12.0 * delta))
+			global_position += d
+			_pred_fix -= d
 	else:
 		_net_smooth(delta)
 		# our own pawn on a client: use the local aim for zero-latency animation
@@ -402,10 +411,14 @@ func apply_knockback(v: Vector3) -> void:
 	velocity += v
 
 
+static var deaths_seen := 0   ## dev: pawns that died here (online checks: clients see deaths via snapshots)
+
+
 func destroy(killer_id: int = -1) -> void:
 	if not alive:
 		return
 	alive = false
+	deaths_seen += 1
 	_on_destroyed()
 	destroyed.emit(self, killer_id)
 
@@ -479,6 +492,11 @@ const NF_CROUCH := 64
 
 var _net_has := false
 var _net_pos := Vector3.ZERO
+## Client-side prediction (Net): this pawn is our own and moves locally from our input; snapshots correct it.
+var predicted := false
+var _pred_hist := {}               ## input sequence -> predicted position right after that input
+var _pred_fix := Vector3.ZERO      ## correction still to blend in
+static var pred_stats := {"n": 0, "sum": 0.0, "max": 0.0, "snaps": 0}
 var _net_quat := Quaternion.IDENTITY
 var _net_vel := Vector3.ZERO
 var _net_floor := true
@@ -542,7 +560,10 @@ func net_apply(a: PackedFloat32Array, i: int) -> void:
 	input.crouch = flags & NF_CROUCH != 0
 	input.aim_yaw = a[i + 15]
 	input.aim_pitch = a[i + 16]
-	velocity = _net_vel
+	if predicted and _net_has:
+		_reconcile()
+	else:
+		velocity = _net_vel
 	apply_net_extra(Vector2(a[i + 17], a[i + 18]), flags & NF_EXTRA_BOOL != 0)
 	if not _net_has:
 		_net_has = true
@@ -551,6 +572,37 @@ func net_apply(a: PackedFloat32Array, i: int) -> void:
 		reset_physics_interpolation()
 	if flags & NF_ALIVE == 0 and alive:
 		destroy(-1)
+
+
+## Only kinds with a side-effect-free movement step predict (Trooper._move). Toys follow the snapshots.
+func can_predict() -> bool:
+	return false
+
+
+## Client: one predicted movement step with our own input (sequence seq), same code as the server's.
+func predict_step(_inp: InputState, _seq: int, _delta: float) -> void:
+	pass
+
+
+## Client: the server's position for the last input it applied (Net.last_ack) against where we predicted
+## we'd be after that input; the difference is blended in, and later predictions shift with it.
+func _reconcile() -> void:
+	var ack: int = Net.last_ack
+	if not _pred_hist.has(ack):
+		return
+	var err: Vector3 = _net_pos - (_pred_hist[ack] as Vector3)
+	pred_stats.snaps = int(pred_stats.snaps) + 1
+	for s in _pred_hist.keys():
+		if int(s) < ack:
+			_pred_hist.erase(s)
+		else:
+			_pred_hist[s] = (_pred_hist[s] as Vector3) + err
+	var e := err.length()
+	if e > 0.05:
+		_pred_fix += err
+		pred_stats.n = int(pred_stats.n) + 1
+		pred_stats.sum = float(pred_stats.sum) + e
+		pred_stats.max = maxf(float(pred_stats.max), e)
 
 
 ## Client: glide toward the latest snapshot (extrapolating with velocity between packets).

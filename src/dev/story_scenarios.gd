@@ -568,6 +568,10 @@ func smoke(the_dev: Node) -> void:
 				last_key = key
 				stuck = 0.0
 				dev.log_line("  %s %s  %s" % [key, str(o.get("type", "")), str(o.get("text", ""))])
+				if dev.args.has("talkshots") and (str(o.get("type", "")) in ["talk", "cutscene", "wait"] or str(t.quest.id) == "c4_tune") and not shots.has(key):
+					shots[key] = true # story beats (S16 visual pass): what the player sees during the scene
+					await dev.wait(1.6)
+					await dev.shot("smoke_beat_%s" % key.replace(":", "_"))
 				if str(o.get("type", "")) in ["defeat", "survive", "possess"] and not shots.has(key):
 					shots[key] = true
 					await dev.wait(0.6)

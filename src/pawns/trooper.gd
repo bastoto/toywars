@@ -258,6 +258,28 @@ func _apply_tint() -> void:
 # --- gameplay ------------------------------------------------------------------------------
 
 func _simulate(delta: float) -> void:
+	_move(delta, true)
+	if global_position.y < -30.0:
+		take_damage(9999.0, -1)
+		return
+	_weapons(delta)
+
+
+func can_predict() -> bool:
+	return alive and is_inside_tree() and visible and host_toy == null
+
+
+func predict_step(inp: InputState, seq: int, delta: float) -> void:
+	input.copy_from(inp)
+	_move(delta, false)
+	_pred_hist[seq] = global_position
+	if _pred_hist.size() > 180:
+		_pred_hist.erase(_pred_hist.keys().min())
+
+
+## Movement only (shared by the server and the client's prediction). authority = false: nothing that
+## changes the world or other players (props, fall damage).
+func _move(delta: float, authority: bool) -> void:
 	var on_floor := is_on_floor()
 	var wish := input.world_move()
 	var speed := SPRINT_SPEED if input.sprint and input.move.y > 0.3 else WALK_SPEED
@@ -288,14 +310,11 @@ func _simulate(delta: float) -> void:
 	rotation.y = input.aim_yaw
 	var fall_speed := -velocity.y
 	move_and_slide()
-	push_props()
+	if authority:
+		push_props()
 	try_step_up(wish * speed, delta, 0.75)
-	if is_on_floor() and not on_floor:
+	if is_on_floor() and not on_floor and authority:
 		_land(fall_speed)
-	if global_position.y < -30.0:
-		take_damage(9999.0, -1)
-		return
-	_weapons(delta)
 
 
 # --- parachute -----------------------------------------------------------------------------
@@ -420,8 +439,9 @@ func net_extra() -> Vector2:
 
 func apply_net_extra(v: Vector2, _b: bool) -> void:
 	var bits := int(v.x)
-	chute_state = bits & 3
-	chute_t = v.y
+	if not predicted:   # (our predicted trooper runs its own parachute)
+		chute_state = bits & 3
+		chute_t = v.y
 	var thr := bits & 8 != 0
 	if thr and not _net_throw:
 		_throw_t = 0.0

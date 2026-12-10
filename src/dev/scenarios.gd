@@ -154,10 +154,21 @@ func sc_bots(dev: Node) -> void:
 	while t < dur:
 		await dev.wait(1.0)
 		t += 1.0 * Engine.time_scale
-		me.trooper.invulnerable_time = 9999.0 if me.trooper else 0.0
+		if not is_instance_valid(m) or m.is_over():
+			dev.log_line("t=%.0f match over" % t)
+			break
+		if is_instance_valid(me.trooper):
+			me.trooper.invulnerable_time = 9999.0
 		for p in m.participants:
 			if p.is_bot and p.pawn and p.pawn.is_toy:
 				possessions[p.pawn.kind] = possessions.get(p.pawn.kind, 0) + 1
+		if m.mode is ModeCTF:
+			# flag runs: where the carrier is and how they're doing (bot CTF tuning)
+			for f in (m.mode as ModeCTF).flags:
+				var cp: Participant = f.carrier
+				if f.state == "carried" and cp and is_instance_valid(cp.pawn):
+					var own: Dictionary = (m.mode as ModeCTF).flags[1 - int(f.team)]
+					dev.log_line("ctf t=%.0f %s carries: %.0f from home, hp %.0f%%, own flag %s" % [t, cp.name, cp.pawn.global_position.distance_to(own.home), cp.pawn.health_ratio() * 100.0, own.state])
 		if int(t) % 10 == 0 or t >= dur:
 			var c: Array = cams[shot_i % cams.size()]
 			dev.camera_at(0, c[0], c[1])
@@ -166,14 +177,16 @@ func sc_bots(dev: Node) -> void:
 			dev.log_line("t=%.0f fps=%d  %s | %s" % [t, Engine.get_frames_per_second(), m.mode.hud_text(me), m.mode.status_text(me)])
 			shot_i += 1
 	Engine.time_scale = 1.0
+	if not is_instance_valid(m):
+		return
 	var lines: Array[String] = []
 	for p in m.participants:
-		lines.append("%s team=%d k=%d d=%d pawn=%s" % [p.name, p.team, p.kills, p.deaths, p.pawn.kind if p.pawn else "-"])
+		lines.append("%s team=%d k=%d d=%d pawn=%s" % [p.name, p.team, p.kills, p.deaths, p.pawn.kind if is_instance_valid(p.pawn) else "-"])
 	dev.log_line("\n".join(lines))
 	dev.log_line("score: %s  possession-seconds: %s" % [m.mode.hud_text(me), possessions])
 	# follow a bot in third person for a final gameplay-like shot
 	for p in m.participants:
-		if p.is_bot and p.pawn:
+		if p.is_bot and is_instance_valid(p.pawn) and not m.is_over():
 			m.views[0].rig.participant = p
 			break
 	dev.camera_release(0)
@@ -208,6 +221,22 @@ func sc_netclient(dev: Node) -> void:
 	rc.state.sprint = false
 	var moved: float = start.distance_to(p.pawn.global_position) if p.pawn else -1.0
 	dev.log_line("moved %.1f units over the network" % moved)
+	# input -> motion and prediction corrections: start / stop / turn a few times (Net logs each start)
+	for k in 6:
+		rc.set_aim(rc.aim_yaw + 1.3, -0.05)
+		rc.state.move = Vector2(0.0 if k % 3 == 2 else (1.0 if k % 2 == 0 else -1.0), 1.0).normalized()
+		await dev.wait(0.9)
+		rc.state.move = Vector2.ZERO
+		await dev.wait(0.7)
+	var ms: Array[float] = Net.motion_samples
+	var avg := 0.0
+	for v in ms:
+		avg += v
+	avg = avg / maxf(1.0, float(ms.size()))
+	var ps: Dictionary = Pawn.pred_stats
+	dev.log_line("NET FEEL: prediction %s, lag %s, input -> motion avg %.0f ms over %d starts (max %.0f); corrections %d of %d snapshots, avg %.2f, max %.2f units" % [
+		"on" if Net.predict else "off", str(dev.args.get("net_lag", "0")), avg, ms.size(), ms.max() if not ms.is_empty() else 0.0,
+		int(ps.n), int(ps.snaps), float(ps.sum) / maxf(1.0, float(ps.n)), float(ps.max)])
 	rc.state.fire = true
 	await dev.wait(0.5)
 	await dev.shot("net_fire")
@@ -223,6 +252,10 @@ func sc_netclient(dev: Node) -> void:
 		if q.is_bot and q.pawn:
 			alive_bots += 1
 	dev.log_line("score: %s | bots with pawns: %d | pawns: %d" % [m.mode.hud_text(p), alive_bots, m.pawns_root.get_child_count()])
+	var kills := 0
+	for q in m.participants:
+		kills += q.deaths
+	dev.log_line("NET CORPSES: deaths on the scoreboard %d, deaths seen here %d, corpses %d, wreck pieces %d" % [kills, Pawn.deaths_seen, Corpse.spawned, Debris.pieces])
 
 
 ## Room editor: place things, save, then test-play the saved room.
