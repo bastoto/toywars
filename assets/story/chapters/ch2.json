@@ -160,14 +160,6 @@
 				"once": true
 			}
 		],
-		"kitchen.oven": [
-			{
-				"do": "dialogue",
-				"id": "c2_x_oven",
-				"scene": false,
-				"once": true
-			}
-		],
 		"kitchen.cupboard_7": [
 			{
 				"do": "dialogue",
