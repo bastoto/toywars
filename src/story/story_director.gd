@@ -1408,7 +1408,7 @@ func _chapter_end(a: Dictionary) -> void:
 		return
 	if last:
 		state.flags["story_done"] = true
-		_checkpoint = str(StoryData.postgame().get("start", "hallway.mid")) # Continue: free play from the hall
+		_checkpoint = str(StoryData.chapter_for(state).get("start", "hallway.mid")) # Continue: free play start
 		save_now()
 		await release_story()
 		Game.go_to_menu()

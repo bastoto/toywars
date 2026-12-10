@@ -36,9 +36,20 @@ static func postgame() -> Dictionary:
 
 
 ## The chapter data a save plays: its chapter, or the post-game once the story is done.
+## After THE END: postgame.json, overlaid by the last chapter's optional "post_game" block
+## ({setup, time_of_day, start}: its setup runs after the free-play one on every load).
 static func chapter_for(st: StoryState) -> Dictionary:
 	if st != null and bool(st.flag("story_done")):
-		return postgame()
+		var pg := postgame().duplicate(true)
+		var pb: Dictionary = chapter(st.chapter).get("post_game", {})
+		if not pb.is_empty():
+			var setup: Array = (pg.get("setup", []) as Array).duplicate()
+			setup.append_array(pb.get("setup", []))
+			pg["setup"] = setup
+			for k in ["time_of_day", "start", "title", "title_fr", "subtitle", "subtitle_fr"]:
+				if pb.has(k):
+					pg[k] = pb[k]
+		return pg
 	return chapter(st.chapter if st != null else 1)
 
 

@@ -754,6 +754,9 @@ every door and passage open, afternoon light, every toy kind unlocked, no main q
   again), so the ability-gated secrets and their toys come back;
 - every challenge (`"challenge": true`) is open, with its medals and journal retry;
 - every collectible not yet found is still there (pickups per loaded room, container finds);
+- the last chapter may carry a `"post_game": {"setup": [...], "time_of_day": "morning", "start": "<marker>"}`
+  block: in free play its `setup` runs on every load after the free-play one (instead of the chapter's own
+  setup, which never runs again), and its `time_of_day` / `start` replace the defaults;
 - a side quest with `"postgame": true` opens **only** in free play (the interact lane's toy-box reunion,
   gold-only challenge variants);
 - `story_budget -Extra "--chapters=pg"` measures it (159.7 MB on Low at its start).
