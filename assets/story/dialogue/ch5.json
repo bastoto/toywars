@@ -589,13 +589,18 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Mmm. I know that jar. That's the first moon. Before Lumen. Grandpa made it for Inès the night of the storm, from the pantry, in five minutes, because she was crying.",
-				"fr": "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen. Papi l'a faite pour Inès la nuit de l'orage, avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."
+				"en": "Mmm. I know that jar. That's the first moon. Before Lumen.",
+				"fr": "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen."
 			},
 			{
 				"who": "bramble",
-				"en": "It worked so well he went out the next week and bought a real one. A brass moon with a winding key.",
-				"fr": "Ça a si bien marché qu'il est allé en acheter une vraie la semaine d'après. Une lune en laiton avec une clé à remonter."
+				"en": "The first night Inès was scared of the dark, Grandpa made it from the pantry in five minutes, because she was crying.",
+				"fr": "La première nuit où Inès a eu peur du noir, Papi l'a faite avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."
+			},
+			{
+				"who": "bramble",
+				"en": "It worked. So that week he sat at his workbench every night and built a real one. Brass, with a winding key. She had it in time for the big storm.",
+				"fr": "Ça a marché. Alors, cette semaine-là, il s'est mis à son établi tous les soirs et il en a fabriqué une vraie. En laiton, avec une clé à remonter. Elle l'a eue à temps pour le grand orage."
 			},
 			{
 				"who": "pip",

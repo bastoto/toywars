@@ -124,8 +124,13 @@
 			"lines": [
 				{
 					"who": "corkbeard",
-					"en": "Up here, see? Every boat in that bath steers by this spot. Grandpa Jules sailed the real sea, you know. Twenty years. Noa's got his compass in her drawer.",
-					"fr": "Là-haut, tu vois ? Chaque bateau de cette baignoire se guide sur cet endroit. Papi Jules a navigué sur la vraie mer, tu sais. Vingt ans. Noa a sa boussole dans son tiroir."
+					"en": "Up here, see? Every boat in that bath steers by this spot. Grandpa Jules made clocks, you know.",
+					"fr": "Là-haut, tu vois ? Chaque bateau de cette baignoire se guide sur cet endroit. Papi Jules fabriquait des horloges, tu sais."
+				},
+				{
+					"who": "corkbeard",
+					"en": "He said a lighthouse is just a clock that tells boats where, instead of when.",
+					"fr": "Il disait qu'un phare, c'est juste une horloge qui dit aux bateaux où, au lieu de quand."
 				},
 				{
 					"who": "corkbeard",

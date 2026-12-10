@@ -289,7 +289,7 @@ d6.update({
     "c6_shift": {"mode": "scene", "lines": [
         L("brick", "Somebody has to watch the door tonight. Old tanks don't sleep much. Get in, Private. You can sit on the hatch.", "Il faut quelqu'un pour surveiller la porte cette nuit. Les vieux chars ne dorment pas beaucoup. Monte, soldat. Tu peux t'asseoir sur la trappe."),
         L("pip", "Brick... why do you always take the night?", "Brique... pourquoi tu prends toujours la nuit ?"),
-        L("brick", "Jules. Grandpa. He was a night guard at the station for thirty years. He'd tell me: 'Somebody stays up, so everybody else can sleep.' I liked that job.", "Jules. Papi. Il a été gardien de nuit à la gare pendant trente ans. Il me disait : « Quelqu'un veille, pour que tout le monde puisse dormir. » J'aimais bien ce travail.")]},
+        L("brick", "Jules. Grandpa. A watchmaker. He worked at night, when the house was quiet and only the clocks were talking. He'd tell me: 'Somebody stays up, so everybody else can sleep.' I liked his job.", "Jules. Papi. Horloger. Il travaillait la nuit, quand la maison dormait et que seules les horloges parlaient. Il me disait : « Quelqu'un veille, pour que tout le monde puisse dormir. » J'aimais bien son métier.")]},
     "c6_shift_mid": {"mode": "radio", "lines": [
         L("skylark", "Two more behind them! Big ones, slow, all cold fur. Somebody dimmed the bears from the bottom of the toy box!", "Deux autres derrière eux ! Des gros, lents, tout en fourrure froide. Quelqu'un a assombri les ours du fond du coffre !"),
         L("wobble", "Then go gently, Brick. A cold bear is still a bear. Bump them home.", "Alors doucement, Brique. Un ours froid reste un ours. Ramène-les chez eux d'un petit coup.")]},
@@ -642,7 +642,7 @@ d7.update({
         L("pip", "It wasn't goodbye. It was a job. The next one is asleep in there, with your book on her shelf.", "Ce n'était pas un adieu. C'était un travail. La prochaine dort là-dedans, avec ton livre sur son étagère."),
         L("lumen_named", "...Then I had better be there when she wakes up.", "... Alors je ferais bien d'être là quand elle se réveillera.")]},
     "c7_mem1": {"mode": "scene", "lines": [
-        L("lumen_named", "Do you know the first night? A storm. Inès was six. Every flash, she counted, like her father taught her. She got to three and hid under the blanket.", "Tu connais la première nuit ? Un orage. Inès avait six ans. À chaque éclair, elle comptait, comme son père lui avait appris. Elle arrivait à trois et se cachait sous la couverture."),
+        L("lumen_named", "Do you know the first night? A storm. Inès was eight. Every flash, she counted, like her father taught her. She got to three and hid under the blanket.", "Tu connais la première nuit ? Un orage. Inès avait huit ans. À chaque éclair, elle comptait, comme son père lui avait appris. Elle arrivait à trois et se cachait sous la couverture."),
         L("lumen_named", "Jules wound me and set me by her bed, and she came out from under the blanket. Just her eyes. Then her nose. Then all of her.", "Jules m'a remontée et posée près de son lit, et elle est sortie de sous la couverture. Juste les yeux. Puis le nez. Puis tout entière."),
         L("pip", "You kept her brave.", "Tu l'as rendue courageuse."),
         L("lumen_named", "I kept her company. It is not the same thing. It took me forty years to learn that.", "Je lui ai tenu compagnie. Ce n'est pas la même chose. Il m'a fallu quarante ans pour l'apprendre.")]},
@@ -709,7 +709,7 @@ d7.update({
     "c7_hold": {"mode": "radio", "lines": [
         L("wobble", "Two more climbing! Hold the key, Private, we shall handle the stairs. The cabinet. The stairs of the cabinet.", "Encore deux qui grimpent ! Tiens la clé, soldat, on s'occupe de l'escalier. Du buffet. De l'escalier du buffet.")]},
     "c7_wake_1": {"mode": "radio", "lines": [
-        L("lumen_named", "Warm. Warm all the way through. Like the night Jules first wound me, and Inès was six, and afraid.", "Chaud. Chaud jusqu'au cœur. Comme la nuit où Jules m'a remontée la première fois, et qu'Inès avait six ans, et peur.")]},
+        L("lumen_named", "Warm. Warm all the way through. Like the night Jules first wound me, and Inès was eight, and afraid.", "Chaud. Chaud jusqu'au cœur. Comme la nuit où Jules m'a remontée la première fois, et qu'Inès avait huit ans, et peur.")]},
     "c7_wake_2": {"mode": "radio", "lines": [
         L("clash", "...Clang? I'm me. I'm me again! CLANG!", "... Clang ? Je suis moi. Je suis redevenu moi ! CLANG !"),
         L("bramble", "Everyone's waking up. Softly. Like a Sunday. Pip? Pip, answer me. Over.", "Tout le monde se réveille. Doucement. Comme un dimanche. Pip ? Pip, réponds-moi. Terminé.")]},

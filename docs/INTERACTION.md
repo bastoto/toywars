@@ -666,7 +666,7 @@ Lumen is "she" in ch.5 now too (as in ch.6, ch.7 and the bedroom).
 
 - **The first moon** (ch.5, kitchen, before the oven light): Hush points at the top cupboard (`kitchen.cupboard_4`,
   now a main beat; its old one-line find no longer plays on top). Grandpa's jam jar with a torch taped inside:
-  the moon he made for Inès the night of the storm, the week before he bought Lumen. Hush: "...Kept."
+  the moon he made for Inès the first night she was scared of the dark, before he built Lumen at his workbench. Hush: "...Kept."
 - **Night bathroom:** ch.5's setup switches `bathroom.light_switch` off; the drum is lit by the window and the
   night-light. The TV lure starts on channel 2 ("Deep Blue", the fish).
 - **Last fight memory:** its two robots spawn 3 s after the objective starts (a radio line first), so the spawn
