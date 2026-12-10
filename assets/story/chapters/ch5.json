@@ -135,7 +135,8 @@
 						},
 						{
 							"do": "dialogue",
-							"id": "c5_dark"
+							"id": "c5_dark",
+							"scene": false
 						}
 					],
 					"checkpoint": "hallway.from_bedroom"
@@ -160,16 +161,137 @@
 					]
 				},
 				{
+					"type": "evade",
+					"hazard": "sam",
+					"marker": "hallway.coat_stand",
+					"radius": 9,
+					"hides": [
+						"hallway.hide_shoes",
+						"hallway.hide_table",
+						"hallway.hide_radiator",
+						"hallway.hide_coat",
+						"hallway.hide_cabinet"
+					],
+					"hide_radius": 8,
+					"checkpoint": "hallway.hide_rack",
+					"text": "Footsteps! Sam is up. Freeze in cover (shoes, hall table, radiator, coats) and reach the coat stand",
+					"text_fr": "Des pas ! Sam est levé. Fige-toi à couvert (chaussures, table du couloir, radiateur, manteaux) et rejoins le portemanteau",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_lesson1",
+							"scene": true
+						},
+						{
+							"do": "hazard",
+							"id": "sam",
+							"look": "slippers",
+							"path": [
+								"hallway.sam_1",
+								"hallway.sam_2",
+								"hallway.sam_3",
+								"hallway.sam_4"
+							],
+							"speed": 9,
+							"radius": 10,
+							"pause": 3.0
+						}
+					],
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "sam"
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_sam_done",
+							"scene": false
+						}
+					]
+				},
+				{
 					"type": "stealth",
 					"tag": "patrol",
 					"detect": 14,
 					"marker": "kitchen.door",
 					"radius": 8,
-					"checkpoint": "hallway.hide_rack",
+					"checkpoint": "hallway.coat_stand",
 					"text": "Cross the hall to the kitchen without being seen",
 					"text_fr": "Traverse le couloir jusqu'à la cuisine sans te faire voir",
 					"fail": "Spotted! Back to the shadows.",
 					"fail_fr": "Repéré ! Retour dans l'ombre."
+				},
+				{
+					"type": "state",
+					"target": "kitchen.light_switch",
+					"key": "on",
+					"op": "==",
+					"value": false,
+					"checkpoint": "kitchen.door",
+					"text": "Sam left the kitchen light on. Make your own night: switch it off",
+					"text_fr": "Sam a laissé la lumière de la cuisine allumée. Fabrique ta nuit : éteins-la",
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "kitchen.light_switch",
+							"patch": {
+								"on": true
+							}
+						},
+						{
+							"do": "clear_enemies",
+							"tag": "patrol"
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_lesson2",
+							"scene": true
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_kdark",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "stealth",
+					"tag": "kpatrol",
+					"detect": 13,
+					"marker": "kitchen.vent",
+					"radius": 8,
+					"checkpoint": "kitchen.door",
+					"text": "Two Dimmed by the table. Get behind the pet bowls without being seen",
+					"text_fr": "Deux assombris près de la table. Glisse-toi derrière les gamelles sans être vu",
+					"fail": "Spotted! Back to the kitchen door.",
+					"fail_fr": "Repéré ! Retour à la porte de la cuisine.",
+					"on_start": [
+						{
+							"do": "spawn_enemy",
+							"kind": "robot",
+							"marker": "kitchen.table_floor",
+							"tag": "kpatrol",
+							"name": "Dimmed robot",
+							"health": 1.0
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "knight",
+							"marker": "kitchen.fridge_front",
+							"tag": "kpatrol",
+							"name": "Dimmed knight",
+							"health": 1.0
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_vent_hint",
+							"scene": true
+						}
+					]
 				},
 				{
 					"type": "goto",
@@ -177,19 +299,19 @@
 					"radius": 8,
 					"text": "The bathroom door is sealed: find the vent behind the pet bowls",
 					"text_fr": "La porte de la salle de bain est condamnée : trouve la grille d'aération derrière les gamelles",
-					"on_start": [
-						{
-							"do": "dialogue",
-							"id": "c5_vent_hint"
-						}
-					],
 					"checkpoint": "kitchen.door",
 					"save": true
 				},
 				{
 					"type": "unpossess",
 					"text": "Leave Hush on guard: only a trooper fits the duct",
-					"text_fr": "Laisse Chut monter la garde : seul un soldat passe dans le conduit"
+					"text_fr": "Laisse Chut monter la garde : seul un soldat passe dans le conduit",
+					"on_done": [
+						{
+							"do": "clear_enemies",
+							"tag": "kpatrol"
+						}
+					]
 				},
 				{
 					"type": "interact",
@@ -228,6 +350,11 @@
 						},
 						{
 							"do": "dialogue",
+							"id": "c5_drum",
+							"scene": true
+						},
+						{
+							"do": "dialogue",
 							"id": "c5_cycle",
 							"scene": true
 						},
@@ -244,11 +371,51 @@
 				},
 				{
 					"type": "survive",
-					"time": 15,
+					"time": 40,
 					"marker": "bathroom.washer",
 					"text": "Keep them off the machine until the cycle stops",
-					"text_fr": "Tiens-les loin de la machine jusqu'à la fin du cycle",
-					"checkpoint": "bathroom.washer"
+					"text_fr": "Éloigne-les de la machine jusqu'à la fin du cycle",
+					"checkpoint": "bathroom.washer",
+					"waves": [
+						{
+							"at": 10,
+							"do": [
+								{
+									"do": "dialogue",
+									"id": "c5_spin",
+									"scene": false
+								}
+							]
+						},
+						{
+							"at": 14,
+							"kind": "dino",
+							"marker": "bathroom.vent",
+							"tag": "cycle",
+							"count": 1,
+							"name": "Dimmed dino",
+							"health": 0.8
+						},
+						{
+							"at": 26,
+							"do": [
+								{
+									"do": "dialogue",
+									"id": "c5_spin2",
+									"scene": false
+								}
+							]
+						},
+						{
+							"at": 28,
+							"kind": "robot",
+							"marker": "bathroom.door",
+							"tag": "cycle",
+							"count": 1,
+							"name": "Dimmed robot",
+							"health": 0.8
+						}
+					]
 				},
 				{
 					"type": "defeat",
@@ -304,27 +471,165 @@
 					"save": true
 				},
 				{
-					"type": "unpossess",
-					"text": "Hop out of Bramble",
-					"text_fr": "Sors de Bramble"
+					"type": "talk",
+					"dialogue": "c5_why"
 				},
 				{
 					"type": "goto",
-					"marker": "kitchen.cat_flap",
+					"marker": "hallway.from_bathroom",
 					"radius": 9,
-					"text": "Out the quiet way: back through the duct to the kitchen",
-					"text_fr": "Sortez par le chemin discret : repassez par le conduit jusqu'à la cuisine",
+					"kind": "teddy",
+					"checkpoint": "bathroom.washer",
+					"text": "Walk Bramble out by the bathroom door. Slowly, like a bear",
+					"text_fr": "Fais sortir Bramble par la porte de la salle de bain. Doucement, comme un ours",
 					"on_start": [
-						{
-							"do": "dialogue",
-							"id": "c5_out"
-						},
 						{
 							"do": "unlock",
 							"id": "hallway.door_bathroom"
+						},
+						{
+							"do": "set_state",
+							"id": "hallway.door_bathroom",
+							"patch": {
+								"open": true
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_out",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "evade",
+					"hazard": "cat",
+					"marker": "hallway.from_kitchen",
+					"radius": 9,
+					"kind": "teddy",
+					"hides": [
+						"hallway.hide_shoes",
+						"hallway.hide_table",
+						"hallway.hide_radiator",
+						"hallway.hide_coat",
+						"hallway.hide_cabinet"
+					],
+					"hide_radius": 8,
+					"checkpoint": "hallway.from_bathroom",
+					"text": "Biscotte is back, circling the kitchen door. Freeze when she looks, and get Bramble to the kitchen",
+					"text_fr": "Biscotte est revenue, elle tourne devant la porte de la cuisine. Fige-toi quand elle regarde, et emmène Bramble à la cuisine",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_cat2",
+							"scene": true
+						},
+						{
+							"do": "hazard",
+							"id": "cat",
+							"look": "cat",
+							"path": [
+								"hallway.cat_1",
+								"hallway.cat_2",
+								"hallway.cat_3",
+								"hallway.cat_4"
+							],
+							"speed": 11,
+							"radius": 11,
+							"pause": 2.5
 						}
 					],
-					"checkpoint": "bathroom.washer"
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "cat"
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_cat2_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Let Bramble rest by the fridge",
+					"text_fr": "Laisse Bramble se reposer près du frigo"
+				},
+				{
+					"type": "state",
+					"target": "kitchen.oven_light",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"marker": "kitchen.fridge_front",
+					"checkpoint": "kitchen.door",
+					"text": "Bramble is shivering. The oven light is warm: just for a minute",
+					"text_fr": "Bramble grelotte. La lumière du four est chaude : juste une minute",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_shiver",
+							"scene": false
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_oven",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "ninja",
+					"toy": "hush",
+					"checkpoint": "kitchen.door",
+					"text": "Hush has been waiting by the vent. Ride him",
+					"text_fr": "Chut attendait près de la grille. Prends son contrôle",
+					"on_start": [
+						{
+							"do": "move_toy",
+							"toy": "hush",
+							"marker": "kitchen.vent"
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_lesson3",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "stealth",
+					"tag": "kpatrol2",
+					"detect": 13,
+					"marker": "kitchen.cat_flap",
+					"radius": 8,
+					"checkpoint": "kitchen.door",
+					"text": "The low road: the cat flap, past the patrol at the table",
+					"text_fr": "Le chemin du bas : la chatière, en passant la patrouille de la table",
+					"fail": "Spotted! Back to the kitchen door.",
+					"fail_fr": "Repéré ! Retour à la porte de la cuisine.",
+					"on_start": [
+						{
+							"do": "spawn_enemy",
+							"kind": "robot",
+							"marker": "kitchen.table_floor",
+							"tag": "kpatrol2",
+							"name": "Dimmed robot",
+							"health": 1.0
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "dino",
+							"marker": "kitchen.fridge_front",
+							"tag": "kpatrol2",
+							"name": "Dimmed dino",
+							"health": 1.0
+						}
+					]
 				},
 				{
 					"type": "goto",
@@ -334,12 +639,26 @@
 					"text_fr": "Par la chatière jusqu'au salon : les autres attendent",
 					"on_done": [
 						{
+							"do": "clear_enemies",
+							"tag": "kpatrol2"
+						},
+						{
+							"do": "move_toy",
+							"toy": "bramble",
+							"marker": "living_room.cat_flap"
+						},
+						{
 							"do": "dialogue",
 							"id": "c5_end",
 							"scene": true
 						}
 					],
 					"save": true
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop off Hush",
+					"text_fr": "Descends de Chut"
 				}
 			],
 			"on_done": [
@@ -347,7 +666,74 @@
 					"do": "start_quest",
 					"id": "c5_vigil"
 				}
-			]
+			],
+			"markers": {
+				"hallway.sam_1": [
+					-60,
+					0,
+					2
+				],
+				"hallway.sam_2": [
+					8,
+					0,
+					12
+				],
+				"hallway.sam_3": [
+					62,
+					0,
+					2
+				],
+				"hallway.sam_4": [
+					8,
+					0,
+					-12
+				],
+				"hallway.cat_1": [
+					26,
+					0,
+					-12
+				],
+				"hallway.cat_2": [
+					52,
+					0,
+					-14
+				],
+				"hallway.cat_3": [
+					52,
+					0,
+					8
+				],
+				"hallway.cat_4": [
+					26,
+					0,
+					8
+				],
+				"hallway.hide_shoes": [
+					0,
+					0,
+					24
+				],
+				"hallway.hide_table": [
+					36,
+					0,
+					22
+				],
+				"hallway.hide_radiator": [
+					-8,
+					0,
+					-24
+				],
+				"hallway.hide_coat": [
+					52,
+					0,
+					24
+				],
+				"hallway.hide_cabinet": [
+					-50,
+					0,
+					-12
+				]
+			}
 		},
 		{
 			"id": "c5_moon",
@@ -362,6 +748,13 @@
 					"id": "living_room.curtains",
 					"patch": {
 						"open": false
+					}
+				},
+				{
+					"do": "set_state",
+					"id": "living_room.lamp",
+					"patch": {
+						"on": false
 					}
 				}
 			],
@@ -401,6 +794,37 @@
 						{
 							"do": "dialogue",
 							"id": "c5_moon_talk",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"tag": "c5_last",
+					"kind": "ninja",
+					"checkpoint": "living_room.window_sill",
+					"text": "The patrol followed you through the cat flap. Drop on them from the dark",
+					"text_fr": "La patrouille vous a suivis par la chatière. Tombe-leur dessus depuis l'ombre",
+					"on_start": [
+						{
+							"do": "spawn_enemy",
+							"kind": "robot",
+							"marker": "living_room.cat_flap",
+							"tag": "c5_last",
+							"count": 2,
+							"name": "Dimmed robot",
+							"health": 0.8
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_last",
+							"scene": false
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_hush_speaks",
 							"scene": true
 						}
 					]
@@ -473,6 +897,36 @@
 					"text_fr": "Remonte la pendule : quelqu'un garde l'heure cette nuit",
 					"target": "living_room.clock",
 					"marker": "living_room.hearth"
+				},
+				{
+					"type": "state",
+					"target": "living_room.lamp",
+					"key": "on",
+					"op": "==",
+					"value": false,
+					"text": "The fire is enough light for friends. Switch the big lamp off",
+					"text_fr": "Le feu suffit comme lumière pour les amis. Éteins la grande lampe",
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "living_room.lamp",
+							"patch": {
+								"on": true
+							}
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_lesson4",
+							"scene": true
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_lamp_off",
+							"scene": false
+						}
+					]
 				}
 			],
 			"on_done": [
@@ -529,6 +983,11 @@
 					54,
 					0,
 					-58
+				],
+				"living_room.cat_tv": [
+					76,
+					0,
+					6
 				]
 			},
 			"on_start": [
@@ -556,8 +1015,69 @@
 				},
 				{
 					"type": "evade",
-					"text": "To the window, under the cat's nose: freeze by the sofa, the armchair or the piano",
-					"text_fr": "Jusqu'à la fenêtre, sous le nez du chat : fige-toi près du canapé, du fauteuil ou du piano",
+					"hazard": "cat",
+					"marker": "living_room.coffee_table",
+					"radius": 10,
+					"hides": [
+						"living_room.hide_sofa",
+						"living_room.hide_chair",
+						"living_room.hide_piano"
+					],
+					"hide_radius": 9,
+					"checkpoint": "living_room.hearth",
+					"text": "The remote is on the coffee table, in the middle of her circle. Freeze by the sofa, the armchair or the piano when she turns",
+					"text_fr": "La télécommande est sur la table basse, au milieu de son cercle. Fige-toi près du canapé, du fauteuil ou du piano quand elle se retourne",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_lesson5",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "state",
+					"target": "living_room.tv",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"marker": "living_room.coffee_table",
+					"text": "TV on, sound off. Cats can't resist the fish",
+					"text_fr": "Télé allumée, sans le son. Les chats ne résistent pas aux poissons",
+					"on_start": [
+						{
+							"do": "set_state",
+							"id": "living_room.tv",
+							"patch": {
+								"on": false,
+								"volume": 0
+							}
+						}
+					],
+					"on_done": [
+						{
+							"do": "hazard",
+							"id": "cat",
+							"look": "cat",
+							"path": [
+								"living_room.tv_front",
+								"living_room.cat_tv"
+							],
+							"speed": 6,
+							"radius": 9,
+							"pause": 6.0
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_fish",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "evade",
+					"text": "To the window, while she watches the fish",
+					"text_fr": "Jusqu'à la fenêtre, pendant qu'elle regarde les poissons",
 					"hazard": "cat",
 					"marker": "living_room.under_window",
 					"radius": 10,
@@ -615,6 +1135,13 @@
 			"id": "bathroom.vent",
 			"patch": {
 				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.light_switch",
+			"patch": {
+				"on": true
 			}
 		}
 	],

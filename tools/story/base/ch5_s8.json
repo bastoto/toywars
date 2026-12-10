@@ -1,0 +1,645 @@
+{
+	"chapter": 5,
+	"title": "Lights Out",
+	"title_fr": "Extinction des feux",
+	"subtitle": "Chapter 5 · Friday night",
+	"subtitle_fr": "Chapitre 5 · Vendredi soir",
+	"room": "bathroom",
+	"time_of_day": "night",
+	"start": "hallway.from_bedroom",
+	"hours": 2.0,
+	"toys": [
+		{
+			"id": "hush",
+			"type": "ninja",
+			"name": "Hush",
+			"name_fr": "Chut",
+			"marker": "hallway.from_bedroom",
+			"offset": [
+				6,
+				0,
+				4
+			]
+		},
+		{
+			"id": "bramble",
+			"type": "teddy",
+			"name": "Bramble",
+			"marker": "bathroom.washer",
+			"offset": [
+				0,
+				0,
+				-2
+			]
+		}
+	],
+	"on_interact": {
+		"bathroom.light_switch": [
+			{
+				"do": "dialogue",
+				"id": "c5_switch",
+				"once": true
+			}
+		],
+		"living_room.curtain_run": [
+			{
+				"do": "climb",
+				"marker": "living_room.window_sill",
+				"time": 1.0
+			}
+		],
+		"kitchen.cupboard_4": [
+			{
+				"do": "dialogue",
+				"id": "c5_x_jar",
+				"scene": false,
+				"once": true
+			}
+		]
+	},
+	"first_quest": "c5_night",
+	"quests": [
+		{
+			"id": "c5_night",
+			"main": true,
+			"title": "Lights Out",
+			"title_fr": "Extinction des feux",
+			"desc": "Bramble is somewhere in the laundry. The Dimmed toys patrol in the dark.",
+			"desc_fr": "Bramble est quelque part dans le linge sale. Les jouets assombris patrouillent dans le noir.",
+			"objectives": [
+				{
+					"type": "talk",
+					"dialogue": "c5_arrive",
+					"on_done": [
+						{
+							"do": "unlock_toy",
+							"kind": "ninja",
+							"name": "Hush"
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "ninja",
+					"toy": "hush",
+					"text": "Take over Hush, the ninja",
+					"text_fr": "Prends le contrôle de Chut, le ninja",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_hush"
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "knight",
+							"marker": "hallway.patrol_1",
+							"tag": "patrol",
+							"name": "Dimmed knight",
+							"health": 1.0
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "robot",
+							"marker": "hallway.patrol_2",
+							"tag": "patrol",
+							"name": "Dimmed robot",
+							"health": 1.0
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "dino",
+							"marker": "hallway.patrol_3",
+							"tag": "patrol",
+							"name": "Dimmed dino",
+							"health": 1.0
+						}
+					],
+					"save": true
+				},
+				{
+					"type": "interact",
+					"target": "hallway.light_switch",
+					"marker": "hallway.light_switch",
+					"text": "Switch off the hall light (by the living-room door)",
+					"text_fr": "Éteins la lumière du couloir (près de la porte du salon)",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_switch_hint"
+						}
+					],
+					"on_done": [
+						{
+							"do": "flag",
+							"flag": "lights_off"
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_dark"
+						}
+					],
+					"checkpoint": "hallway.from_bedroom"
+				},
+				{
+					"type": "stealth",
+					"tag": "patrol",
+					"detect": 14,
+					"marker": "hallway.hide_rack",
+					"radius": 6,
+					"checkpoint": "hallway.from_bedroom",
+					"text": "Sneak to the shoe rack",
+					"text_fr": "Faufile-toi jusqu'à l'étagère à chaussures",
+					"fail": "Spotted! Back to the shadows.",
+					"fail_fr": "Repéré ! Retour dans l'ombre.",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_cat",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "stealth",
+					"tag": "patrol",
+					"detect": 14,
+					"marker": "kitchen.door",
+					"radius": 8,
+					"checkpoint": "hallway.hide_rack",
+					"text": "Cross the hall to the kitchen without being seen",
+					"text_fr": "Traverse le couloir jusqu'à la cuisine sans te faire voir",
+					"fail": "Spotted! Back to the shadows.",
+					"fail_fr": "Repéré ! Retour dans l'ombre."
+				},
+				{
+					"type": "goto",
+					"marker": "kitchen.vent",
+					"radius": 8,
+					"text": "The bathroom door is sealed: find the vent behind the pet bowls",
+					"text_fr": "La porte de la salle de bain est condamnée : trouve la grille d'aération derrière les gamelles",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_vent_hint"
+						}
+					],
+					"checkpoint": "kitchen.door",
+					"save": true
+				},
+				{
+					"type": "unpossess",
+					"text": "Leave Hush on guard: only a trooper fits the duct",
+					"text_fr": "Laisse Chut monter la garde : seul un soldat passe dans le conduit"
+				},
+				{
+					"type": "interact",
+					"target": "bathroom.vent",
+					"text": "Crawl through the duct and push the far grille open",
+					"text_fr": "Rampe dans le conduit et pousse la grille au bout",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_duct"
+						}
+					],
+					"checkpoint": "kitchen.vent"
+				},
+				{
+					"type": "goto",
+					"marker": "bathroom.washer",
+					"radius": 10,
+					"text": "Get to the washing machine",
+					"text_fr": "Va jusqu'au lave-linge",
+					"checkpoint": "bathroom.vent",
+					"on_done": [
+						{
+							"do": "set_state",
+							"id": "bathroom.washing_machine",
+							"patch": {
+								"open": false,
+								"running": true
+							}
+						},
+						{
+							"do": "lock",
+							"id": "bathroom.washing_machine",
+							"reason": "Mid-cycle: the door is locked.",
+							"reason_fr": "En plein cycle : la porte est verrouillée."
+						},
+						{
+							"do": "dialogue",
+							"id": "c5_cycle",
+							"scene": true
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "robot",
+							"marker": "bathroom.door",
+							"tag": "cycle",
+							"count": 2,
+							"name": "Dimmed robot",
+							"health": 0.8
+						}
+					]
+				},
+				{
+					"type": "survive",
+					"time": 15,
+					"marker": "bathroom.washer",
+					"text": "Keep them off the machine until the cycle stops",
+					"text_fr": "Tiens-les loin de la machine jusqu'à la fin du cycle",
+					"checkpoint": "bathroom.washer"
+				},
+				{
+					"type": "defeat",
+					"tag": "cycle",
+					"text": "Calm the last of them",
+					"text_fr": "Calme les derniers",
+					"on_done": [
+						{
+							"do": "set_state",
+							"id": "bathroom.washing_machine",
+							"patch": {
+								"running": false
+							}
+						},
+						{
+							"do": "unlock",
+							"id": "bathroom.washing_machine"
+						}
+					]
+				},
+				{
+					"type": "interact",
+					"target": "bathroom.washing_machine",
+					"verb": "open",
+					"text": "The cycle has stopped: open the washing machine",
+					"text_fr": "Le cycle est fini : ouvre le lave-linge",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_found",
+							"scene": true
+						},
+						{
+							"do": "unlock_toy",
+							"kind": "teddy",
+							"name": "Bramble"
+						}
+					]
+				},
+				{
+					"type": "possess",
+					"kind": "teddy",
+					"toy": "bramble",
+					"text": "Give Bramble your spark",
+					"text_fr": "Donne ta lueur à Bramble",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_rekindle",
+							"scene": true
+						}
+					],
+					"save": true
+				},
+				{
+					"type": "unpossess",
+					"text": "Hop out of Bramble",
+					"text_fr": "Sors de Bramble"
+				},
+				{
+					"type": "goto",
+					"marker": "kitchen.cat_flap",
+					"radius": 9,
+					"text": "Out the quiet way: back through the duct to the kitchen",
+					"text_fr": "Sortez par le chemin discret : repassez par le conduit jusqu'à la cuisine",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_out"
+						},
+						{
+							"do": "unlock",
+							"id": "hallway.door_bathroom"
+						}
+					],
+					"checkpoint": "bathroom.washer"
+				},
+				{
+					"type": "goto",
+					"marker": "living_room.cat_flap",
+					"radius": 9,
+					"text": "Through the cat flap into the living room: the others are waiting",
+					"text_fr": "Par la chatière jusqu'au salon : les autres attendent",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_end",
+							"scene": true
+						}
+					],
+					"save": true
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c5_vigil"
+				}
+			]
+		},
+		{
+			"id": "c5_moon",
+			"main": true,
+			"title": "The Moon Window",
+			"title_fr": "La fenêtre de la lune",
+			"desc": "Everyone is safe. Hush wants to show Pip the one thing Lumen can't stop looking at.",
+			"desc_fr": "Tout le monde est sain et sauf. Chut veut montrer à Pip la seule chose que Lumen n'arrête pas de regarder.",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "living_room.curtains",
+					"patch": {
+						"open": false
+					}
+				}
+			],
+			"objectives": [
+				{
+					"type": "state",
+					"text": "Open the living-room curtains",
+					"text_fr": "Ouvre les rideaux du salon",
+					"target": "living_room.curtains",
+					"key": "open",
+					"op": "==",
+					"value": true,
+					"marker": "living_room.window_sill"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Hush",
+					"text_fr": "Prends le contrôle de Chut",
+					"kind": "ninja"
+				},
+				{
+					"type": "interact",
+					"text": "Run up the curtain to the window",
+					"text_fr": "Cours le long du rideau jusqu'à la fenêtre",
+					"target": "living_room.curtain_run",
+					"kind": "ninja",
+					"marker": "living_room.window_sill"
+				},
+				{
+					"type": "goto",
+					"text": "Sit on the sill with Hush",
+					"text_fr": "Assieds-toi sur le rebord avec Chut",
+					"marker": "living_room.window_sill",
+					"kind": "ninja",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_moon_talk",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back on foot",
+					"text_fr": "Repasse à pied"
+				},
+				{
+					"type": "chapter_end",
+					"on_done": [
+						{
+							"do": "chapter_end"
+						}
+					],
+					"on_start": [
+						{
+							"do": "music",
+							"id": "rooms"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "c5_vigil",
+			"main": true,
+			"title": "Embers",
+			"title_fr": "Les braises",
+			"desc": "Bramble is back but cold from the drum. The living room still has embers in the hearth.",
+			"desc_fr": "Bramble est revenu mais il a froid à cause du tambour. Il reste des braises dans la cheminée du salon.",
+			"objectives": [
+				{
+					"type": "interact",
+					"text": "Wake the embers in the fireplace",
+					"text_fr": "Ranime les braises dans la cheminée",
+					"target": "living_room.fireplace",
+					"marker": "living_room.hearth"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Bramble to the warmth",
+					"text_fr": "Emmène Bramble près de la chaleur",
+					"kind": "teddy"
+				},
+				{
+					"type": "goto",
+					"text": "Sit Bramble by the hearth",
+					"text_fr": "Assieds Bramble près de l'âtre",
+					"marker": "living_room.hearth",
+					"kind": "teddy",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_vigil_talk",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Let him rest",
+					"text_fr": "Laisse-le se reposer"
+				},
+				{
+					"type": "interact",
+					"text": "Wind the mantel clock: someone keeps time tonight",
+					"text_fr": "Remonte la pendule : quelqu'un garde l'heure cette nuit",
+					"target": "living_room.clock",
+					"marker": "living_room.hearth"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c5_cat"
+				}
+			]
+		},
+		{
+			"id": "c5_cat",
+			"main": true,
+			"title": "Night Prowler",
+			"title_fr": "Le rôdeur de la nuit",
+			"desc": "The cat woke up when the fire did. It hunts anything that moves on the rug. The window is on the other side.",
+			"desc_fr": "Le chat s'est réveillé en même temps que le feu. Il chasse tout ce qui bouge sur le tapis. La fenêtre est de l'autre côté.",
+			"markers": {
+				"living_room.cat_1": [
+					-34,
+					0,
+					-30
+				],
+				"living_room.cat_2": [
+					34,
+					0,
+					-30
+				],
+				"living_room.cat_3": [
+					34,
+					0,
+					24
+				],
+				"living_room.cat_4": [
+					-34,
+					0,
+					24
+				],
+				"living_room.under_window": [
+					-10,
+					0,
+					-70
+				],
+				"living_room.hide_sofa": [
+					-50,
+					0,
+					-10
+				],
+				"living_room.hide_chair": [
+					50,
+					0,
+					10
+				],
+				"living_room.hide_piano": [
+					54,
+					0,
+					-58
+				]
+			},
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "cat",
+					"look": "cat",
+					"path": [
+						"living_room.cat_1",
+						"living_room.cat_2",
+						"living_room.cat_3",
+						"living_room.cat_4"
+					],
+					"speed": 13,
+					"radius": 12,
+					"pause": 2.5
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c5_cat_intro"
+				},
+				{
+					"type": "evade",
+					"text": "To the window, under the cat's nose: freeze by the sofa, the armchair or the piano",
+					"text_fr": "Jusqu'à la fenêtre, sous le nez du chat : fige-toi près du canapé, du fauteuil ou du piano",
+					"hazard": "cat",
+					"marker": "living_room.under_window",
+					"radius": 10,
+					"hides": [
+						"living_room.hide_sofa",
+						"living_room.hide_chair",
+						"living_room.hide_piano"
+					],
+					"hide_radius": 9,
+					"checkpoint": "living_room.hearth",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_cat_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "hazard_stop",
+					"id": "cat"
+				},
+				{
+					"do": "start_quest",
+					"id": "c5_moon"
+				}
+			]
+		}
+	],
+	"setup": [
+		{
+			"do": "lock",
+			"id": "hallway.door_living_room",
+			"reason": "Shut. Everyone's asleep.",
+			"reason_fr": "Fermée. Tout le monde dort."
+		},
+		{
+			"do": "lock",
+			"id": "hallway.door_bathroom",
+			"reason": "Sealed for the night: the draught snake is across the gap.",
+			"reason_fr": "Condamnée pour la nuit : le boudin de porte bouche l'espace."
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_bathroom",
+			"patch": {
+				"open": false,
+				"crawl": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "bathroom.vent",
+			"patch": {
+				"open": false
+			}
+		}
+	],
+	"on_start": [
+		{
+			"do": "music",
+			"id": "story_night_patrol"
+		}
+	],
+	"stub_spots": [
+		{
+			"id": "living_room.curtain_run",
+			"marker": "living_room.window_sill",
+			"offset": [
+				-14,
+				-33.6,
+				8
+			],
+			"verb": "use",
+			"prompt": "Run up the curtain",
+			"prompt_fr": "Courir le long du rideau",
+			"requires": [
+				"ninja"
+			],
+			"reach": 8.0
+		}
+	]
+}

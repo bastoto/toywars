@@ -6124,6 +6124,13 @@ func sc_ixbeats(dev: Node) -> void:
 		["c6_song", 6, func(o): return str(o.get("type", "")) == "sequence" and "piano_key_6" in str(o.get("targets", [])), 8.0, -1.0],
 		["c7_ram", 7, func(o): return str(o.get("tag", "")) == "c7_pile", 8.0, -1.0],
 		["c7_end", 7, func(o): return str(o.get("target", "")) == "hallway.lantern", 115.0, 4.0],
+		# ch.5 (night): an optional 6th entry names the quest when it isn't the chapter's first
+		["c5_sam", 5, func(o): return str(o.get("hazard", "")) == "sam", 20.0, -1.0],
+		["c5_kitchen", 5, func(o): return str(o.get("tag", "")) == "kpatrol", 14.0, -1.0],
+		["c5_drum", 5, func(o): return str(o.get("type", "")) == "survive", 45.0, -1.0],
+		["c5_cat2", 5, func(o): return str(o.get("hazard", "")) == "cat", 16.0, -1.0],
+		["c5_fish", 5, func(o): return str(o.get("type", "")) == "evade", 14.0, -1.0, "c5_cat"],
+		["c5_last", 5, func(o): return str(o.get("tag", "")) == "c5_last", 14.0, -1.0, "c5_moon"],
 	]
 	var only := str(dev.args.get("beats", ""))
 	for b in beats:
@@ -6131,6 +6138,10 @@ func sc_ixbeats(dev: Node) -> void:
 			continue
 		var chap: Dictionary = SD.chapter(int(b[1]))
 		var quest: Dictionary = chap.quests[0]
+		if (b as Array).size() > 5:
+			for qq in chap.quests:
+				if str(qq.id) == str(b[5]):
+					quest = qq
 		var idx := -1
 		for i in (quest.objectives as Array).size():
 			if (b[2] as Callable).call(quest.objectives[i]):
@@ -6146,6 +6157,10 @@ func sc_ixbeats(dev: Node) -> void:
 		st.room = start_m.get_slice(".", 0)
 		st.marker = start_m
 		st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+		if (b as Array).size() > 5:
+			for qq in chap.quests:
+				if str(qq.id) != str(quest.id):
+					st.quests[str(qq.id)] = {"status": "done", "obj": 99}
 		st.quests[str(quest.id)] = {"status": "active", "obj": idx}
 		st.save()
 		SS.set_current(null)
