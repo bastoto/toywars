@@ -1,0 +1,132 @@
+{
+	"id": "ix_ch_kit_stomp",
+	"chapter": 2,
+	"room": "kitchen",
+	"auto": "chapter",
+	"after": "c2_hall",
+	"challenge": true,
+	"medals": {
+		"gold": 22,
+		"silver": 30,
+		"bronze": 44,
+		"unit": "seconds"
+	},
+	"title": "Gobble's Stomp",
+	"title_fr": "Le piétinement de Gobble",
+	"desc": "Gobble wants to know if he's scary. Three practice dummies on the kitchen floor. Roar first, stomp second.",
+	"desc_fr": "Gobble veut savoir s'il fait peur. Trois mannequins d'entraînement sur le carrelage. D'abord rugir, ensuite piétiner.",
+	"start": "kitchen.ixc_stomp_4",
+	"objectives": [
+		{
+			"type": "goto",
+			"marker": "kitchen.ixc_stomp_4",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
+			"type": "possess",
+			"kind": "dino",
+			"text": "Ride Gobble",
+			"text_fr": "Prends le contrôle de Gobble",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_kit_stomp_intro",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "defeat",
+			"tag": "ixc_stomp_1",
+			"on_start": [
+				{
+					"do": "spawn_enemy",
+					"kind": "robot",
+					"marker": "kitchen.ixc_stomp_1",
+					"tag": "ixc_stomp_1",
+					"name": "Practice dummy",
+					"health": 0.35
+				}
+			],
+			"text": "Dummy one: by the fridge",
+			"text_fr": "Mannequin un : près du frigo"
+		},
+		{
+			"type": "defeat",
+			"tag": "ixc_stomp_2",
+			"on_start": [
+				{
+					"do": "spawn_enemy",
+					"kind": "robot",
+					"marker": "kitchen.ixc_stomp_2",
+					"tag": "ixc_stomp_2",
+					"name": "Practice dummy",
+					"health": 0.35
+				}
+			],
+			"text": "Dummy two: by the bin",
+			"text_fr": "Mannequin deux : près de la poubelle"
+		},
+		{
+			"type": "defeat",
+			"tag": "ixc_stomp_3",
+			"on_start": [
+				{
+					"do": "spawn_enemy",
+					"kind": "robot",
+					"marker": "kitchen.ixc_stomp_3",
+					"tag": "ixc_stomp_3",
+					"name": "Practice dummy",
+					"health": 0.35
+				}
+			],
+			"text": "Dummy three: under the window",
+			"text_fr": "Mannequin trois : sous la fenêtre",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_kit_stomp_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"dialogue": {
+		"ix_ch_kit_stomp_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "Okay. I'm scary. I'm very scary. They're only dummies, so if I'm not scary they won't tell anyone.",
+					"fr": "Bon. Je fais peur. Je fais très peur. Ce ne sont que des mannequins, alors si je ne fais pas peur, ils ne le diront à personne."
+				}
+			]
+		},
+		"ix_ch_kit_stomp_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "I stomped them! All three! ...I said sorry to each one afterwards. Is that allowed?",
+					"fr": "Je les ai piétinés ! Tous les trois ! ... Je me suis excusé auprès de chacun après. C'est permis ?"
+				}
+			]
+		}
+	},
+	"toys": [
+		{
+			"id": "ix_free_kit_stomp",
+			"type": "dino",
+			"name": "Gobble",
+			"marker": "kitchen.ixc_stomp_4",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
+}

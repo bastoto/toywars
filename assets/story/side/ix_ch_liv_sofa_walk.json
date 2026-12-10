@@ -1,0 +1,101 @@
+{
+	"id": "ix_ch_liv_sofa_walk",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 34,
+		"silver": 46,
+		"bronze": 65,
+		"unit": "seconds"
+	},
+	"title": "The Cushion Runway",
+	"title_fr": "Le podium des coussins",
+	"desc": "Coco's new runway: along the sofa cushions, a leap to the coffee table, and a bow on the rug.",
+	"desc_fr": "Le nouveau podium de Coco : le long des coussins du canapé, un saut jusqu'à la table basse, et une révérence sur le tapis.",
+	"start": "living_room.ixc_sofawalk_1",
+	"objectives": [
+		{
+			"type": "goto",
+			"marker": "living_room.ixc_sofawalk_1",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
+			"type": "possess",
+			"kind": "doll",
+			"text": "Ride Coco",
+			"text_fr": "Prends le contrôle de Coco",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_sofa_walk_intro",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "race",
+			"time": 85,
+			"radius": 8,
+			"checkpoints": [
+				"living_room.ixc_sofawalk_1",
+				"living_room.ixc_sofawalk_2",
+				"living_room.ixc_sofawalk_3",
+				"living_room.ixc_sofawalk_4",
+				"living_room.ixc_sofawalk_5"
+			],
+			"text": "Along the sofa, leap to the coffee table, bow on the rug",
+			"text_fr": "Le long du canapé, saut jusqu'à la table basse, révérence sur le tapis",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_sofa_walk_done",
+					"scene": true
+				}
+			],
+			"kind": "doll"
+		}
+	],
+	"dialogue": {
+		"ix_ch_liv_sofa_walk_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Cushions are the hardest runway, darling. They sink. You keep walking as if they didn't.",
+					"fr": "Les coussins, c'est le podium le plus dur, mon chou. Ils s'enfoncent. Tu marches comme si de rien n'était."
+				}
+			]
+		},
+		"ix_ch_liv_sofa_walk_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "And the bow! Perfect. Nobody saw the wobble on the second cushion. I saw it. Nobody else.",
+					"fr": "Et la révérence ! Parfait. Personne n'a vu le vacillement sur le deuxième coussin. Moi, je l'ai vu. Personne d'autre."
+				}
+			]
+		}
+	},
+	"after": "c4_tv",
+	"toys": [
+		{
+			"id": "ix_free_liv_sofa_walk",
+			"type": "doll",
+			"name": "Coco",
+			"marker": "living_room.ixc_sofawalk_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
+}

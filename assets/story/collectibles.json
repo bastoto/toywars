@@ -1123,6 +1123,36 @@
 			],
 			"hint": "Down the other side of the sofa, near the remote's old spot.",
 			"hint_fr": "De l'autre côté du canapé, près de l'ancienne place de la télécommande."
+		},
+		{
+			"id": "k_ix_books",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_stairs",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_bath_dino",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_mirror",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_antenna",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_shadows",
+			"room": "",
+			"reward": true
 		}
 	],
 	"page": [

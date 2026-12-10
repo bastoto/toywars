@@ -727,3 +727,20 @@ boss; the wedge, the second siege wave, the dino's mid-phase and Brick's night s
 Gobble's pawn only arrives at the wrapping-paper beat (silent helper quest `c6_gobble`). `story_budget -Low
 --inplay`: ch.6 alone 172.2 MB; right after ch.5 in the same run 177.0 MB (about 5 MB carried over from the
 previous chapter, reported to the house lane).
+
+### Milestone Q: more side content in ch.1-4
+
+Built by `tools/story/make_side_q.py` (quests) and `tools/story/make_challenges.py` (courses).
+
+| Quest | Chapter | Steps | Payoff |
+|---|---|---|---|
+| `ix_bedtime_books` | 1 | three bottom-shelf books (7, 9, 10) | Bramble knows them by heart; "NOA" written at four and again at seven: books measure |
+| `ix_paperback_stairs` | 2 | ride Seven up the spiral stairs | 41 detective novels Jules read, then glued into a way up for Noa |
+| `ix_gobble_water` | 3 | ride Gobble to the bath rim, one foot in | the first bath dinosaur; Corkbeard: "a dinosaur who likes a bath is still a dinosaur" |
+| `ix_coco_mirror` | 3 | bathroom light on, Coco up to the mirror | chipped paint, a crayon line: "the look of a toy someone plays with every day" |
+| `ix_vacuum_day` | 4 | `evade` Sam's vacuum to under the sofa and back | Brick's bent antenna, still listening for her |
+| `ix_shadow_puppets` | 4 | curtains shut, lamp on, fly Skylark past the lampshade | a shadow as big as a real plane; Clash adds a monkey pilot |
+
+New challenges (each with "go to the start" first and its own toy for free play): `ix_ch_hall_hover` (Seven,
+ch.2), `ix_ch_kit_stomp` (Gobble, three dummies, ch.2), `ix_ch_liv_rally` (Brick, ch.4), `ix_ch_liv_sofa_walk`
+(Coco, ch.4).
