@@ -217,7 +217,8 @@ stays cartoon (no blood: toys break into plastic parts, then wake up again later
 **Names as used in the script (all lanes):** Noa (8, she); Théo (her baby brother, 1, chews things, can't
 talk or tease); Sam (Dad, he, cooks, works nights this week); Inès (Mum, she, architect, Jules's daughter: "The Moon
 Who Was Afraid of the Dark" was her childhood book before it was Noa's); Grandpa Jules (Papi Jules in
-French; watchmaker, Inès's father; made the jam-jar "first moon" for little Inès, then Lumen for Noa); Grandma (Mamie); Biscotte the cat (she; French "le chat" / "Biscotte").
+French; watchmaker, Inès's father; made the jam-jar "first moon", then Lumen, for little Inès (the storm photo); thirty
+years later Lumen watched over Noa, her spring tired, and he was making her a new one when he died); Grandma (Mamie); Biscotte the cat (she; French "le chat" / "Biscotte").
 Lumen is **she** (French "elle", "la veilleuse"). The week: Monday ch.1 ... Saturday night ch.7, the
 epilogue on Sunday morning; the party is Saturday at six.
 
@@ -392,7 +393,7 @@ brings its toy into an earlier room and pays off with a collectible and a charac
 | `s_fridge_top` On Top of the Cold | 3-4 | kitchen | robot jets up the side of the fridge | gear + Seven gets over the freezer |
 | `s_dino_roar` A Proper Roar | 3-4 | kitchen | dino roars at the dog bed | sticker (Noa drew Gobble a bow tie) |
 | `s_sky_shelf` Skylark's Lookout | 4 | bedroom | plane lands on top of the bookshelf | gear + the paper plane that never flew |
-| `s_tank_push` Brick's Shove | 4 | hallway | tank shoves the shoe rack | soldier (Sergeant Shoelace) |
+| `s_tank_push` Brick's Shove | 4 | hallway | tank shoves the shoe rack | soldier (Corporal Shoelace) |
 | `s_curtain_living` The Golden Window | 4+ | living room | monkey climbs to the big window | gear + Grandpa's workshop faced west |
 
 ## 8. Collectibles (curiosity, with story)
@@ -457,8 +458,8 @@ passes and that screenshots were checked. It does **not** mean that a person pla
 | 7 The Winding Key | hallway: the hall cabinet and the STORAGE box | 1.5 h | partial, deepened (spiral flight up the hall, waves, shadow boss with a phase, 4 s hold to wind Lumen, epilogue; Night Watch rounds) | about 1.5 h (interact lane, at design) | `story_smoke` |
 | **Main path** | | **13.5 h** | | **~13-13.5 h** (ch.1-4 about 7.5-8 h, ch.5-7 about 5.5 h) | |
 | Side quests (§7) + revisit secrets | per room | 5-8 h | partial (53 files: 23 story quests (friends, secrets, 7 ability-gated revisits, 3 friend rounds) + 14 object quests and 16 medal challenges from the interact lane) | ~2-2.5 h | `story_side` |
-| Collectibles (§8) | all rooms | 2-4 h | 45 lost soldiers, 11 journal pages (one in free play), 35 watch parts, 46 stickers (5 appear only in free play), room sets with prizes, hints in the journal; hallway finds and post-game finds | ~2-2.5 h | `story_finds` (placement), ch1 pickups played |
-| **Total today** | | **20-25 h** | | **~17.5-19 h** | |
+| Collectibles (§8) | all rooms | 2-4 h | 52 lost soldiers, 11 journal pages (one in free play), 35 watch parts, stickers (5 only in free play), room sets with prizes, hints in the journal | ~2.5 h | `story_finds` (placement), ch1 pickups played |
+| **Total today** | | **20-25 h** | | **~18-19.5 h** | |
 
 The gap between designed and built is mostly in three places:
 - revisits: 7 ability-gated secrets now send later toys back to earlier rooms (flight, curtain climbing,
