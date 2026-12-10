@@ -1009,7 +1009,11 @@ func _challenge_spots() -> Array:
 ## A side quest with "until": N is only open up to chapter N (its toys would cost memory later on).
 ## In the post-game nothing expires: every side quest, secret and challenge is open again.
 func _expired(def: Dictionary) -> bool:
-	return not postgame() and int(def.get("until", 99)) < state.chapter
+	if postgame():
+		# free play: everything reopens except the ability secrets that bring a second copy of a friend
+		# ("until" + "toys"): the reunion already puts every friend in the apartment (memory on Low)
+		return def.has("until") and def.has("toys")
+	return int(def.get("until", 99)) < state.chapter
 
 
 ## Free play after THE END (state flag story_done): the post-game chapter data, everything open.
@@ -1096,6 +1100,10 @@ func _on_room_unloaded(room_id: String) -> void:
 		if toy != null and is_instance_valid(toy):
 			(toy as Node).queue_free()
 		_named.erase(key)
+	if Settings.quality == 0:
+		# Low: what the room's toys and pickups held (part meshes, sounds) goes with them
+		WorldBatch.trim_mesh_cache.call_deferred()
+		Sfx._streams.clear()
 	for pk in _pickups.duplicate():
 		if is_instance_valid(pk) and str(pk.get_meta("room", "")) == room_id:
 			_pickups.erase(pk)

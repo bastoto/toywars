@@ -760,8 +760,14 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 checkpoint to the post-game start; "Continue" then loads `chapters/postgame.json` instead of a chapter:
 every door and passage open, afternoon light, every toy kind unlocked, no main quest. In free play:
 - every side quest is offered whatever its `chapter`, and `until` no longer applies ("missed" ones open
-  again), so the ability-gated secrets and their toys come back;
-- every challenge (`"challenge": true`) is open, with its medals and journal retry;
+  again), except quests with both `until` and their own `toys` (the ability secrets that bring a second
+  copy of a friend: the reunion already places every friend; memory on Low);
+- every challenge (`"challenge": true`) is **dormant**: no steps advance, no toy spawns, no race slot is
+  taken. It wakes when the player starts it from Journal > Challenges (every challenge is listed there in
+  free play) or from its "Start" / "Try again" spot at its `start` marker; only one is awake at a time
+  (starting another puts the first back to sleep);
+- story toys (chapter cast and side-quest toys) leave with their room when it unloads, unless ridden or
+  driven elsewhere, and come back when it loads again (free play walks every room);
 - every collectible not yet found is still there (pickups per loaded room, container finds);
 - the last chapter may carry a `"post_game": {"setup": [...], "time_of_day": "morning", "start": "<marker>"}`
   block: in free play its `setup` runs on every load after the free-play one (instead of the chapter's own
