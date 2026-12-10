@@ -211,6 +211,15 @@ stays cartoon (no blood: toys break into plastic parts, then wake up again later
 - **Grandpa Jules** (watchmaker, gone): his letters in a book, his tools, the lantern.
 - **Biscotte** (the cat): a force of nature, shown as a shadow, a paw and a purr. A stealth hazard,
   never a villain.
+- **Grandma** (Jules's widow, Sam's mother, never named): calls on the answering machine ("it's Mum"),
+  brings the cake on Saturday. French: Mamie.
+
+**Names as used in the script (all lanes):** Noa (8, she); Théo (her baby brother, 1, chews things, can't
+talk or tease); Sam (Dad, he, Jules's son, cooks, works nights this week); Inès (Mum, she, architect; the
+toys call her Inès or Mum); Grandpa Jules (Papi Jules in French; watchmaker, made Lumen for Noa and the
+jam-jar "first moon" for Inès); Grandma (Mamie); Biscotte the cat (she; French "le chat" / "Biscotte").
+Lumen is **she** (French "elle", "la veilleuse"). The week: Monday ch.1 ... Saturday night ch.7, the
+epilogue on Sunday morning; the party is Saturday at six.
 
 ---
 
