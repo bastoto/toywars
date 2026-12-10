@@ -62,5 +62,9 @@
 	"jules_pencil": {
 		"name": "Grandpa's carpenter's pencil",
 		"name_fr": "Le crayon de menuisier de Papi"
+	},
+	"doll_cup": {
+		"name": "A doll's teacup",
+		"name_fr": "Une tasse de poupée"
 	}
 }

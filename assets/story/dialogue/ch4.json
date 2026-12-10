@@ -573,5 +573,70 @@
 				"fr": "Encore un des nôtres, aplati entre les pages d'un livre de jardinage. Le sergent voudra savoir."
 			}
 		]
+	},
+	"c4_nap_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Dad's asleep. He works nights this week. He kicks in his sleep. He kicked me off the sofa once.",
+				"fr": "Papa dort. Il travaille de nuit cette semaine. Il donne des coups de pied en dormant. Il m'a fait tomber du canapé une fois."
+			},
+			{
+				"who": "pip",
+				"en": "Then we go when the feet go the other way.",
+				"fr": "Alors on y va quand les pieds partent de l'autre côté."
+			}
+		]
+	},
+	"c4_nap_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "He's smiling. I think he's dreaming about Noa's party.",
+				"fr": "Il sourit. Je crois qu'il rêve de la fête de Noa."
+			}
+		]
+	},
+	"c4_summit_top": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "clash",
+				"en": "SO high. Clash. Happy clash. There's a photo up here nobody can see from below.",
+				"fr": "TELLEMENT haut. Clash. Clash content. Il y a une photo ici que personne ne peut voir d'en bas."
+			},
+			{
+				"who": "pip",
+				"en": "Grandpa and Grandma, young, on a beach. And taped behind it: a gear.",
+				"fr": "Papi et Mamie, jeunes, sur une plage. Et scotché derrière : un engrenage."
+			},
+			{
+				"who": "skylark",
+				"en": "I told you it glinted!",
+				"fr": "Je t'avais dit que ça brillait !"
+			}
+		]
+	},
+	"c4_x_basket": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A soldier pressed flat in the TV guide. Circled: 'Fox, Sat 9 am'.",
+				"fr": "Un soldat aplati dans le programme télé. Entouré : « Renard, sam. 9 h »."
+			}
+		]
+	},
+	"c4_x_radio": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Grandpa's station. Old songs, the ones he whistled while he worked.",
+				"fr": "La station de Papi. De vieilles chansons, celles qu'il sifflait en travaillant."
+			}
+		]
 	}
 }

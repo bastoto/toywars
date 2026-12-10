@@ -192,6 +192,29 @@
 				"scene": false,
 				"once": true
 			}
+		],
+		"living_room.bookcase_climb": [
+			{
+				"do": "climb",
+				"marker": "living_room.bookcase_top",
+				"time": 2.2
+			}
+		],
+		"living_room.book_12": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_basket",
+				"scene": false,
+				"once": true
+			}
+		],
+		"living_room.radio": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_radio",
+				"scene": false,
+				"once": true
+			}
 		]
 	},
 	"cutscenes": {
@@ -302,7 +325,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_album"
+					"id": "c4_napping"
 				}
 			]
 		},
@@ -396,7 +419,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_hearth",
+					"id": "c4_summit",
 					"requires": [
 						"c4_skylark",
 						"c4_brick"
@@ -454,7 +477,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_hearth",
+					"id": "c4_summit",
 					"requires": [
 						"c4_skylark",
 						"c4_brick"
@@ -956,6 +979,161 @@
 					"id": "c4_tune"
 				}
 			]
+		},
+		{
+			"id": "c4_napping",
+			"main": true,
+			"title": "Dad's Nap",
+			"title_fr": "La sieste de Papa",
+			"desc": "Dad fell asleep on the sofa. His socked feet twitch in his dreams. The album is past them.",
+			"desc_fr": "Papa s'est endormi sur le canapé. Ses pieds en chaussettes s'agitent dans ses rêves. L'album est de l'autre côté.",
+			"markers": {
+				"living_room.feet_1": [
+					-36,
+					0,
+					-8
+				],
+				"living_room.feet_2": [
+					-36,
+					0,
+					16
+				],
+				"living_room.nap_hide": [
+					-14,
+					0,
+					4
+				],
+				"living_room.nap_hide2": [
+					-60,
+					0,
+					30
+				]
+			},
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "feet",
+					"look": "slippers",
+					"path": [
+						"living_room.feet_1",
+						"living_room.feet_2"
+					],
+					"speed": 6,
+					"radius": 9,
+					"pause": 2.5
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c4_nap_intro"
+				},
+				{
+					"type": "evade",
+					"text": "Past Dad's twitching feet to the bookcase (duck behind the coffee table leg or the basket)",
+					"text_fr": "Passe les pieds de Papa jusqu'à la bibliothèque (cache-toi derrière le pied de la table basse ou le panier)",
+					"hazard": "feet",
+					"marker": "living_room.bookcase",
+					"radius": 12,
+					"hides": [
+						"living_room.nap_hide",
+						"living_room.nap_hide2"
+					],
+					"hide_radius": 7,
+					"checkpoint": "living_room.door",
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "feet"
+						},
+						{
+							"do": "dialogue",
+							"id": "c4_nap_done",
+							"scene": false
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_album"
+				}
+			]
+		},
+		{
+			"id": "c4_summit",
+			"main": true,
+			"title": "The Bookcase Summit",
+			"title_fr": "Le sommet de la bibliothèque",
+			"desc": "Skylark spotted something glinting on top of the bookcase, behind the framed photos. Wings can't get behind; hands can.",
+			"desc_fr": "Alouette a repéré quelque chose qui brille en haut de la bibliothèque, derrière les photos encadrées. Les ailes ne passent pas derrière ; les mains, si.",
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Clash climbs: ride him",
+					"text_fr": "Clash grimpe : prends-le",
+					"kind": "monkey"
+				},
+				{
+					"type": "interact",
+					"text": "Up the bookcase, shelf by shelf",
+					"text_fr": "Escalade la bibliothèque, étagère par étagère",
+					"target": "living_room.bookcase_climb",
+					"kind": "monkey",
+					"marker": "living_room.bookcase"
+				},
+				{
+					"type": "goto",
+					"text": "Behind the photo frames on top",
+					"text_fr": "Derrière les cadres, tout en haut",
+					"marker": "living_room.bookcase_top",
+					"kind": "monkey",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_summit_top",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "gear:g_liv_summit"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back down",
+					"text_fr": "Redescends"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_hearth"
+				}
+			]
+		}
+	],
+	"stub_spots": [
+		{
+			"id": "living_room.bookcase_climb",
+			"marker": "living_room.bookcase",
+			"offset": [
+				8,
+				0,
+				-6
+			],
+			"verb": "use",
+			"prompt": "Climb the bookcase",
+			"prompt_fr": "Grimper à la bibliothèque",
+			"requires": [
+				"monkey"
+			],
+			"reach": 8.0
 		}
 	]
 }
