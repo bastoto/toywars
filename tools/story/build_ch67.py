@@ -175,7 +175,7 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         "Here comes something big! Calm the Big Dimmed Dino", "Voilà quelque chose de gros ! Calme le grand dino assombri"),
         on_start=[{"do": "mood", "mood": "cold"}, say("c6_dino"),
                   {"do": "spawn_enemy", "kind": "dino", "marker": "living_room.tv_side", "tag": "c6_dino", "boss": "Big Dimmed Dino", "boss_fr": "Le grand dino assombri", "name": "Big Dimmed Dino", "health": 3.0}],
-        phases=[{"below": 0.6, "do": [say("c6_dino_mid", False), {"do": "spawn_enemy", "kind": "tank", "marker": "living_room.arena_w", "tag": "siege", "count": 1, "name": "Dimmed tank", "health": 1.0}]},
+        phases=[{"below": 0.6, "do": [say("c6_dino_mid", False), {"do": "spawn_enemy", "kind": "knight", "marker": "living_room.arena_w", "tag": "siege", "count": 1, "name": "Dimmed knight", "health": 1.0}]},
                 {"below": 0.25, "do": [say("c6_dino_low", False)]}]),
     dict(type="defeat", tag="siege", save=True, **T("Calm the last Dimmed toys", "Calme les derniers jouets assombris"),
         on_done=[{"do": "mood", "mood": "normal"}, say("c6_plan")]),
@@ -387,7 +387,7 @@ d6.update({
         L("pip", "And she loves you, Gobble. Help me show him he doesn't have to be cold.", "Et elle t'aime, Gobble. Aide-moi à lui montrer qu'il n'a pas besoin d'être froid."),
         L("gobble", "...ROAR. That was for courage. Mine, not his.", "... ROAR. C'était pour le courage. Le mien, pas le sien.")]},
     "c6_dino_mid": {"mode": "radio", "lines": [
-        L("brick", "Tank coming through the west side! I've got it. Nobody touches the cake on my watch.", "Un char arrive par l'ouest ! Je m'en occupe. Personne ne touche au gâteau quand je monte la garde.")]},
+        L("brick", "Knight coming through the west side! I've got him. Nobody touches the cake on my watch.", "Un chevalier arrive par l'ouest ! Je m'en occupe. Personne ne touche au gâteau quand je monte la garde.")]},
     "c6_dino_low": {"mode": "radio", "lines": [
         L("skylark", "He's slowing down! His glow's going warm at the edges! Keep going!", "Il ralentit ! Sa lueur se réchauffe sur les bords ! Continue !")]},
     "c6_evening": {"mode": "scene", "lines": [

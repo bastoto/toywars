@@ -327,6 +327,11 @@ for cid, _med in table:
     kinds = [o["kind"] for o in q["objectives"] if o.get("type") == "possess" and o.get("kind")]
     if not kinds or not q.get("start"):
         continue
+    # a challenge only starts at its start: riding the same kind of toy for the story elsewhere must not
+    # advance it (and start its race in the director's single race slot)
+    if q["objectives"][0].get("type") == "possess":
+        q["objectives"].insert(0, {"type": "goto", "marker": q["start"], "radius": 10,
+                                   "text": "Go to the start", "text_fr": "Va au départ"})
     q["toys"] = [t for t in q.get("toys", []) if not str(t.get("id", "")).startswith("ix_free_")] + [
         {"id": "ix_free_" + cid[6:], "type": kinds[0], "name": FRIEND.get(kinds[0], kinds[0]), "marker": q["start"],
          "offset": [6, 0, 0], "after": "c7_key"}]

@@ -709,3 +709,15 @@ Free play: every `ix_ch_*` challenge with a toy brings its own (`ix_free_<name>`
 "c7_key"` so it only appears after THE END). Known engine limit (story lane): in free play every challenge is
 running, so riding one plane advances every plane challenge's possess step and the first race claims the single
 race slot; the gold records avoid it (their possess names their own toy).
+
+### Milestone P: quality pass
+
+- Voices: Hush says one word ("Cat.") and nods until his last lesson in ch.5, where his first sentences
+  now also carry "she was made to be a moon for one little girl... Finish it, Pip"; Pip's longest lines
+  trimmed; no joke used twice (ch.5's jar no longer repeats ch.7's "nobody throws anything away"; the gold
+  records have their own lines).
+- Readability: ch.7's cabinet-top fights restart at `hallway.ixc_cab_watch`, facing out over the hall (the
+  old checkpoint faced the STORAGE box from a step away); the radiator climb restarts on the floor in front
+  of the shoe rack.
+- Visual pass (`ixbeats`, with the light states a player has): night hall, dark kitchen, drum, siege, dino,
+  climb, beams, line, shadow, winding, warm cutscene, morning.

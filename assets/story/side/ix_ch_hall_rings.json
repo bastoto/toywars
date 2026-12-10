@@ -17,6 +17,13 @@
 	"start": "hallway.runner_rug",
 	"objectives": [
 		{
+			"type": "goto",
+			"marker": "hallway.runner_rug",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
 			"type": "possess",
 			"kind": "plane",
 			"text": "Ride Skylark",

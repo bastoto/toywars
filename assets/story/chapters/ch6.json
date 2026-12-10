@@ -740,11 +740,11 @@
 								},
 								{
 									"do": "spawn_enemy",
-									"kind": "tank",
+									"kind": "knight",
 									"marker": "living_room.arena_w",
 									"tag": "siege",
 									"count": 1,
-									"name": "Dimmed tank",
+									"name": "Dimmed knight",
 									"health": 1.0
 								}
 							]
