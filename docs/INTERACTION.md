@@ -721,3 +721,9 @@ race slot; the gold records avoid it (their possess names their own toy).
   of the shoe rack.
 - Visual pass (`ixbeats`, with the light states a player has): night hall, dark kitchen, drum, siege, dino,
   climb, beams, line, shadow, winding, warm cutscene, morning.
+
+**Ch.6 in-play memory (milestone P):** ch.6 now spawns three enemy kinds (Dimmed teddies, planes and the dino
+boss; the wedge, the second siege wave, the dino's mid-phase and Brick's night shift use teddies), and
+Gobble's pawn only arrives at the wrapping-paper beat (silent helper quest `c6_gobble`). `story_budget -Low
+--inplay`: ch.6 alone 172.2 MB; right after ch.5 in the same run 177.0 MB (about 5 MB carried over from the
+previous chapter, reported to the house lane).
