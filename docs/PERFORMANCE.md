@@ -537,3 +537,17 @@ goes, so every room that streamed in again re-baked its toys.
   or cache baked rigs on disk like the room merges.
 - `story_budget -Low --inplay`: ch.6 is over 175 on main too (176.3 / 178.0 in two runs; this branch
   179.5 / 180.5): in-play enemies of five kinds; the story lane's.
+
+## Toy rigs baked on disk (run 8)
+
+A kind's rig (skin + skinned meshes with their LODs) is saved once and loaded afterwards instead of
+running `RigSkin._build_shared` (60-1200 ms of GDScript vertex loops and LODs on the main thread):
+`res://assets/baked/rigs/q<quality>/<kind>.res` made at export by the `rig_bake` scenario
+(`tools/export.ps1`, High and Low, ~5.6 MB a quality), else `user://bake/rigs/<hash>/q<q>/` on a kind's
+first bake. Keyed by a hash of src/pawns, rig_skin, mesh_gen, mats, mesh_lod and the engine version
+(`manifest.json` "rig_hash"), and each file carries the rig's shape signature (bones, parts, part mesh
+shapes, colours): a mismatch bakes live and rewrites it. The release-on-last-instance rule on Low is
+unchanged (a kind's geometry is dropped with its last toy and loaded again next time, 3-30 ms).
+`--no-rig-disk` turns it off. `apartment -Low`, same machine load: spawns over 40 ms 131 -> 14 (max
+1232 -> 80 ms), walkthrough max frame 607 -> 251 ms, p99 73.8 -> 66.5 ms (the rest is room builds and
+other games on the machine).
