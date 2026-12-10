@@ -79,5 +79,19 @@
 			]
 		}
 	},
-	"after": "c4_skylark"
+	"after": "c4_skylark",
+	"toys": [
+		{
+			"id": "ix_free_liv_lowpass",
+			"type": "plane",
+			"name": "Skylark",
+			"marker": "living_room.ixc_lowpass_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

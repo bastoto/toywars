@@ -79,5 +79,19 @@
 			]
 		}
 	},
-	"after": "c2_hall"
+	"after": "c2_hall",
+	"toys": [
+		{
+			"id": "ix_free_kit_counter",
+			"type": "racer",
+			"name": "Dash",
+			"marker": "kitchen.ixc_counter_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

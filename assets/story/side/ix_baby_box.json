@@ -10,6 +10,13 @@
 	"desc_fr": "Le coffre près du fauteuil est à Théo maintenant. Bramble y a déjà dormi. Il y a longtemps.",
 	"on_start": [
 		{
+			"do": "set_state",
+			"id": "living_room.toy_chest",
+			"patch": {
+				"open": false
+			}
+		},
+		{
 			"do": "contents",
 			"id": "living_room.toy_chest",
 			"item": "sticker:k_ix_theo"

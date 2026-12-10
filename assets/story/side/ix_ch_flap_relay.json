@@ -5,20 +5,20 @@
 	"auto": "chapter",
 	"challenge": true,
 	"medals": {
-		"gold": 64,
-		"silver": 87,
-		"bronze": 122,
+		"gold": 46,
+		"silver": 63,
+		"bronze": 88,
 		"unit": "seconds"
 	},
 	"title": "Cat Flap Relay",
 	"title_fr": "Le relais de la chatière",
 	"desc": "Biscotte's route: food bowl, cat flap, under the sofa and back. Biscotte does it in four seconds. You won't.",
 	"desc_fr": "L'itinéraire de Biscotte : la gamelle, la chatière, sous le canapé, et retour. Biscotte le fait en quatre secondes. Pas toi.",
-	"start": "kitchen.pet_corner",
+	"start": "kitchen.ixc_relay_1",
 	"objectives": [
 		{
 			"type": "goto",
-			"marker": "kitchen.pet_corner",
+			"marker": "kitchen.ixc_relay_1",
 			"radius": 7,
 			"text": "Go to the start",
 			"text_fr": "Va au départ",
@@ -32,16 +32,16 @@
 		},
 		{
 			"type": "race",
-			"time": 159,
+			"time": 115,
 			"radius": 7,
 			"checkpoints": [
-				"kitchen.pet_corner",
+				"kitchen.ixc_relay_1",
 				"kitchen.cat_flap",
 				"living_room.cat_flap",
 				"living_room.under_sofa",
 				"living_room.cat_flap",
 				"kitchen.cat_flap",
-				"kitchen.pet_corner"
+				"kitchen.ixc_relay_1"
 			],
 			"text": "The cat's route: bowl, flap, under the sofa, and back",
 			"text_fr": "La route du chat : gamelle, chatière, sous le canapé, et retour",

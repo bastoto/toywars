@@ -89,5 +89,14 @@
 			"do": "flag",
 			"flag": "ix_corkbeard_hat"
 		}
+	],
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "bathroom.plug",
+			"patch": {
+				"pulled": false
+			}
+		}
 	]
 }

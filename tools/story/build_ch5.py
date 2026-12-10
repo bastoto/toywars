@@ -118,7 +118,8 @@ night["objectives"] = [
         on_done=[{"do": "hazard_stop", "id": "cat"}, say("c5_cat2_done")]),
     dict(ob(13), **T("Let Bramble rest by the fridge", "Laisse Bramble se reposer près du frigo")),
     # the first moon: Hush knows the cupboard where Grandpa's jam jar lives
-    dict(type="interact", target="kitchen.cupboard_4", verb="open", checkpoint="kitchen.door", **T(
+    # a state, not an "open" verb: the cupboard holds the story lane's jam-jar find, a player may have left it open
+    dict(type="state", target="kitchen.cupboard_4", key="open", op="==", value=True, marker="kitchen.door", checkpoint="kitchen.door", **T(
         "Hush is pointing at a cupboard. He wants you to see something", "Chut montre un placard. Il veut te montrer quelque chose"),
         on_start=[say("c5_jar_hint", False)], on_done=[say("c5_jar_story")]),
     # one small warm light for a friend, and what it costs

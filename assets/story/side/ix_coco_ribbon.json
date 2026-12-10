@@ -1,0 +1,205 @@
+{
+	"id": "ix_coco_ribbon",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"after": "c4_tv",
+	"title": "Coco's Ribbon",
+	"title_fr": "Le ruban de Coco",
+	"desc": "Biscotte stole Coco's ribbon and took it under the sofa. Biscotte is awake. Biscotte is always awake when it matters.",
+	"desc_fr": "Biscotte a volé le ruban de Coco et l'a emporté sous le canapé. Biscotte est réveillée. Biscotte est toujours réveillée quand ça compte.",
+	"markers": {
+		"living_room.ixq_cat_1": [
+			-34,
+			0,
+			-30
+		],
+		"living_room.ixq_cat_2": [
+			34,
+			0,
+			-30
+		],
+		"living_room.ixq_cat_3": [
+			34,
+			0,
+			24
+		],
+		"living_room.ixq_cat_4": [
+			-34,
+			0,
+			24
+		],
+		"living_room.ixq_hide_sofa": [
+			-50,
+			0,
+			-10
+		],
+		"living_room.ixq_hide_chair": [
+			50,
+			0,
+			10
+		],
+		"living_room.ixq_hide_piano": [
+			54,
+			0,
+			-58
+		],
+		"living_room.ixq_ribbon": [
+			-48,
+			0.5,
+			-4
+		]
+	},
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "coco",
+			"radius": 10,
+			"text": "Coco is calling you, very dramatically",
+			"text_fr": "Coco t'appelle, de façon très théâtrale",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_cr_start",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "evade",
+			"hazard": "ixq_cat",
+			"marker": "living_room.ixq_ribbon",
+			"radius": 8,
+			"hides": [
+				"living_room.ixq_hide_sofa",
+				"living_room.ixq_hide_chair",
+				"living_room.ixq_hide_piano"
+			],
+			"hide_radius": 9,
+			"checkpoint": "living_room.door",
+			"text": "Under the sofa, past the cat: freeze by the sofa, the armchair or the piano when she turns",
+			"text_fr": "Sous le canapé, en passant le chat : fige-toi près du canapé, du fauteuil ou du piano quand elle se retourne",
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "ixq_cat",
+					"look": "cat",
+					"path": [
+						"living_room.ixq_cat_1",
+						"living_room.ixq_cat_2",
+						"living_room.ixq_cat_3",
+						"living_room.ixq_cat_4"
+					],
+					"speed": 12,
+					"radius": 12,
+					"pause": 2.5
+				}
+			],
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_cr_found",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "evade",
+			"hazard": "ixq_cat",
+			"marker": "living_room.door",
+			"radius": 10,
+			"hides": [
+				"living_room.ixq_hide_sofa",
+				"living_room.ixq_hide_chair",
+				"living_room.ixq_hide_piano"
+			],
+			"hide_radius": 9,
+			"checkpoint": "living_room.ixq_ribbon",
+			"text": "Back across the rug with the ribbon",
+			"text_fr": "Retraverse le tapis avec le ruban",
+			"on_done": [
+				{
+					"do": "hazard_stop",
+					"id": "ixq_cat"
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "coco",
+			"radius": 10,
+			"text": "Give Coco her ribbon",
+			"text_fr": "Rends son ruban à Coco",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_cr_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_ribbon"
+		}
+	],
+	"dialogue": {
+		"ix_cr_start": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Darling. Darling. That cat has my ribbon. The blue one. The one I wore for Noa's first school photo.",
+					"fr": "Mon chou. Mon chou. Ce chat a mon ruban. Le bleu. Celui que je portais pour la première photo de classe de Noa."
+				},
+				{
+					"who": "pip",
+					"en": "You were in her school photo?",
+					"fr": "Tu étais sur sa photo de classe ?"
+				},
+				{
+					"who": "coco",
+					"en": "In her lap, front row. She wasn't allowed. She did it anyway. Get it back and I'll tell you everything.",
+					"fr": "Sur ses genoux, au premier rang. Ce n'était pas permis. Elle l'a fait quand même. Récupère-le et je te raconte tout."
+				}
+			]
+		},
+		"ix_cr_found": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Got it! Blue, a bit chewed, smells of cat. Under here there are also four hair clips, a crayon and a very old biscuit.",
+					"fr": "Je l'ai ! Bleu, un peu mâchouillé, ça sent le chat. Là-dessous, il y a aussi quatre barrettes, un crayon et un très vieux biscuit."
+				}
+			]
+		},
+		"ix_cr_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Oh, it's ruined. It's perfect. Tie it on me. No, the other side. The photo side.",
+					"fr": "Oh, il est fichu. Il est parfait. Attache-le-moi. Non, de l'autre côté. Le côté de la photo."
+				},
+				{
+					"who": "coco",
+					"en": "The photographer said 'no toys'. Noa said 'she's not a toy, she's my friend'. He took the picture to make her stop talking. I've been her friend on paper ever since.",
+					"fr": "Le photographe a dit « pas de jouets ». Noa a dit « c'est pas un jouet, c'est mon amie ». Il a pris la photo pour qu'elle arrête de parler. Depuis, je suis son amie sur papier."
+				},
+				{
+					"who": "pip",
+					"en": "It suits you, Coco.",
+					"fr": "Il te va bien, Coco."
+				},
+				{
+					"who": "coco",
+					"en": "Everything suits me, darling. But this suits me most.",
+					"fr": "Tout me va, mon chou. Mais ça, ça me va le mieux."
+				}
+			]
+		}
+	}
+}

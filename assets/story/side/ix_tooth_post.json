@@ -38,13 +38,8 @@
 				},
 				{
 					"who": "pip",
-					"en": "'Dear Tooth Mouse, I am NOT scared of you. But please come before it gets dark.",
-					"fr": "« Chère petite souris, je n'ai PAS peur de toi. Mais viens avant qu'il fasse noir, s'il te plaît."
-				},
-				{
-					"who": "pip",
-					"en": "Love, Noa. P.S. the light switch is by the door.'",
-					"fr": "Bisous, Noa. P.S. l'interrupteur est près de la porte. »"
+					"en": "'Dear Tooth Mouse, I am NOT scared of you. But please come before it gets dark. Love, Noa. P.S. the light switch is by the door.'",
+					"fr": "« Chère petite souris, je n'ai PAS peur de toi. Mais viens avant qu'il fasse noir, s'il te plaît. Bisous, Noa. P.S. l'interrupteur est près de la porte. »"
 				},
 				{
 					"who": "hush",
@@ -63,15 +58,19 @@
 				},
 				{
 					"who": "bramble",
-					"en": "Bramble to Pip. He nodded, didn't he. I can hear him nodding. Mum swaps the tooth for a coin in the morning.",
-					"fr": "Bramble à Pip. Il a hoché la tête, hein. Je l'entends hocher la tête. Maman échange la dent contre une pièce le matin."
-				},
-				{
-					"who": "bramble",
-					"en": "Leave the note, Pip. Take the little star she drew on the box. Over.",
-					"fr": "Laisse le mot, Pip. Prends la petite étoile qu'elle a dessinée sur la boîte. Terminé."
+					"en": "Bramble to Pip. He nodded, didn't he. I can hear him nodding. Mum swaps the tooth for a coin in the morning. Leave the note, Pip. Take the little star she drew on the box. Over.",
+					"fr": "Bramble à Pip. Il a hoché la tête, hein. Je l'entends hocher la tête. Maman échange la dent contre une pièce le matin. Laisse le mot, Pip. Prends la petite étoile qu'elle a dessinée sur la boîte. Terminé."
 				}
 			]
 		}
-	}
+	},
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "bathroom.mirror_cabinet",
+			"patch": {
+				"open": false
+			}
+		}
+	]
 }

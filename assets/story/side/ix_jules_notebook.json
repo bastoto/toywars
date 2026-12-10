@@ -1,0 +1,184 @@
+{
+	"id": "ix_jules_notebook",
+	"chapter": 2,
+	"room": "hallway",
+	"auto": "chapter",
+	"after": "c2_hall",
+	"title": "Grandpa's Notebook",
+	"title_fr": "Le carnet de Papi",
+	"desc": "Seven heard something rattle in the hall cabinet. He would like it catalogued.",
+	"desc_fr": "Sept a entendu quelque chose cliqueter dans le buffet de l'entrée. Il aimerait que ce soit catalogué.",
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "hallway.cabinet_2",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.cabinet_3",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.cabinet_4",
+			"patch": {
+				"open": false
+			}
+		}
+	],
+	"objectives": [
+		{
+			"type": "goto",
+			"marker": "hallway.cabinet_base",
+			"radius": 12,
+			"text": "The hall cabinet: Seven heard a rattle",
+			"text_fr": "Le buffet de l'entrée : Sept a entendu un cliquetis",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_jn_start",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "interact",
+			"target": "hallway.cabinet_2",
+			"verb": "open",
+			"text": "Open the bottom drawer, on the right",
+			"text_fr": "Ouvre le tiroir du bas, à droite",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_jn_drawer",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"marker": "hallway.stairs_top",
+			"radius": 10,
+			"text": "The notebook says 'top shelf'. Climb the spiral stairs",
+			"text_fr": "Le carnet dit « étagère du haut ». Monte l'escalier en colimaçon",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_jn_stairs",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "interact",
+			"target": "hallway.cabinet_3",
+			"verb": "open",
+			"text": "Open the tall door on the left",
+			"text_fr": "Ouvre la grande porte de gauche",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_jn_tin",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "interact",
+			"target": "hallway.cabinet_4",
+			"verb": "open",
+			"text": "And the one on the right",
+			"text_fr": "Et celle de droite",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_jn_photo",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_jules_photo"
+		}
+	],
+	"dialogue": {
+		"ix_jn_start": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Pip. The hall cabinet rattled at 14:02. Cabinets do not rattle. Something inside is either loose or alive. Please check which.",
+					"fr": "Pip. Le buffet de l'entrée a cliqueté à 14 h 02. Les buffets ne cliquettent pas. Quelque chose dedans est soit mal rangé, soit vivant. Vérifie lequel, s'il te plaît."
+				}
+			]
+		},
+		"ix_jn_drawer": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Screws in a biscuit tin. String. And a little black notebook with an elastic band. 'J. - REPAIRS.'",
+					"fr": "Des vis dans une boîte à biscuits. De la ficelle. Et un petit carnet noir avec un élastique. « J. - RÉPARATIONS »."
+				},
+				{
+					"who": "pip",
+					"en": "Every page is a thing in this house. 'Kitchen tap: new washer.' 'Noa's music box: spring.' 'Rest of the list: top shelf.'",
+					"fr": "Chaque page, c'est une chose de cette maison. « Robinet de la cuisine : joint neuf. » « Boîte à musique de Noa : ressort. » « Suite de la liste : étagère du haut. »"
+				}
+			]
+		},
+		"ix_jn_stairs": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Up the spiral stairs. Every step is a paperback glued to the next. Grandpa built a staircase out of detective novels.",
+					"fr": "En haut de l'escalier en colimaçon. Chaque marche est un livre de poche collé au suivant. Papi a construit un escalier en romans policiers."
+				}
+			]
+		},
+		"ix_jn_tin": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "A tin of buttons, sorted by colour. And a page torn out of the notebook, folded inside: 'Robot, seventh of the line. Joints stiff. Oiled. He counts everything. Let him.'",
+					"fr": "Une boîte de boutons, triés par couleur. Et une page arrachée du carnet, pliée dedans : « Robot, septième de la série. Articulations raides. Huilé. Il compte tout. Laissez-le faire. »"
+				},
+				{
+					"who": "seven",
+					"en": "...That is me. He oiled me. I remember the smell. I did not know he wrote it down.",
+					"fr": "... C'est moi. Il m'a huilé. Je me souviens de l'odeur. Je ne savais pas qu'il l'avait écrit."
+				}
+			]
+		},
+		"ix_jn_photo": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "A photo. An old man at the kitchen table with a screwdriver, and a tin robot on a tea towel, open like a patient. Somebody wrote on the back: 'Seven gets a check-up. 1987.'",
+					"fr": "Une photo. Un vieux monsieur à la table de la cuisine avec un tournevis, et un robot en fer-blanc sur un torchon, ouvert comme un patient. Quelqu'un a écrit au dos : « Sept passe sa visite. 1987. »"
+				},
+				{
+					"who": "seven",
+					"en": "Catalogue complete. Items: one notebook, one tin, one photograph. Value: I do not have a number for it. That has never happened before.",
+					"fr": "Catalogue terminé. Objets : un carnet, une boîte, une photo. Valeur : je n'ai pas de chiffre. Ça ne m'était jamais arrivé."
+				},
+				{
+					"who": "pip",
+					"en": "Keep the notebook, Seven. The rest of the list is still out there.",
+					"fr": "Garde le carnet, Sept. Le reste de la liste est encore quelque part."
+				}
+			]
+		}
+	}
+}

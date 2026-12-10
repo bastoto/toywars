@@ -677,3 +677,35 @@ Lumen is "she" in ch.5 now too (as in ch.6, ch.7 and the bedroom).
   (`c5_tv`, `c5_last`, `c5_drum`).
 
 Minutes on a first play (estimates): **ch.5 about 115 min**, at its 2 h design within the estimate's margin.
+
+### Milestone O: side content and the post-game
+
+Built by `tools/story/make_side_o.py` (run it after `make_challenges.py`). Every quest starts with an
+approach step (nothing plays or changes when a chapter merely offers it) and shuts what it opens in its
+`on_start` (shared-id rule).
+
+| Quest | Chapter | Steps | Payoff |
+|---|---|---|---|
+| `ix_first_garage` | 1 | desk drawer, ride Dash under the bed | Dash's shoebox garage, now full of socks; "the socks can stay" |
+| `ix_jules_notebook` | 2 | hall cabinet: bottom drawer, spiral stairs, both tall doors | Grandpa's repair notebook; "Robot, seventh of the line... he counts everything. Let him." |
+| `ix_shoe_post` | 2 | the red trainer, the raincoat pocket, Dash's delivery round (race) | Noa's notes to her family and to herself; "one day she'll stop writing them" |
+| `ix_radiator_band` | 2 | the radiator valve, ride Clash up the warm pipe | how Clash lost his cymbals and learned to listen |
+| `ix_lighthouse` | 3 | bathroom light off, Corkbeard up the vanity, light it again | Jules stood Noa there: "you're the lighthouse" |
+| `ix_coco_ribbon` | 4 | `evade` the cat to under the sofa and back | Coco in Noa's first school photo |
+| `ix_window_seat` | 4 | curtains, fly Skylark to the sill | the pigeon on the wire; "I always know where mine is" |
+| `ix_midnight_snack` | 5 (after the cat) | kitchen light off, `evade` Sam's slippers to the fridge | Pip writes the "NO." on the cake note ch.6 reads |
+| `ix_wobble_visor` | 6 | the spiral stairs, the right-hand door | the visor Jules kept "for when he's brave enough" |
+| `ix_jules_last_page` | post-game | the stairs, the STORAGE box, Lumen by Noa's bed | "three turns, not four. Tell her stories." |
+| `ix_toy_reunion` | post-game | find 11 friends across the five rooms | a line from each after the story; Bramble: what a toy box is |
+
+Gold-only records (post-game, all three medals at the friend's record, 85 % of the course's gold):
+`ix_ch_gold_bed_tunnel`, `ix_ch_gold_kit_counter` (Dash), `ix_ch_gold_kit_launch` (Seven),
+`ix_ch_gold_bath_catwalk` (Coco); each brings its own toy.
+
+The notebook chain runs ch.2 -> ch.6 -> post-game. Ch.7's `post_game` block (story engine S11): lantern home,
+doors open, the key usable, morning light, start at Pip's desk. Post-game quests carry `"postgame": true`.
+
+Free play: every `ix_ch_*` challenge with a toy brings its own (`ix_free_<name>`, at its start, `"after":
+"c7_key"` so it only appears after THE END). Known engine limit (story lane): in free play every challenge is
+running, so riding one plane advances every plane challenge's possess step and the first race claims the single
+race slot; the gold records avoid it (their possess names their own toy).

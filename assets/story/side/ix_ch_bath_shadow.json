@@ -138,13 +138,8 @@
 				},
 				{
 					"who": "pip",
-					"en": "He switched the light off, drew the curtains and pointed at two shapes moving in the dark.",
-					"fr": "Il a éteint la lumière, tiré les rideaux et montré deux formes qui bougent dans le noir."
-				},
-				{
-					"who": "pip",
-					"en": "I think that means: don't let them see you.",
-					"fr": "Je crois que ça veut dire : ne te fais pas voir."
+					"en": "He switched the light off, drew the curtains and pointed at two shapes moving in the dark. I think that means: don't let them see you.",
+					"fr": "Il a éteint la lumière, tiré les rideaux et montré deux formes qui bougent dans le noir. Je crois que ça veut dire : ne te fais pas voir."
 				}
 			]
 		},
@@ -163,5 +158,19 @@
 				}
 			]
 		}
-	}
+	},
+	"toys": [
+		{
+			"id": "ix_free_bath_shadow",
+			"type": "ninja",
+			"name": "Hush",
+			"marker": "bathroom.ixc_shadow_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

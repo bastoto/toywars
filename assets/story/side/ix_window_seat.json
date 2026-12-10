@@ -1,0 +1,128 @@
+{
+	"id": "ix_window_seat",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"after": "c4_skylark",
+	"title": "The Window Seat",
+	"title_fr": "Le rebord de la fenêtre",
+	"desc": "Skylark has never been outside. The living-room window is the nearest thing. The curtains are shut.",
+	"desc_fr": "Alouette n'est jamais sortie. La fenêtre du salon, c'est ce qui s'en approche le plus. Les rideaux sont fermés.",
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "skylark",
+			"radius": 10,
+			"text": "Skylark is staring at the curtains",
+			"text_fr": "Alouette fixe les rideaux",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ws_start",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "living_room.curtains",
+			"key": "open",
+			"op": "==",
+			"value": true,
+			"marker": "living_room.window_sill",
+			"text": "Open the living-room curtains",
+			"text_fr": "Ouvre les rideaux du salon",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "living_room.curtains",
+					"patch": {
+						"open": false
+					}
+				}
+			]
+		},
+		{
+			"type": "possess",
+			"kind": "plane",
+			"toy": "skylark",
+			"text": "Ride Skylark",
+			"text_fr": "Prends le contrôle d'Alouette"
+		},
+		{
+			"type": "goto",
+			"kind": "plane",
+			"marker": "living_room.window_sill",
+			"radius": 10,
+			"text": "Land on the window sill",
+			"text_fr": "Pose-toi sur le rebord de la fenêtre",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ws_sill",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Sit with her a while",
+			"text_fr": "Reste un moment avec elle",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ws_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_window"
+		}
+	],
+	"dialogue": {
+		"ix_ws_start": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Pip. Behind those curtains there's a window, and behind the window there's outside. I'd just like to look. Just look.",
+					"fr": "Pip. Derrière ces rideaux, il y a une fenêtre, et derrière la fenêtre, il y a dehors. J'aimerais juste regarder. Juste regarder."
+				}
+			]
+		},
+		"ix_ws_sill": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Pip. Look. A pigeon. A real one. It's just... sitting there. On nothing. On a wire. Like it's easy.",
+					"fr": "Pip. Regarde. Un pigeon. Un vrai. Il est juste... posé là. Sur rien. Sur un fil. Comme si c'était facile."
+				},
+				{
+					"who": "skylark",
+					"en": "I was a present from Grandpa's airshow. He said 'one day she'll fly outside'. Then the window had a lock put on, because of Théo.",
+					"fr": "J'étais un cadeau du meeting aérien de Papi. Il disait « un jour, elle volera dehors ». Et puis on a mis un verrou à la fenêtre, à cause de Théo."
+				}
+			]
+		},
+		"ix_ws_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Do you wish you could go?",
+					"fr": "Tu voudrais partir ?"
+				},
+				{
+					"who": "skylark",
+					"en": "Sometimes. But the pigeon has to find its own way home every night. I always know where mine is. ...I'll take the window seat, thank you. For now.",
+					"fr": "Des fois. Mais le pigeon doit retrouver sa maison tout seul chaque soir. Moi, je sais toujours où est la mienne. ... Je prends le rebord de la fenêtre, merci. Pour l'instant."
+				}
+			]
+		}
+	}
+}

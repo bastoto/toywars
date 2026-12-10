@@ -5,16 +5,16 @@
 	"auto": "chapter",
 	"challenge": true,
 	"medals": {
-		"gold": 25,
-		"silver": 34,
-		"bronze": 48,
+		"gold": 30,
+		"silver": 41,
+		"bronze": 57,
 		"unit": "seconds"
 	},
 	"title": "The Cabinet Ascent",
 	"title_fr": "L'ascension du buffet",
 	"desc": "Shoe rack, radiator, the top of the hall cabinet and the STORAGE box. Lumen's shelf, climbed for fun.",
 	"desc_fr": "Le range-chaussures, le radiateur, le haut du buffet de l'entrée et la boîte RANGEMENT. L'étagère de Lumen, escaladée pour le plaisir.",
-	"start": "hallway.shoe_rack",
+	"start": "hallway.ixc_hclimb_1",
 	"objectives": [
 		{
 			"type": "possess",
@@ -31,9 +31,10 @@
 		},
 		{
 			"type": "race",
-			"time": 63,
+			"time": 75,
 			"radius": 7,
 			"checkpoints": [
+				"hallway.ixc_hclimb_1",
 				"hallway.shoe_rack",
 				"hallway.radiator_top",
 				"hallway.hall_cabinet_top",
@@ -75,5 +76,19 @@
 			]
 		}
 	},
-	"after": "c2_hall"
+	"after": "c2_hall",
+	"toys": [
+		{
+			"id": "ix_free_hall_climb",
+			"type": "monkey",
+			"name": "Clash",
+			"marker": "hallway.ixc_hclimb_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

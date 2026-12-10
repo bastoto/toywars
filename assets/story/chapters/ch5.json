@@ -549,9 +549,12 @@
 					"text_fr": "Laisse Bramble se reposer près du frigo"
 				},
 				{
-					"type": "interact",
+					"type": "state",
 					"target": "kitchen.cupboard_4",
-					"verb": "open",
+					"key": "open",
+					"op": "==",
+					"value": true,
+					"marker": "kitchen.door",
 					"checkpoint": "kitchen.door",
 					"text": "Hush is pointing at a cupboard. He wants you to see something",
 					"text_fr": "Chut montre un placard. Il veut te montrer quelque chose",
