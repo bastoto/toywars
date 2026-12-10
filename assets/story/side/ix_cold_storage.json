@@ -22,6 +22,28 @@
 			"item": "sticker:k_ix_freezer"
 		}
 	],
+	"spots": [
+		{
+			"id": "kitchen.fridge_hover",
+			"marker": "kitchen.fridge_front",
+			"offset": [0, 0, -4],
+			"verb": "use",
+			"prompt": "Hover up the side of the fridge",
+			"prompt_fr": "Monter en vol le long du frigo",
+			"requires": ["robot"],
+			"reach": 9.0
+		}
+	],
+	"on_interact": {
+		"kitchen.fridge_hover": [
+			{
+				"do": "climb",
+				"marker": "kitchen.fridge_top",
+				"time": 2.2,
+				"sfx": "robot_overheat"
+			}
+		]
+	},
 	"objectives": [
 		{
 			"type": "interact",

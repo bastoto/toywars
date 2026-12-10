@@ -492,6 +492,11 @@
 					"text_fr": "Clash attend près du radiateur. Prends son contrôle : les singes grimpent",
 					"on_start": [
 						{
+							"do": "move_toy",
+							"toy": "clash",
+							"marker": "hallway.radiator_valve"
+						},
+						{
 							"do": "dialogue",
 							"id": "c7_clash",
 							"scene": true

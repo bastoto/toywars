@@ -69,7 +69,9 @@ static func make(b: Node3D) -> bool:
 	InteractFx.box(Vector3(8, 1.2, 1.2), 0.5, trim, o + Vector3(0, 18.4, 10.1), p)
 	h.grab = o + Vector3(0, 18.6, 10.4)
 	h.target_radius = 3.0
-	h.reach = 8.0
+	# the lid's front edge is 18.6 up (the chest is 10 troopers tall): a heavy toy heaves it from the floor in
+	# front, so count the reach from there (the living-room chest has no ramp up to its lid)
+	h.reach = 19.0
 	h.item_anchor = Node3D.new()
 	h.item_anchor.position = Vector3(-4.0, 14.0, 0)
 	b.add_child(h.item_anchor)

@@ -544,7 +544,7 @@ their ids. Still placeholders: `hallway.light_switch` (ch5: please build a real 
 door) and `hallway.lantern` (Lumen's winding key: story-owned, a 4 s hold).
 
 **Ids already aligned with milestone A** (story data now targets them):
-- `kitchen.drawer_3` holds `seven_key` (side quest);
+- `kitchen.drawer_2` holds `seven_key` (side quest), `kitchen.drawer_3` (right by the sink) the `battery` (`c2_supplies`);
 - `kitchen.fridge` holds a watch gear;
 - `living_room.remote_power` with `set_requires(... ["teddy", "tank", "dino"])` in chapter 4;
 - `living_room.remote` (any button);

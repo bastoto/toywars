@@ -67,8 +67,13 @@
 		},
 		{
 			"do": "contents",
-			"id": "kitchen.drawer_3",
+			"id": "kitchen.drawer_2",
 			"item": "seven_key"
+		},
+		{
+			"do": "contents",
+			"id": "kitchen.drawer_3",
+			"item": "battery"
 		},
 		{
 			"do": "lock",
@@ -105,6 +110,14 @@
 		}
 	],
 	"on_interact": {
+		"hallway.table_hover": [
+			{
+				"do": "climb",
+				"marker": "hallway.hall_table_top",
+				"time": 1.8,
+				"sfx": "robot_overheat"
+			}
+		],
 		"kitchen.toaster": [
 			{
 				"do": "launch",
@@ -1305,6 +1318,15 @@
 		}
 	],
 	"stub_spots": [
+		{
+			"id": "hallway.table_hover",
+			"pos": [36, 0, 16],
+			"verb": "use",
+			"prompt": "Hover up onto the hall table",
+			"prompt_fr": "Monter en vol sur la table du couloir",
+			"requires": ["robot"],
+			"reach": 8.0
+		},
 		{
 			"id": "hallway.radiator_hover",
 			"marker": "hallway.radiator_top",

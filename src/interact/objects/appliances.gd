@@ -210,7 +210,7 @@ static func make_washer(b: Node3D, lid: String) -> Node3D:
 	wm.hum = "washer_spin"
 	wm.end_snd = "drain_gurgle"
 	wm.run_time = 8.0
-	wm.reach = 8.0
+	wm.reach = 10.0 # the porthole handle is 10 up: a trooper on the floor in front is ~8.8 from it
 	wm.target_radius = 3.2
 	wm.container = true
 	wm.leaf = Node3D.new()
@@ -228,7 +228,9 @@ static func make_washer(b: Node3D, lid: String) -> Node3D:
 	wm.item_anchor.position = Vector3(0, cy - hole * 0.5 + 1.0, 2.0)
 	b.add_child(wm.item_anchor)
 	wm.finish([[Vector3(hole + 2.0, hole + 2.0, 0.8), c]])
-	var btn: Node3D = load("res://src/interact/objects/press.gd").make(b, lid + "_dial", "Washing machine", Vector3(5.0, H - 3.2, fz + 1.0), "use", "Start the wash")
+	# the program dial is on the plinth under the porthole, where a toy on the floor can turn it (on the top
+	# panel, 23 up, nothing could: the machine's top is out of every toy's reach)
+	var btn: Node3D = load("res://src/interact/objects/press.gd").make(b, lid + "_dial", "Washing machine", Vector3(5.0, 3.0, fz + 1.0), "use", "Start the wash")
 	btn.target_radius = 1.8
 	btn.reach = 9.0
 	btn.cap = Node3D.new()

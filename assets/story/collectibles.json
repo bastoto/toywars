@@ -1026,7 +1026,7 @@
 		{
 			"id": "k_kit_cup",
 			"room": "kitchen",
-			"container": "kitchen.cupboard_6"
+			"container": "kitchen.microwave"
 		},
 		{
 			"id": "k_bath_wand",
@@ -1036,7 +1036,7 @@
 		{
 			"id": "k_kit_apron",
 			"room": "kitchen",
-			"container": "kitchen.cupboard_7"
+			"container": "kitchen.oven"
 		},
 		{
 			"id": "k_liv_lightning",

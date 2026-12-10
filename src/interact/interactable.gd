@@ -58,6 +58,21 @@ func _ready() -> void:
 		return
 	_registered = true
 	Interact.register(self)
+	_guard_host()
+
+
+## Story: the physics prop that carries this object (the toy chest's body, the desk lamp) can't be shot to
+## pieces: the object would go with it and a quest that needs it could never finish. Books keep breaking:
+## BookProp drops what it holds (book_prop.gd shatter_local).
+func _guard_host() -> void:
+	if str(Game.match_node.config.get("mode", "")) != "story":
+		return
+	var a := get_parent()
+	while a and not (a is PhysicsProp):
+		a = a.get_parent()
+	if a is PhysicsProp and not (a is BookProp):
+		(a as PhysicsProp).max_hp = INF
+		(a as PhysicsProp).hp = INF
 
 
 func _exit_tree() -> void:

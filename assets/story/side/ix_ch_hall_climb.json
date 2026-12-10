@@ -15,6 +15,42 @@
 	"desc": "Shoe rack, radiator, the top of the hall cabinet and the STORAGE box. Lumen's shelf, climbed for fun.",
 	"desc_fr": "Le range-chaussures, le radiateur, le haut du buffet de l'entrée et la boîte RANGEMENT. L'étagère de Lumen, escaladée pour le plaisir.",
 	"start": "hallway.ixc_hclimb_1",
+	"spots": [
+		{
+			"id": "hallway.radiator_climb",
+			"pos": [-24, 0, -26],
+			"verb": "use",
+			"prompt": "Climb the radiator pipe",
+			"prompt_fr": "Grimper le tuyau du radiateur",
+			"requires": ["monkey"],
+			"reach": 7.0
+		},
+		{
+			"id": "hallway.storage_climb",
+			"marker": "hallway.hall_cabinet_top",
+			"offset": [6, 0, 0],
+			"verb": "use",
+			"prompt": "Climb the STORAGE box",
+			"prompt_fr": "Grimper sur le carton STORAGE",
+			"requires": ["monkey"],
+			"reach": 7.0
+		}
+	],
+	"on_interact": {
+		"hallway.radiator_climb": [
+			{
+				"do": "climb",
+				"marker": "hallway.radiator_top"
+			}
+		],
+		"hallway.storage_climb": [
+			{
+				"do": "climb",
+				"marker": "hallway.storage_box",
+				"time": 1.4
+			}
+		]
+	},
 	"objectives": [
 		{
 			"type": "goto",

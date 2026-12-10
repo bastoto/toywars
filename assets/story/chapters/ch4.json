@@ -136,6 +136,13 @@
 		}
 	],
 	"on_interact": {
+		"living_room.mantel_climb": [
+			{
+				"do": "climb",
+				"marker": "living_room.mantel",
+				"time": 2.0
+			}
+		],
 		"living_room.piano_key_1": [
 			{
 				"do": "sfx",
@@ -476,11 +483,14 @@
 			"title_fr": "La télécommande de Brique",
 			"desc": "Brick the old RC tank won't budge without his lost remote. Last seen: under the sofa, years ago.",
 			"desc_fr": "Brique, le vieux char téléguidé, ne bougera pas sans sa télécommande perdue. Vue pour la dernière fois : sous le canapé, il y a des années.",
+			"markers": {
+				"living_room.sofa_cushion": [-34.4, 13.4, 14]
+			},
 			"objectives": [
 				{
 					"type": "interact",
 					"target": "living_room.sofa_cushion_1",
-					"marker": "living_room.under_sofa",
+					"marker": "living_room.sofa_cushion",
 					"text": "Crawl under the sofa and look for Brick's remote",
 					"text_fr": "Rampe sous le canapé et cherche la télécommande de Brique",
 					"on_done": [
@@ -1521,6 +1531,15 @@
 		}
 	],
 	"stub_spots": [
+		{
+			"id": "living_room.mantel_climb",
+			"marker": "living_room.hearth",
+			"offset": [0, -0.7, 12],
+			"verb": "use",
+			"prompt": "Climb the fire irons to the mantel",
+			"prompt_fr": "Grimper par les ustensiles jusqu'au manteau",
+			"reach": 8.0
+		},
 		{
 			"id": "living_room.bookcase_climb",
 			"marker": "living_room.bookcase",

@@ -155,8 +155,9 @@ static func _counter(b: Node3D, params: Dictionary) -> void:
 		spans = [[-L * 0.5, tx - tw * 0.5], [tx + tw * 0.5, L * 0.5]]
 	var mi := 0
 	# drawers that open (kitchen.drawer_<n>, numbered left to right): params.open_drawers, default the
-	# third one on the sink counter (left of the sink): src/interact/objects/drawer.gd
-	var open_drawers: Array = params.get("open_drawers", [3] if has_sink else []) if Interact.build_objects() else []
+	# second and third ones on the sink counter (left of the sink): src/interact/objects/drawer.gd. Story ch.2
+	# needs two: the battery (drawer_3, right by the sink) and Seven's key (drawer_2) are separate finds.
+	var open_drawers: Array = params.get("open_drawers", [2, 3] if has_sink else []) if Interact.build_objects() else []
 	for sp in spans:
 		var x0: float = sp[0]
 		var x1: float = sp[1]
@@ -273,6 +274,9 @@ static func _counter(b: Node3D, params: Dictionary) -> void:
 			knob.state_key = "light"
 			knob.on_nodes = [inside]
 			knob.focus = Vector3.ZERO
+			# the knob sits under the worktop lip, 28 up: a toy reaches it leaning over from the counter top
+			# (7.9 away; the tray ramp in front hides it from below). Story ch.2 / ch.5 need it.
+			knob.reach = 9.0
 			knob.knob = Node3D.new()
 			knob.add_child(knob.knob)
 			var kb2 := MeshGen.rcyl(1.0, 1.0, 0.3, Mats.toy(Color(0.95, 0.55, 0.2), 0.4, "gloss"), Vector3(0, 0, 0.1), knob.knob, 14)
@@ -375,7 +379,9 @@ static func _fridge(b: Node3D) -> void:
 	var r: Rect2 = HouseArt.R["fridge_drawing_2"]
 	var qh := 12.0 * (r.size.y / r.size.x) * HouseArt.ASPECT
 	MeshGen.sphere(0.6, Mats.toy(Color(0.35, 0.8, 0.4), 0.3, "gloss"), q.position + Vector3(0, qh * 0.5 - 0.8, 0.25), fl, 10).scale = Vector3(1, 1, 0.5)
-	fh.grab = Vector3(W - 3.3, hy - 3.0, 1.8)
+	# the grab point is the door's top edge: the freezer starts 44 up, so the only toy that can open it is one
+	# on the fridge top, pulling the door from above (3 away). The handle (hy) is out of every toy's reach.
+	fh.grab = Vector3(W - 3.3, H - 2.2, 1.8)
 	fh.target_radius = 3.0
 	fh.reach = 9.0
 	fh.finish([[Vector3(W - 2.6, H - 47.6, 1.0), Vector3(xo, 45.6 + (H - 47.6) * 0.5, 0.15)]])

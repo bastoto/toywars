@@ -1066,14 +1066,25 @@ func _spawn_cast_loaded() -> void:
 		i += 1
 		if _named.has(key) or not bool(h.call("is_loaded", room)) or not StoryRooms.toy_present(t, room):
 			continue
-		var xf := marker_xform(str(t.get("marker", room + ".spawn")))
-		var pos := xf.origin + room_xform(room).basis * MapBuilder.v3(t.get("offset"), Vector3.ZERO) + Vector3.UP * 0.2
+		var mk := str(t.get("marker", room + ".spawn"))
+		var off := MapBuilder.v3(t.get("offset"), Vector3.ZERO)
+		var moved := str(state.flags.get(_moved_key(key), ""))
+		if moved != "" and moved.get_slice(".", 0) == room:
+			mk = moved # the story moved it ("move_toy"): it stays there after a reload / the room streaming back
+			off = Vector3.ZERO
+		var xf := marker_xform(mk)
+		var pos := xf.origin + room_xform(room).basis * off + Vector3.UP * 0.2
 		var yaw := xf.basis.get_euler().y if not t.has("rot") else room_xform(room).basis.get_euler().y + deg_to_rad(float(t.rot))
 		pos = ground_at(pos)
 		var sp := {"type": str(t.type), "xform": Transform3D(Basis(Vector3.UP, yaw), pos), "toy": null, "timer": 0.0, "room": room}
 		m.toy_spawners.append(sp)
 		m._spawn_toy(sp)
 		_named[key] = sp
+
+
+## Save flag of a named toy the story moved (per chapter: the same friend starts elsewhere in the next one).
+func _moved_key(toy_id: String) -> String:
+	return "toy_at:%d:%s" % [state.chapter, toy_id]
 
 
 ## A spawn point resting on what is under it (a marker or offset may sit a little inside a table or in
@@ -1334,6 +1345,7 @@ func _run_action(a: Dictionary) -> void:
 		"chapter_end":
 			_chapter_end(a)
 		"move_toy":
+			state.flags[_moved_key(str(a.get("toy", "")))] = str(a.get("marker", ""))
 			var t := named_toy(str(a.get("toy", "")))
 			if t:
 				var xf := marker_xform(str(a.get("marker", "")))

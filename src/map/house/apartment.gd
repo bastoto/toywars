@@ -84,6 +84,8 @@ const MARKERS := {
 		"sofa_seat": Vector3(-50, 16, -8), "coffee_table": Vector3(0, 16.3, -8), "hearth": Vector3(-89, 0.7, -8),
 		"tv": Vector3(84, 0, -12), "piano_top": Vector3(68, 36, -74), "bookcase": Vector3(-71, 0, 70),
 		"window_sill": Vector3(-10, 33.6, -81),
+		# on the mantel, in front of Grandpa's clock (living_room.clock is 44.8 up, reach 6): story climbs land here
+		"mantel": Vector3(-98.5, 41.3, -8),
 	},
 }
 

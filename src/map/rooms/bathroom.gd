@@ -238,7 +238,7 @@ static func _tp_holder(b: Node3D, roll: MeshInstance3D, sp: Vector3) -> void:
 	var p: Node3D = load(IX + "press.gd").make(b, "toilet_roll", "Toilet roll", sp + Vector3(0, 11.1, 3.0), "pull", "Pull the paper")
 	p.snd = "paper_unroll"
 	p.cooldown = 1.2
-	p.reach = 8.0
+	p.reach = 10.0 # the holder is 11 up on the toilet's side: a trooper on the floor is ~9 from it
 	p.target_radius = 2.4
 	p.dip = Vector3.ZERO
 	p.turn = Vector3(0, 0, -2.4)

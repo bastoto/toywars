@@ -7,6 +7,25 @@
 	"title_fr": "La vieille cassette",
 	"desc": "The answering machine's tape is older than Noa. Something is still on its other side.",
 	"desc_fr": "La cassette du répondeur est plus vieille que Noa. Il y a encore quelque chose sur l'autre face.",
+	"spots": [
+		{
+			"id": "hallway.phone_cord",
+			"pos": [45, 0, 19],
+			"verb": "use",
+			"prompt": "Climb the phone cord",
+			"prompt_fr": "Grimper le long du fil du téléphone",
+			"reach": 8.0
+		}
+	],
+	"on_interact": {
+		"hallway.phone_cord": [
+			{
+				"do": "climb",
+				"marker": "hallway.hall_table_top",
+				"time": 1.8
+			}
+		]
+	},
 	"objectives": [
 		{
 			"type": "interact",

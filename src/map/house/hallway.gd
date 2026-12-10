@@ -60,6 +60,8 @@ static func map() -> Dictionary:
 			"cabinet_base": Transform3D(Basis(Vector3.UP, deg_to_rad(0.0)), Vector3(CABINET.x, 0, CABINET.z + CAB_SIZE.z * 0.5 + 6.0)),
 			"cabinet_top": Vector3(CABINET.x + 9.0, CAB_SIZE.y, CABINET.z),
 			"phone": Transform3D(Basis(Vector3.UP, deg_to_rad(180.0)), TABLE + Vector3(0, TABLE_H, 0)),
+			# on the hall table, east of the phone (its button is 5 away, reach 6): story climbs land here
+			"hall_table_top": Vector3(TABLE.x + 7.5, TABLE_H + 0.2, TABLE.z),
 			"light_switch": Transform3D(Basis(Vector3.UP, deg_to_rad(0.0)), Vector3(-62, 0, 27)),
 			"spawn": Transform3D(Basis(Vector3.UP, deg_to_rad(90.0)), Vector3(0, 0, 0)),
 			"hall_cabinet_top": Vector3(CABINET.x + 8.0, CAB_SIZE.y, CABINET.z),

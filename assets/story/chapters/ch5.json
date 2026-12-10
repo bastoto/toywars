@@ -34,6 +34,13 @@
 		}
 	],
 	"on_interact": {
+		"living_room.mantel_climb": [
+			{
+				"do": "climb",
+				"marker": "living_room.mantel",
+				"time": 2.0
+			}
+		],
 		"bathroom.light_switch": [
 			{
 				"do": "dialogue",
@@ -1202,6 +1209,15 @@
 		}
 	],
 	"stub_spots": [
+		{
+			"id": "living_room.mantel_climb",
+			"marker": "living_room.hearth",
+			"offset": [0, -0.7, 12],
+			"verb": "use",
+			"prompt": "Climb the fire irons to the mantel",
+			"prompt_fr": "Grimper par les ustensiles jusqu'au manteau",
+			"reach": 8.0
+		},
 		{
 			"id": "living_room.curtain_run",
 			"marker": "living_room.window_sill",
