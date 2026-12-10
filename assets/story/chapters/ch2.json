@@ -460,7 +460,6 @@
 				{
 					"type": "interact",
 					"target": "kitchen.oven_light",
-					"marker": "kitchen.oven_light",
 					"text": "Switch on the oven light to see where Gobble's cold spark is",
 					"text_fr": "Allume la lumière du four pour voir où est la lueur froide de Gobble",
 					"on_done": [
