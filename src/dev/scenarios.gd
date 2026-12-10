@@ -6362,9 +6362,9 @@ func sc_ixchk(dev: Node) -> void:
 				if sc._has_pawn() and not sc.p.pawn.is_toy:
 					# the chapter's friend of that kind may be in another room (Seven stays in the kitchen in ch.2):
 					# walk over to it first, as a player would
-					for t in c.get("toys", []):
-						if str(t.get("type", "")) == kind:
-							sc.d.teleport_to(sc.p.pawn, str(t.get("marker", "")))
+					for ct in c.get("toys", []):
+						if str(ct.get("type", "")) == kind:
+							sc.d.teleport_to(sc.p.pawn, str(ct.get("marker", "")))
 							await dev.wait(2.0)
 							break
 				await sc._be(kind)
