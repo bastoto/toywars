@@ -145,6 +145,30 @@
 				"scene": false,
 				"once": true
 			}
+		],
+		"bathroom.washing_machine_dial": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_dial",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bathroom.toilet": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_flush",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bathroom.plug": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_plug",
+				"scene": false,
+				"once": true
+			}
 		]
 	},
 	"cutscenes": {
@@ -601,7 +625,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c3_drips"
+					"id": "c3_spin"
 				}
 			]
 		},
@@ -910,6 +934,286 @@
 				{
 					"do": "start_quest",
 					"id": "c3_steam"
+				}
+			]
+		},
+		{
+			"id": "c3_spin",
+			"main": true,
+			"title": "The Spin Cycle",
+			"title_fr": "L'essorage",
+			"desc": "Now that the sock monster is just a sock, Gobble wants a ride inside the drum. On the gentlest setting.",
+			"desc_fr": "Maintenant que le monstre à chaussettes n'est qu'une chaussette, Gobble veut faire un tour dans le tambour. Au programme le plus doux.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_spin_intro"
+				},
+				{
+					"type": "state",
+					"text": "Open the porthole",
+					"text_fr": "Ouvre le hublot",
+					"target": "bathroom.washing_machine",
+					"key": "open",
+					"op": "==",
+					"value": true,
+					"marker": "bathroom.washer"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Gobble",
+					"text_fr": "Prends Gobble",
+					"kind": "dino"
+				},
+				{
+					"type": "goto",
+					"text": "Into the drum",
+					"text_fr": "Dans le tambour",
+					"marker": "bathroom.washer",
+					"kind": "dino",
+					"radius": 8
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Gobble (he wants to ride alone)",
+					"text_fr": "Descends de Gobble (il veut faire le tour tout seul)"
+				},
+				{
+					"type": "interact",
+					"text": "Turn the dial: gentle spin",
+					"text_fr": "Tourne le bouton : essorage doux",
+					"target": "bathroom.washing_machine_dial",
+					"marker": "bathroom.washer",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_spin_ride",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_crew"
+				}
+			]
+		},
+		{
+			"id": "c3_crew",
+			"main": true,
+			"title": "Crew Overboard",
+			"title_fr": "Un homme à la mer",
+			"desc": "Three of Corkbeard's cork crew washed into the corners of the bath during the squall.",
+			"desc_fr": "Trois membres de l'équipage en bouchon de Barbe-Bouchon ont dérivé dans les coins du bain pendant le grain.",
+			"markers": {
+				"bathroom.cork_1": [
+					-12,
+					11.5,
+					-40
+				],
+				"bathroom.cork_2": [
+					-40,
+					11.5,
+					-40
+				],
+				"bathroom.cork_3": [
+					-40,
+					11.5,
+					-22
+				]
+			},
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bathroom.plug",
+					"patch": {
+						"pulled": false
+					}
+				},
+				{
+					"do": "set_state",
+					"id": "bathroom.tap_bath",
+					"patch": {
+						"on": true
+					}
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_crew_intro"
+				},
+				{
+					"type": "state",
+					"text": "Let the water rise again",
+					"text_fr": "Laisse l'eau remonter",
+					"target": "bathroom.tap_bath",
+					"key": "water",
+					"op": ">=",
+					"value": 0.5,
+					"marker": "bathroom.tub_rim"
+				},
+				{
+					"type": "possess",
+					"text": "Corkbeard's ship",
+					"text_fr": "Le navire de Barbe-Bouchon",
+					"kind": "pirate"
+				},
+				{
+					"type": "goto",
+					"text": "Corner one: by the tap",
+					"text_fr": "Premier coin : près du robinet",
+					"marker": "bathroom.cork_1",
+					"kind": "pirate",
+					"radius": 7,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_crew_1",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"text": "Corner two: under the soap dish",
+					"text_fr": "Deuxième coin : sous le porte-savon",
+					"marker": "bathroom.cork_2",
+					"kind": "pirate",
+					"radius": 7,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_crew_2",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "goto",
+					"text": "Corner three: by the plug chain",
+					"text_fr": "Troisième coin : près de la chaînette de la bonde",
+					"marker": "bathroom.cork_3",
+					"kind": "pirate",
+					"radius": 7,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_crew_done",
+							"scene": true
+						},
+						{
+							"do": "set_state",
+							"id": "bathroom.tap_bath",
+							"patch": {
+								"on": false
+							}
+						},
+						{
+							"do": "give_item",
+							"item": "gear:g_bath_compass"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Ashore",
+					"text_fr": "À terre"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_derby"
+				}
+			]
+		},
+		{
+			"id": "c3_derby",
+			"main": true,
+			"title": "The Duck Derby",
+			"title_fr": "Le derby des canards",
+			"desc": "With the crew home, Corkbeard challenges the rubber ducks to a race round the bath. The ducks have not agreed, but they float.",
+			"desc_fr": "L'équipage rentré, Barbe-Bouchon défie les canards en plastique à une course autour du bain. Les canards n'ont pas accepté, mais ils flottent.",
+			"markers": {
+				"bathroom.derby_1": [
+					-12,
+					11.5,
+					-24
+				],
+				"bathroom.derby_2": [
+					-12,
+					11.5,
+					-42
+				],
+				"bathroom.derby_3": [
+					-40,
+					11.5,
+					-42
+				],
+				"bathroom.derby_4": [
+					-40,
+					11.5,
+					-22
+				],
+				"bathroom.derby_5": [
+					-25,
+					11.5,
+					-32
+				]
+			},
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_derby_intro"
+				},
+				{
+					"type": "possess",
+					"text": "Corkbeard's ship",
+					"text_fr": "Le navire de Barbe-Bouchon",
+					"kind": "pirate"
+				},
+				{
+					"type": "race",
+					"text": "Round the four corners of the bath and back to the middle",
+					"text_fr": "Les quatre coins du bain et retour au milieu",
+					"kind": "pirate",
+					"time": 45,
+					"bonus": 4,
+					"radius": 8,
+					"checkpoints": [
+						"bathroom.derby_1",
+						"bathroom.derby_2",
+						"bathroom.derby_3",
+						"bathroom.derby_4",
+						"bathroom.derby_5"
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_derby_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Ashore",
+					"text_fr": "À terre"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_drips"
 				}
 			]
 		}

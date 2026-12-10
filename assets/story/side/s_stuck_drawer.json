@@ -30,11 +30,6 @@
 				"tank",
 				"dino"
 			]
-		},
-		{
-			"do": "contents",
-			"id": "bedroom.drawer_2",
-			"item": "gear:g_stuck_drawer"
 		}
 	],
 	"objectives": [
@@ -46,8 +41,17 @@
 			"text_fr": "Avec Bramble, tire fort sur le tiroir coincé",
 			"on_done": [
 				{
+					"do": "requires",
+					"id": "bedroom.drawer_2",
+					"kinds": []
+				},
+				{
 					"do": "dialogue",
 					"id": "s_stuck_drawer_done"
+				},
+				{
+					"do": "give_item",
+					"item": "gear:g_stuck_drawer"
 				}
 			]
 		}

@@ -215,6 +215,30 @@
 				"scene": false,
 				"once": true
 			}
+		],
+		"living_room.book_14": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_lightning",
+				"scene": false,
+				"once": true
+			}
+		],
+		"living_room.book_16": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_lamp",
+				"scene": false,
+				"once": true
+			}
+		],
+		"living_room.fireplace": [
+			{
+				"do": "dialogue",
+				"id": "c4_x_fire",
+				"scene": false,
+				"once": true
+			}
 		]
 	},
 	"cutscenes": {
@@ -886,6 +910,13 @@
 			"desc_fr": "Bramble est sûr que Papi a laissé plus qu'une lettre dans cette pièce. Ses lunettes, son billet, son crayon. Trouve-les.",
 			"on_start": [
 				{
+					"do": "set_state",
+					"id": "living_room.sofa_cushion_1",
+					"patch": {
+						"open": false
+					}
+				},
+				{
 					"do": "contents",
 					"id": "living_room.sofa_cushion_1",
 					"item": "jules_pencil"
@@ -976,7 +1007,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_tune"
+					"id": "c4_lullaby"
 				}
 			]
 		},
@@ -1059,7 +1090,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_album"
+					"id": "c4_static"
 				}
 			]
 		},
@@ -1113,6 +1144,262 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c4_window"
+				}
+			]
+		},
+		{
+			"id": "c4_static",
+			"main": true,
+			"title": "Static",
+			"title_fr": "Parasites",
+			"desc": "The TV crackles on by itself. Grey static, and shapes climbing out of the toy basket toward it.",
+			"desc_fr": "La télé s'allume toute seule en grésillant. De la neige grise, et des formes qui sortent du panier à jouets vers elle.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c4_static_intro"
+				},
+				{
+					"type": "goto",
+					"text": "Get between the basket and the TV",
+					"text_fr": "Place-toi entre le panier et la télé",
+					"marker": "living_room.tv_side",
+					"radius": 12
+				},
+				{
+					"type": "survive",
+					"text": "Hold them off the TV",
+					"text_fr": "Empêche-les d'atteindre la télé",
+					"time": 35,
+					"marker": "living_room.tv_side",
+					"waves": [
+						{
+							"at": 2,
+							"kind": "teddy",
+							"marker": "living_room.arena_w",
+							"count": 2,
+							"tag": "static",
+							"name": "Dimmed teddy"
+						},
+						{
+							"at": 16,
+							"do": [
+								{
+									"do": "set_state",
+									"id": "living_room.tv",
+									"patch": {
+										"on": true,
+										"channel": 4
+									}
+								},
+								{
+									"do": "dialogue",
+									"id": "c4_static_fox",
+									"scene": false
+								}
+							]
+						},
+						{
+							"at": 18,
+							"kind": "monkey",
+							"marker": "living_room.arena_n",
+							"count": 2,
+							"tag": "static",
+							"name": "Dimmed monkey"
+						}
+					]
+				},
+				{
+					"type": "defeat",
+					"text": "Calm the last of them",
+					"text_fr": "Calme les derniers",
+					"tag": "static",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_static_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_basket"
+				}
+			]
+		},
+		{
+			"id": "c4_window",
+			"main": true,
+			"title": "The Storm Window",
+			"title_fr": "La fenêtre de l'orage",
+			"desc": "Skylark wants to see the window where Noa watched the storm with Grandpa.",
+			"desc_fr": "Alouette veut voir la fenêtre où Noa a regardé l'orage avec Papi.",
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Take off with Skylark",
+					"text_fr": "Décolle avec Alouette",
+					"kind": "plane"
+				},
+				{
+					"type": "goto",
+					"text": "Fly to the big window sill",
+					"text_fr": "Vole jusqu'au rebord de la grande fenêtre",
+					"marker": "living_room.window_sill",
+					"kind": "plane",
+					"radius": 12,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_window_talk",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back down",
+					"text_fr": "Redescends"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_piano_photo"
+				}
+			]
+		},
+		{
+			"id": "c4_lullaby",
+			"main": true,
+			"title": "Grandpa's Lullaby",
+			"title_fr": "La berceuse de Papi",
+			"desc": "On the back of the cinema ticket, in pencil: four numbers. Bramble thinks they're piano keys.",
+			"desc_fr": "Au dos du billet de cinéma, au crayon : quatre chiffres. Bramble pense que ce sont des touches de piano.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c4_lullaby_intro"
+				},
+				{
+					"type": "sequence",
+					"text": "Play the keys from the ticket: 1, 5, 6, 3",
+					"text_fr": "Joue les touches du billet : 1, 5, 6, 3",
+					"targets": [
+						"living_room.piano_key_1",
+						"living_room.piano_key_5",
+						"living_room.piano_key_6",
+						"living_room.piano_key_3"
+					],
+					"marker": "living_room.piano",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_lullaby_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_tune"
+				}
+			]
+		},
+		{
+			"id": "c4_basket",
+			"main": true,
+			"title": "Close the Basket",
+			"title_fr": "Fermer le panier",
+			"desc": "The Dimmed ones keep coming out of the toy basket. Bramble wants to shove it against the wall, opening first.",
+			"desc_fr": "Les assombris n'arrêtent pas de sortir du panier à jouets. Bramble veut le pousser contre le mur, ouverture en premier.",
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Ride Bramble: he's the heaviest here",
+					"text_fr": "Prends Bramble : c'est le plus lourd ici",
+					"kind": "teddy"
+				},
+				{
+					"type": "interact",
+					"text": "Shove the basket against the wall",
+					"text_fr": "Pousse le panier contre le mur",
+					"target": "living_room.basket_shove",
+					"kind": "teddy",
+					"marker": "living_room.arena_w",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_basket_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Bramble",
+					"text_fr": "Descends de Bramble"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_album"
+				}
+			]
+		},
+		{
+			"id": "c4_piano_photo",
+			"main": true,
+			"title": "On the Piano",
+			"title_fr": "Sur le piano",
+			"desc": "From the window, Skylark saw a frame lying face down on top of the piano.",
+			"desc_fr": "Depuis la fenêtre, Alouette a vu un cadre posé face contre le piano.",
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Skylark again",
+					"text_fr": "Encore Alouette",
+					"kind": "plane"
+				},
+				{
+					"type": "goto",
+					"text": "Land on top of the piano",
+					"text_fr": "Pose-toi sur le piano",
+					"marker": "living_room.piano_top",
+					"kind": "plane",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_piano_photo",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "sticker:k_liv_frame"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back down",
+					"text_fr": "Redescends"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c4_hearth"
 				}
 			]
@@ -1134,6 +1421,18 @@
 				"monkey"
 			],
 			"reach": 8.0
+		},
+		{
+			"id": "living_room.basket_shove",
+			"marker": "living_room.arena_w",
+			"verb": "push",
+			"prompt": "Shove the toy basket against the wall",
+			"prompt_fr": "Pousser le panier à jouets contre le mur",
+			"requires": [
+				"teddy",
+				"tank"
+			],
+			"reach": 10.0
 		}
 	]
 }
