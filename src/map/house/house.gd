@@ -1412,14 +1412,23 @@ func _nav_for(id: String, root: Node3D, force := false) -> void:
 		_add_region(id, nm)
 		events.append("nav %s sync: aabb %s, %d verts parsed, %d polys" % [id, str(nm.filter_baking_aabb), src.get_vertices().size() / 3, nm.get_polygon_count()])
 		return
+	# the bake can finish after this House is gone (match replaced): the callback must not touch `self`
+	# then (a freed House's slot was seen reused by a StoryPickup: "Nonexistent function _add_region")
+	var wr: WeakRef = weakref(self)
 	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
 		_nav_cache[id] = nm
-		if is_inside_tree():
-			if force and _nav.has(id):   # a door moved: swap the region's mesh
-				(_nav[id] as NavigationRegion3D).navigation_mesh = nm
-			else:
-				_add_region(id, nm)
-		events.append("%.2f nav %s: parse %.0f ms (main thread), bake %d ms (thread), %d polys" % [_now(), id, parse_ms, Time.get_ticks_msec() - t1, nm.get_polygon_count()]))
+		var h: Variant = wr.get_ref()
+		if h == null or not (h is House) or not (h as House).is_inside_tree():
+			return
+		(h as House)._nav_baked(id, nm, force, parse_ms, t1))
+
+
+func _nav_baked(id: String, nm: NavigationMesh, force: bool, parse_ms: float, t1: int) -> void:
+	if force and _nav.has(id):   # a door moved: swap the region's mesh
+		(_nav[id] as NavigationRegion3D).navigation_mesh = nm
+	else:
+		_add_region(id, nm)
+	events.append("%.2f nav %s: parse %.0f ms (main thread), bake %d ms (thread), %d polys" % [_now(), id, parse_ms, Time.get_ticks_msec() - t1, nm.get_polygon_count()])
 
 
 func _add_region(id: String, nm: NavigationMesh) -> void:
