@@ -109,8 +109,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "On the back: 'Jules and his last lantern. For Inès, so the dark is less dark.'",
-				"fr": "Au dos : « Jules et sa dernière lanterne. Pour Inès, pour que le noir soit moins noir. »"
+				"en": "On the back: 'Jules and his last lantern. For Noa, so the dark is less dark.'",
+				"fr": "Au dos : « Jules et sa dernière veilleuse. Pour Noa, pour que le noir soit moins noir. »"
 			},
 			{
 				"who": "pip",
@@ -409,8 +409,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Lumen was in the box, still. Grandpa was building him for her birthday. He never got to finish.",
-				"fr": "Lumen était encore dans sa boîte. Papi le fabriquait pour son anniversaire. Il n'a jamais pu finir."
+				"en": "Lumen was in the box, still. Grandpa was building her for Noa's birthday. He never got to finish.",
+				"fr": "Lumen était encore dans sa boîte. Papi la fabriquait pour l'anniversaire de Noa. Il n'a jamais pu finir."
 			}
 		]
 	},
@@ -469,8 +469,8 @@
 		"lines": [
 			{
 				"who": "brick",
-				"en": "They're over the armrest! The lamp's flickering. He's watching through them.",
-				"fr": "Ils passent l'accoudoir ! La lampe clignote. Il regarde à travers eux."
+				"en": "They're over the armrest! The lamp's flickering. She's watching through them.",
+				"fr": "Ils passent l'accoudoir ! La lampe clignote. Elle regarde à travers eux."
 			}
 		]
 	},
@@ -649,8 +649,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "He's using the screen as a window. Don't let them reach it.",
-				"fr": "Il se sert de l'écran comme d'une fenêtre. Ne les laisse pas l'atteindre."
+				"en": "She's using the screen as a window. Don't let them reach it.",
+				"fr": "Elle se sert de l'écran comme d'une fenêtre. Ne les laisse pas l'atteindre."
 			}
 		]
 	},
@@ -674,8 +674,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Lumen remembers it too. Somewhere in there, he's still the light Grandpa meant.",
-				"fr": "Lumen s'en souvient aussi. Quelque part là-dedans, il est encore la lumière que Papi voulait."
+				"en": "Lumen remembers it too. Somewhere in there, she's still the light Grandpa meant.",
+				"fr": "Lumen s'en souvient aussi. Quelque part là-dedans, elle est encore la lumière que Papi voulait."
 			}
 		]
 	},
