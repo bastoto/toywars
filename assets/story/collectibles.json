@@ -289,9 +289,9 @@
 			"room": "bedroom",
 			"marker": "bedroom.window_sill",
 			"pos": [
-				-8,
-				0.3,
-				0
+				0,
+				0.5,
+				3
 			],
 			"hint": "On the bedroom window sill, behind the curtain.",
 			"hint_fr": "Sur le rebord de la fenêtre de la chambre, derrière le rideau."
@@ -829,7 +829,7 @@
 			"room": "bedroom",
 			"marker": "bedroom.bookshelf_top",
 			"pos": [
-				-6,
+				0,
 				0.5,
 				0
 			],
