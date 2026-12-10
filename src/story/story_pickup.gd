@@ -14,7 +14,7 @@ func _ready() -> void:
 	_vis = Node3D.new()
 	_vis.set_meta("no_merge", true)
 	add_child(_vis)
-	PickupLooks.build({"soldier": "soldier", "gear": "gear", "sticker": "sticker"}.get(cat, "orb"), _vis)
+	PickupLooks.build({"soldier": "soldier", "gear": "gear", "sticker": "sticker", "page": "page"}.get(cat, "orb"), _vis)
 	_vis.scale = Vector3.ONE * (1.6 if cat == "soldier" else 1.3)
 	var glow := MeshGen.torus(0.55, 0.7, Interactions_glow(), Vector3(0, 0.05, 0), self)
 	glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

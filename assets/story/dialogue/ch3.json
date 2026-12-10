@@ -665,5 +665,35 @@
 				"fr": "La chaînette de la bonde est faite de vieilles clés enfilées. Chaque clé de chaque maison où la famille a vécu."
 			}
 		]
+	},
+	"c3_lap_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "I ran! Past the bath! Past the WASHING MACHINE! I waved at it!",
+				"fr": "J'ai couru ! Devant la baignoire ! Devant la MACHINE À LAVER ! Je lui ai fait coucou !"
+			}
+		]
+	},
+	"c3_portrait": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Hold still, darling. Toothpaste on a tissue: a dinosaur, chin up, very brave.",
+				"fr": "Ne bouge pas, mon chou. Du dentifrice sur un mouchoir : un dinosaure, menton levé, très courageux."
+			},
+			{
+				"who": "gobble",
+				"en": "Is that me? I look... big.",
+				"fr": "C'est moi ? J'ai l'air... grand."
+			},
+			{
+				"who": "coco",
+				"en": "You are, sweetie. You just never stood still long enough to notice.",
+				"fr": "Tu l'es, mon cœur. Tu ne t'es juste jamais arrêté assez longtemps pour le voir."
+			}
+		]
 	}
 }

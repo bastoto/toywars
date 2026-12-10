@@ -747,10 +747,28 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - Scene dialogues stop the game and advance with A / Space / E (B skips).
 - Radio dialogues play while you move.
 
+**Post-game (free play after THE END).** The last `chapter_end` sets the flag `story_done` and the save's
+checkpoint to the post-game start; "Continue" then loads `chapters/postgame.json` instead of a chapter:
+every door and passage open, afternoon light, every toy kind unlocked, no main quest. In free play:
+- every side quest is offered whatever its `chapter`, and `until` no longer applies ("missed" ones open
+  again), so the ability-gated secrets and their toys come back;
+- every challenge (`"challenge": true`) is open, with its medals and journal retry;
+- every collectible not yet found is still there (pickups per loaded room, container finds);
+- a side quest with `"postgame": true` opens **only** in free play (the interact lane's toy-box reunion,
+  gold-only challenge variants);
+- `story_budget -Extra "--chapters=pg"` measures it (159.7 MB on Low at its start).
+
 **A collectible** (`collectibles.json`):
 - categories `soldier` / `gear` / `sticker`, each `{id, room, pos | marker}`, or `container` (an
   Interact id), plus `note` (gears).
 - Free ones are walk-over pickups; the ones in a container come out through `set_contents`.
+- Categories: `soldier`, `gear`, `sticker` and `page` (Grandpa's journal: 10 pages that tell how Lumen was
+  made; their `note` is the page text, shown in Journal > Finds in order).
+- `marker` + `pos` (offset) places a pickup on a house marker (high places = ability gates: flight,
+  climbing, hover jets). `hint` / `hint_fr`: shown in Journal > Finds under "Still hidden in this room"
+  (three at most) while it is not found.
+- Room sets: once every find of a room is collected, a toast and a sting, a gold star on the journal map,
+  and the prize from `"sets": {room: "cat:id"}` (a sticker per room).
 
 **An interactable:** see `docs/INTERACTION.md` (interact lane). The story needs the ids in §12.
 

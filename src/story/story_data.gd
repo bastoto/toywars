@@ -28,6 +28,20 @@ static func chapter(n: int) -> Dictionary:
 	return d if d is Dictionary else {}
 
 
+## The post-game free play "chapter" (after THE END): open doors, every side quest, collectible and
+## challenge available; other lanes add post-game side quests with "postgame": true.
+static func postgame() -> Dictionary:
+	var d: Variant = _json(DIR + "chapters/postgame.json")
+	return d if d is Dictionary else {}
+
+
+## The chapter data a save plays: its chapter, or the post-game once the story is done.
+static func chapter_for(st: StoryState) -> Dictionary:
+	if st != null and bool(st.flag("story_done")):
+		return postgame()
+	return chapter(st.chapter if st != null else 1)
+
+
 static func chapter_count() -> int:
 	var n := 0
 	while FileAccess.file_exists(DIR + "chapters/ch%d.json" % (n + 1)):
@@ -125,7 +139,7 @@ static func clear_cache() -> void:
 
 ## Chapter start: drop every parsed file except the ones this chapter uses (they parse again on demand).
 static func keep_only_chapter(n: int) -> void:
-	var keep := [DIR + "chapters/ch%d.json" % n, DIR + "dialogue/ch%d.json" % n,
+	var keep := [DIR + "chapters/ch%d.json" % n, DIR + "dialogue/ch%d.json" % n, DIR + "chapters/postgame.json",
 		DIR + "dialogue/side.json", DIR + "cast.json", DIR + "items.json", DIR + "collectibles.json"]
 	for k in _cache.keys():
 		if not (k in keep) and not str(k).begins_with(DIR + "side/"):

@@ -693,5 +693,45 @@
 				"fr": "Les jumelles ! Et quelque chose dessous... un engrenage en laiton, enveloppé dans un mot."
 			}
 		]
+	},
+	"c1_rally_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "dash",
+				"en": "The mat roads! Every bend! I know them better than Noa does. Don't tell her.",
+				"fr": "Les routes du tapis ! Chaque virage ! Je les connais mieux que Noa. Ne lui dis pas."
+			}
+		]
+	},
+	"c1_ritual_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Every night: desk lamp off, wind the clock, then she taps the night-light and says 'goodnight, moon'.",
+				"fr": "Chaque soir : lampe de bureau éteinte, on remonte le réveil, puis elle tapote la veilleuse et dit « bonne nuit, la lune »."
+			},
+			{
+				"who": "bramble",
+				"en": "The moon's gone. But if we do the rest, the room will remember how.",
+				"fr": "La lune n'est plus là. Mais si on fait le reste, la chambre se souviendra comment."
+			}
+		]
+	},
+	"c1_ritual_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Goodnight, moon.",
+				"fr": "Bonne nuit, la lune."
+			},
+			{
+				"who": "bramble",
+				"en": "...You said it just like her.",
+				"fr": "... Tu l'as dit exactement comme elle."
+			}
+		]
 	}
 }

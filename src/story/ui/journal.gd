@@ -246,6 +246,8 @@ func _draw_map(c: Control) -> void:
 		c.draw_string(f, rect.position + Vector2(10, 26), nm, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UiTheme.CREAM)
 		if counts.has(r):
 			c.draw_string(f, rect.position + Vector2(10, 48), "%d / %d" % [counts[r][0], counts[r][1]], HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiTheme.PINK)
+			if d and d.state.flags.has("set_done:" + r): # every find of the room: a gold star
+				c.draw_string(f, rect.position + Vector2(rect.size.x - 30, 28), "★", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, UiTheme.YELLOW)
 		if r == here:
 			c.draw_circle(rect.get_center() + Vector2(0, 12), 9, UiTheme.GREEN)
 			c.draw_string(f, rect.get_center() + Vector2(14, 18), tr("You"), HORIZONTAL_ALIGNMENT_LEFT, -1, 15, UiTheme.GREEN)
@@ -260,6 +262,8 @@ func _room_counts() -> Dictionary:
 	var d := _dir()
 	var all := StoryData.collectibles()
 	for cat in all:
+		if not (all[cat] is Array):
+			continue # "sets" (room prizes) is not a category
 		for c in all[cat]:
 			var r := str(c.get("room", ""))
 			if r == "":
@@ -273,16 +277,47 @@ func _room_counts() -> Dictionary:
 
 
 func _finds() -> Control:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 14)
+	sc.add_child(vb)
 	var d := _dir()
 	var all := StoryData.collectibles()
 	var info := {"soldier": ["The Lost Platoon", "Pip's old bucket spilled years ago. Bring them home to the toy chest.", UiTheme.GREEN],
+		"page": ["Grandpa's Journal", "Pages from Grandpa Jules's workshop journal, scattered through the apartment. Read in order, they tell how Lumen was made.", UiTheme.TEAL],
 		"gear": ["Grandpa's Watch Parts", "Gears and springs from Grandpa Jules's pocket watch, each with a note.", UiTheme.YELLOW],
 		"sticker": ["Noa's Stickers", "Noa's little drawings, stuck where you'd least expect.", UiTheme.PINK]}
-	for cat in ["soldier", "gear", "sticker"]:
+	# hints: up to three finds still hidden in the room you are in
+	if d:
+		var here := d.state.room
+		var hints: Array = []
+		for cat in all:
+			if not (all[cat] is Array):
+				continue
+			for c in all[cat]:
+				if str(c.get("room", "")) == here and c.has("hint") and not (str(c.get("id", "")) in (d.state.collectibles.get(cat, []) as Array)):
+					hints.append(tr(str(c.hint)))
+		if not hints.is_empty():
+			var hp := PanelContainer.new()
+			hp.add_theme_stylebox_override("panel", UiTheme.box(Color(0.12, 0.22, 0.2, 0.75), 12, 0, Color.WHITE, Vector2(16, 10)))
+			var hv := VBoxContainer.new()
+			hp.add_child(hv)
+			var ht := UiTheme.label(20, HORIZONTAL_ALIGNMENT_LEFT, 4)
+			ht.text = tr("Still hidden in this room")
+			ht.add_theme_color_override("font_color", UiTheme.TEAL)
+			hv.add_child(ht)
+			for h in hints.slice(0, 3):
+				var hl := UiTheme.para(16, UiTheme.CREAM)
+				hl.text = "• " + str(h)
+				hv.add_child(hl)
+			vb.add_child(hp)
+	for cat in ["soldier", "page", "gear", "sticker"]:
 		var have := (d.state.collectibles.get(cat, []) as Array).size() if d else 0
 		var total := (all.get(cat, []) as Array).size()
+		if total == 0:
+			continue
 		var pc := PanelContainer.new()
 		pc.add_theme_stylebox_override("panel", UiTheme.box(Color(0.18, 0.14, 0.32, 0.7), 12, 0, Color.WHITE, Vector2(16, 10)))
 		var v := VBoxContainer.new()
@@ -295,11 +330,11 @@ func _finds() -> Control:
 		var p := UiTheme.para(17, UiTheme.DIM)
 		p.text = tr(info[cat][1])
 		v.add_child(p)
-		if cat == "gear" and d:
-			for c in all.get("gear", []):
-				if str(c.get("id", "")) in (d.state.collectibles.get("gear", []) as Array) and c.has("note"):
+		if (cat == "gear" or cat == "page") and d:
+			for c in all.get(cat, []):
+				if str(c.get("id", "")) in (d.state.collectibles.get(cat, []) as Array) and c.has("note"):
 					var n := UiTheme.para(15, UiTheme.CREAM)
 					n.text = "“" + tr(str(c.note)) + "”"
 					v.add_child(n)
 		vb.add_child(pc)
-	return vb
+	return sc
