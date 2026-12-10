@@ -56,6 +56,7 @@ static func room(shell: Node3D, size: Vector3, door_x: float) -> void:
 	load(OBJ + "light_switch.gd").make(b, "light_switch", Vector3(door_x - 16.0, 0, hd), PI)
 	var nl: Node3D = load(OBJ + "press.gd").make(b, "night_light", "Night light", Vector3(-60, 9, hd - 1.2), "use", "Look at the night light")
 	nl.target_radius = 2.2
+	nl.reach = 11.0 # the socket sits 9 up the wall: "look at it" must work from the floor (a toy can't climb there)
 	nl.snd = "switch_click"
 	nl.finish()
 	alarm_clock(b, "clock", Vector3(14, 0, hd - 5.0), PI)
