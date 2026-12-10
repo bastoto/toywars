@@ -333,6 +333,7 @@ static func _vanity(b: Node3D) -> void:
 		cab.item_anchor.position = Vector3(3.0, 53.6, mz + 2.4)
 		b.add_child(cab.item_anchor)
 		cab.finish([[Vector3(W - 2.0, 28.0, 0.8), mo + Vector3(0, 53.0, mz)]])
+		cab.set_meta("steam", [mo + Vector3(0, 53.0, mz + 0.75), Vector2(W - 5.0, 25.0)]) # interact lane: steam on the glass
 	var bar := MeshGen.rcyl(0.9, W - 8.0, 0.4, Mats.emissive(Color(1.0, 0.97, 0.9), 1.6), Vector3(0, 69.5, mz + 1.6), b, 12)
 	bar.rotation.z = PI * 0.5
 	bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

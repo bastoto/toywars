@@ -76,6 +76,8 @@ func perform(verb: String, _actor: Pawn) -> bool:
 
 
 func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
+	if has_meta("steam"):
+		_apply_steam(s)
 	var open := bool(s.get("open", false))
 	var target := Basis(axis, open_angle if open else 0.0)
 	if _tween:
@@ -95,3 +97,44 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 		InteractFx.sound(snd_open, focus_global())
 	else:
 		_tween.tween_callback(func() -> void: InteractFx.sound(snd_close, focus_global()))
+
+
+## Steam on a mirror (bathroom.mirror_cabinet; the room builder sets meta "steam" = [leaf-space centre,
+## Vector2 size]). State {steam: bool, steam_text: String (optional, English; tr() gives the French)}:
+## a frosted layer over the glass with the message written in it. Cheap: one box with the toy material
+## (no transparency) and one Label3D with the same flags as the toys' sleep "z Z" (no new shader variant).
+var _steam: Node3D
+
+
+func _apply_steam(s: Dictionary) -> void:
+	# only on the closed glass (the words face the camera: on a door swung open they would float in the air)
+	var on := bool(s.get("steam", false)) and not bool(s.get("open", false))
+	if not on:
+		if _steam:
+			_steam.visible = false
+		return
+	if _steam == null:
+		var spec: Array = get_meta("steam")
+		var at: Vector3 = spec[0]
+		var size: Vector2 = spec[1]
+		_steam = Node3D.new()
+		_steam.name = "Steam"
+		_steam.position = at
+		leaf.add_child(_steam)
+		MeshGen.rbox(Vector3(size.x, size.y, 0.12), 0.05, Mats.toy(Color(0.84, 0.88, 0.9), 0.85, "satin"), Vector3.ZERO, _steam)
+		var lb := Label3D.new()
+		lb.name = "Words"
+		lb.font_size = 96
+		lb.pixel_size = 0.024
+		lb.outline_size = 18
+		lb.modulate = Color(0.42, 0.55, 0.66, 0.95)
+		lb.outline_modulate = Color(0.7, 0.78, 0.84, 0.6)
+		lb.billboard = BaseMaterial3D.BILLBOARD_ENABLED # the toys' "z Z" label flags: no new shader variant
+		lb.no_depth_test = false
+		lb.autowrap_mode = TextServer.AUTOWRAP_WORD
+		lb.width = size.x / lb.pixel_size * 0.9
+		lb.position = Vector3(0, 0, 0.4)
+		_steam.add_child(lb)
+	var words := _steam.get_node("Words") as Label3D
+	words.text = tr(str(s.get("steam_text", "WE'RE STILL HERE")))
+	_steam.visible = true
