@@ -28,6 +28,26 @@ const MAX_UNRELIABLE_BYTES := 1100
 var _snap_seq := 0
 var _snap_parts := {}             ## client: seq -> {parts, got, seen: {net_id: true}}
 var _snap_last_full := 0          ## client: newest snapshot seq whose every part arrived
+## Client-side prediction (run 9): our own trooper moves the moment we press, on the client; the server
+## stays authoritative. Every input packet carries a sequence number, every snapshot part the last one the
+## server applied for that peer (ack); Pawn.net_apply measures the error against the predicted position at
+## that sequence and folds it in smoothly. --no_predict: off (the old wait-for-the-snapshot behaviour).
+var predict := not ("--no_predict" in OS.get_cmdline_user_args())
+var _in_seq := 0
+var last_ack := -1                ## client: the server's latest applied input sequence for us
+## Simulated latency on the client (nettest): --net_lag=ms one way, --net_jitter=ms. Outgoing input and
+## incoming snapshots / props / state are held back that long (order kept).
+var _lag_ms := 0.0
+var _jitter_ms := 0.0
+var _lag_out: Array = []          ## [release msec, Callable]
+var _lag_in: Array = []
+var _lag_last_out := 0
+var _lag_last_in := 0
+## input -> motion measurement (client, logged): when the stick starts moving, how long until the pawn does
+var _motion_t0 := -1
+var _motion_p0 := Vector3.ZERO
+var _motion_prev := false
+var motion_samples: Array[float] = []
 var net_stats := {"snap_packets": 0, "snap_max_bytes": 0, "props_packets": 0, "props_max_bytes": 0}
 var _ready_peers := {}           ## server: peers whose match scene is loaded
 var _pending_cfg := {}
@@ -40,6 +60,7 @@ var _lan_id := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_ready_lag()
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -67,6 +88,7 @@ func is_client() -> bool:
 func host(cfg: Dictionary, p := DEFAULT_PORT) -> bool:
 	_snap_parts.clear()
 	_snap_last_full = 0
+	last_ack = -1
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(p, MAX_PEERS)
 	if err != OK:
@@ -253,7 +275,45 @@ func client_match_ready() -> void:
 
 # --- per tick ---------------------------------------------------------------------------
 
+func _ready_lag() -> void:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--net_lag="):
+			_lag_ms = float(a.get_slice("=", 1))
+		elif a.begins_with("--net_jitter="):
+			_jitter_ms = float(a.get_slice("=", 1))
+
+
+func _lag_delay() -> int:
+	return int(_lag_ms + randf_range(-_jitter_ms, _jitter_ms))
+
+
+## Runs `c` now, or after the simulated latency (outgoing: out = true).
+func _lagged(c: Callable, out: bool) -> void:
+	if _lag_ms <= 0.0 and _jitter_ms <= 0.0:
+		c.call()
+		return
+	var t := Time.get_ticks_msec() + maxi(0, _lag_delay())
+	if out:
+		t = maxi(t, _lag_last_out)
+		_lag_last_out = t
+		_lag_out.append([t, c])
+	else:
+		t = maxi(t, _lag_last_in)
+		_lag_last_in = t
+		_lag_in.append([t, c])
+
+
+func _flush_lag() -> void:
+	var now := Time.get_ticks_msec()
+	for q: Array in [_lag_out, _lag_in]:
+		while not q.is_empty() and int(q[0][0]) <= now:
+			var c: Callable = q.pop_front()[1]
+			c.call()
+
+
 func _physics_process(delta: float) -> void:
+	if _lag_out.size() + _lag_in.size() > 0:
+		_flush_lag()
 	var m := Game.match_node
 	if lan._server and not Game.is_online():
 		lan.stop()   # left the hosted game (Game.go_to_menu closes the peer directly)
@@ -289,8 +349,38 @@ func _client_send_input(m: Match, delta: float) -> void:
 		return
 	var pawn: Variant = p.pawn
 	p.controller.fill_input(pawn if is_instance_valid(pawn) else null, _send_input, delta) # pawn may have just been freed
-	_rpc_input.rpc_id(1, _send_input.pack())
+	_in_seq += 1
+	var pk := _send_input.pack()
+	pk.append(float(_in_seq))
+	_lagged(func() -> void: _rpc_input.rpc_id(1, pk), true)
+	# our own trooper: move it now (prediction); the snapshots correct it
+	var pw: Pawn = pawn if is_instance_valid(pawn) else null
+	for q in m.pawns_root.get_children():
+		var qp := q as Pawn
+		if qp and qp != pw and qp.predicted:
+			qp.predicted = false   # (we left it: possessed a toy, died, respawned as another pawn)
+	if pw and predict and pw.can_predict():
+		pw.predicted = true
+		pw.predict_step(_send_input, _in_seq, delta)
+	elif pw:
+		pw.predicted = false
+	_measure_motion(pw)
 	_send_input.clear_edges()
+
+
+func _measure_motion(pw: Pawn) -> void:
+	if pw == null:
+		return
+	var moving := _send_input.move.length() > 0.5
+	if moving and not _motion_prev:
+		_motion_t0 = Time.get_ticks_msec()
+		_motion_p0 = pw.global_position
+	_motion_prev = moving
+	if _motion_t0 >= 0 and Vector2(pw.global_position.x - _motion_p0.x, pw.global_position.z - _motion_p0.z).length() > 0.3:
+		var ms := float(Time.get_ticks_msec() - _motion_t0)
+		motion_samples.append(ms)
+		print("[net] input -> motion %.0f ms (%s)" % [ms, "predicted" if pw.predicted else "from snapshots"])
+		_motion_t0 = -1
 
 
 @rpc("any_peer", "unreliable_ordered")
@@ -298,6 +388,8 @@ func _rpc_input(packed: PackedFloat32Array) -> void:
 	if not multiplayer.is_server() or Game.match_node == null:
 		return
 	var p: Participant = Game.match_node.participant_for_peer(multiplayer.get_remote_sender_id())
+	if p and packed.size() > 5:
+		p.set_meta("in_seq", int(packed[5]))
 	if p and p.controller is RemoteController:
 		(p.controller as RemoteController).state.unpack(packed)
 
@@ -319,7 +411,8 @@ func _send_snapshot(m: Match) -> void:
 		net_stats.snap_packets += 1
 		net_stats.snap_max_bytes = maxi(int(net_stats.snap_max_bytes), parts[k].size() * 4)
 		for peer in _ready_peers:
-			_rpc_snapshot.rpc_id(peer, parts[k], _snap_seq, k, parts.size())
+			var pp: Participant = m.participant_for_peer(peer)
+			_rpc_snapshot.rpc_id(peer, parts[k], _snap_seq, k, parts.size(), int(pp.get_meta("in_seq", -1)) if pp else -1)
 
 
 ## Whole rows (stride floats each) in parts of at most MAX_UNRELIABLE_BYTES (always one part, even empty).
@@ -338,7 +431,13 @@ static func split_rows(rows: PackedFloat32Array, stride: int) -> Array[PackedFlo
 ## A snapshot in parts: each part's pawns update at once; pawns are only removed (missing from the
 ## snapshot) once every part of a snapshot arrived, so a lost part never deletes anybody.
 @rpc("authority", "unreliable_ordered")
-func _rpc_snapshot(rows: PackedFloat32Array, seq: int, part: int, parts: int) -> void:
+func _rpc_snapshot(rows: PackedFloat32Array, seq: int, part: int, parts: int, ack := -1) -> void:
+	_lagged(func() -> void: _apply_snapshot(rows, seq, part, parts, ack), false)
+
+
+func _apply_snapshot(rows: PackedFloat32Array, seq: int, part: int, parts: int, ack: int) -> void:
+	if ack > last_ack:
+		last_ack = ack
 	var m := Game.match_node
 	if m == null or seq < _snap_last_full:
 		return

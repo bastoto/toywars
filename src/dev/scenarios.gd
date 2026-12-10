@@ -208,6 +208,22 @@ func sc_netclient(dev: Node) -> void:
 	rc.state.sprint = false
 	var moved: float = start.distance_to(p.pawn.global_position) if p.pawn else -1.0
 	dev.log_line("moved %.1f units over the network" % moved)
+	# input -> motion and prediction corrections: start / stop / turn a few times (Net logs each start)
+	for k in 6:
+		rc.set_aim(rc.aim_yaw + 1.3, -0.05)
+		rc.state.move = Vector2(0.0 if k % 3 == 2 else (1.0 if k % 2 == 0 else -1.0), 1.0).normalized()
+		await dev.wait(0.9)
+		rc.state.move = Vector2.ZERO
+		await dev.wait(0.7)
+	var ms: Array[float] = Net.motion_samples
+	var avg := 0.0
+	for v in ms:
+		avg += v
+	avg = avg / maxf(1.0, float(ms.size()))
+	var ps: Dictionary = Pawn.pred_stats
+	dev.log_line("NET FEEL: prediction %s, lag %s, input -> motion avg %.0f ms over %d starts (max %.0f); corrections %d of %d snapshots, avg %.2f, max %.2f units" % [
+		"on" if Net.predict else "off", str(dev.args.get("net_lag", "0")), avg, ms.size(), ms.max() if not ms.is_empty() else 0.0,
+		int(ps.n), int(ps.snaps), float(ps.sum) / maxf(1.0, float(ps.n)), float(ps.max)])
 	rc.state.fire = true
 	await dev.wait(0.5)
 	await dev.shot("net_fire")

@@ -1,6 +1,6 @@
 # Network test: headless dedicated server (bots) + one client window running the netclient scenario.
 #   powershell -File tools/nettest.ps1 [-Mode tdm] [-Bots 6] [-Map kitchen]
-param([string]$Mode = "tdm", [int]$Bots = 6, [int]$Port = 24690, [int]$MaxMemMB = 2500, [string]$Scenario = "netclient", [string]$Map = "bedroom")
+param([string]$Mode = "tdm", [int]$Bots = 6, [int]$Port = 24690, [int]$MaxMemMB = 2500, [string]$Scenario = "netclient", [string]$Map = "bedroom", [string]$ClientExtra = "")
 $godot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 $root = Split-Path -Parent $PSScriptRoot
 $out = Join-Path $root "shots\netserver"
@@ -10,7 +10,7 @@ $srvArgs = @("--path", "`"$root`"", "--headless", "--", "--server", "--mode=$Mod
 $srv = Start-Process -FilePath $godot -ArgumentList $srvArgs -PassThru -NoNewWindow -RedirectStandardOutput (Join-Path $out "stdout.txt") -RedirectStandardError (Join-Path $out "stderr.txt")
 Start-Sleep -Seconds 4
 try {
-    & (Join-Path $PSScriptRoot "shot.ps1") -Scenario $Scenario -Timeout 70 -MaxMemMB $MaxMemMB -Extra "--port=$Port"
+    & (Join-Path $PSScriptRoot "shot.ps1") -Scenario $Scenario -Timeout 70 -MaxMemMB $MaxMemMB -Extra ("--port=$Port" + $(if ($ClientExtra) { ",$ClientExtra" } else { "" }))
 } finally {
     $ids = @($srv.Id) + @(Get-CimInstance Win32_Process -Filter "ParentProcessId=$($srv.Id)" -ErrorAction SilentlyContinue | ForEach-Object { $_.ProcessId })
     $mb = [int]((Get-Process -Id $ids -ErrorAction SilentlyContinue | Measure-Object WorkingSet64 -Sum).Sum / 1MB)
