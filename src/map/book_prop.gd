@@ -134,6 +134,29 @@ func _physics_process(delta: float) -> void:
 				_show_rig(false)
 
 
+## Shot to pieces while it still holds an item (story key item, collectible): the item drops out where
+## the book was, ready to take (otherwise breaking it would destroy the item: ch1 button eye soft-lock).
+## Runs on every peer (contents are synced), so each one shows the same "<book>.item" pickup.
+func shatter_local() -> void:
+	super.shatter_local()
+	var bi := get_node_or_null("BookInteract")
+	if bi == null or get_parent() == null:
+		return
+	var cid := str(bi.get("id"))
+	var item := Interact.get_contents(cid)
+	if item == "":
+		return
+	var at := global_transform * _local_aabb().get_center()
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.5, at + Vector3.DOWN * 80.0)
+	q.exclude = [get_rid()]
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		at = (hit.position as Vector3) + Vector3.UP * 0.3
+	var it: Node3D = load("res://src/interact/interact_item.gd").make(cid, item)
+	get_parent().add_child(it)
+	it.global_position = at
+
+
 func _can_idle() -> bool:
 	return not _active
 
