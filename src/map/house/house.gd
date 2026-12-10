@@ -30,6 +30,10 @@ const LOCKED_NEAR := 20.0      ## ...and behind a shut, locked one only right at
 ## seconds on a saturated machine). Waiting pumps the RenderingServer, so it always progresses; a build
 ## left running while the engine tears down crashed a release build (heap corruption) once at 2 fps.
 const STOP_WAIT_MS := 20000
+## Toy rigs baked ahead on a worker while their room streams in (RigSkin.prewarm): measured worse on Low
+## (the offline toy build on the main thread took up to 1.2 s under load, the frames around it 0.9-1.6 s,
+## against 0.4-0.6 s for the bake at spawn), so it is off; --house_rig_prewarm turns it on to measure.
+var PREWARM_RIGS := "--house_rig_prewarm" in OS.get_cmdline_user_args()
 const MAX_ROOMS := 2           ## rooms in memory at once (pins excepted): what fits the budgets
 const THREADED := true         ## streamed rooms build their static part on a worker thread (--house_nothread: off)
 const BUILD_SLICE_MS := 6.0    ## streaming: build work per frame before yielding
@@ -57,6 +61,7 @@ var _where := {}               ## participant id -> room id
 var _gates: Array = []         ## per door: {body, cs, veil, closed}
 var _nav := {}                 ## id -> NavigationRegion3D
 var _building_root: Node3D = null   ## the root of the build in flight (cancel mark)
+var _prewarm_queue: Array[String] = []   ## toy kinds whose rig geometry is baked ahead (RigSkin.prewarm)
 var _loaded_at := {}           ## id -> _now() when it finished loading (MIN_DWELL)
 var _unload_wait := {}         ## id -> seconds waited for its doors to leave the screen
 var _freeze_t := 0.0
@@ -145,6 +150,9 @@ func _setup() -> void:
 	# rooms come back as the player walks: their part meshes stay cached (shell rebuilds ~10x faster)
 	# (not on Low: the cached part meshes cost ~10-15 MB of the tight Low VRAM budget)
 	WorldBatch.keep_mesh_cache = Settings.quality >= 1 and not ("--house_trim" in OS.get_cmdline_user_args())
+	# toy kinds stay baked for the match on High (a room loaded again re-baked its toys' rigs on the main
+	# thread: 60-850 ms frames); Low keeps the release-on-last-instance rule and prewarms instead
+	RigSkin.keep_cache = (Settings.quality >= 1 or "--house_rig_keep" in OS.get_cmdline_user_args()) and not ("--house_rig_release" in OS.get_cmdline_user_args())
 	ContactShadows.slice_setup = true   # rooms stream in during play: contact maps bake one surface per frame
 	_warm_for_threads()
 
@@ -168,6 +176,11 @@ func _on_object_changed(oid: String, s: Dictionary) -> void:
 func _exit_tree() -> void:
 	# a room still building on a worker thread must stop before the session caches go (Settings._exit_tree)
 	_stop_worker(STOP_WAIT_MS)
+	RigSkin.wait_jobs(STOP_WAIT_MS)
+	_prewarm_queue.clear()
+	if RigSkin.keep_cache:
+		RigSkin.keep_cache = false
+		RigSkin.trim_unused()
 	ContactShadows.slice_setup = false
 	if Interact.has_signal("state_changed") and Interact.state_changed.is_connected(_on_object_changed):
 		Interact.state_changed.disconnect(_on_object_changed)
@@ -501,6 +514,13 @@ func _process(dt: float) -> void:
 		_heading = _heading.lerp(mv.normalized(), minf(dt * 4.0, 1.0))
 	else:
 		_heading = _heading.lerp(Vector3.ZERO, minf(dt * 1.5, 1.0))   # standing still (or teleported): no stale "ahead"
+	var tpoll := Time.get_ticks_usec()
+	var had := RigSkin._jobs.size()
+	RigSkin.poll()
+	if had > RigSkin._jobs.size() and (Time.get_ticks_usec() - tpoll) > 20000:
+		events.append("%.2f rig poll stored %d in %.0f ms" % [_now(), had - RigSkin._jobs.size(), (Time.get_ticks_usec() - tpoll) / 1000.0])
+	if not _prewarm_queue.is_empty():
+		_prewarm_one(_prewarm_queue.pop_front())
 	var want := _desired()
 	for id: String in want:
 		if not rooms_loaded.has(id) and _building != id and not _queue.has(id):
@@ -618,6 +638,8 @@ func _build(id: String, sliced: bool) -> void:
 	root.transform = rec.xform
 	root.set_meta("room_id", id)   # interactables take their id prefix from it (docs/INTERACTION.md)
 	_building_root = root
+	if sliced and PREWARM_RIGS:
+		_queue_prewarm(id)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(m.get("name", "room"))   # same as MapBuilder.build: the same props as the single-room map
 	var steps := {}
@@ -1067,18 +1089,58 @@ func _spawn_toys(id: String, sliced := false) -> void:
 			if not rooms_loaded.has(id) or not is_inside_tree():
 				return
 		if sp.toy == null or not is_instance_valid(sp.toy):
+			# its kind's rig geometry is baking on a worker (prewarm): wait for it rather than bake it here
+			var waited := 0
+			while sliced and RigSkin.is_pending(str(sp.type)) and waited < 600 and is_inside_tree():
+				await get_tree().process_frame
+				waited += 1
+			if not rooms_loaded.has(id) or not is_inside_tree():
+				return
+			var tt := Time.get_ticks_usec()
 			var toy := ToyRegistry.create(str(sp.type))
 			if toy == null:
 				continue
 			toy.net_id = m._alloc_net_id()
 			toy.spawner = null
 			m.pawns_root.add_child(toy)
+			var tms := (Time.get_ticks_usec() - tt) / 1000.0
+			if tms > 40.0:   # (a toy kind's first spawn bakes its rig + LODs on the main thread)
+				events.append("%.2f toy %s spawned in %.0f ms (main thread)" % [_now(), str(sp.type), tms])
 			toy.global_transform = sp.xform
 			toy.reset_physics_interpolation()
 			toy.destroyed.connect(m._on_pawn_destroyed)
 			sp.toy = toy
 		if not m.toy_spawners.has(sp):
 			m.toy_spawners.append(sp)
+
+
+## Toy kinds of a room about to stream in whose rig geometry is not cached: baked ahead on a worker.
+func _queue_prewarm(id: String) -> void:
+	var m := Game.match_node
+	if m == null or m.client_mode or not bool(m.config.get("house_toys", true)):
+		return
+	for t in (recs[id].map as Dictionary).get("toys", []):
+		var kind := str(t.get("type"))
+		if not _prewarm_queue.has(kind) and not RigSkin._cache.has(kind) and not RigSkin.is_pending(kind):
+			_prewarm_queue.append(kind)
+
+
+## Builds one toy's model off the tree (its _build: 20-55 ms, main thread) and hands it to RigSkin.prewarm,
+## which bakes the shared rig geometry on a worker. The toy itself is freed right away.
+func _prewarm_one(kind: String) -> void:
+	if RigSkin._cache.has(kind) or RigSkin.is_pending(kind):
+		return
+	var tp := Time.get_ticks_usec()
+	var toy := ToyRegistry.create(kind)
+	if toy == null:
+		return
+	toy.model = Node3D.new()
+	toy.model.name = "Model"
+	toy.add_child(toy.model)
+	toy._build()
+	var started := RigSkin.prewarm(toy.model, toy._rig_key())
+	toy.free()
+	events.append("%.2f prewarm rig %s%s, main thread %.0f ms" % [_now(), kind, "" if started else " (cached)", (Time.get_ticks_usec() - tp) / 1000.0])
 
 
 ## Unoccupied toys still in the room are freed (their spot remembered); toys driven elsewhere stay.
