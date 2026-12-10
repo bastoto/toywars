@@ -249,8 +249,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "...She took him. And she's right. I can feel it. Every time I jump out of a toy, I'm a little lighter. A little less... me.",
-				"fr": "... Elle l'a emporté. Et elle a raison. Je le sens. Chaque fois que je sors d'un jouet, je suis un peu plus léger. Un peu moins... moi."
+				"en": "...She took him. And she's right. I can feel it.",
+				"fr": "... Elle l'a emporté. Et elle a raison. Je le sens."
+			},
+			{
+				"who": "pip",
+				"en": "Every time I leave a toy, I'm a little lighter. A little less... me.",
+				"fr": "Chaque fois que je quitte un jouet, je suis un peu plus léger. Un peu moins... moi."
 			},
 			{
 				"who": "pip",
