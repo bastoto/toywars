@@ -21,6 +21,8 @@ const PART_BYTES := 4 * 1048576  ## mesh data per part file (see end())
 static var _mx := Mutex.new()
 static var _hash := ""
 static var _manifest_hash := ""
+static var _rig_hash := ""
+static var _manifest_rig_hash := ""
 static var write_res := false    ## house_bake: write res:// (editor) instead of user://
 static var stats := {"hits": 0, "misses": 0, "writes": 0, "load_ms": 0.0}
 
@@ -38,10 +40,19 @@ static func warm() -> void:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string(mf))
 		if d is Dictionary:
 			_manifest_hash = str((d as Dictionary).get("hash", ""))
+			_manifest_rig_hash = str((d as Dictionary).get("rig_hash", ""))
 	if OS.has_feature("template"):
 		# an exported build has no .gd sources to hash: its baked files were made from this very code
 		_hash = _manifest_hash if _manifest_hash != "" else "export_" + str(ProjectSettings.get_setting("application/config/version", "0"))
+		_rig_hash = _manifest_rig_hash if _manifest_rig_hash != "" else "rexport_" + str(ProjectSettings.get_setting("application/config/version", "0"))
 		return
+	# toy rigs (RigSkin's disk cache): the pawns, the rig baker and what they build with
+	var rparts := PackedStringArray([Engine.get_version_info().string])
+	for f in _gd_files("res://src/pawns", true):
+		rparts.append(f + ":" + str(FileAccess.get_file_as_string(f).hash()))
+	for f in ["res://src/anim/rig_skin.gd", "res://src/core/mesh_gen.gd", "res://src/core/mats.gd", "res://src/core/perf/mesh_lod.gd"]:
+		rparts.append(f + ":" + str(FileAccess.get_file_as_string(f).hash()))
+	_rig_hash = "%08x" % ("|".join(rparts).hash() & 0xFFFFFFFF)
 	var parts := PackedStringArray([Engine.get_version_info().string])
 	for dir in ["res://src/map", "res://src/interact/objects", "res://src/interact"]:
 		for f in _gd_files(dir, dir != "res://src/interact"):
@@ -49,6 +60,29 @@ static func warm() -> void:
 	for f in ["res://src/core/mesh_gen.gd", "res://src/core/mats.gd", "res://src/core/mesh_merge.gd", "res://src/core/perf/mesh_bake.gd"]:
 		parts.append(f + ":" + str(FileAccess.get_file_as_string(f).hash()))
 	_hash = "%08x" % ("|".join(parts).hash() & 0xFFFFFFFF)
+
+
+static func rig_hash() -> String:
+	warm()
+	return _rig_hash
+
+
+## Where a baked toy rig lives (RigSkin): shipped (export, if made from these sources), else user://.
+static func rig_res_path(key: String, q := -1) -> String:
+	return RES_DIR + "rigs/q%d/%s.res" % [q if q >= 0 else _quality(), key]
+
+
+static func rig_user_path(key: String) -> String:
+	return USER_DIR + "rigs/%s/q%d/%s.res" % [rig_hash(), _quality(), key]
+
+
+static func rig_load_path(key: String) -> String:
+	warm()
+	if _manifest_rig_hash != "" and _manifest_rig_hash == _rig_hash and ResourceLoader.exists(rig_res_path(key)):
+		return rig_res_path(key)
+	if FileAccess.file_exists(rig_user_path(key)):
+		return rig_user_path(key)
+	return ""
 
 
 static func source_hash() -> String:

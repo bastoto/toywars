@@ -17,7 +17,10 @@ extends RefCounted
 
 static var _cache := {}
 static var readback_us := 0   ## dev: time spent fetching part arrays (--rig-debug)
-static var keep_cache := false   ## High in the apartment (House): kinds stay baked for the match (no re-bake spikes)
+static var keep_cache := false
+static var disk_cache := true      ## baked rigs on disk (MeshBake.rig_*_path): a spawn loads instead of baking
+static var write_res := false      ## rig_bake (export): write res://assets/baked/rigs/
+static var last_bake := {}         ## dev: the last cache miss (key, ms, disk)   ## High in the apartment (House): kinds stay baked for the match (no re-bake spikes)
 static var _jobs := {}           ## rig key -> {sig, task, result}: shared geometry baking on a worker (prewarm)
 static var _refs := {}           ## rig key -> live rigs using the cached geometry (freed at 0: story lane, Low memory)
 static var _debris_mats: Array[Material] = []   ## colour-batched part materials (wreck pieces keep their colour)
@@ -77,7 +80,15 @@ static func bake(model: Node3D, key: String) -> RigSkin:
 	var cached: Dictionary = _cache.get(key, {})
 	if cached.is_empty() or int(cached.sig) != sig:
 		var tb := Time.get_ticks_usec()
-		cached = _build_shared(r._parents, r._rests, r._parts, r._slot_shadow)
+		var shape := _shape_sig(r)
+		cached = _disk_load(key, shape, r)
+		var from_disk := not cached.is_empty()
+		if not from_disk:
+			cached = _build_shared(r._parents, r._rests, r._parts, r._slot_shadow)
+			_disk_save(key, shape, cached)
+		last_bake = {"key": key, "ms": (Time.get_ticks_usec() - tb) / 1000.0, "disk": from_disk}
+		if "--rig-debug" in OS.get_cmdline_user_args():
+			print("[rig] %s %s %.0f ms" % [key, "loaded from disk" if from_disk else "baked", (Time.get_ticks_usec() - tb) / 1000.0])
 		if "--rig-debug" in OS.get_cmdline_user_args():
 			print("[rig] %s shared build %.0f ms (lod total %.0f ms, read-backs total %.0f ms)" % [key, (Time.get_ticks_usec() - tb) / 1000.0, MeshLod.total_ms, readback_us / 1000.0])
 		cached["sig"] = sig
@@ -177,6 +188,64 @@ static func _has_geometry(n: Node) -> bool:
 		if (c is MeshInstance3D or c.get_class() == "Node3D") and _has_geometry(c):
 			return true
 	return false
+
+
+## What a rig's shared geometry is made of, stable across runs (no instance ids): bones, parts (bone,
+## slot, mesh shape, colour) and slot shadows. Validates a baked rig on disk.
+static func _shape_sig(r: RigSkin) -> int:
+	var src := PackedInt32Array(r._parents)
+	for p in r._parts:
+		src.append(p[0])
+		src.append(p[3])
+		src.append(_mesh_shape(p[2]))
+		src.append(int((p[4] as Color).to_rgba32()) if p.size() > 4 else 0)
+	for s in r._slot_shadow:
+		src.append(s)
+	return hash(src)
+
+
+## A rig baked to disk (skin + skinned meshes with their LODs): loaded instead of _build_shared (60-850 ms
+## of GDScript vertex loops and LODs on the main thread). Parts and globals come from this instance.
+static func _disk_load(key: String, shape: int, r: RigSkin) -> Dictionary:
+	if not disk_cache or write_res or "--no-rig-disk" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
+		return {}
+	var path := MeshBake.rig_load_path(key)
+	if path == "":
+		return {}
+	var res: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if res == null or int(res.get_meta("shape", 0)) != shape:
+		return {}
+	var meshes: Array = []
+	var ms: Array = res.get_meta("meshes", [])
+	var slots: Array = res.get_meta("slots", [])
+	var shadows: PackedInt32Array = res.get_meta("shadows", PackedInt32Array())
+	for i in ms.size():
+		meshes.append({"mesh": ms[i], "slots": slots[i], "shadow": shadows[i]})
+	var globals: Array[Transform3D] = []
+	for i in r._parents.size():
+		globals.append(r._rests[i] if r._parents[i] < 0 else globals[r._parents[i]] * r._rests[i])
+	return {"skin": res.get_meta("skin"), "meshes": meshes, "parts": r._parts, "globals": globals, "debris": {}}
+
+
+static func _disk_save(key: String, shape: int, cached: Dictionary) -> void:
+	if not disk_cache or "--no-rig-disk" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
+		return
+	var res := Resource.new()
+	var ms: Array = []
+	var slots: Array = []
+	var shadows := PackedInt32Array()
+	for d: Dictionary in cached.meshes:
+		ms.append(d.mesh)
+		slots.append(d.slots)
+		shadows.append(int(d.shadow))
+	res.set_meta("shape", shape)
+	res.set_meta("skin", cached.skin)
+	res.set_meta("meshes", ms)
+	res.set_meta("slots", slots)
+	res.set_meta("shadows", shadows)
+	var path := MeshBake.rig_res_path(key) if write_res else MeshBake.rig_user_path(key)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	ResourceSaver.save(res, path, ResourceSaver.FLAG_COMPRESS)
 
 
 static func _mesh_shape(m: Mesh) -> int:

@@ -1091,10 +1091,7 @@ func sc_house_bake(dev: Node) -> void:
 				h.teleport(p.pawn, id + ".start")
 				await dev.wait(0.5)
 		dev.log_line("baked objects=%s: %s" % [objects, str(MeshBake.stats)])
-	var mf := MeshBake.RES_DIR + "manifest.json"
-	var f := FileAccess.open(mf, FileAccess.WRITE)
-	f.store_string(JSON.stringify({"hash": MeshBake.source_hash(), "engine": Engine.get_version_info().string, "made": Time.get_datetime_string_from_system()}, "\t"))
-	f.close()
+	_write_manifest({"hash": MeshBake.source_hash()})
 	var total := 0
 	var files := 0
 	for q in ["q0", "q1", "q2"]:
@@ -1104,3 +1101,55 @@ func sc_house_bake(dev: Node) -> void:
 				files += 1
 				total += FileAccess.get_file_as_bytes(MeshBake.RES_DIR + q + "/" + fn).size()
 	dev.log_line("HOUSE BAKE: hash %s, quality %d, %d files, %.1f MB in %s, %.0f s" % [MeshBake.source_hash(), Settings.quality, files, total / 1048576.0, MeshBake.RES_DIR, (Time.get_ticks_msec() - t0) / 1000.0])
+
+
+
+## The baked files' manifest (res://assets/baked/manifest.json): merges `keys` into what is there.
+func _write_manifest(keys: Dictionary) -> void:
+	var mf := MeshBake.RES_DIR + "manifest.json"
+	var d := {}
+	if FileAccess.file_exists(mf):
+		var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(mf))
+		if old is Dictionary:
+			d = old
+	d.merge(keys, true)
+	d["engine"] = Engine.get_version_info().string
+	d["made"] = Time.get_datetime_string_from_system()
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(MeshBake.RES_DIR))
+	var f := FileAccess.open(mf, FileAccess.WRITE)
+	f.store_string(JSON.stringify(d, "  "))
+	f.close()
+
+
+## Bakes every toy kind's rig (skin + skinned meshes + LODs) into res://assets/baked/rigs/q<quality>/
+## (RigSkin disk cache), for the current quality; tools/export.ps1 runs it on High and Low. Windowed.
+func sc_rig_bake(dev: Node) -> void:
+	RigSkin.write_res = true
+	MeshBake.warm()
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "time_limit": 9999.0, "score_limit": 99999})
+	await dev.wait(1.0)
+	var t0 := Time.get_ticks_msec()
+	var kinds: Array = ["trooper"]
+	kinds.append_array(ToyRegistry.available())
+	var done := 0
+	for kind in kinds:
+		RigSkin._cache.erase(kind)
+		var pw: Pawn = Trooper.new() if kind == "trooper" else ToyRegistry.create(kind)
+		if pw == null:
+			continue
+		pw.position = Vector3(0, -500, 0)
+		m.pawns_root.add_child(pw)
+		await get_tree().process_frame
+		dev.log_line("rig %s: %s" % [kind, str(RigSkin.last_bake)])
+		pw.queue_free()
+		done += 1
+		await get_tree().process_frame
+	RigSkin.write_res = false
+	_write_manifest({"rig_hash": MeshBake.rig_hash()})
+	var bytes := 0
+	var dir := MeshBake.RES_DIR + "rigs/q%d/" % Settings.quality
+	var d := DirAccess.open(dir)
+	if d:
+		for fn in d.get_files():
+			bytes += FileAccess.get_file_as_bytes(dir + fn).size()
+	dev.log_line("RIG BAKE: hash %s, quality %d, %d kinds, %.1f MB, %.0f s" % [MeshBake.rig_hash(), Settings.quality, done, bytes / 1048576.0, (Time.get_ticks_msec() - t0) / 1000.0])
