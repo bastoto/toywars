@@ -109,8 +109,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "On the back: 'Jules and his last lantern. For Noa, so the dark is less dark.'",
-				"fr": "Au dos : « Jules et sa dernière veilleuse. Pour Noa, pour que le noir soit moins noir. »"
+				"en": "On the back: 'Jules and his last lantern. For Inès, so the dark is less dark.'",
+				"fr": "Au dos : « Jules et sa dernière veilleuse. Pour Inès, pour que le noir soit moins noir. »"
 			},
 			{
 				"who": "pip",
@@ -399,8 +399,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "Mmm. The night of the photo, the power went out. Grandpa lit this fire and told Noa the storm was just the sky moving furniture.",
-				"fr": "Mmm. Le soir de la photo, il y a eu une coupure de courant. Papi a allumé ce feu et a dit à Noa que l'orage, c'était juste le ciel qui déplaçait des meubles."
+				"en": "Mmm. On stormy nights, Grandpa lit this fire and told Noa the storm was just the sky moving furniture.",
+				"fr": "Mmm. Les soirs d'orage, Papi allumait ce feu et disait à Noa que l'orage, c'était juste le ciel qui déplaçait des meubles."
 			},
 			{
 				"who": "bramble",
@@ -414,8 +414,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Lumen was in the box, still. Grandpa was building her for Noa's birthday. He never got to finish.",
-				"fr": "Lumen était encore dans sa boîte. Papi la fabriquait pour l'anniversaire de Noa. Il n'a jamais pu finir."
+				"en": "Lumen was by her bed then, all orange. Her spring was tired. Grandpa was making her a new one, for Noa's birthday. He never got to finish.",
+				"fr": "Lumen était près de son lit, toute orange. Son ressort était fatigué. Papi lui en fabriquait un neuf, pour l'anniversaire de Noa. Il n'a jamais pu finir."
 			}
 		]
 	},
