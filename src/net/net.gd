@@ -485,6 +485,28 @@ func _rpc_props_full(rows: PackedFloat32Array) -> void:
 
 # --- events (effects, feed, hit markers) -------------------------------------------------
 
+## Server: a pawn died. Clients get the blow that killed it (impulse, local hit direction, velocity, the
+## pose) reliably, so their own corpse / wreck pieces fly the same way (each client simulates them
+## locally: cheap, nothing more to sync). The snapshots also mark it dead; whichever arrives first wins,
+## the impulse is applied either way when this one lands first.
+func send_death(pw: Pawn) -> void:
+	if not multiplayer.is_server() or pw.net_id <= 0:
+		return
+	var a := PackedFloat32Array([float(pw.net_id), pw.hit_impulse.x, pw.hit_impulse.y, pw.hit_impulse.z,
+		pw.hit_dir.x, pw.hit_dir.y, pw.hit_dir.z, pw.velocity.x, pw.velocity.y, pw.velocity.z,
+		pw.global_position.x, pw.global_position.y, pw.global_position.z])
+	for peer in _ready_peers:
+		_rpc_death.rpc_id(peer, a)
+
+
+@rpc("authority", "reliable")
+func _rpc_death(a: PackedFloat32Array) -> void:
+	var m := Game.match_node
+	if m == null or a.size() < 13:
+		return
+	_lagged(func() -> void: m.client_pawn_died(a), false)
+
+
 func send_fx(kind: String, args: Array) -> void:
 	for peer in _ready_peers:
 		_rpc_fx.rpc_id(peer, kind, args)

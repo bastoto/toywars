@@ -239,6 +239,10 @@ func sc_netclient(dev: Node) -> void:
 		if q.is_bot and q.pawn:
 			alive_bots += 1
 	dev.log_line("score: %s | bots with pawns: %d | pawns: %d" % [m.mode.hud_text(p), alive_bots, m.pawns_root.get_child_count()])
+	var kills := 0
+	for q in m.participants:
+		kills += q.deaths
+	dev.log_line("NET CORPSES: deaths on the scoreboard %d, deaths seen here %d, corpses %d, wreck pieces %d" % [kills, Pawn.deaths_seen, Corpse.spawned, Debris.pieces])
 
 
 ## Room editor: place things, save, then test-play the saved room.

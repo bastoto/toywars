@@ -22,7 +22,8 @@ var _ray_t := 0.0
 var _rid_excl: Array[RID] = []
 
 static var _phys := {}                ## bounce -> PhysicsMaterial (shared)
-static var _shapes := {}              ## size key -> BoxShape3D (shared, bounded by the pawn kinds)
+static var _shapes := {}
+static var spawned := 0               ## dev: corpses started this session (online checks)              ## size key -> BoxShape3D (shared, bounded by the pawn kinds)
 
 
 ## Starts a corpse for `pawn`: a box of `size` whose centre sits at `center` (pawn local space).
@@ -35,6 +36,7 @@ static func spawn(pawn: Node3D, size: Vector3, center: Vector3, lin: Vector3, an
 	if m == null or not is_instance_valid(m) or m.fx_root == null:
 		return null
 	var c := Corpse.new()
+	spawned += 1
 	var b := RigidBody3D.new()
 	b.collision_layer = Layers.DEBRIS
 	b.collision_mask = Layers.WORLD | Layers.PROPS

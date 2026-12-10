@@ -411,10 +411,14 @@ func apply_knockback(v: Vector3) -> void:
 	velocity += v
 
 
+static var deaths_seen := 0   ## dev: pawns that died here (online checks: clients see deaths via snapshots)
+
+
 func destroy(killer_id: int = -1) -> void:
 	if not alive:
 		return
 	alive = false
+	deaths_seen += 1
 	_on_destroyed()
 	destroyed.emit(self, killer_id)
 
