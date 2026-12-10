@@ -90,11 +90,11 @@
 			"id": "ix_re_wobble",
 			"type": "knight",
 			"name": "Sir Wobblesworth",
-			"marker": "hallway.coat_stand",
+			"marker": "bathroom.door",
 			"offset": [
-				-6,
+				-8,
 				0,
-				0
+				-8
 			]
 		},
 		{
@@ -282,7 +282,7 @@
 		{
 			"type": "goto",
 			"toy": "ix_re_wobble",
-			"marker": "hallway.coat_stand",
+			"marker": "bathroom.door",
 			"radius": 10,
 			"text": "Find Sir Wobblesworth",
 			"text_fr": "Trouve Sire Bancal",

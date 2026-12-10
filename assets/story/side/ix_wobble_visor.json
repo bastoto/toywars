@@ -79,8 +79,13 @@
 			"lines": [
 				{
 					"who": "pip",
-					"en": "Seven gave me a page from Grandpa's notebook this morning. He said: 'It is about the knight. I calculated that he should not wait any longer.'",
-					"fr": "Sept m'a donné une page du carnet de Papi ce matin. Il a dit : « Ça concerne le chevalier. J'ai calculé qu'il ne devait plus attendre. »"
+					"en": "Seven gave me a page from Grandpa's notebook this morning.",
+					"fr": "Sept m'a donné une page du carnet de Papi ce matin."
+				},
+				{
+					"who": "pip",
+					"en": "He said: 'It is about the knight. I calculated that he should not wait any longer.'",
+					"fr": "Il a dit : « Ça concerne le chevalier. J'ai calculé qu'il ne devait plus attendre. »"
 				}
 			]
 		},

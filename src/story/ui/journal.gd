@@ -163,6 +163,9 @@ func _challenges() -> Control:
 	if d == null:
 		return sc
 	var ids: Array = (d.state.flags.get("challenges", {}) as Dictionary).keys()
+	for cid in d.challenge_index: # free play: every challenge, played or not, can be started from here
+		if not (cid in ids):
+			ids.append(cid)
 	for q in d.active:
 		if q.def.has("medals") and not (q.id in ids):
 			ids.append(q.id)

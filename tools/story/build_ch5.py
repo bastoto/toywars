@@ -295,5 +295,11 @@ d5["c5_vent_hint"]["mode"] = "radio"
 c5["on_interact"] = {k: v for k, v in c5.get("on_interact", {}).items() if k != "kitchen.cupboard_4"}
 c5["quests"] = [Q[q["id"]] for q in c5["quests"]]
 save(os.path.join(CH, "ch5.json"), c5)
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(__file__))
+from dlg_util import keep_splits, split_long
+if os.path.exists(os.path.join(DLG, "ch5.json")):
+    keep_splits(d5, load(os.path.join(DLG, "ch5.json")))
+split_long(d5)
 save(os.path.join(DLG, "ch5.json"), d5)
 print("ch5 objectives", sum(len(q["objectives"]) for q in c5["quests"]))

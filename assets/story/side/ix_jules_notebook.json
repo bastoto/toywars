@@ -130,8 +130,13 @@
 				},
 				{
 					"who": "pip",
-					"en": "Every page is a thing in this house. 'Kitchen tap: new washer.' 'Noa's music box: spring.' 'Rest of the list: top shelf.'",
-					"fr": "Chaque page, c'est une chose de cette maison. « Robinet de la cuisine : joint neuf. » « Boîte à musique de Noa : ressort. » « Suite de la liste : étagère du haut. »"
+					"en": "Every page is a thing in this house.",
+					"fr": "Chaque page, c'est une chose de cette maison."
+				},
+				{
+					"who": "pip",
+					"en": "'Kitchen tap: new washer.' 'Noa's music box: spring.' 'Rest of the list: top shelf.'",
+					"fr": "« Robinet de la cuisine : joint neuf. » « Boîte à musique de Noa : ressort. » « Suite de la liste : étagère du haut. »"
 				}
 			]
 		},
@@ -150,8 +155,13 @@
 			"lines": [
 				{
 					"who": "pip",
-					"en": "A tin of buttons, sorted by colour. And a page torn out of the notebook, folded inside: 'Robot, seventh of the line. Joints stiff. Oiled. He counts everything. Let him.'",
-					"fr": "Une boîte de boutons, triés par couleur. Et une page arrachée du carnet, pliée dedans : « Robot, septième de la série. Articulations raides. Huilé. Il compte tout. Laissez-le faire. »"
+					"en": "A tin of buttons, sorted by colour. And a page torn out of the notebook, folded inside: 'Robot, seventh of the line.",
+					"fr": "Une boîte de boutons, triés par couleur. Et une page arrachée du carnet, pliée dedans : « Robot, septième de la série."
+				},
+				{
+					"who": "pip",
+					"en": "Joints stiff. Oiled. He counts everything. Let him.'",
+					"fr": "Articulations raides. Huilé. Il compte tout. Laissez-le faire. »"
 				},
 				{
 					"who": "seven",
@@ -165,8 +175,13 @@
 			"lines": [
 				{
 					"who": "pip",
-					"en": "A photo. An old man at the kitchen table with a screwdriver, and a tin robot on a tea towel, open like a patient. Somebody wrote on the back: 'Seven gets a check-up. 1987.'",
-					"fr": "Une photo. Un vieux monsieur à la table de la cuisine avec un tournevis, et un robot en fer-blanc sur un torchon, ouvert comme un patient. Quelqu'un a écrit au dos : « Sept passe sa visite. 1987. »"
+					"en": "A photo. An old man at the kitchen table with a screwdriver, and a tin robot on a tea towel, open like a patient.",
+					"fr": "Une photo. Un vieux monsieur à la table de la cuisine avec un tournevis, et un robot en fer-blanc sur un torchon, ouvert comme un patient."
+				},
+				{
+					"who": "pip",
+					"en": "Somebody wrote on the back: 'Seven gets a check-up. 1987.'",
+					"fr": "Quelqu'un a écrit au dos : « Sept passe sa visite. 1987. »"
 				},
 				{
 					"who": "seven",

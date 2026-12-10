@@ -466,8 +466,13 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "There's a height chart pencilled inside the cupboard door here. 'Noa, 4.' 'Noa, 5.' 'Noa, 6.' And a last line: 'Jules, still taller.'",
-				"fr": "Il y a une toise au crayon à l'intérieur de la porte du placard. « Noa, 4 ans. » « Noa, 5 ans. » « Noa, 6 ans. » Et une dernière ligne : « Jules, toujours plus grand. »"
+				"en": "There's a height chart pencilled inside the cupboard door here.",
+				"fr": "Il y a une toise au crayon à l'intérieur de la porte du placard."
+			},
+			{
+				"who": "pip",
+				"en": "'Noa, 4.' 'Noa, 5.' 'Noa, 6.' And a last line: 'Jules, still taller.'",
+				"fr": "« Noa, 4 ans. » « Noa, 5 ans. » « Noa, 6 ans. » Et une dernière ligne : « Jules, toujours plus grand. »"
 			}
 		]
 	},

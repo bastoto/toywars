@@ -597,13 +597,23 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "'The Moon Who Was Afraid of the Dark.' The cover's held on with tape. Inside, in big wobbly letters: INÈS. And under it, in smaller ones: NOA.",
-				"fr": "« La lune qui avait peur du noir. » La couverture tient avec du scotch. Dedans, en grosses lettres tremblées : INÈS. Et en dessous, plus petit : NOA."
+				"en": "'The Moon Who Was Afraid of the Dark.' The cover's held on with tape.",
+				"fr": "« La lune qui avait peur du noir. » La couverture tient avec du scotch."
+			},
+			{
+				"who": "pip",
+				"en": "Inside, in big wobbly letters: INÈS. And under it, in smaller ones: NOA.",
+				"fr": "Dedans, en grosses lettres tremblées : INÈS. Et en dessous, plus petit : NOA."
 			},
 			{
 				"who": "bramble",
-				"en": "Inès read it to her every night for a year. The moon in the story hides behind the clouds because she thinks nobody needs her. Then a little girl calls her name.",
-				"fr": "Inès le lui a lu tous les soirs pendant un an. La lune de l'histoire se cache derrière les nuages parce qu'elle croit que personne n'a besoin d'elle. Et puis une petite fille l'appelle par son nom."
+				"en": "Inès read it to her every night for a year.",
+				"fr": "Inès le lui a lu tous les soirs pendant un an."
+			},
+			{
+				"who": "bramble",
+				"en": "The moon in the story hides behind the clouds because she thinks nobody needs her. Then a little girl calls her name.",
+				"fr": "La lune de l'histoire se cache derrière les nuages parce qu'elle croit que personne n'a besoin d'elle. Et puis une petite fille l'appelle par son nom."
 			},
 			{
 				"who": "pip",
@@ -667,8 +677,13 @@
 			},
 			{
 				"who": "bramble",
-				"en": "That's a spare. Lumen's spare winding key. Grandpa gave it to Inès, and Inès gave it to Noa, and Noa put it in a pocket and forgot it. Like you do with things you're sure you'll always have.",
-				"fr": "C'est un double. La clé de secours de Lumen. Papi l'a donnée à Inès, Inès l'a donnée à Noa, et Noa l'a mise dans une poche et l'a oubliée. Comme on fait avec les choses qu'on est sûr de toujours avoir."
+				"en": "That's a spare. Lumen's spare winding key. Grandpa gave it to Inès, and Inès gave it to Noa, and Noa put it in a pocket and forgot it.",
+				"fr": "C'est un double. La clé de secours de Lumen. Papi l'a donnée à Inès, Inès l'a donnée à Noa, et Noa l'a mise dans une poche et l'a oubliée."
+			},
+			{
+				"who": "bramble",
+				"en": "Like you do with things you're sure you'll always have.",
+				"fr": "Comme on fait avec les choses qu'on est sûr de toujours avoir."
 			},
 			{
 				"who": "pip",
@@ -682,8 +697,13 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "Screwdrivers. String. And a yellow card, folded in four: 'Moon lamp. Repaired, 1987. Repaired, 1995. Repaired, 2009. Not for the bin. J.'",
-				"fr": "Des tournevis. De la ficelle. Et une carte jaune, pliée en quatre : « Lampe lune. Réparée, 1987. Réparée, 1995. Réparée, 2009. Pas pour la poubelle. J. »"
+				"en": "Screwdrivers. String. And a yellow card, folded in four: 'Moon lamp.",
+				"fr": "Des tournevis. De la ficelle. Et une carte jaune, pliée en quatre : « Lampe lune."
+			},
+			{
+				"who": "pip",
+				"en": "Repaired, 1987. Repaired, 1995. Repaired, 2009. Not for the bin. J.'",
+				"fr": "Réparée, 1987. Réparée, 1995. Réparée, 2009. Pas pour la poubelle. J. »"
 			},
 			{
 				"who": "wobble",

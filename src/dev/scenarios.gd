@@ -6466,6 +6466,7 @@ func sc_story_budget(dev: Node) -> void:
 		var ch: Dictionary = data.call("postgame") if c == "pg" else data.call("chapter", int(c))
 		if c == "pg": # post-game free play: every side quest open at once
 			st.set("flags", {"story_done": true})
+			st.set("quests", {"c7_key": {"status": "done", "obj": 99}})
 		st.set("room", str(ch.get("start", "hallway.spawn")).get_slice(".", 0))
 		st.set("marker", str(ch.get("start", "hallway.spawn")))
 		st.set("toys_unlocked", ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"])
@@ -6486,6 +6487,22 @@ func sc_story_budget(dev: Node) -> void:
 			var cs: Variant = dir.get("cutscene")
 			if cs and int(cs.get("_i")) >= 0:
 				cs.call("_end")
+		if dev.args.has("room"):
+			# measure in another room of the chapter (free play: wherever the player wanders)
+			var route := str(dev.args.get("room", "")).split("+") # a walk through several rooms, measured at the end
+			var rm := route[route.size() - 1]
+			var hero_p: Variant = Game.match_node.local_participants()[0]
+			for stop in route:
+				dir.call("teleport_to", hero_p.pawn, stop + ".start")
+				await dev.wait(8.0)
+			var kinds := {}
+			for n in get_tree().get_nodes_in_group("toys"):
+				kinds[str(n.get("kind"))] = int(kinds.get(str(n.get("kind")), 0)) + 1
+			var side_toys: Array = []
+			for q in dir.get("active"):
+				for st_t in (q.def as Dictionary).get("toys", []):
+					side_toys.append("%s:%s" % [q.id, st_t.get("type", "")])
+			dev.log_line("STORY BUDGET ch%s in %s: toys %s; side-quest toys %s" % [c, rm, kinds, side_toys])
 		if dev.args.has("inplay"):
 			# in-play worst case: one of every enemy kind the chapter (and its side quests) can spawn, at once
 			var kinds := {}

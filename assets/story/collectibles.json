@@ -580,8 +580,8 @@
 			"id": "g_kit_recipe",
 			"room": "kitchen",
 			"container": "kitchen.cupboard_1",
-			"note": "Inès's soup: leeks, potatoes, too much pepper. Noa will say it's too much pepper. Let her. - J.",
-			"note_fr": "La soupe d'Inès : poireaux, pommes de terre, trop de poivre. Noa dira qu'il y a trop de poivre. Laisse-la dire. - J."
+			"note": "Her soup, my pepper: leeks, potatoes, too much pepper. Noa will say it's too much pepper. Let her. - J.",
+			"note_fr": "Sa soupe, mon poivre : poireaux, pommes de terre, trop de poivre. Noa dira qu'il y a trop de poivre. Laisse-la dire. - J."
 		},
 		{
 			"id": "g_kit_night",

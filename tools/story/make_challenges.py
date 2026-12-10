@@ -67,8 +67,20 @@ def medals(names, kind, overhead=0.0):
     return {"gold": gold, "silver": silver, "bronze": bronze, "unit": "seconds"}, math.ceil(bronze * 1.3)
 
 
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(__file__))
+from dlg_util import keep_splits, split_long
+
+
 def write(q):
-    with open(os.path.join(SIDE, q["id"] + ".json"), "w", encoding="utf-8", newline="\n") as f:
+    p = os.path.join(SIDE, q["id"] + ".json")
+    if "dialogue" in q:
+        # the story lane's line splits survive a rebuild; lines still too long for the box are split
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                keep_splits(q["dialogue"], json.load(f).get("dialogue", {}))
+        split_long(q["dialogue"])
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
         json.dump(q, f, ensure_ascii=False, indent="\t")
         f.write("\n")
 

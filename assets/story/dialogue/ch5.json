@@ -304,8 +304,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "Bramble... when I gave you the spark, something went with it. I can't remember the smell of the toy shop any more. Is that bad?",
-				"fr": "Bramble... quand je t'ai donné l'étincelle, quelque chose est parti avec. Je ne me souviens plus de l'odeur du magasin de jouets. C'est grave ?"
+				"en": "Bramble... when I gave you the spark, something went with it.",
+				"fr": "Bramble... quand je t'ai donné l'étincelle, quelque chose est parti avec."
+			},
+			{
+				"who": "pip",
+				"en": "I can't remember the smell of the toy shop any more. Is that bad?",
+				"fr": "Je ne me souviens plus de l'odeur du magasin de jouets. C'est grave ?"
 			},
 			{
 				"who": "bramble",
@@ -604,8 +609,13 @@
 			},
 			{
 				"who": "bramble",
-				"en": "In this family things don't get thrown away, Pip. They get put up high. Jars, lamps, bears who smell of soap. Mmm. Hush keeps this one safe. I think he was waiting for someone to show it to.",
-				"fr": "Dans cette famille, on ne jette rien, Pip. On range en hauteur. Les pots, les lampes, les ours qui sentent le savon. Mmm. Chut garde celui-là. Je crois qu'il attendait quelqu'un à qui le montrer."
+				"en": "In this family things don't get thrown away, Pip. They get put up high. Jars, lamps, bears who smell of soap.",
+				"fr": "Dans cette famille, on ne jette rien, Pip. On range en hauteur. Les pots, les lampes, les ours qui sentent le savon."
+			},
+			{
+				"who": "bramble",
+				"en": "Mmm. Hush keeps this one safe. I think he was waiting for someone to show it to.",
+				"fr": "Mmm. Chut garde celui-là. Je crois qu'il attendait quelqu'un à qui le montrer."
 			}
 		]
 	},
@@ -704,8 +714,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "He's miming a fish. Swimming. Then pointing at the TV. Lesson five: don't fight what's bigger. Give it something it loves more than you.",
-				"fr": "Il mime un poisson. Qui nage. Puis il montre la télé. Cinquième leçon : on ne combat pas ce qui est plus gros. On lui donne quelque chose qu'il aime plus que toi."
+				"en": "He's miming a fish. Swimming. Then pointing at the TV.",
+				"fr": "Il mime un poisson. Qui nage. Puis il montre la télé."
+			},
+			{
+				"who": "pip",
+				"en": "Lesson five: don't fight what's bigger. Give it something it loves more than you.",
+				"fr": "Cinquième leçon : on ne combat pas ce qui est plus gros. On lui donne quelque chose qu'il aime plus que toi."
 			}
 		]
 	},

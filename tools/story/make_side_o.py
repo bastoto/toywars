@@ -29,8 +29,20 @@ def shut(*ids):
     return [{"do": "set_state", "id": i, "patch": {"open": False}} for i in ids]
 
 
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(__file__))
+from dlg_util import keep_splits, split_long
+
+
 def write(q):
-    with open(os.path.join(SIDE, q["id"] + ".json"), "w", encoding="utf-8", newline="\n") as f:
+    p = os.path.join(SIDE, q["id"] + ".json")
+    if "dialogue" in q:
+        # the story lane's line splits survive a rebuild; lines still too long for the box are split
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                keep_splits(q["dialogue"], json.load(f).get("dialogue", {}))
+        split_long(q["dialogue"])
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
         json.dump(q, f, ensure_ascii=False, indent="\t")
         f.write("\n")
 
@@ -329,7 +341,7 @@ quest("ix_jules_last_page", 7, "hallway", "c7_key", "The Last Page", "La derniè
       reward="k_ix_last_page", postgame=True)
 
 # the reunion: every friend somewhere in the apartment, each with a line after the story. Memory: at most
-# three toy kinds per room, two in the hall and one in the living room (the heaviest room) (every room borders the hall, two rooms load at once)
+# three toy kinds per room, one in the hall and one in the living room (the heaviest room) (every room borders the hall, two rooms load at once)
 R = [("bramble", "teddy", "Bramble", "bedroom.bed_top", [0, 0, 0],
       "On Noa's bed, where I belong. She sleeps with the lantern on one side and me on the other. Two moons, she says. One of them is a bear. Mmm.",
       "Sur le lit de Noa, là où est ma place. Elle dort avec la lanterne d'un côté et moi de l'autre. Deux lunes, elle dit. L'une des deux est un ours. Mmm."),
@@ -351,7 +363,7 @@ R = [("bramble", "teddy", "Bramble", "bedroom.bed_top", [0, 0, 0],
      ("coco", "doll", "Coco", "living_room.piano", [0, 0, 8],
       "Darling! The ribbon has been to three tea parties and a bath. It's never looked better. Neither have I.",
       "Mon chou ! Le ruban est allé à trois goûters et dans un bain. Il n'a jamais été aussi beau. Moi non plus."),
-     ("wobble", "knight", "Sir Wobblesworth", "hallway.coat_stand", [-6, 0, 0],
+     ("wobble", "knight", "Sir Wobblesworth", "bathroom.door", [-8, 0, -8],
       "Visor up, Sir Pip! I have knighted the cat. She did not notice. That is the highest honour a cat can give.",
       "Visière levée, Sire Pip ! J'ai adoubé le chat. Elle n'a rien remarqué. C'est le plus grand honneur qu'un chat puisse accorder."),
      ("brick", "tank", "Brick", "kitchen.door", [-10, 0, -8],

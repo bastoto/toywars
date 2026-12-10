@@ -722,6 +722,12 @@ for k in ("c7_ready", "c7_wind"):
 
 save(os.path.join(CH, "ch6.json"), c6)
 save(os.path.join(CH, "ch7.json"), c7)
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(__file__))
+from dlg_util import keep_splits, split_long
+for _n, _d in (("ch6.json", d6), ("ch7.json", d7)):
+    keep_splits(_d, load(os.path.join(DLG, _n)))  # the story lane's line splits survive a rebuild
+    split_long(_d)
 save(os.path.join(DLG, "ch6.json"), d6)
 save(os.path.join(DLG, "ch7.json"), d7)
 print("ch6 objectives", len(morning["objectives"]), "ch7 objectives", len(key["objectives"]))

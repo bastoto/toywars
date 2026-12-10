@@ -249,8 +249,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "...She took him. And she's right. I can feel it. Every time I jump out of a toy, I'm a little lighter. A little less... me.",
-				"fr": "... Elle l'a emporté. Et elle a raison. Je le sens. Chaque fois que je sors d'un jouet, je suis un peu plus léger. Un peu moins... moi."
+				"en": "...She took him. And she's right. I can feel it.",
+				"fr": "... Elle l'a emporté. Et elle a raison. Je le sens."
+			},
+			{
+				"who": "pip",
+				"en": "Every time I leave a toy, I'm a little lighter. A little less... me.",
+				"fr": "Chaque fois que je quitte un jouet, je suis un peu plus léger. Un peu moins... moi."
 			},
 			{
 				"who": "pip",
@@ -394,8 +399,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "The night of the photo, the power went out. Grandpa lit this fire and told Noa the storm was just the sky moving furniture.",
-				"fr": "Le soir de la photo, il y a eu une coupure de courant. Papi a allumé ce feu et a dit à Noa que l'orage, c'était juste le ciel qui déplaçait des meubles."
+				"en": "Mmm. The night of the photo, the power went out. Grandpa lit this fire and told Noa the storm was just the sky moving furniture.",
+				"fr": "Mmm. Le soir de la photo, il y a eu une coupure de courant. Papi a allumé ce feu et a dit à Noa que l'orage, c'était juste le ciel qui déplaçait des meubles."
 			},
 			{
 				"who": "bramble",
@@ -494,8 +499,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "He sat in that armchair every evening. Glasses on his nose, pencil behind his ear, a ticket stub for a bookmark.",
-				"fr": "Il s'asseyait dans ce fauteuil chaque soir. Les lunettes sur le nez, un crayon derrière l'oreille, un billet de cinéma en guise de marque-page."
+				"en": "Mmm. He sat in that armchair every evening. Glasses on his nose, pencil behind his ear, a ticket stub for a bookmark.",
+				"fr": "Mmm. Il s'asseyait dans ce fauteuil chaque soir. Les lunettes sur le nez, un crayon derrière l'oreille, un billet de cinéma en guise de marque-page."
 			},
 			{
 				"who": "bramble",
@@ -709,8 +714,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "One, five, six, three. He played it at bedtime on the old piano. Noa called it 'the sleepy song'.",
-				"fr": "Un, cinq, six, trois. Il la jouait au coucher sur le vieux piano. Noa l'appelait « la chanson qui endort »."
+				"en": "Mmm. One, five, six, three. He played it at bedtime on the old piano. Noa called it 'the sleepy song'.",
+				"fr": "Mmm. Un, cinq, six, trois. Il la jouait au coucher sur le vieux piano. Noa l'appelait « la chanson qui endort »."
 			}
 		]
 	},
