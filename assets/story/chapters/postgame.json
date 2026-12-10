@@ -1,0 +1,70 @@
+{
+	"chapter": 8,
+	"title": "Free Play",
+	"title_fr": "Jeu libre",
+	"subtitle": "The apartment is yours",
+	"subtitle_fr": "L'appartement est à toi",
+	"room": "hallway",
+	"time_of_day": "afternoon",
+	"start": "hallway.mid",
+	"hours": 0,
+	"toys": [],
+	"setup": [
+		{
+			"do": "unlock",
+			"id": "hallway.door_bedroom"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_bedroom",
+			"patch": {
+				"open": true
+			}
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_kitchen"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_kitchen",
+			"patch": {
+				"open": true
+			}
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_bathroom"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_bathroom",
+			"patch": {
+				"open": true
+			}
+		},
+		{
+			"do": "unlock",
+			"id": "hallway.door_living_room"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_living_room",
+			"patch": {
+				"open": true
+			}
+		},
+		{
+			"do": "unlock",
+			"id": "kitchen.cat_flap"
+		},
+		{
+			"do": "unlock",
+			"id": "bathroom.vent"
+		}
+	],
+	"on_interact": {},
+	"cutscenes": {},
+	"first_quest": "",
+	"quests": []
+}

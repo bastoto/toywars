@@ -6454,8 +6454,10 @@ func sc_story_budget(dev: Node) -> void:
 	for c in chapters:
 		var st: Object = state_cls.new()
 		st.set("slot", 2)
-		st.set("chapter", int(c))
-		var ch: Dictionary = data.call("chapter", int(c))
+		st.set("chapter", 7 if c == "pg" else int(c))
+		var ch: Dictionary = data.call("postgame") if c == "pg" else data.call("chapter", int(c))
+		if c == "pg": # post-game free play: every side quest open at once
+			st.set("flags", {"story_done": true})
 		st.set("room", str(ch.get("start", "hallway.spawn")).get_slice(".", 0))
 		st.set("marker", str(ch.get("start", "hallway.spawn")))
 		st.set("toys_unlocked", ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"])

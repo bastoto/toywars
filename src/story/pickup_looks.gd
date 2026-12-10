@@ -26,6 +26,11 @@ static func build(look: String, parent: Node3D) -> void:
 			var gm := MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(10, 0.48, 0.38), 0.14, 0.03, "pickup_gear"), brass, Vector3.ZERO, parent)
 			gm.rotation.x = 0.0
 			MeshGen.rcyl(0.14, 0.22, 0.04, Mats.toy(Color(0.55, 0.4, 0.2), 0.4, "metal"), Vector3(0, 0, 0.04), parent, 12).rotation.x = PI * 0.5
+		"page": # a folded journal page, cream paper with ink lines
+			var paper := Mats.toy(Color(0.96, 0.92, 0.8), 0.6, "matte")
+			MeshGen.rbox(Vector3(0.9, 0.05, 1.1), 0.02, paper, Vector3.ZERO, parent).rotation.z = 0.15
+			for k in 3:
+				MeshGen.rbox(Vector3(0.6, 0.06, 0.04), 0.01, Mats.toy(Color(0.25, 0.25, 0.45), 0.5, "matte"), Vector3(0.0, 0.01, -0.3 + k * 0.25), parent)
 		"sticker":
 			var star := MeshGen.inst(MeshGen.extrude(MeshGen.star_poly(5, 0.5, 0.22), 0.06, 0.02, "pickup_star"), Mats.toy(Color(1.0, 0.45, 0.6), 0.3, "gloss"), Vector3.ZERO, parent)
 			star.rotation.z = 0.2
