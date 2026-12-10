@@ -142,8 +142,13 @@
 			"lines": [
 				{
 					"who": "bramble",
-					"en": "Bramble to Pip. Sam's in the kitchen. In his slippers, with a fork. I repeat: with a fork. Inès's note is on the cake. He's going to read it and eat a candle anyway. Over.",
-					"fr": "Bramble à Pip. Sam est dans la cuisine. En chaussons, avec une fourchette. Je répète : avec une fourchette. Le mot d'Inès est sur le gâteau. Il va le lire et manger une bougie quand même. Terminé."
+					"en": "Bramble to Pip. Sam's in the kitchen. In his slippers, with a fork. I repeat: with a fork.",
+					"fr": "Bramble à Pip. Sam est dans la cuisine. En chaussons, avec une fourchette. Je répète : avec une fourchette."
+				},
+				{
+					"who": "bramble",
+					"en": "Inès's note is on the cake. He's going to read it and eat a candle anyway. Over.",
+					"fr": "Le mot d'Inès est sur le gâteau. Il va le lire et manger une bougie quand même. Terminé."
 				}
 			]
 		},
@@ -152,8 +157,13 @@
 			"lines": [
 				{
 					"who": "pip",
-					"en": "The note on the foil: 'SAM: this is NOT a snack. Love, Inès.' And under it, in Sam's writing, still wet: 'Just one candle? - S.'",
-					"fr": "Le mot sur l'alu : « SAM : ce n'est PAS un goûter. Bisous, Inès. » Et dessous, de l'écriture de Sam, encore fraîche : « Juste une bougie ? - S. »"
+					"en": "The note on the foil: 'SAM: this is NOT a snack.",
+					"fr": "Le mot sur l'alu : « SAM : ce n'est PAS un goûter."
+				},
+				{
+					"who": "pip",
+					"en": "Love, Inès.' And under it, in Sam's writing, still wet: 'Just one candle? - S.'",
+					"fr": "Bisous, Inès. » Et dessous, de l'écriture de Sam, encore fraîche : « Juste une bougie ? - S. »"
 				},
 				{
 					"who": "pip",

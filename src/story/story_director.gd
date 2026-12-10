@@ -34,6 +34,7 @@ var _named := {}                        ## toy id -> spawner {type, xform, toy, 
 var _cast_room := {}                    ## room id -> true once its cast is spawned
 var _enemies := {}                      ## tag -> Array[Pawn]
 var _pickups: Array = []
+var challenge_index := {}               ## free play: challenge id -> {start, title} (dormant until started)
 var _hazards := {}                       ## hazard id -> StoryHazard node (set pieces; script loaded on demand)                ## StoryPickup nodes (walk-over collectibles)
 var _pickup_ids := {}                   ## collectible id -> true while its pickup node exists
 var _last_trooper: Pawn = null
@@ -182,6 +183,9 @@ func start() -> void:
 			if _expired(StoryData.quest(str(qid))):
 				q.status = "missed" # a side quest of the week's earlier days: its toys have moved on
 				continue
+			if postgame() and bool(StoryData.quest(str(qid)).get("challenge", false)):
+				q.status = "dormant" # free play: challenges wake only when started
+				continue
 			_resume_quest(str(qid), int(q.get("obj", 0)))
 			if bool(StoryData.quest(str(qid)).get("main", false)):
 				any = true
@@ -239,17 +243,24 @@ func _offer_side_quests() -> void:
 	for q in StoryData.side_quests():
 		var id := str(q.id)
 		var pg := postgame()
-		var missed := str(state.quests.get(id, {}).get("status", "")) == "missed"
+		var missed := str(state.quests.get(id, {}).get("status", "")) in ["missed", "dormant"]
 		if (state.quests.has(id) and not (pg and missed)) or str(q.get("auto", "")) != "chapter" or _expired(q):
 			continue
 		if not pg and (int(q.get("chapter", 99)) > state.chapter or bool(q.get("postgame", false))):
 			continue # later chapters' quests wait; "postgame": true ones open only after THE END
+		if pg and bool(q.get("challenge", false)):
+			# free play: challenges sleep until started (journal Retry / their start spot), one at a time
+			if not challenge_index.has(id):
+				challenge_index[id] = {"start": str(q.get("start", "")), "title": str(q.get("title", id))}
+			continue
 		if str(q.get("room", "")) not in ["", room] and m.get("house") == null:
 			continue
 		var after := str(q.get("after", ""))
 		if after != "" and str(state.quests.get(after, {}).get("status", "")) != "done":
 			continue
 		_start_quest(id)
+	if postgame():
+		_setup_stub_spots.call_deferred() # the challenges' start spots
 	# only the running side quests stay parsed (27+ files, other lanes add more)
 	var running: Array = []
 	for aq in active:
@@ -958,8 +969,9 @@ func retry_challenge(id: String) -> void:
 	if def.is_empty() or not def.has("medals"):
 		return
 	for q in active.duplicate():
-		if str(q.id) == id:
-			active.erase(q)
+		if str(q.id) == id or (bool(q.def.get("challenge", false)) and postgame()):
+			active.erase(q) # free play: one challenge awake at a time, the others go back to sleep
+			state.quests.erase(str(q.id))
 	state.quests.erase(id)
 	_race = {}
 	_clear_rings()
@@ -975,6 +987,14 @@ func retry_challenge(id: String) -> void:
 ## A "Try again" spot at the start of every challenge already played (needs the challenge's "start" marker).
 func _challenge_spots() -> Array:
 	var out: Array = []
+	if postgame():
+		for cid in challenge_index:
+			var info: Dictionary = challenge_index[cid]
+			if str(info.start) == "" or str(state.quests.get(cid, {}).get("status", "")) == "active":
+				continue
+			out.append({"id": str(info.start).get_slice(".", 0) + ".retry_" + str(cid), "marker": str(info.start), "offset": [0, 0, 3],
+				"verb": "use", "prompt": tr("Start: %s") % tr(str(info.title)), "reach": 6.0, "retry": str(cid)})
+		return out
 	for id in (state.flags.get("challenges", {}) as Dictionary):
 		if str(state.quests.get(id, {}).get("status", "")) != "done":
 			continue
