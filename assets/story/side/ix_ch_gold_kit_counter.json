@@ -81,7 +81,6 @@
 		}
 	},
 	"after": "c7_key",
-	"postgame": true,
 	"toys": [
 		{
 			"id": "ix_gold_dash",
@@ -94,5 +93,6 @@
 				0
 			]
 		}
-	]
+	],
+	"postgame": true
 }

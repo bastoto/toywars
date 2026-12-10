@@ -704,3 +704,8 @@ Gold-only records (post-game, all three medals at the friend's record, 85 % of t
 
 The notebook chain runs ch.2 -> ch.6 -> post-game. Ch.7's `post_game` block (story engine S11): lantern home,
 doors open, the key usable, morning light, start at Pip's desk. Post-game quests carry `"postgame": true`.
+
+Free play: every `ix_ch_*` challenge with a toy brings its own (`ix_free_<name>`, at its start, `"after":
+"c7_key"` so it only appears after THE END). Known engine limit (story lane): in free play every challenge is
+running, so riding one plane advances every plane challenge's possess step and the first race claims the single
+race slot; the gold records avoid it (their possess names their own toy).

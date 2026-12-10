@@ -78,5 +78,19 @@
 			]
 		}
 	},
-	"after": "c1_camp"
+	"after": "c1_camp",
+	"toys": [
+		{
+			"id": "ix_free_bed_tunnel",
+			"type": "racer",
+			"name": "Dash",
+			"marker": "bedroom.ixc_tunnel_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

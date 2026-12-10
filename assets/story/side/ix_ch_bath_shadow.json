@@ -158,5 +158,19 @@
 				}
 			]
 		}
-	}
+	},
+	"toys": [
+		{
+			"id": "ix_free_bath_shadow",
+			"type": "ninja",
+			"name": "Hush",
+			"marker": "bathroom.ixc_shadow_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

@@ -90,5 +90,19 @@
 			]
 		}
 	},
-	"after": "c3_tide"
+	"after": "c3_tide",
+	"toys": [
+		{
+			"id": "ix_free_bath_regatta",
+			"type": "pirate",
+			"name": "Corkbeard",
+			"marker": "bathroom.ixc_regatta_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

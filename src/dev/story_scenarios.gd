@@ -743,8 +743,11 @@ func side(the_dev: Node) -> void:
 		# the chapter's main quests count as done (no scenes in the way), except the side quest's
 		for q in c.get("quests", []):
 			st.quests[str(q.id)] = {"status": "done", "obj": 99}
-		if bool(sq.get("postgame", false)): # interact lane: a post-game quest runs in free play (after THE END)
+		if bool(sq.get("postgame", false)) or str(dev.args.get("free", "")) == "1": # interact lane: free play (after THE END)
 			st.flags["story_done"] = true
+			for n in range(1, StoryData.chapter_count() + 1): # the whole story is behind you
+				for q2 in StoryData.chapter(n).get("quests", []):
+					st.quests[str(q2.id)] = {"status": "done", "obj": 99}
 			st.room = str(StoryData.chapter_for(st).get("start", "hallway.mid")).get_slice(".", 0)
 			st.marker = str(StoryData.chapter_for(st).get("start", "hallway.mid"))
 		st.save()

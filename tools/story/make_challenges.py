@@ -311,3 +311,21 @@ with open(os.path.join(ROOT, "src", "interact", "courses.gd"), "w", encoding="ut
 for cid, med in table:
     print("%-22s gold %3s  silver %3s  bronze %3s" % (cid, med["gold"], med["silver"], med["bronze"]))
 print(len(table), "challenges")
+
+# --- free play (after THE END): every challenge brings its own toy, so it can be retried with no chapter cast.
+# The toy has "after": "c7_key", so it only appears once the story is over (in the story, the chapter's own
+# friend is the one you ride).
+FRIEND = {"teddy": "Bramble", "racer": "Dash", "monkey": "Clash", "robot": "Seven", "dino": "Gobble", "doll": "Coco",
+          "pirate": "Corkbeard", "plane": "Skylark", "tank": "Brick", "ninja": "Hush", "knight": "Sir Wobblesworth"}
+for cid, _med in table:
+    p = os.path.join(SIDE, cid + ".json")
+    with open(p, encoding="utf-8") as f:
+        q = json.load(f)
+    kinds = [o["kind"] for o in q["objectives"] if o.get("type") == "possess" and o.get("kind")]
+    if not kinds or not q.get("start"):
+        continue
+    q["toys"] = [t for t in q.get("toys", []) if not str(t.get("id", "")).startswith("ix_free_")] + [
+        {"id": "ix_free_" + cid[6:], "type": kinds[0], "name": FRIEND.get(kinds[0], kinds[0]), "marker": q["start"],
+         "offset": [6, 0, 0], "after": "c7_key"}]
+    write(q)
+print("free-play toys added")

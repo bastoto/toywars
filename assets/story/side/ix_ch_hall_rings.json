@@ -76,5 +76,19 @@
 				}
 			]
 		}
-	}
+	},
+	"toys": [
+		{
+			"id": "ix_free_hall_rings",
+			"type": "plane",
+			"name": "Skylark",
+			"marker": "hallway.runner_rug",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

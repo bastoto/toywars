@@ -73,5 +73,19 @@
 			]
 		}
 	},
-	"after": "c2_seven"
+	"after": "c2_seven",
+	"toys": [
+		{
+			"id": "ix_free_kit_launch",
+			"type": "robot",
+			"name": "Seven",
+			"marker": "kitchen.ixc_launch_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

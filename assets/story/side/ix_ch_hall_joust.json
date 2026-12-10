@@ -77,5 +77,19 @@
 				}
 			]
 		}
-	}
+	},
+	"toys": [
+		{
+			"id": "ix_free_hall_joust",
+			"type": "knight",
+			"name": "Sir Wobblesworth",
+			"marker": "hallway.from_bedroom",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

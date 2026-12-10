@@ -106,5 +106,19 @@
 				}
 			]
 		}
-	}
+	},
+	"toys": [
+		{
+			"id": "ix_free_liv_targets",
+			"type": "tank",
+			"name": "Brick",
+			"marker": "living_room.ixc_target_4",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

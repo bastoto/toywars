@@ -81,5 +81,19 @@
 				}
 			]
 		}
-	}
+	},
+	"toys": [
+		{
+			"id": "ix_free_liv_scale",
+			"type": "monkey",
+			"name": "Clash",
+			"marker": "living_room.piano",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }
