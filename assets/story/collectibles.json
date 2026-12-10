@@ -361,12 +361,12 @@
 			"room": "hallway",
 			"marker": "hallway.coat_stand",
 			"pos": [
-				0,
-				28,
-				0
+				6,
+				0.3,
+				4
 			],
-			"hint": "Up in a coat on the coat stand. Climbers or fliers only.",
-			"hint_fr": "En haut dans un manteau du portemanteau. Grimpeurs ou volants seulement."
+			"hint": "Behind the coat stand, where a scarf fell.",
+			"hint_fr": "Derrière le portemanteau, là où une écharpe est tombée."
 		},
 		{
 			"id": "s_hall_cabinet",
