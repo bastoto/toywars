@@ -5,8 +5,8 @@
 	"auto": "chapter",
 	"title": "Wash Day",
 	"title_fr": "Jour de lessive",
-	"desc": "Sir Wobblesworth's cape (a red napkin) has cake on it. The party is tomorrow. This is a laundry emergency.",
-	"desc_fr": "La cape de Sire Bancal (une serviette rouge) est pleine de gâteau. La fête, c'est demain. Urgence lessive.",
+	"desc": "Sir Wobblesworth's cape (a red napkin) has cake on it. The party is tonight. This is a laundry emergency.",
+	"desc_fr": "La cape de Sire Bancal (une serviette rouge) est pleine de gâteau. La fête, c'est ce soir. Urgence lessive.",
 	"objectives": [
 		{
 			"type": "interact",

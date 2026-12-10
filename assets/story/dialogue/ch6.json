@@ -479,8 +479,8 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "One piece! The front, with the big gold star. And a teething ring. Very damp.",
-				"fr": "Un morceau ! Le devant, avec la grande étoile dorée. Et un anneau de dentition. Très mouillé."
+				"en": "One piece! The front, with the big gold star. And a teething ring. Very damp. The glitter trail goes on... to Théo's toy box.",
+				"fr": "Un morceau ! Le devant, avec la grande étoile dorée. Et un anneau de dentition. Très mouillé. La traînée de paillettes continue... jusqu'au coffre de Théo."
 			}
 		]
 	},
@@ -844,8 +844,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "Inès comes down every night after a party. She doesn't clean. She just walks round in her socks and looks at the mess, and smiles.",
-				"fr": "Inès descend tous les soirs après une fête. Elle ne range pas. Elle fait juste le tour en chaussettes, elle regarde le bazar, et elle sourit."
+				"en": "Inès comes in every night after a party, once everyone's gone. She doesn't clean. She just walks round in her socks and looks at the mess, and smiles.",
+				"fr": "Inès revient tous les soirs après une fête, quand tout le monde est parti. Elle ne range pas. Elle fait juste le tour en chaussettes, elle regarde le bazar, et elle sourit."
 			},
 			{
 				"who": "pip",
@@ -934,13 +934,28 @@
 		"lines": [
 			{
 				"who": "brick",
-				"en": "Door held. They'll try again tonight, upstairs. Not here. Not on my watch.",
-				"fr": "Porte tenue. Ils réessaieront cette nuit, en haut. Pas ici. Pas pendant ma garde."
+				"en": "Door held. They'll try again tonight, up on the cabinet. Not here. Not on my watch.",
+				"fr": "Porte tenue. Ils réessaieront cette nuit, en haut du buffet. Pas ici. Pas pendant ma garde."
 			},
 			{
 				"who": "brick",
 				"en": "Go and sit by the fire, Private. I'll wake you when it's time. ...Sir Private. Sir Pip. Whatever you are now.",
 				"fr": "Va t'asseoir près du feu, soldat. Je te réveillerai quand ce sera l'heure. ... Sire soldat. Sire Pip. Enfin, ce que tu es maintenant."
+			}
+		]
+	},
+	"c6_after_party": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Mmm. Six o'clock came and went. Twenty children, one cake, and not one Dimmed toy in sight. We sat on the shelves like good toys and watched.",
+				"fr": "Mmm. Dix-huit heures sont arrivées et reparties. Vingt enfants, un gâteau, et pas un seul jouet assombri en vue. On est restés sur les étagères, sages comme des jouets, à regarder."
+			},
+			{
+				"who": "pip",
+				"en": "And now everyone's gone. Sam left the party video in the TV.",
+				"fr": "Et maintenant, tout le monde est parti. Sam a laissé la vidéo de la fête dans la télé."
 			}
 		]
 	}

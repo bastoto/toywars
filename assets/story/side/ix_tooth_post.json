@@ -62,14 +62,14 @@
 					"fr": "..."
 				},
 				{
-					"who": "bramble",
-					"en": "Bramble to Pip. He nodded, didn't he. I can hear him nodding. Mum swaps the tooth for a coin in the morning.",
-					"fr": "Bramble à Pip. Il a hoché la tête, hein. Je l'entends hocher la tête. Maman échange la dent contre une pièce le matin."
+					"who": "pip",
+					"en": "He nodded. I can't see it, but I can hear him nodding. Mum swaps the tooth for a coin in the morning.",
+					"fr": "Il a hoché la tête. Je ne le vois pas, mais je l'entends hocher la tête. Maman échange la dent contre une pièce le matin."
 				},
 				{
-					"who": "bramble",
-					"en": "Leave the note, Pip. Take the little star she drew on the box. Over.",
-					"fr": "Laisse le mot, Pip. Prends la petite étoile qu'elle a dessinée sur la boîte. Terminé."
+					"who": "pip",
+					"en": "I'll leave the note. Just the little star she drew on the box: I'll keep that safe.",
+					"fr": "Je laisse le mot. Juste la petite étoile qu'elle a dessinée sur la boîte : je la garde précieusement."
 				}
 			]
 		}

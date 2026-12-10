@@ -1,6 +1,6 @@
 {
 	"id": "ix_ch_kit_stomp",
-	"chapter": 2,
+	"chapter": 3,
 	"room": "kitchen",
 	"auto": "chapter",
 	"after": "c2_hall",

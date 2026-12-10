@@ -228,8 +228,8 @@
 				{
 					"type": "interact",
 					"target": "bedroom.night_light",
-					"text": "The empty moon socket by her bed",
-					"text_fr": "La prise de la lune, vide, près de son lit",
+					"text": "Noa's night-light by her bed, where the brass moon used to stand",
+					"text_fr": "La veilleuse de Noa près de son lit, là où se tenait la lune en laiton",
 					"on_done": [
 						{
 							"do": "dialogue",
@@ -488,8 +488,8 @@
 					"kind": "monkey",
 					"toy": "clash",
 					"checkpoint": "hallway.ixc_hclimb_1",
-					"text": "Clash is waiting by the radiator. Ride him: monkeys climb",
-					"text_fr": "Clash attend près du radiateur. Prends son contrôle : les singes grimpent",
+					"text": "Clash is ready to climb the radiator pipe. Ride him: monkeys climb",
+					"text_fr": "Clash est prêt à grimper le long du tuyau du radiateur. Prends son contrôle : les singes grimpent",
 					"on_start": [
 						{
 							"do": "dialogue",
@@ -546,7 +546,7 @@
 						"hallway.cabinet_top"
 					],
 					"text": "Spiral up the hall on the draught, through Clash's hoops, to the top of the cabinet",
-					"text_fr": "Monte en spirale dans le couloir, à travers les cerceaux de Clash, jusqu'en haut de la commode",
+					"text_fr": "Monte en spirale dans le couloir, à travers les cerceaux de Clash, jusqu'en haut du buffet",
 					"fail": "The draught dropped you. Try again!",
 					"fail_fr": "Le courant d'air t'a lâché. Recommence !",
 					"on_start": [

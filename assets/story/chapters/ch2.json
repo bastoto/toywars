@@ -25,7 +25,9 @@
 			"type": "robot",
 			"name": "Seven",
 			"name_fr": "Sept",
-			"marker": "kitchen.fridge_shelf"
+			"marker": "kitchen.fridge_shelf",
+			"asleep": "Seven is frozen stiff. Warm him up first",
+			"asleep_fr": "Sept est gelé comme un glaçon. Réchauffe-le d'abord"
 		},
 		{
 			"id": "dash",
@@ -244,7 +246,7 @@
 					"marker": "hallway.cabinet_base",
 					"radius": 12,
 					"text": "Take a look at the tall cabinet at the end of the hall",
-					"text_fr": "Va voir la grande commode au bout du couloir",
+					"text_fr": "Va voir le grand buffet au bout du couloir",
 					"on_done": [
 						{
 							"do": "dialogue",
@@ -275,7 +277,13 @@
 					"marker": "kitchen.fridge_front",
 					"radius": 10,
 					"text": "Follow the ticking to the fridge",
-					"text_fr": "Suis le tic-tac jusqu'au frigo"
+					"text_fr": "Suis le tic-tac jusqu'au frigo",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c2_hint_fridge"
+						}
+					]
 				},
 				{
 					"type": "interact",
@@ -394,23 +402,9 @@
 							"scene": true
 						},
 						{
-							"do": "spawn_enemy",
-							"kind": "dino",
-							"marker": "kitchen.pet_corner",
-							"tag": "gobble",
-							"boss": "Gobble, Dimmed",
-							"boss_fr": "Gobble, assombri",
-							"name": "Gobble",
-							"health": 2.2,
-							"shielded": true
-						},
-						{
-							"do": "cutscene",
-							"id": "c2_gobble"
-						},
-						{
-							"do": "unlock",
-							"id": "kitchen.oven_light"
+							"do": "mood",
+							"mood": "normal",
+							"time": 2.0
 						}
 					],
 					"save": true
@@ -458,6 +452,33 @@
 							"patch": {
 								"on": false
 							}
+						},
+						{
+							"do": "music",
+							"id": "story_lumen_tune"
+						},
+						{
+							"do": "mood",
+							"mood": "cold"
+						},
+						{
+							"do": "spawn_enemy",
+							"kind": "dino",
+							"marker": "kitchen.pet_corner",
+							"tag": "gobble",
+							"boss": "Gobble, Dimmed",
+							"boss_fr": "Gobble, assombri",
+							"name": "Gobble",
+							"health": 2.2,
+							"shielded": true
+						},
+						{
+							"do": "cutscene",
+							"id": "c2_gobble"
+						},
+						{
+							"do": "unlock",
+							"id": "kitchen.oven_light"
 						}
 					]
 				},
@@ -468,6 +489,10 @@
 					"text": "Calm Gobble down (and his friends)",
 					"text_fr": "Calme Gobble (et ses amis)",
 					"on_done": [
+						{
+							"do": "music",
+							"id": "rooms"
+						},
 						{
 							"do": "set_state",
 							"id": "kitchen.curtains",
@@ -557,7 +582,21 @@
 					"text": "Find a battery in the drawer left of the sink",
 					"text_fr": "Trouve une pile dans le tiroir à gauche de l'évier",
 					"item": "battery",
-					"marker": "kitchen.sink"
+					"marker": "kitchen.sink",
+					"on_start": [
+						{
+							"do": "contents",
+							"id": "kitchen.drawer_3",
+							"item": "battery"
+						}
+					],
+					"on_done": [
+						{
+							"do": "contents",
+							"id": "kitchen.drawer_3",
+							"item": "seven_key"
+						}
+					]
 				},
 				{
 					"type": "deliver",
@@ -664,8 +703,8 @@
 			"main": true,
 			"title": "Dinner Rush",
 			"title_fr": "Le coup de feu du dîner",
-			"desc": "Dad is home and cooking. Big slippers, fast feet. Get across the kitchen without being kicked under the fridge.",
-			"desc_fr": "Papa est rentré et il cuisine. Grosses pantoufles, pieds rapides. Traverse la cuisine sans te faire envoyer sous le frigo.",
+			"desc": "Dad slipped out of his video call to start dinner early. Big slippers, fast feet. Get across the kitchen without being kicked under the fridge.",
+			"desc_fr": "Papa s'est échappé de sa visio pour lancer le dîner en avance. Grosses pantoufles, pieds rapides. Traverse la cuisine sans te faire envoyer sous le frigo.",
 			"markers": {
 				"kitchen.dad_1": [
 					-56,
@@ -856,7 +895,7 @@
 				{
 					"type": "evade",
 					"text": "Past the cat to the kitchen: freeze by the radiator, the shoe rack or the cabinet",
-					"text_fr": "Passe le chat jusqu'à la cuisine : fige-toi près du radiateur, de l'étagère à chaussures ou de la commode",
+					"text_fr": "Passe le chat jusqu'à la cuisine : fige-toi près du radiateur, de l'étagère à chaussures ou du buffet",
 					"hazard": "hallcat",
 					"marker": "kitchen.door",
 					"radius": 10,
@@ -1171,8 +1210,8 @@
 			"main": true,
 			"title": "Dash's Hallway Lap",
 			"title_fr": "Le tour de couloir de Dash",
-			"desc": "The cat is in the kitchen now; the hall runner is a racetrack. Dash has been waiting all week.",
-			"desc_fr": "Le chat est dans la cuisine maintenant ; le tapis du couloir est un circuit. Dash attend ça depuis toute la semaine.",
+			"desc": "The cat is in the kitchen now; the hall runner is a racetrack. Dash has dreamed of it for years.",
+			"desc_fr": "Le chat est dans la cuisine maintenant ; le tapis du couloir est un circuit. Dash en rêve depuis des années.",
 			"markers": {
 				"hallway.lap_1": [
 					40,

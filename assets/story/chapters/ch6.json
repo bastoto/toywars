@@ -816,6 +816,10 @@
 							"do": "mood",
 							"mood": "normal",
 							"time": 3.0
+						},
+						{
+							"do": "dialogue",
+							"id": "c6_after_party"
 						}
 					]
 				},
@@ -1025,8 +1029,8 @@
 					"type": "interact",
 					"target": "kitchen.cupboard_2",
 					"verb": "open",
-					"text": "The cupboard by the stove",
-					"text_fr": "Le placard près de la cuisinière"
+					"text": "The wooden spoon: in the cupboard by the stove",
+					"text_fr": "La cuillère en bois : dans le placard près de la cuisinière"
 				},
 				{
 					"type": "goto",
@@ -1049,8 +1053,8 @@
 					"op": "==",
 					"value": false,
 					"marker": "living_room.remote",
-					"text": "Tidy up before the grown-ups come down. The TV first",
-					"text_fr": "Range avant que les grands descendent. La télé d'abord",
+					"text": "Tidy up before the grown-ups come back in. The TV first",
+					"text_fr": "Range avant que les grands reviennent. La télé d'abord",
 					"on_start": [
 						{
 							"do": "set_state",

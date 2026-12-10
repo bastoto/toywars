@@ -381,8 +381,8 @@
 					"kind": "dino",
 					"marker": "bathroom.tub_rim",
 					"radius": 10,
-					"text": "Gobble wants to face the rubber ducks: take him to the bath",
-					"text_fr": "Gobble veut affronter les canards en plastique : emmène-le à la baignoire",
+					"text": "Ride Gobble to the bath: he wants to face the rubber ducks",
+					"text_fr": "Prends Gobble et emmène-le à la baignoire : il veut affronter les canards en plastique",
 					"on_done": [
 						{
 							"do": "dialogue",
@@ -494,6 +494,15 @@
 					"do": "start_quest",
 					"id": "c3_laundry"
 				}
+			],
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bathroom.plug",
+					"patch": {
+						"pulled": false
+					}
+				}
 			]
 		},
 		{
@@ -506,8 +515,8 @@
 			"objectives": [
 				{
 					"type": "interact",
-					"text": "Turn on the hot tap at the sink",
-					"text_fr": "Ouvre le robinet d'eau chaude du lavabo",
+					"text": "Turn on the sink's hot tap: the steam will fog up the mirror",
+					"text_fr": "Ouvre le robinet d'eau chaude du lavabo : la vapeur va embuer le miroir",
 					"target": "bathroom.tap_sink",
 					"marker": "bathroom.vanity_top"
 				},
@@ -668,6 +677,13 @@
 				]
 			},
 			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bathroom.plug",
+					"patch": {
+						"pulled": false
+					}
+				},
 				{
 					"do": "set_state",
 					"id": "bathroom.tap_bath",

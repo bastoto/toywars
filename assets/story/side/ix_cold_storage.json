@@ -58,14 +58,14 @@
 					"fr": "J'ai aussi compté les petits pois. Quatre cent douze. Le lendemain, quatre cent onze."
 				},
 				{
-					"who": "gobble",
-					"en": "...It was a very cold pea. I'm sorry.",
-					"fr": "... C'était un petit pois très froid. Pardon."
+					"who": "seven",
+					"en": "Suspect: Gobble, from under the dog bed. He has not confessed.",
+					"fr": "Suspect : Gobble, depuis le panier du chien. Il n'a pas avoué."
 				},
 				{
 					"who": "seven",
-					"en": "Apology accepted. Pip, Noa hid a sticker behind the ice tray. A penguin. I looked at it for seventy-one hours. Please take it somewhere warm.",
-					"fr": "Excuses acceptées. Pip, Noa a caché un autocollant derrière le bac à glaçons. Un pingouin. Je l'ai regardé pendant soixante et onze heures. S'il te plaît, emmène-le au chaud."
+					"en": "I have forgiven him anyway. Pip, Noa hid a sticker behind the ice tray. A penguin. I looked at it for seventy-one hours. Please take it somewhere warm.",
+					"fr": "Je lui ai pardonné quand même. Pip, Noa a caché un autocollant derrière le bac à glaçons. Un pingouin. Je l'ai regardé pendant soixante et onze heures. S'il te plaît, emmène-le au chaud."
 				}
 			]
 		}

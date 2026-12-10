@@ -32,7 +32,9 @@
 				0,
 				-12
 			],
-			"rot": 90
+			"rot": 90,
+			"asleep": "Skylark is still dreaming of flying. You'll need wings soon enough",
+			"asleep_fr": "Alouette rêve encore de voler. Tu auras bientôt besoin d'ailes"
 		},
 		{
 			"id": "brick",
@@ -45,7 +47,9 @@
 				0,
 				-6
 			],
-			"rot": 180
+			"rot": 180,
+			"asleep": "Brick won't budge without his lost remote",
+			"asleep_fr": "Brique ne bougera pas sans sa télécommande perdue"
 		},
 		{
 			"id": "clash",
@@ -474,15 +478,15 @@
 			"main": true,
 			"title": "Brick's Remote",
 			"title_fr": "La télécommande de Brique",
-			"desc": "Brick the old RC tank won't budge without his lost remote. Last seen: under the sofa, years ago.",
-			"desc_fr": "Brique, le vieux char téléguidé, ne bougera pas sans sa télécommande perdue. Vue pour la dernière fois : sous le canapé, il y a des années.",
+			"desc": "Brick the old RC tank won't budge without his lost remote. Last seen: down the sofa, years ago.",
+			"desc_fr": "Brique, le vieux char téléguidé, ne bougera pas sans sa télécommande perdue. Vue pour la dernière fois : au fond du canapé, il y a des années.",
 			"objectives": [
 				{
 					"type": "interact",
 					"target": "living_room.sofa_cushion_1",
 					"marker": "living_room.under_sofa",
-					"text": "Crawl under the sofa and look for Brick's remote",
-					"text_fr": "Rampe sous le canapé et cherche la télécommande de Brique",
+					"text": "Search the sofa for Brick's remote: lift the seat cushion",
+					"text_fr": "Cherche la télécommande de Brique dans le canapé : soulève le coussin",
 					"on_done": [
 						{
 							"do": "give_item",
@@ -540,8 +544,8 @@
 					"kind": "teddy",
 					"toy": "bramble",
 					"marker": "living_room.coffee_table",
-					"text": "Sit with Bramble on the coffee table for a moment",
-					"text_fr": "Assieds-toi un moment avec Bramble sur la table basse",
+					"text": "Ride Bramble for a moment: he wants to sit with you before the piano",
+					"text_fr": "Prends le contrôle de Bramble un moment : il veut s'asseoir avec toi avant le piano",
 					"on_done": [
 						{
 							"do": "set_state",
@@ -767,8 +771,8 @@
 			"objectives": [
 				{
 					"type": "interact",
-					"text": "Switch off the floor lamp",
-					"text_fr": "Éteins le lampadaire",
+					"text": "Switch off the floor lamp: storm stories are told by firelight",
+					"text_fr": "Éteins le lampadaire : les histoires d'orage se racontent au coin du feu",
 					"target": "living_room.lamp",
 					"marker": "living_room.sofa_seat"
 				},
@@ -1021,8 +1025,8 @@
 			"main": true,
 			"title": "Grandpa's Things",
 			"title_fr": "Les affaires de Papi",
-			"desc": "Bramble is sure Grandpa left more than a letter in this room. His glasses, his ticket, his pencil. Find them.",
-			"desc_fr": "Bramble est sûr que Papi a laissé plus qu'une lettre dans cette pièce. Ses lunettes, son billet, son crayon. Trouve-les.",
+			"desc": "Bramble is sure Grandpa left more of himself in this room: his glasses, his ticket, his pencil. Find them.",
+			"desc_fr": "Bramble est sûr que Papi a laissé un peu de lui dans cette pièce : ses lunettes, son billet, son crayon. Trouve-les.",
 			"on_start": [
 				{
 					"do": "set_state",
@@ -1131,8 +1135,8 @@
 			"main": true,
 			"title": "Dad's Nap",
 			"title_fr": "La sieste de Papa",
-			"desc": "Dad fell asleep on the sofa. His socked feet twitch in his dreams. The album is past them.",
-			"desc_fr": "Papa s'est endormi sur le canapé. Ses pieds en chaussettes s'agitent dans ses rêves. L'album est de l'autre côté.",
+			"desc": "Dad fell asleep on the sofa. His socked feet twitch in his dreams. The bookcase is past them.",
+			"desc_fr": "Papa s'est endormi sur le canapé. Ses pieds en chaussettes s'agitent dans ses rêves. La bibliothèque est de l'autre côté.",
 			"markers": {
 				"living_room.feet_1": [
 					-36,

@@ -302,8 +302,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "Morning. The lantern's on Noa's bed, glowing gold. She fell asleep holding it, and it never went dark once.",
-				"fr": "Le matin. La lanterne est sur le lit de Noa, elle brille, dorée. Noa s'est endormie en la tenant, et elle ne s'est pas éteinte une seule fois."
+				"en": "Morning. We carried the lantern down in the night, all of us, and set her on the shelf by Noa's bed. She glowed gold till sunrise and never went dark once.",
+				"fr": "Le matin. On a descendu la lanterne pendant la nuit, tous ensemble, et on l'a posée sur l'étagère près du lit de Noa. Elle a brillé, dorée, jusqu'au lever du soleil, sans s'éteindre une seule fois."
 			}
 		]
 	},
@@ -382,8 +382,8 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "The moon socket. Still empty. There's a little worn patch on the wall where the lantern's warmth used to be.",
-				"fr": "La prise de la lune. Toujours vide. Il y a une petite tache usée sur le mur, là où était la chaleur de la lanterne."
+				"en": "Her little plastic night-light. It's fine. But there's a worn patch on the wall beside it, where the lantern's warmth used to be.",
+				"fr": "Sa petite veilleuse en plastique. Elle est très bien. Mais il y a une tache usée sur le mur, juste à côté, là où était la chaleur de la lanterne."
 			},
 			{
 				"who": "pip",
@@ -462,8 +462,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "I came because Noa wrote BRAVE on me before she could spell it right. It said BRAV for a year.",
-				"fr": "Je suis venu parce que Noa a écrit BRAVE sur moi avant de savoir l'écrire. Il y a eu BRAV pendant un an."
+				"en": "I came because Noa wrote BRAVE on me and carried me in her pocket all day, so she'd have some to spare.",
+				"fr": "Je suis venu parce que Noa a écrit BRAVE sur moi et m'a gardé dans sa poche toute la journée, pour en avoir un peu d'avance."
 			}
 		]
 	},
@@ -717,6 +717,11 @@
 		"lines": [
 			{
 				"who": "lumen_named",
+				"en": "Little soldier... wake up. I can spare a crumb of warm now. Just enough for one flight. Then you must rest.",
+				"fr": "Petit soldat... réveille-toi. Je peux te rendre une miette de chaleur, maintenant. Juste assez pour un vol. Après, il faudra te reposer."
+			},
+			{
+				"who": "lumen_named",
 				"en": "The hall. I haven't seen it in... I don't know. Up here, time is just dust. Is it still the same red rug?",
 				"fr": "Le couloir. Je ne l'ai pas vu depuis... je ne sais pas. Ici, le temps, c'est juste de la poussière. C'est toujours le même tapis rouge ?"
 			},
@@ -764,6 +769,16 @@
 				"who": "lumen_named",
 				"en": "...Then I had better be there when she wakes up.",
 				"fr": "... Alors je ferais bien d'être là quand elle se réveillera."
+			},
+			{
+				"who": "pip",
+				"en": "...My crumb's running out, Lumen. I'm going to sit here by her door. Just for a little while.",
+				"fr": "... Ma miette s'épuise, Lumen. Je vais m'asseoir ici, près de sa porte. Juste un petit moment."
+			},
+			{
+				"who": "lumen_named",
+				"en": "Rest, little soldier. I'll keep watch. It's my job again.",
+				"fr": "Repose-toi, petit soldat. Je veille. C'est de nouveau mon travail."
 			}
 		]
 	}

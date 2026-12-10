@@ -116,6 +116,11 @@
 				"who": "pip",
 				"en": "Inès. That's Noa's mum. So the lantern was hers first.",
 				"fr": "Inès. C'est la maman de Noa. Alors la lanterne était d'abord à elle."
+			},
+			{
+				"who": "skylark",
+				"en": "And something's glinting behind the frames. Way at the back. My wings won't fit in there.",
+				"fr": "Et il y a quelque chose qui brille derrière les cadres. Tout au fond. Mes ailes ne passent pas."
 			}
 		]
 	},
@@ -124,8 +129,8 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "Dust bunnies, a crayon, two raisins... and a remote with a tank sticker on it!",
-				"fr": "Des moutons de poussière, un crayon, deux raisins secs... et une télécommande avec un autocollant de char dessus !"
+				"en": "Crumbs, a crayon, two raisins... and a remote with a tank sticker on it!",
+				"fr": "Des miettes, un crayon, deux raisins secs... et une télécommande avec un autocollant de char dessus !"
 			}
 		]
 	},
@@ -139,8 +144,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "Under the sofa. With the raisins.",
-				"fr": "Sous le canapé. Avec les raisins secs."
+				"en": "Down the sofa, under the cushion. With the raisins.",
+				"fr": "Au fond du canapé, sous le coussin. Avec les raisins secs."
 			},
 			{
 				"who": "brick",
@@ -643,7 +648,7 @@
 		"mode": "scene",
 		"lines": [
 			{
-				"who": "brick",
+				"who": "clash",
 				"en": "The TV's on. Nobody touched it. Grey snow on the screen and... they're coming out of the basket again.",
 				"fr": "La télé s'est allumée. Personne n'y a touché. De la neige grise sur l'écran et... ils ressortent du panier."
 			},
@@ -674,8 +679,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Lumen remembers it too. Somewhere in there, she's still the light Grandpa meant.",
-				"fr": "Lumen s'en souvient aussi. Quelque part là-dedans, elle est encore la lumière que Papi voulait."
+				"en": "The lantern remembers it too. Lumen, Grandpa called her. Somewhere in there, she's still the light he meant.",
+				"fr": "La lanterne s'en souvient aussi. Lumen, c'est comme ça que Papi l'appelait. Quelque part là-dedans, elle est encore la lumière qu'il voulait."
 			}
 		]
 	},
@@ -729,8 +734,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "The letter. He put the letter in there. I'm sure of it now.",
-				"fr": "La lettre. Il a mis la lettre là-dedans. J'en suis sûr maintenant."
+				"en": "Something of his is in there. A letter, maybe. I'm sure of it now.",
+				"fr": "Il y a quelque chose de lui là-dedans. Une lettre, peut-être. J'en suis sûr maintenant."
 			}
 		]
 	},
