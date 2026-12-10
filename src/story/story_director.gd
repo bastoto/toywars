@@ -1306,7 +1306,13 @@ func _run_action(a: Dictionary) -> void:
 		"unlock":
 			ia().call("set_locked", str(a.get("id", "")), false, "")
 		"contents":
-			ia().call("set_contents", str(a.get("id", "")), str(a.get("item", "")))
+			# setup re-runs on every load: an item already taken from this container (its saved "<id>.item"
+			# state) is not put back (the button eye, the sergeant's map, Seven's key...)
+			var cid := str(a.get("id", ""))
+			var it := str(a.get("item", ""))
+			var got: Dictionary = ia().call("get_state", cid + ".item")
+			if it == "" or not (bool(got.get("collected", false)) and str(got.get("item", "")) == it):
+				ia().call("set_contents", cid, it)
 		"set_state":
 			ia().call("set_state", str(a.get("id", "")), a.get("patch", {}))
 		"spawn_enemy":
