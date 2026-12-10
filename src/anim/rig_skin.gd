@@ -16,6 +16,12 @@ extends RefCounted
 ## Meshes tagged with meta "no_skin" are left untouched as separate nodes.
 
 static var _cache := {}
+static var readback_us := 0   ## dev: time spent fetching part arrays (--rig-debug)
+static var keep_cache := false
+static var disk_cache := true      ## baked rigs on disk (MeshBake.rig_*_path): a spawn loads instead of baking
+static var write_res := false      ## rig_bake (export): write res://assets/baked/rigs/
+static var last_bake := {}         ## dev: the last cache miss (key, ms, disk)   ## High in the apartment (House): kinds stay baked for the match (no re-bake spikes)
+static var _jobs := {}           ## rig key -> {sig, task, result}: shared geometry baking on a worker (prewarm)
 static var _refs := {}           ## rig key -> live rigs using the cached geometry (freed at 0: story lane, Low memory)
 static var _debris_mats: Array[Material] = []   ## colour-batched part materials (wreck pieces keep their colour)
 
@@ -42,7 +48,15 @@ static func release(key: String) -> void:
 		_refs[key] = n
 		return
 	_refs.erase(key)
-	_cache.erase(key)
+	if not keep_cache:
+		_cache.erase(key)
+
+
+## Drops cached kinds nobody uses (keep_cache was on; the match is over).
+static func trim_unused() -> void:
+	for k in _cache.keys():
+		if not _refs.has(k):
+			_cache.erase(k)
 
 
 ## Bakes everything under `model`. Returns null when there is nothing to skin.
@@ -65,7 +79,18 @@ static func bake(model: Node3D, key: String) -> RigSkin:
 	var sig := hash(sig_src)
 	var cached: Dictionary = _cache.get(key, {})
 	if cached.is_empty() or int(cached.sig) != sig:
-		cached = _build_shared(r._parents, r._rests, r._parts, r._slot_shadow)
+		var tb := Time.get_ticks_usec()
+		var shape := _shape_sig(r)
+		cached = _disk_load(key, shape, r)
+		var from_disk := not cached.is_empty()
+		if not from_disk:
+			cached = _build_shared(r._parents, r._rests, r._parts, r._slot_shadow)
+			_disk_save(key, shape, cached)
+		last_bake = {"key": key, "ms": (Time.get_ticks_usec() - tb) / 1000.0, "disk": from_disk}
+		if "--rig-debug" in OS.get_cmdline_user_args():
+			print("[rig] %s %s %.0f ms" % [key, "loaded from disk" if from_disk else "baked", (Time.get_ticks_usec() - tb) / 1000.0])
+		if "--rig-debug" in OS.get_cmdline_user_args():
+			print("[rig] %s shared build %.0f ms (lod total %.0f ms, read-backs total %.0f ms)" % [key, (Time.get_ticks_usec() - tb) / 1000.0, MeshLod.total_ms, readback_us / 1000.0])
 		cached["sig"] = sig
 		_cache[key] = cached
 	r.data = cached
@@ -165,6 +190,140 @@ static func _has_geometry(n: Node) -> bool:
 	return false
 
 
+## What a rig's shared geometry is made of, stable across runs (no instance ids): bones, parts (bone,
+## slot, mesh shape, colour) and slot shadows. Validates a baked rig on disk.
+static func _shape_sig(r: RigSkin) -> int:
+	var src := PackedInt32Array(r._parents)
+	for p in r._parts:
+		src.append(p[0])
+		src.append(p[3])
+		src.append(_mesh_shape(p[2]))
+		src.append(int((p[4] as Color).to_rgba32()) if p.size() > 4 else 0)
+	for s in r._slot_shadow:
+		src.append(s)
+	return hash(src)
+
+
+## A rig baked to disk (skin + skinned meshes with their LODs): loaded instead of _build_shared (60-850 ms
+## of GDScript vertex loops and LODs on the main thread). Parts and globals come from this instance.
+static func _disk_load(key: String, shape: int, r: RigSkin) -> Dictionary:
+	if not disk_cache or write_res or "--no-rig-disk" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
+		return {}
+	var path := MeshBake.rig_load_path(key)
+	if path == "":
+		return {}
+	var res: Resource = ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE)
+	if res == null or int(res.get_meta("shape", 0)) != shape:
+		return {}
+	var meshes: Array = []
+	var ms: Array = res.get_meta("meshes", [])
+	var slots: Array = res.get_meta("slots", [])
+	var shadows: PackedInt32Array = res.get_meta("shadows", PackedInt32Array())
+	for i in ms.size():
+		meshes.append({"mesh": ms[i], "slots": slots[i], "shadow": shadows[i]})
+	var globals: Array[Transform3D] = []
+	for i in r._parents.size():
+		globals.append(r._rests[i] if r._parents[i] < 0 else globals[r._parents[i]] * r._rests[i])
+	return {"skin": res.get_meta("skin"), "meshes": meshes, "parts": r._parts, "globals": globals, "debris": {}}
+
+
+static func _disk_save(key: String, shape: int, cached: Dictionary) -> void:
+	if not disk_cache or "--no-rig-disk" in OS.get_cmdline_user_args() or DisplayServer.get_name() == "headless":
+		return
+	var res := Resource.new()
+	var ms: Array = []
+	var slots: Array = []
+	var shadows := PackedInt32Array()
+	for d: Dictionary in cached.meshes:
+		ms.append(d.mesh)
+		slots.append(d.slots)
+		shadows.append(int(d.shadow))
+	res.set_meta("shape", shape)
+	res.set_meta("skin", cached.skin)
+	res.set_meta("meshes", ms)
+	res.set_meta("slots", slots)
+	res.set_meta("shadows", shadows)
+	var path := MeshBake.rig_res_path(key) if write_res else MeshBake.rig_user_path(key)
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(path.get_base_dir()))
+	ResourceSaver.save(res, path, ResourceSaver.FLAG_COMPRESS)
+
+
+static func _mesh_shape(m: Mesh) -> int:
+	var h := m.get_surface_count()
+	if m is ArrayMesh:
+		for s in (m as ArrayMesh).get_surface_count():
+			h = h * 31 + (m as ArrayMesh).surface_get_array_len(s) * 7 + (m as ArrayMesh).surface_get_array_index_len(s)
+	else:
+		h = h * 31 + hash(m.get_class())
+	return h % 1000003
+
+
+## Bakes the shared geometry of `model`'s rig (a toy built off-tree just for this) on a worker thread, so
+## the kind's first real spawn finds it cached: the bake (part arrays + LODs, 60-850 ms) was a main-thread
+## frame spike whenever a room with toys streamed in. poll() (main thread, every frame) stores it.
+static func prewarm(model: Node3D, key: String) -> bool:
+	if _jobs.has(key):
+		return true
+	var r := RigSkin.new()
+	r.pivots.append(null)
+	r.pre.append(Transform3D.IDENTITY)
+	r._has_pre.append(0)
+	r._parents.append(-1)
+	r._rests.append(Transform3D.IDENTITY)
+	r._walk(model, 0, Transform3D.IDENTITY)
+	if r._parts.is_empty():
+		return false
+	var sig_src := PackedInt32Array(r._parents)
+	for p in r._parts:
+		sig_src.append(p[0])
+		sig_src.append(p[3])
+		sig_src.append(int((p[2] as Mesh).get_instance_id() % 1000003))
+	var sig := hash(sig_src)
+	var cached: Dictionary = _cache.get(key, {})
+	if not cached.is_empty() and int(cached.sig) == sig:
+		return false
+	var job := {"sig": sig, "result": {}}
+	var parents := r._parents.duplicate()
+	var rests := r._rests.duplicate()
+	var parts := r._parts.duplicate()
+	var shadow := r._slot_shadow.duplicate()
+	job["task"] = WorkerThreadPool.add_task(func() -> void:
+		job.result = _build_shared(parents, rests, parts, shadow), false, "rig_prewarm_" + key)
+	_jobs[key] = job
+	return true
+
+
+static func is_pending(key: String) -> bool:
+	return _jobs.has(key)
+
+
+## Main thread, every frame (House): stores finished prewarms.
+static func poll() -> void:
+	for key: String in _jobs.keys():
+		var job: Dictionary = _jobs[key]
+		if WorkerThreadPool.is_task_completed(int(job.task)):
+			WorkerThreadPool.wait_for_task_completion(int(job.task))
+			var res: Dictionary = job.result
+			if not res.is_empty():
+				res["sig"] = job.sig
+				_cache[key] = res
+			_jobs.erase(key)
+
+
+## Waits (pumping the RenderingServer: the worker's mesh read-backs need the main thread) for the
+## prewarms in flight; at most timeout_ms (House exit).
+static func wait_jobs(timeout_ms: int) -> void:
+	var t0 := Time.get_ticks_msec()
+	for key: String in _jobs.keys():
+		var task := int(_jobs[key].task)
+		while not WorkerThreadPool.is_task_completed(task) and Time.get_ticks_msec() - t0 < timeout_ms:
+			RenderingServer.force_sync()
+			OS.delay_msec(1)
+		if WorkerThreadPool.is_task_completed(task):
+			WorkerThreadPool.wait_for_task_completion(task)
+	_jobs.clear()
+
+
 ## Builds the shared skinned mesh(es) + skin for one rig layout.
 static func _build_shared(parents: Array[int], rests: Array[Transform3D], parts: Array, slot_shadow: Array[int]) -> Dictionary:
 	var globals: Array[Transform3D] = []
@@ -240,7 +399,13 @@ static func _part_arrays(mesh: Mesh, mxf: Transform3D, bone: int, base: int, tin
 	for s in mesh.get_surface_count():
 		if mesh is ArrayMesh and (mesh as ArrayMesh).surface_get_primitive_type(s) != Mesh.PRIMITIVE_TRIANGLES:
 			continue
-		var arr := mesh.surface_get_arrays(s)
+		var trb := Time.get_ticks_usec()
+		var arr: Array
+		if mesh is PrimitiveMesh:
+			arr = (mesh as PrimitiveMesh).get_mesh_arrays()   # (regenerated on the CPU: no GPU read-back)
+		else:
+			arr = mesh.surface_get_arrays(s)
+		readback_us += Time.get_ticks_usec() - trb
 		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var count := vs.size()
 		if count == 0:
