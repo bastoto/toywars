@@ -260,11 +260,30 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
 # memory (in-play budget): Gobble only comes out of the wrapping paper after the siege. His pawn is brought in
 # by a silent helper quest (no title, never finishes) started at that beat, so the siege and the dino boss
 # have one friend fewer on the field
+LATE_SAVED = {  # the friends' entries, kept here once they leave the chapter's opening cast
+    "brick": {"id": "brick", "type": "tank", "name": "Brick", "name_fr": "Brique", "marker": "living_room.armchair", "offset": [-16, 0, -6]},
+    "skylark": {"id": "skylark", "type": "plane", "name": "Skylark", "name_fr": "Alouette", "marker": "living_room.arena_n"},
+}
 GOBBLE = {"id": "gobble", "type": "dino", "name": "Gobble", "marker": "living_room.arena_w", "offset": [6, 0, 0]}
 c6["toys"] = [t for t in c6.get("toys", []) if t.get("id") != "gobble"]
 gobble_q = {"id": "c6_gobble", "main": False, "toys": [GOBBLE],
             "objectives": [{"type": "flag", "flag": "c6_gobble_never", "text": "", "text_fr": ""}]}
-c6["quests"] = [morning, gobble_q]
+# the same for Brick (out at the rally) and Skylark (out for the scouting flight): the chapter opens with
+# two friends fewer, and the in-play budget (the chapter start plus one of each enemy kind) stays under target
+late_qs = []
+for tid in ("brick", "skylark"):
+    ent = next((t for t in c6.get("toys", []) if t.get("id") == tid), None) or LATE_SAVED.get(tid)
+    if ent is None:
+        continue
+    LATE_SAVED[tid] = ent
+    c6["toys"] = [t for t in c6.get("toys", []) if t.get("id") != tid]
+    qid = "c6_%s" % tid
+    first = next(o for o in morning["objectives"] if o.get("toy") == tid)
+    first["on_start"] = [a for a in first.get("on_start", []) if not (a.get("do") == "start_quest" and a.get("id") == qid)]
+    first["on_start"].insert(0, {"do": "start_quest", "id": qid})
+    late_qs.append({"id": qid, "main": False, "toys": [ent],
+                    "objectives": [{"type": "flag", "flag": qid + "_never", "text": "", "text_fr": ""}]})
+c6["quests"] = [morning, gobble_q] + late_qs
 
 d6.update({
     "c6_roar": {"mode": "scene", "lines": [

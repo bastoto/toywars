@@ -31,25 +31,6 @@
 				0,
 				-4
 			]
-		},
-		{
-			"id": "brick",
-			"type": "tank",
-			"name": "Brick",
-			"name_fr": "Brique",
-			"marker": "living_room.armchair",
-			"offset": [
-				-16,
-				0,
-				-6
-			]
-		},
-		{
-			"id": "skylark",
-			"type": "plane",
-			"name": "Skylark",
-			"name_fr": "Alouette",
-			"marker": "living_room.arena_n"
 		}
 	],
 	"first_quest": "c6_party",
@@ -179,6 +160,12 @@
 							"id": "c6_brick",
 							"scene": true
 						}
+					],
+					"on_start": [
+						{
+							"do": "start_quest",
+							"id": "c6_brick"
+						}
 					]
 				},
 				{
@@ -258,6 +245,12 @@
 							"do": "dialogue",
 							"id": "c6_scout",
 							"scene": false
+						}
+					],
+					"on_start": [
+						{
+							"do": "start_quest",
+							"id": "c6_skylark"
 						}
 					]
 				},
@@ -1243,6 +1236,53 @@
 				{
 					"type": "flag",
 					"flag": "c6_gobble_never",
+					"text": "",
+					"text_fr": ""
+				}
+			]
+		},
+		{
+			"id": "c6_brick",
+			"main": false,
+			"toys": [
+				{
+					"id": "brick",
+					"type": "tank",
+					"name": "Brick",
+					"name_fr": "Brique",
+					"marker": "living_room.armchair",
+					"offset": [
+						-16,
+						0,
+						-6
+					]
+				}
+			],
+			"objectives": [
+				{
+					"type": "flag",
+					"flag": "c6_brick_never",
+					"text": "",
+					"text_fr": ""
+				}
+			]
+		},
+		{
+			"id": "c6_skylark",
+			"main": false,
+			"toys": [
+				{
+					"id": "skylark",
+					"type": "plane",
+					"name": "Skylark",
+					"name_fr": "Alouette",
+					"marker": "living_room.arena_n"
+				}
+			],
+			"objectives": [
+				{
+					"type": "flag",
+					"flag": "c6_skylark_never",
 					"text": "",
 					"text_fr": ""
 				}
