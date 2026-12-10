@@ -5522,6 +5522,10 @@ func sc_script_mem(dev: Node) -> void:
 	await _house().sc_script_mem(dev)
 
 
+func sc_house_cold(dev: Node) -> void:
+	await _house().sc_house_cold(dev)
+
+
 func sc_house_budget(dev: Node) -> void:
 	await _house().sc_house_budget(dev)
 

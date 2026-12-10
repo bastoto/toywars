@@ -28,6 +28,17 @@ var _jobs := {}              ## grade key -> {task, g, imgs}
 var _lut_key := ""
 var _gamma := 1.0
 var _snap := true
+## The story's "cold" beat (StoryMood: Lumen's blue light floods in). StoryMood tweens the energy of an omni
+## named "StoryCold" under the match's world root and dims "the" sun, but here the House drives the sun and
+## the ambient every frame, so that alone left the rooms warm (ch.4's living room read amber with the
+## curtains shut). The omni's energy is read as the cold weight: ambient, sun and the dark-room fill go blue
+## with it, and while it is on the rooms' colour grades turn cool too (new LUTs, on a worker).
+const COLD_FULL := 2.2       ## StoryCold energy at full strength (StoryMood "cold")
+const COLD_AMB := Color(0.36, 0.5, 1.0)
+const COLD_SUN := Color(0.5, 0.66, 1.0)
+const COLD_FILL := Color(0.45, 0.6, 1.0)
+var cold := 0.0              ## current cold weight 0..1
+var _cold_on := false
 
 
 func setup(h: House, start_id: String) -> void:
@@ -65,6 +76,9 @@ func _params_of(id: String) -> Dictionary:
 	var q: int = Settings.quality
 	var gi_on := q >= 2 and Settings.sdfgi and not Settings.is_mobile_renderer()
 	var wide := float(m.get("glow_wide", 1.0))
+	var grade := {"sat": m.sat, "curve": m.curve, "shadow_tint": m.shadow_tint, "high_tint": m.high_tint}
+	if _cold_on:
+		grade = {"sat": float(m.sat) * 0.8, "curve": m.curve, "shadow_tint": Color(0.74, 0.88, 1.34), "high_tint": Color(0.86, 0.95, 1.16)}
 	return {
 		"windowed": MapBuilder.has_window(rec.room),
 		"sun_dir": ((rec.xform as Transform3D).basis * (m.sun_dir as Vector3)).normalized(),
@@ -74,7 +88,7 @@ func _params_of(id: String) -> Dictionary:
 		"exposure": float(m.exposure), "agx": float(m.agx_contrast), "glow_thr": float(m.get("glow_thr", 0.95)),
 		"glow3": 0.6 * lerpf(0.6, 1.0, wide), "glow4": 0.35 * wide, "glow5": 0.15 * wide,
 		"bg": (m.sky_top as Color).lerp(m.sky_bottom, 0.35),
-		"grade": {"sat": m.sat, "curve": m.curve, "shadow_tint": m.shadow_tint, "high_tint": m.high_tint},
+		"grade": grade,
 		"reverb": m.get("reverb", [0.3, 0.7, 0.1]),
 		"gi": 1.0,
 	}
@@ -139,6 +153,11 @@ func _process(dt: float) -> void:
 			var ts := smoothstep(0.3, 0.7, t)
 			target.sun_dir = (pr.sun_dir as Vector3).slerp(po.sun_dir, ts)
 			target.sun_e = float(target.sun_e) * (1.0 - 0.75 * sin(PI * clampf((t - 0.2) / 0.6, 0.0, 1.0)))
+	_update_cold()
+	if cold > 0.001:
+		target.amb_col = (target.amb_col as Color).lerp(COLD_AMB, cold)
+		target.amb_e = float(target.amb_e) * (1.0 + 0.6 * cold)
+		target.sun_col = (target.sun_col as Color).lerp(COLD_SUN, 0.8 * cold)
 	var k := 1.0 if _snap else 1.0 - exp(-dt * EASE)
 	_snap = false
 	cur = _mix(cur, target, k) if not cur.is_empty() else target
@@ -191,6 +210,19 @@ func _dark_fill(id: String, on: bool) -> void:
 		root.add_child(fill)
 	if fill:
 		fill.visible = on
+		fill.light_color = Color(0.62, 0.7, 1.0).lerp(COLD_FILL, cold)
+		fill.light_energy = 0.55 * (1.0 + 1.6 * cold)
+
+
+## The story's cold beat: the weight from the StoryCold omni (see `cold`); the grades switch with it.
+func _update_cold() -> void:
+	var m := Game.match_node
+	var n: OmniLight3D = m.world_root.get_node_or_null("StoryCold") as OmniLight3D if m and m.world_root else null
+	cold = clampf(n.light_energy / COLD_FULL, 0.0, 1.0) if n else 0.0
+	var on := cold > 0.05
+	if on != _cold_on:
+		_cold_on = on
+		refresh_moods()
 
 
 ## Snap to the target next frame (teleports, chapter starts).

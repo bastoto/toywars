@@ -1273,3 +1273,40 @@ func sc_script_mem(dev: Node) -> void:
 		keep.append(s)
 		var d := (Performance.get_monitor(Performance.MEMORY_STATIC) - before) / 1024.0
 		dev.log_line("SCRIPT MEM %s: %.0f KB%s" % [f, d, "" if s else " (failed to load)"])
+
+
+## The story's "cold" beat in the apartment (shot.ps1 -Scenario house_cold [-Low]): the living room with its
+## curtains shut and the lamp / TV off (ch.4, Lumen arrives), before and during StoryMood "cold"; then the
+## hallway at night for comparison.
+func sc_house_cold(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "living_room", "time_of_day": "golden"})
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 9999.0
+	var h: House = m.house
+	await dev.wait(3.0)
+	Interact.set_state("living_room.curtains", {"open": false})
+	Interact.set_state("living_room.light_switch", {"on": false})
+	Interact.set_state("living_room.tv", {"on": false})
+	var spot := h.marker("living_room.start")
+	_teleport_to(me.trooper, spot.origin)
+	rc.set_aim(spot.basis.get_euler().y + PI, -0.12)
+	await dev.wait(3.0)
+	await _house_shot(dev, "cold_0_dark_warm")
+	StoryMood.apply(m, "cold", 0.5)
+	await dev.wait(4.0)
+	dev.log_line("COLD weight %.2f, ambient %s, sun %s" % [h.light.cold, h.light.env.ambient_light_color, h.light.sun.light_color])
+	await _house_shot(dev, "cold_1_cold")
+	rc.set_aim(spot.basis.get_euler().y, -0.12)
+	await dev.wait(1.5)
+	await _house_shot(dev, "cold_2_cold_other_way")
+	StoryMood.apply(m, "normal", 0.5)
+	await dev.wait(4.0)
+	dev.log_line("COLD after normal: weight %.2f" % h.light.cold)
+	await _house_shot(dev, "cold_3_back")
+	h.set_time_of_day("night")
+	var hs := h.marker("hallway.start")
+	_teleport_to(me.trooper, hs.origin)
+	rc.set_aim(hs.basis.get_euler().y + PI, -0.12)
+	await dev.wait(5.0)
+	await _house_shot(dev, "cold_4_hallway_night")
