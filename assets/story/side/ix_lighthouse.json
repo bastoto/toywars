@@ -1,0 +1,153 @@
+{
+	"id": "ix_lighthouse",
+	"chapter": 3,
+	"room": "bathroom",
+	"auto": "chapter",
+	"after": "c3_tide",
+	"title": "Corkbeard's Lighthouse",
+	"title_fr": "Le phare de Barbe-Bouchon",
+	"desc": "Corkbeard says every proper harbour has a lighthouse. The bathroom has a light switch. He would like to make do.",
+	"desc_fr": "Barbe-Bouchon dit que tout port qui se respecte a un phare. La salle de bain a un interrupteur. Il veut bien s'en contenter.",
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "corkbeard",
+			"radius": 10,
+			"text": "Corkbeard wants a word about harbours",
+			"text_fr": "Barbe-Bouchon veut te parler de ports",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_lh_start",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "bathroom.light_switch",
+			"key": "on",
+			"op": "==",
+			"value": false,
+			"text": "Lights out over the harbour: switch the bathroom light off",
+			"text_fr": "Extinction des feux sur le port : éteins la lumière de la salle de bain",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bathroom.light_switch",
+					"patch": {
+						"on": true
+					}
+				}
+			],
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_lh_dark",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "possess",
+			"kind": "pirate",
+			"toy": "corkbeard",
+			"text": "Ride Corkbeard",
+			"text_fr": "Prends le contrôle de Barbe-Bouchon"
+		},
+		{
+			"type": "goto",
+			"kind": "pirate",
+			"marker": "bathroom.vanity_top",
+			"radius": 10,
+			"text": "Climb to the top of the vanity: the lighthouse",
+			"text_fr": "Monte en haut du meuble du lavabo : le phare",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_lh_top",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "bathroom.light_switch",
+			"key": "on",
+			"op": "==",
+			"value": true,
+			"text": "Now light the lighthouse",
+			"text_fr": "Maintenant, allume le phare",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_lh_done",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Ashore",
+			"text_fr": "À terre"
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_lighthouse"
+		}
+	],
+	"dialogue": {
+		"ix_lh_start": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "corkbeard",
+					"en": "Arr. A harbour with no lighthouse is just a puddle with ambitions. Douse the lights, matey, and we'll make one.",
+					"fr": "Arr. Un port sans phare, c'est juste une flaque qui a de l'ambition. Éteins les lumières, moussaillon, et on va en fabriquer un."
+				}
+			]
+		},
+		"ix_lh_dark": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Dark. Just the tap dripping and the blue from the window. It does feel like the sea at night.",
+					"fr": "Noir. Juste le robinet qui goutte et le bleu de la fenêtre. On se croirait vraiment sur la mer, la nuit."
+				}
+			]
+		},
+		"ix_lh_top": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "corkbeard",
+					"en": "Up here, see? Every boat in that bath steers by this spot. Grandpa Jules sailed the real sea, you know. Twenty years. Noa's got his compass in her drawer.",
+					"fr": "Là-haut, tu vois ? Chaque bateau de cette baignoire se guide sur cet endroit. Papi Jules a navigué sur la vraie mer, tu sais. Vingt ans. Noa a sa boussole dans son tiroir."
+				},
+				{
+					"who": "corkbeard",
+					"en": "He used to stand Noa on this very spot and say 'You're the lighthouse. Shine so I can find you.' Now hit the light, matey.",
+					"fr": "Il mettait Noa debout juste ici et il disait « C'est toi le phare. Brille, que je te retrouve. » Allez, allume, moussaillon."
+				}
+			]
+		},
+		"ix_lh_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "corkbeard",
+					"en": "There she shines. ...Arr. Something in me eye. A bit of soap. Pirates get a lot of soap in the eye.",
+					"fr": "La voilà qui brille. ... Arr. J'ai quelque chose dans l'œil. Un peu de savon. Les pirates prennent beaucoup de savon dans l'œil."
+				},
+				{
+					"who": "pip",
+					"en": "Of course, Captain.",
+					"fr": "Bien sûr, capitaine."
+				}
+			]
+		}
+	}
+}

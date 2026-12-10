@@ -9,6 +9,13 @@
 	"desc_fr": "La nuit d'avant la fin. Au camp, Bramble dit qu'il y a quelque chose dans le bureau de Noa que Pip devrait voir avant.",
 	"on_start": [
 		{
+			"do": "set_state",
+			"id": "bedroom.drawer_2",
+			"patch": {
+				"open": false
+			}
+		},
+		{
 			"do": "contents",
 			"id": "bedroom.drawer_2",
 			"item": "sticker:k_ix_moon"

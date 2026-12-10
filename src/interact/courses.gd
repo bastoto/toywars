@@ -34,7 +34,7 @@ const MARKERS := {
 		"ixc_climb_2": [-8, 21, 44],
 		"ixc_climb_3": [38, 29, -38],
 		"ixc_climb_4": [62, 67, 14],
-		"ixc_bounce_1": [-8, 0.5, 20],
+		"ixc_bounce_1": [6, 0.5, 18],
 		"ixc_bounce_2": [-53, 19, 20],
 		"ixc_bounce_3": [-53, 19, -4],
 		"ixc_bounce_4": [-8, 21, 44],
@@ -51,6 +51,7 @@ const MARKERS := {
 		"ixc_pip_desk": [30, 28.6, -33, 180],
 	},
 	"hallway": {
+		"ixc_hclimb_1": [0, 0.5, 14],
 		"ixc_lumen_wind": [-59, 83, -24.5, -90],
 		"ixc_c7climb_1": [-22, 32, -12],
 		"ixc_c7climb_2": [8, 44, 4],
@@ -67,6 +68,7 @@ const MARKERS := {
 		"ixc_counter_7": [45, 0.5, 30],
 		"ixc_counter_8": [0, 0.5, -20],
 		"ixc_launch_1": [-39.5, 42, -56],
+		"ixc_relay_1": [-32, 0.5, 22],
 	},
 	"living_room": {
 		"ixc_target_1": [-28, 0, 50],

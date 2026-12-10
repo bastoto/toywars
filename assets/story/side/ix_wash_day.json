@@ -85,5 +85,15 @@
 				}
 			]
 		}
-	}
+	},
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "bathroom.washing_machine",
+			"patch": {
+				"open": false,
+				"running": false
+			}
+		}
+	]
 }

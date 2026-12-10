@@ -109,8 +109,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "On the back: 'Jules and his last lantern. For Inès, so the dark is less dark.'",
-				"fr": "Au dos : « Jules et sa dernière lanterne. Pour Inès, pour que le noir soit moins noir. »"
+				"en": "On the back: 'Jules and his last lantern. For Noa, so the dark is less dark.'",
+				"fr": "Au dos : « Jules et sa dernière veilleuse. Pour Noa, pour que le noir soit moins noir. »"
 			},
 			{
 				"who": "pip",
@@ -409,8 +409,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Lumen was in the box, still. Grandpa was building him for her birthday. He never got to finish.",
-				"fr": "Lumen était encore dans sa boîte. Papi le fabriquait pour son anniversaire. Il n'a jamais pu finir."
+				"en": "Lumen was in the box, still. Grandpa was building her for Noa's birthday. He never got to finish.",
+				"fr": "Lumen était encore dans sa boîte. Papi la fabriquait pour l'anniversaire de Noa. Il n'a jamais pu finir."
 			}
 		]
 	},
@@ -469,8 +469,8 @@
 		"lines": [
 			{
 				"who": "brick",
-				"en": "They're over the armrest! The lamp's flickering. He's watching through them.",
-				"fr": "Ils passent l'accoudoir ! La lampe clignote. Il regarde à travers eux."
+				"en": "They're over the armrest! The lamp's flickering. She's watching through them.",
+				"fr": "Ils passent l'accoudoir ! La lampe clignote. Elle regarde à travers eux."
 			}
 		]
 	},
@@ -636,6 +636,161 @@
 				"who": "bramble",
 				"en": "Grandpa's station. Old songs, the ones he whistled while he worked.",
 				"fr": "La station de Papi. De vieilles chansons, celles qu'il sifflait en travaillant."
+			}
+		]
+	},
+	"c4_static_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "brick",
+				"en": "The TV's on. Nobody touched it. Grey snow on the screen and... they're coming out of the basket again.",
+				"fr": "La télé s'est allumée. Personne n'y a touché. De la neige grise sur l'écran et... ils ressortent du panier."
+			},
+			{
+				"who": "bramble",
+				"en": "She's using the screen as a window. Don't let them reach it.",
+				"fr": "Elle se sert de l'écran comme d'une fenêtre. Ne les laisse pas l'atteindre."
+			}
+		]
+	},
+	"c4_static_fox": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "The static cleared. Channel four. The fox... the Dimmed ones stopped to look at it!",
+				"fr": "La neige a disparu. Chaîne quatre. Le renard... les assombris se sont arrêtés pour le regarder !"
+			}
+		]
+	},
+	"c4_static_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "They stopped fighting when the fox came on. Like they remembered something.",
+				"fr": "Ils ont arrêté de se battre quand le renard est apparu. Comme s'ils se souvenaient de quelque chose."
+			},
+			{
+				"who": "bramble",
+				"en": "Lumen remembers it too. Somewhere in there, she's still the light Grandpa meant.",
+				"fr": "Lumen s'en souvient aussi. Quelque part là-dedans, elle est encore la lumière que Papi voulait."
+			}
+		]
+	},
+	"c4_window_talk": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "So this is it. The storm window. You can see the whole street from up here.",
+				"fr": "Alors c'est elle. La fenêtre de l'orage. On voit toute la rue d'ici."
+			},
+			{
+				"who": "skylark",
+				"en": "Noa pressed her nose to the glass and counted the lightning. Grandpa counted the seconds after, to tell her how far away it was.",
+				"fr": "Noa collait son nez à la vitre et comptait les éclairs. Papi comptait les secondes après, pour lui dire à quelle distance c'était."
+			},
+			{
+				"who": "pip",
+				"en": "And every time, it was further away.",
+				"fr": "Et à chaque fois, c'était plus loin."
+			},
+			{
+				"who": "skylark",
+				"en": "That's the trick, isn't it. Counting until it's far.",
+				"fr": "C'est ça le truc, hein. Compter jusqu'à ce que ce soit loin."
+			}
+		]
+	},
+	"c4_lullaby_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "One, five, six, three. He played it at bedtime on the old piano. Noa called it 'the sleepy song'.",
+				"fr": "Un, cinq, six, trois. Il la jouait au coucher sur le vieux piano. Noa l'appelait « la chanson qui endort »."
+			}
+		]
+	},
+	"c4_lullaby_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "...That's it. That's the sleepy song.",
+				"fr": "... C'est ça. C'est la chanson qui endort."
+			},
+			{
+				"who": "pip",
+				"en": "The piano bench creaked when the last note rang. Like something inside it woke up.",
+				"fr": "Le banc du piano a craqué quand la dernière note a sonné. Comme si quelque chose dedans s'était réveillé."
+			},
+			{
+				"who": "bramble",
+				"en": "The letter. He put the letter in there. I'm sure of it now.",
+				"fr": "La lettre. Il a mis la lettre là-dedans. J'en suis sûr maintenant."
+			}
+		]
+	},
+	"c4_x_lightning": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "A sticker of a lightning bolt with a smiley face. Noa decided storms were friendly after that night.",
+				"fr": "Un autocollant d'éclair avec un sourire. Noa a décidé que les orages étaient gentils après cette nuit-là."
+			}
+		]
+	},
+	"c4_x_lamp": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "One of ours, flattened in a lamp catalogue. Grandpa circled a moon lamp on that page.",
+				"fr": "Un des nôtres, aplati dans un catalogue de lampes. Papi a entouré une lampe-lune sur cette page."
+			}
+		]
+	},
+	"c4_x_fire": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Grandpa kept a matchbox on the mantel with 'IN CASE OF STORMS' written on it. Still full.",
+				"fr": "Papi gardait une boîte d'allumettes sur la cheminée marquée « EN CAS D'ORAGE ». Toujours pleine."
+			}
+		]
+	},
+	"c4_basket_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Shoved. Opening to the wall. Nothing gets out of there now without asking.",
+				"fr": "Poussé. Ouverture contre le mur. Plus rien ne sort de là sans demander."
+			},
+			{
+				"who": "bramble",
+				"en": "Inside it's just toys, Pip. Old ones. Waiting to be wanted.",
+				"fr": "Dedans, ce ne sont que des jouets, Pip. Des vieux. Qui attendent qu'on les veuille."
+			}
+		]
+	},
+	"c4_piano_photo": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "A photo, face down. Noa on Grandpa's shoulders, holding a paper moon on a stick.",
+				"fr": "Une photo, à l'envers. Noa sur les épaules de Papi, qui tient une lune en papier au bout d'un bâton."
+			},
+			{
+				"who": "skylark",
+				"en": "Somebody turned it over. Too sad to look at, maybe. I'll stand it up again.",
+				"fr": "Quelqu'un l'a retournée. Trop triste à regarder, peut-être. Je vais la remettre debout."
 			}
 		]
 	}

@@ -386,31 +386,6 @@
 			}
 		]
 	},
-	"c2_phone": {
-		"mode": "scene",
-		"lines": [
-			{
-				"who": "radio",
-				"en": "Beep. One new message.",
-				"fr": "Bip. Un nouveau message."
-			},
-			{
-				"who": "radio",
-				"en": "Hi, it's Mum. Sam, don't forget: Grandpa's lantern is in the storage box on top of the hall cabinet. I'll find it a proper place after the party, promise.",
-				"fr": "Coucou, c'est Maman. Sam, n'oublie pas : la lanterne de Papi est dans le carton tout en haut de la commode du couloir. Je lui trouverai une vraie place après la fête, promis."
-			},
-			{
-				"who": "radio",
-				"en": "And Noa's star projector is hidden in our wardrobe. Don't let her see it! Bye. Beep.",
-				"fr": "Et le projecteur d'étoiles de Noa est caché dans notre armoire. Qu'elle ne le voie pas ! Bisous. Bip."
-			},
-			{
-				"who": "pip",
-				"en": "Grandpa's lantern. In a box. On top of the cabinet...",
-				"fr": "La lanterne de Papi. Dans un carton. Tout en haut de la commode..."
-			}
-		]
-	},
 	"c2_parts_intro": {
 		"mode": "scene",
 		"lines": [
@@ -486,8 +461,13 @@
 			},
 			{
 				"who": "grandma",
-				"en": "And... Jules's lantern. It's in the storage box in the hall, I think. He'd want her to have it. Finished or not.",
-				"fr": "Et... la veilleuse de Jules. Elle est dans la boîte de rangement du couloir, je crois. Il voudrait qu'elle l'ait. Finie ou pas."
+				"en": "And... Jules's lantern. It's in the storage box on top of the hall cabinet. He'd want her to have it. Finished or not.",
+				"fr": "Et... la veilleuse de Jules. Elle est dans la boîte de rangement, en haut de la commode du couloir. Il voudrait qu'elle l'ait. Finie ou pas."
+			},
+			{
+				"who": "grandma",
+				"en": "Oh, and Noa's star projector is hidden in your wardrobe. Don't let her see it! Bye, darlings.",
+				"fr": "Ah, et le projecteur d'étoiles de Noa est caché dans votre armoire. Qu'elle ne le voie pas ! Bisous, mes chéris."
 			},
 			{
 				"who": "seven",
@@ -663,6 +643,141 @@
 				"who": "pip",
 				"en": "Grandma's cookie tray is still in here. Burnt at one corner, every time, she says. On purpose, for Grandpa.",
 				"fr": "La plaque à biscuits de Mamie est toujours là. Brûlée dans un coin, à chaque fois, dit-elle. Exprès, pour Papi."
+			}
+		]
+	},
+	"c2_dishes_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "sarge",
+				"en": "Radio check, Private. Three of my men fell from the table at lunch. They're under there. Mum's feet are not.",
+				"fr": "Contrôle radio, soldat. Trois de mes hommes sont tombés de la table au déjeuner. Ils sont là-dessous. Les pieds de Maman, non."
+			},
+			{
+				"who": "pip",
+				"en": "Leg to leg, then. Like stepping stones.",
+				"fr": "De pied de table en pied de table, alors. Comme des pierres de gué."
+			}
+		]
+	},
+	"c2_dishes_1": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "One! He's sticky. Jam, I think.",
+				"fr": "Un ! Il colle. De la confiture, je crois."
+			}
+		]
+	},
+	"c2_dishes_2": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Two. This one's been chewed. Not by Gobble. By a baby, long ago.",
+				"fr": "Deux. Celui-là a été mâchouillé. Pas par Gobble. Par un bébé, il y a longtemps."
+			}
+		]
+	},
+	"c2_dishes_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Three. All home.",
+				"fr": "Trois. Tous rentrés."
+			},
+			{
+				"who": "sarge",
+				"en": "Good work. The camp has a kitchen squad now. They'll want a flag.",
+				"fr": "Beau travail. Le camp a une escouade cuisine, maintenant. Ils vont vouloir un drapeau."
+			}
+		]
+	},
+	"c2_orch_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Every morning: the radio, then click, then pop, then ping. The family's song. I used to keep time with my key.",
+				"fr": "Chaque matin : la radio, puis clic, puis pop, puis ding. La chanson de la famille. Je battais la mesure avec ma clé."
+			},
+			{
+				"who": "pip",
+				"en": "Then let's play it for you.",
+				"fr": "Alors jouons-la pour toi."
+			}
+		]
+	},
+	"c2_orch_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Click. Pop. Ping. ...Yes. That is the sound of everyone being home.",
+				"fr": "Clic. Pop. Ding. ... Oui. C'est le bruit de tout le monde à la maison."
+			},
+			{
+				"who": "seven",
+				"en": "There is a gear behind the radio, Pip. I always heard it rattle. I never knew what it was.",
+				"fr": "Il y a un engrenage derrière la radio, Pip. Je l'entendais toujours cliqueter. Je n'ai jamais su ce que c'était."
+			}
+		]
+	},
+	"c2_x_apron": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Grandpa's apron, folded. 'CHIEF TASTER' on the pocket. Noa sewed the letters. Crooked.",
+				"fr": "Le tablier de Papi, plié. « GOÛTEUR EN CHEF » sur la poche. Noa a cousu les lettres. De travers."
+			}
+		]
+	},
+	"c2_x_ice": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "An ice tray shaped like stars. Grandpa made them for hot days. One star is missing: someone ate it.",
+				"fr": "Un bac à glaçons en forme d'étoiles. Papi en faisait les jours de chaleur. Il manque une étoile : quelqu'un l'a mangée."
+			}
+		]
+	},
+	"c2_lap_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "dash",
+				"en": "The runner is a TRACK, Pip. Straight, bend, straight, bend. I've been looking at it for three years.",
+				"fr": "Le tapis est un CIRCUIT, Pip. Ligne droite, virage, ligne droite, virage. Ça fait trois ans que je le regarde."
+			}
+		]
+	},
+	"c2_lap_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "dash",
+				"en": "NEW HALLWAY RECORD. It's the only hallway record. It's still a record.",
+				"fr": "NOUVEAU RECORD DU COULOIR. C'est le seul record du couloir. Ça reste un record."
+			}
+		]
+	},
+	"c2_radiator": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Warm. All of my springs are warm. I had forgotten the difference between still and frozen.",
+				"fr": "Chaud. Tous mes ressorts sont chauds. J'avais oublié la différence entre immobile et gelé."
+			},
+			{
+				"who": "pip",
+				"en": "Something's wedged behind the radiator valve. Brass.",
+				"fr": "Quelque chose est coincé derrière la vanne du radiateur. En laiton."
 			}
 		]
 	}

@@ -77,5 +77,19 @@
 			]
 		}
 	},
-	"after": "c3_tide"
+	"after": "c3_tide",
+	"toys": [
+		{
+			"id": "ix_free_bath_catwalk",
+			"type": "doll",
+			"name": "Coco",
+			"marker": "bathroom.ixc_catwalk_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

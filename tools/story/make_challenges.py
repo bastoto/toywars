@@ -127,7 +127,7 @@ table.append(challenge("ix_ch_bath_smash", 3, "bathroom", "c3_tide", "dino", RID
     [L("gobble", "Inès says: tidy the bathroom. I say: what if it's tidy when there are no piles left? ...Because I stepped on them.", "Maman dit : range la salle de bain. Moi je dis : et si c'était rangé quand il n'y a plus de tas ? ... Parce que je les ai piétinés.")],
     [L("gobble", "All tidy. Everything is on the floor, so nothing can fall off anything. That's science.", "Tout est rangé. Tout est par terre, donc plus rien ne peut tomber. C'est de la science.")], radius=8, overhead=3))
 # Bramble's bounce (teddy, ch1): heavy toy, high jumps
-cps = course("bedroom", "bounce", [(-8, 0.5, 20), (-53, 19, 20), (-53, 19, -4), (-8, 21, 44), (6, 0.5, 6), (-30, 0.5, 30)])
+cps = course("bedroom", "bounce", [(6, 0.5, 18), (-53, 19, 20), (-53, 19, -4), (-8, 21, 44), (6, 0.5, 6), (-30, 0.5, 30)])
 table.append(challenge("ix_ch_bed_bounce", 1, "bedroom", "c1_eye", "teddy", RIDE.get("teddy", ("Ride Bramble", "Prends le contrôle de Bramble")),
     "Bramble's Bounce", "Les rebonds de Bramble", "The bed is a trampoline if you're heavy enough. Bramble is exactly heavy enough.",
     "Le lit devient un trampoline quand on est assez lourd. Bramble est exactement assez lourd.",
@@ -165,7 +165,9 @@ table.append(challenge("ix_ch_kit_launch", 2, "kitchen", "c2_seven", "robot", RI
     cps, "Climb on the toaster, push the lever, land on top of the fridge", "Monte sur le grille-pain, baisse la manette, atterris sur le frigo",
     [L("seven", "Launch angle: nearly vertical. Steering in the air: required. Probability of landing on the fridge: high. Probability of landing in the sink: also high.", "Angle de lancement : presque vertical. Pilotage en vol : obligatoire. Probabilité d'atterrir sur le frigo : élevée. Probabilité d'atterrir dans l'évier : élevée aussi.")],
     [L("seven", "Landed. I will now update the probability of the sink to 'lower'. Thank you for your service to science.", "Atterri. Je mets à jour la probabilité de l'évier : « plus basse ». Merci pour ton service rendu à la science.")], radius=7, overhead=8))
-cps = ["kitchen.pet_corner", "kitchen.cat_flap", "living_room.cat_flap", "living_room.under_sofa", "living_room.cat_flap", "kitchen.cat_flap", "kitchen.pet_corner"]
+# start / finish on clear floor beside the bowls (kitchen.pet_corner itself is inside the dog bed)
+rs = course("kitchen", "relay", [(-32, 0.5, 22)])
+cps = rs + ["kitchen.cat_flap", "living_room.cat_flap", "living_room.under_sofa", "living_room.cat_flap", "kitchen.cat_flap"] + rs
 table.append(challenge("ix_ch_flap_relay", 4, "kitchen", "c4_tv", "", None,
     "Cat Flap Relay", "Le relais de la chatière", "Biscotte's route: food bowl, cat flap, under the sofa and back. Biscotte does it in four seconds. You won't.",
     "L'itinéraire de Biscotte : la gamelle, la chatière, sous le canapé, et retour. Biscotte le fait en quatre secondes. Pas toi.",
@@ -262,7 +264,8 @@ write({"id": "ix_ch_liv_scale", "chapter": 4, "room": "living_room", "auto": "ch
 table.append(("ix_ch_liv_scale", pmed))
 
 # --- hallway ---------------------------------------------------------------------------------------------
-cps = ["hallway.shoe_rack", "hallway.radiator_top", "hallway.hall_cabinet_top", "hallway.storage_box"]
+# start on the floor in front of the shoe rack (hallway.shoe_rack is on top of it, inside its collider)
+cps = course("hallway", "hclimb", [(0, 0.5, 14)]) + ["hallway.shoe_rack", "hallway.radiator_top", "hallway.hall_cabinet_top", "hallway.storage_box"]
 table.append(challenge("ix_ch_hall_climb", 2, "hallway", "c2_hall", "monkey", RIDE["monkey"],
     "The Cabinet Ascent", "L'ascension du buffet", "Shoe rack, radiator, the top of the hall cabinet and the STORAGE box. Lumen's shelf, climbed for fun.",
     "Le range-chaussures, le radiateur, le haut du buffet de l'entrée et la boîte RANGEMENT. L'étagère de Lumen, escaladée pour le plaisir.",
@@ -308,3 +311,21 @@ with open(os.path.join(ROOT, "src", "interact", "courses.gd"), "w", encoding="ut
 for cid, med in table:
     print("%-22s gold %3s  silver %3s  bronze %3s" % (cid, med["gold"], med["silver"], med["bronze"]))
 print(len(table), "challenges")
+
+# --- free play (after THE END): every challenge brings its own toy, so it can be retried with no chapter cast.
+# The toy has "after": "c7_key", so it only appears once the story is over (in the story, the chapter's own
+# friend is the one you ride).
+FRIEND = {"teddy": "Bramble", "racer": "Dash", "monkey": "Clash", "robot": "Seven", "dino": "Gobble", "doll": "Coco",
+          "pirate": "Corkbeard", "plane": "Skylark", "tank": "Brick", "ninja": "Hush", "knight": "Sir Wobblesworth"}
+for cid, _med in table:
+    p = os.path.join(SIDE, cid + ".json")
+    with open(p, encoding="utf-8") as f:
+        q = json.load(f)
+    kinds = [o["kind"] for o in q["objectives"] if o.get("type") == "possess" and o.get("kind")]
+    if not kinds or not q.get("start"):
+        continue
+    q["toys"] = [t for t in q.get("toys", []) if not str(t.get("id", "")).startswith("ix_free_")] + [
+        {"id": "ix_free_" + cid[6:], "type": kinds[0], "name": FRIEND.get(kinds[0], kinds[0]), "marker": q["start"],
+         "offset": [6, 0, 0], "after": "c7_key"}]
+    write(q)
+print("free-play toys added")

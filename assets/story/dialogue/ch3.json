@@ -525,5 +525,175 @@
 				"fr": "Le blaireau de Papi, toujours là. Personne n'a eu le cœur de le jeter."
 			}
 		]
+	},
+	"c3_spin_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "I want to go IN. Where the sock was. I want to be the thing in the machine that isn't scared.",
+				"fr": "Je veux entrer DEDANS. Là où était la chaussette. Je veux être le truc dans la machine qui n'a pas peur."
+			},
+			{
+				"who": "coco",
+				"en": "Gentle setting, darling. We're brave, not laundry.",
+				"fr": "Programme doux, mon chou. On est courageux, pas du linge."
+			}
+		]
+	},
+	"c3_spin_ride": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "WHEEEEE. Round and round and ROUND. I'm the monster now! A HAPPY monster!",
+				"fr": "OUIIIIII. On tourne et on tourne et on TOURNE. C'est moi le monstre maintenant ! Un monstre CONTENT !"
+			},
+			{
+				"who": "pip",
+				"en": "He's laughing. I didn't know dinosaurs laughed.",
+				"fr": "Il rit. Je ne savais pas que les dinosaures riaient."
+			},
+			{
+				"who": "coco",
+				"en": "Everyone laughs, sweetie, once the scary thing goes round enough times.",
+				"fr": "Tout le monde rit, mon cœur, quand la chose qui fait peur a fait assez de tours."
+			}
+		]
+	},
+	"c3_crew_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Bosun Bob. Little Lou. The Cork With No Name. Scattered by the squall. A captain counts his crew, matey.",
+				"fr": "Le maître d'équipage Bob. Petite Lou. Le Bouchon Sans Nom. Dispersés par le grain. Un capitaine compte son équipage, moussaillon."
+			}
+		]
+	},
+	"c3_crew_1": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Bosun Bob! Bobbing, as ever.",
+				"fr": "Le maître Bob ! Toujours à flot."
+			}
+		]
+	},
+	"c3_crew_2": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Little Lou, hiding under the soap. Clever girl.",
+				"fr": "Petite Lou, cachée sous le savon. Maline."
+			}
+		]
+	},
+	"c3_crew_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "And the Cork With No Name. Clinging to a brass thing on the chain. What's that, then?",
+				"fr": "Et le Bouchon Sans Nom. Accroché à un truc en laiton sur la chaînette. Qu'est-ce que c'est, ça ?"
+			},
+			{
+				"who": "pip",
+				"en": "A gear. With a tiny compass rose scratched on it.",
+				"fr": "Un engrenage. Avec une petite rose des vents gravée dessus."
+			},
+			{
+				"who": "corkbeard",
+				"en": "Then he's named. Compass. Welcome aboard, Compass.",
+				"fr": "Alors il a un nom. Boussole. Bienvenue à bord, Boussole."
+			}
+		]
+	},
+	"c3_x_dial": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Grandma's handwriting on tape by the dial: 'WOOL = COLD. JULES.' Someone shrank a jumper once.",
+				"fr": "L'écriture de Mamie sur un scotch près du bouton : « LAINE = FROID. JULES. » Quelqu'un a fait rétrécir un pull, un jour."
+			}
+		]
+	},
+	"c3_derby_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "A race, ye yellow rascals! Round the corners, first to the middle! ...They're not moving. Cowards. Or ducks.",
+				"fr": "Une course, bande de jaunes ! Les quatre coins, premier au milieu ! ... Ils ne bougent pas. Des lâches. Ou des canards."
+			}
+		]
+	},
+	"c3_derby_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Victory! Against no one! The sweetest kind!",
+				"fr": "Victoire ! Contre personne ! La plus douce de toutes !"
+			},
+			{
+				"who": "gobble",
+				"en": "I was cheering for the ducks. Sorry. They looked so calm.",
+				"fr": "J'encourageais les canards. Pardon. Ils avaient l'air si calmes."
+			}
+		]
+	},
+	"c3_x_flush": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "The flush handle has a sticker: 'GENTLY'. Grandpa fixed it four times.",
+				"fr": "La poignée de la chasse a une étiquette : « DOUCEMENT ». Papi l'a réparée quatre fois."
+			}
+		]
+	},
+	"c3_x_plug": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "The plug chain is made of old keys threaded together. Every key to every house the family ever lived in.",
+				"fr": "La chaînette de la bonde est faite de vieilles clés enfilées. Chaque clé de chaque maison où la famille a vécu."
+			}
+		]
+	},
+	"c3_lap_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "gobble",
+				"en": "I ran! Past the bath! Past the WASHING MACHINE! I waved at it!",
+				"fr": "J'ai couru ! Devant la baignoire ! Devant la MACHINE À LAVER ! Je lui ai fait coucou !"
+			}
+		]
+	},
+	"c3_portrait": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Hold still, darling. Toothpaste on a tissue: a dinosaur, chin up, very brave.",
+				"fr": "Ne bouge pas, mon chou. Du dentifrice sur un mouchoir : un dinosaure, menton levé, très courageux."
+			},
+			{
+				"who": "gobble",
+				"en": "Is that me? I look... big.",
+				"fr": "C'est moi ? J'ai l'air... grand."
+			},
+			{
+				"who": "coco",
+				"en": "You are, sweetie. You just never stood still long enough to notice.",
+				"fr": "Tu l'es, mon cœur. Tu ne t'es juste jamais arrêté assez longtemps pour le voir."
+			}
+		]
 	}
 }

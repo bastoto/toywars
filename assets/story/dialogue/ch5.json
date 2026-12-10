@@ -249,13 +249,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "I'm too big for the duct, Pip. I'll walk out by the door, slowly, like a bear. You go the quiet way.",
-				"fr": "Je suis trop gros pour le conduit, Pip. Je sors par la porte, doucement, comme un ours. Toi, prends le chemin discret."
-			},
-			{
-				"who": "pip",
-				"en": "Kitchen, then the cat flap. Meet you in the living room. Over.",
-				"fr": "La cuisine, puis la chatière. On se retrouve au salon. À toi."
+				"en": "I'm too big for the duct, Pip. Stay in me a little longer? My legs are made of wet towel. Out by the door, slowly, like a bear.",
+				"fr": "Je suis trop gros pour le conduit, Pip. Reste encore un peu en moi ? J'ai les jambes en serviette mouillée. Par la porte, doucement, comme un ours."
 			}
 		]
 	},
@@ -269,23 +264,23 @@
 			},
 			{
 				"who": "hush",
-				"en": "There. The real moon. Every night Lumen turns his face to this window.",
+				"en": "There. The real moon. Every night Lumen turns her face to this window.",
 				"fr": "Là. La vraie lune. Chaque nuit, Lumen tourne son visage vers cette fenêtre."
 			},
 			{
 				"who": "pip",
-				"en": "He's not angry. He's... homesick? For something he never had.",
-				"fr": "Il n'est pas en colère. Il a... le mal du pays ? De quelque chose qu'il n'a jamais eu."
+				"en": "She's not angry. She's... homesick? For something she never had.",
+				"fr": "Elle n'est pas en colère. Elle a... le mal du pays ? De quelque chose qu'elle n'a jamais eu."
 			},
 			{
 				"who": "hush",
-				"en": "He was made to be a moon for one little girl. Nobody finished telling him how.",
-				"fr": "Il a été fait pour être la lune d'une petite fille. Personne n'a fini de lui expliquer comment."
+				"en": "She was made to be a moon for one little girl. Nobody finished telling her how.",
+				"fr": "Elle a été faite pour être la lune d'une petite fille. Personne n'a fini de lui expliquer comment."
 			},
 			{
 				"who": "pip",
-				"en": "Then maybe we don't fight him. Maybe we finish the job.",
-				"fr": "Alors on ne le combat peut-être pas. On finit peut-être le travail."
+				"en": "Then maybe we don't fight her. Maybe we finish the job.",
+				"fr": "Alors on ne la combat peut-être pas. On finit peut-être le travail."
 			}
 		]
 	},
@@ -306,6 +301,31 @@
 				"who": "bramble",
 				"en": "I know. That's why it counts.",
 				"fr": "Je sais. C'est pour ça que ça compte."
+			},
+			{
+				"who": "pip",
+				"en": "Bramble... when I gave you the spark, something went with it. I can't remember the smell of the toy shop any more. Is that bad?",
+				"fr": "Bramble... quand je t'ai donné l'étincelle, quelque chose est parti avec. Je ne me souviens plus de l'odeur du magasin de jouets. C'est grave ?"
+			},
+			{
+				"who": "bramble",
+				"en": "Mmm. You gave me a bit of where you came from. So now you have to keep a bit of where you are. This fire. This rug. Us.",
+				"fr": "Mmm. Tu m'as donné un peu d'où tu viens. Alors maintenant, il faut garder un peu d'où tu es. Ce feu. Ce tapis. Nous."
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Hush is sitting with his back to us, facing the dark. Keeping watch. ...He does that every night, doesn't he?",
+				"fr": "Chut est assis dos à nous, face au noir. Il monte la garde. ... Il fait ça toutes les nuits, hein ?"
+			},
+			{
+				"who": "bramble",
+				"en": "Every night for four years. Nobody ever asked him to. Mmm.",
+				"fr": "Toutes les nuits depuis quatre ans. Personne ne le lui a jamais demandé. Mmm."
 			}
 		]
 	},
@@ -351,6 +371,391 @@
 				"who": "hush",
 				"en": "A jam jar with a torch taped inside. The first moon.",
 				"fr": "Un pot de confiture avec une lampe scotchée dedans. La première lune."
+			}
+		]
+	},
+	"c5_lesson1": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Footsteps. Big ones. Slippers. ...It's Sam. He's up for a glass of water, eyes half shut.",
+				"fr": "Des pas. Des grands. Des chaussons. ... C'est Sam. Il s'est levé pour un verre d'eau, les yeux à moitié fermés."
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Hush just... stopped. Mid-step. One foot in the air. Like a photo of a ninja.",
+				"fr": "Chut vient de... s'arrêter. En plein pas. Un pied en l'air. Comme une photo de ninja."
+			},
+			{
+				"who": "pip",
+				"en": "Right. Lesson one: a grown-up only sees what moves. Freeze in cover when he comes. Move when he's gone.",
+				"fr": "D'accord. Première leçon : un grand ne voit que ce qui bouge. Fige-toi à couvert quand il arrive. Bouge quand il est passé."
+			}
+		]
+	},
+	"c5_sam_done": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "He walked right past me. He said 'night, soldier' in his sleep. ...Does that count as being seen?",
+				"fr": "Il est passé juste à côté de moi. Il a dit « bonne nuit, soldat » en dormant. ... Ça compte comme être vu ?"
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			}
+		]
+	},
+	"c5_lesson2": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Kitchen light's on. Sam forgot it. Hush is pointing at the switch, then at me, then at the switch.",
+				"fr": "La lumière de la cuisine est allumée. Sam l'a oubliée. Chut montre l'interrupteur, puis moi, puis l'interrupteur."
+			},
+			{
+				"who": "pip",
+				"en": "Lesson two: you don't wait for the dark. You make it.",
+				"fr": "Deuxième leçon : on n'attend pas le noir. On le fabrique."
+			}
+		]
+	},
+	"c5_kdark": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Click. Just the fridge hum and the blue clock on the oven. And two shapes by the table, glowing cold. They didn't notice the light go. They're looking for light, not for us.",
+				"fr": "Clic. Juste le ronron du frigo et l'horloge bleue du four. Et deux formes près de la table, qui brillent froid. Ils n'ont pas remarqué la lumière s'éteindre. Ils cherchent de la lumière, pas nous."
+			}
+		]
+	},
+	"c5_drum": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The washing machine. Round and round. And in the glass... a paw. A brown ear. A face going past, every turn.",
+				"fr": "La machine à laver. Elle tourne et tourne. Et dans le hublot... une patte. Une oreille marron. Un visage qui passe, à chaque tour."
+			},
+			{
+				"who": "pip",
+				"en": "Bramble. BRAMBLE! It's me! I'm here!",
+				"fr": "Bramble. BRAMBLE ! C'est moi ! Je suis là !"
+			},
+			{
+				"who": "pip",
+				"en": "...He can't hear me. Or he can't answer. His walkie light is off.",
+				"fr": "... Il ne m'entend pas. Ou il ne peut pas répondre. La lumière de son talkie est éteinte."
+			}
+		]
+	},
+	"c5_spin": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Hold on, Bramble. Every time you come past, I'll be right here. Every single time.",
+				"fr": "Tiens bon, Bramble. Chaque fois que tu passes, je serai là. À chaque fois."
+			}
+		]
+	},
+	"c5_spin2": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The drum's slowing down. Twenty turns. Ten. His ear's against the glass. ...Is that his walkie? A crackle. Just one.",
+				"fr": "Le tambour ralentit. Vingt tours. Dix. Son oreille est contre le hublot. ... C'est son talkie ? Un grésillement. Un seul."
+			}
+		]
+	},
+	"c5_why": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Bramble, how did you end up in the wash?",
+				"fr": "Bramble, comment tu t'es retrouvé dans la machine ?"
+			},
+			{
+				"who": "bramble",
+				"en": "Théo was sick on me. At dinner. Inès said 'oh, Bramble', very sadly, and picked me up by the ear, and I knew.",
+				"fr": "Théo a été malade sur moi. Au dîner. Inès a dit « oh, Bramble », très tristement, elle m'a pris par l'oreille, et j'ai su."
+			},
+			{
+				"who": "bramble",
+				"en": "It's not the water. It's not the spinning. It's that you come out smelling of soap, of somebody else's house. And you're scared she won't know you.",
+				"fr": "Ce n'est pas l'eau. Ce n'est pas le tambour. C'est qu'on en ressort avec l'odeur du savon, l'odeur d'une autre maison. Et on a peur qu'elle ne nous reconnaisse pas."
+			},
+			{
+				"who": "bramble",
+				"en": "And then the cold came in, through the glass. Blue. It said 'nobody's coming. They'll forget you in here.' And for a while... I believed it.",
+				"fr": "Et puis le froid est entré, à travers le hublot. Bleu. Il disait « personne ne viendra. Ils t'oublieront là-dedans. » Et pendant un moment... je l'ai cru."
+			},
+			{
+				"who": "pip",
+				"en": "I came.",
+				"fr": "Je suis venu."
+			},
+			{
+				"who": "bramble",
+				"en": "You came. Every time I went round, there you were, in the glass. Small and green and shouting. Best thing I ever saw.",
+				"fr": "Tu es venu. À chaque tour, tu étais là, dans le hublot. Petit, vert, en train de crier. La plus belle chose que j'aie jamais vue."
+			}
+		]
+	},
+	"c5_cat2": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Biscotte. Sitting in front of the kitchen door, tail going like a metronome.",
+				"fr": "Biscotte. Assise devant la porte de la cuisine, la queue qui bat comme un métronome."
+			},
+			{
+				"who": "bramble",
+				"en": "She sleeps on me, you know. When nobody's looking. Mmm. That doesn't mean she won't bat me across the floor.",
+				"fr": "Elle dort sur moi, tu sais. Quand personne ne regarde. Mmm. Ça ne veut pas dire qu'elle ne va pas me faire glisser à coups de patte."
+			},
+			{
+				"who": "pip",
+				"en": "Same as Sam. She sees what moves. Freeze when she looks.",
+				"fr": "Comme Sam. Elle voit ce qui bouge. On se fige quand elle regarde."
+			}
+		]
+	},
+	"c5_cat2_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "She sniffed me. She sniffed me and walked away. ...I smell of soap. She didn't know me.",
+				"fr": "Elle m'a reniflé. Elle m'a reniflé et elle est partie. ... Je sens le savon. Elle ne m'a pas reconnu."
+			},
+			{
+				"who": "pip",
+				"en": "She'll know you tomorrow. Tonight, not being known is the best thing that could happen to us.",
+				"fr": "Elle te reconnaîtra demain. Ce soir, ne pas être reconnu, c'est ce qui pouvait nous arriver de mieux."
+			}
+		]
+	},
+	"c5_jar_hint": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Hush is pointing at the top cupboard. Then at Bramble. Then at his own heart. That's a lot of pointing.",
+				"fr": "Chut montre le placard du haut. Puis Bramble. Puis son propre cœur. Ça fait beaucoup de choses montrées."
+			}
+		]
+	},
+	"c5_jar_story": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Behind the flour: an old jam jar. A little torch taped inside, with brown tape. A paper moon glued on the glass.",
+				"fr": "Derrière la farine : un vieux pot de confiture. Une petite lampe de poche scotchée dedans, avec du scotch marron. Une lune en papier collée sur le verre."
+			},
+			{
+				"who": "bramble",
+				"en": "Mmm. I know that jar. That's the first moon. Before Lumen. Grandpa made it for Inès the night of the storm, from the pantry, in five minutes, because she was crying.",
+				"fr": "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen. Papi l'a faite pour Inès la nuit de l'orage, avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."
+			},
+			{
+				"who": "bramble",
+				"en": "It worked so well he went out the next week and bought a real one. A brass moon with a winding key.",
+				"fr": "Ça a si bien marché qu'il est allé en acheter une vraie la semaine d'après. Une lune en laiton avec une clé à remonter."
+			},
+			{
+				"who": "pip",
+				"en": "Lumen.",
+				"fr": "Lumen."
+			},
+			{
+				"who": "hush",
+				"en": "...Kept.",
+				"fr": "... Gardé."
+			},
+			{
+				"who": "bramble",
+				"en": "Nobody throws anything away in this family, Pip. Not jars, not lamps, not bears who smell of soap. Mmm. Hush keeps this one safe. I think he's been waiting for someone to show it to.",
+				"fr": "Dans cette famille, on ne jette rien, Pip. Ni les pots, ni les lampes, ni les ours qui sentent le savon. Mmm. Chut garde celui-là en sécurité. Je crois qu'il attendait quelqu'un à qui le montrer."
+			}
+		]
+	},
+	"c5_shiver": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Sorry. My teeth are chattering. I don't have teeth. Something's chattering.",
+				"fr": "Pardon. Je claque des dents. Je n'ai pas de dents. Quelque chose claque."
+			}
+		]
+	},
+	"c5_oven": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Oh. Orange. Like toast. Like the inside of a pocket. ...Thank you, Pip.",
+				"fr": "Oh. Orange. Comme du pain grillé. Comme l'intérieur d'une poche. ... Merci, Pip."
+			},
+			{
+				"who": "hush",
+				"en": "...!",
+				"fr": "... !"
+			},
+			{
+				"who": "pip",
+				"en": "And that's the cost. Two Dimmed by the table, turning towards the glow. A light for a friend is a light for everyone.",
+				"fr": "Et voilà le prix. Deux assombris près de la table, qui se tournent vers la lueur. Une lumière pour un ami, c'est une lumière pour tout le monde."
+			},
+			{
+				"who": "bramble",
+				"en": "Worth it. Go. I'll stay in the warm and pretend to be a tea towel.",
+				"fr": "Ça valait le coup. Va. Je reste au chaud et je fais semblant d'être un torchon."
+			}
+		]
+	},
+	"c5_lesson3": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "He's pointing down. Low. Under the table, along the skirting, to the cat flap. Lesson three: grown-ups look at eye height. Dimmed look at the light. Nobody looks at the floor.",
+				"fr": "Il montre le bas. Au ras du sol. Sous la table, le long de la plinthe, jusqu'à la chatière. Troisième leçon : les grands regardent à hauteur d'yeux. Les assombris regardent la lumière. Personne ne regarde par terre."
+			}
+		]
+	},
+	"c5_lesson4": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Bramble's warm. The fire's going. And the big lamp is still on by the sofa, like a lighthouse saying 'toys here'.",
+				"fr": "Bramble a chaud. Le feu brûle. Et la grande lampe est encore allumée près du canapé, comme un phare qui dirait « des jouets ici »."
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Lesson four, I think: the fire is enough light for friends. Anything more is for enemies.",
+				"fr": "Quatrième leçon, je crois : le feu suffit comme lumière pour les amis. Le reste, c'est pour les ennemis."
+			}
+		]
+	},
+	"c5_lamp_off": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "There. Just the embers. That's how this room looked when Grandpa sat up with Inès when she had chickenpox. Orange, and quiet. Mmm.",
+				"fr": "Voilà. Juste les braises. C'est comme ça qu'était cette pièce quand Papi veillait Inès qui avait la varicelle. Orange, et calme. Mmm."
+			}
+		]
+	},
+	"c5_lesson5": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "Cat.",
+				"fr": "Chat."
+			},
+			{
+				"who": "pip",
+				"en": "Again. On the rug. Between us and the window.",
+				"fr": "Encore. Sur le tapis. Entre nous et la fenêtre."
+			},
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "He's miming a fish. Swimming. Then pointing at the TV. Lesson five: don't fight what's bigger. Give it something it loves more than you.",
+				"fr": "Il mime un poisson. Qui nage. Puis il montre la télé. Cinquième leçon : on ne combat pas ce qui est plus gros. On lui donne quelque chose qu'il aime plus que toi."
+			}
+		]
+	},
+	"c5_fish": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "The aquarium channel. No sound. Biscotte's nose is touching the screen. Her tail's gone completely still.",
+				"fr": "La chaîne de l'aquarium. Sans le son. Biscotte a le nez collé à l'écran. Sa queue s'est complètement arrêtée."
+			}
+		]
+	},
+	"c5_last": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Clanking, at the cat flap! The patrol followed us. Two robots, heading for the hall. For the bedrooms.",
+				"fr": "Ça cliquette à la chatière ! La patrouille nous a suivis. Deux robots, vers le couloir. Vers les chambres."
+			},
+			{
+				"who": "pip",
+				"en": "Hush. Last lesson?",
+				"fr": "Chut. Dernière leçon ?"
+			}
+		]
+	},
+	"c5_hush_speaks": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "...Good.",
+				"fr": "... Bien."
+			},
+			{
+				"who": "pip",
+				"en": "You talked! Twice in one night!",
+				"fr": "Tu as parlé ! Deux fois dans la même nuit !"
+			},
+			{
+				"who": "hush",
+				"en": "Noa got me from a cracker. A Christmas cracker. She said ninjas don't talk, so I didn't. For four years.",
+				"fr": "Noa m'a eu dans une papillote. Une papillote de Noël. Elle a dit que les ninjas ne parlent pas, alors je n'ai pas parlé. Pendant quatre ans."
+			},
+			{
+				"who": "hush",
+				"en": "The last lesson is this: the dark is not where you hide. It's where you keep watch. For the ones asleep.",
+				"fr": "La dernière leçon, c'est celle-ci : le noir n'est pas l'endroit où on se cache. C'est l'endroit où on veille. Pour ceux qui dorment."
+			},
+			{
+				"who": "bramble",
+				"en": "Four years and he saved his best line for you, Pip. Mmm.",
+				"fr": "Quatre ans, et il a gardé sa meilleure phrase pour toi, Pip. Mmm."
 			}
 		]
 	}

@@ -5,9 +5,9 @@
 	"auto": "chapter",
 	"challenge": true,
 	"medals": {
-		"gold": 33,
-		"silver": 45,
-		"bronze": 63,
+		"gold": 35,
+		"silver": 48,
+		"bronze": 67,
 		"unit": "seconds"
 	},
 	"title": "Bramble's Bounce",
@@ -31,7 +31,7 @@
 		},
 		{
 			"type": "race",
-			"time": 82,
+			"time": 88,
 			"radius": 8,
 			"checkpoints": [
 				"bedroom.ixc_bounce_1",
@@ -77,5 +77,19 @@
 			]
 		}
 	},
-	"after": "c1_eye"
+	"after": "c1_eye",
+	"toys": [
+		{
+			"id": "ix_free_bed_bounce",
+			"type": "teddy",
+			"name": "Bramble",
+			"marker": "bedroom.ixc_bounce_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

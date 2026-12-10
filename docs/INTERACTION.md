@@ -635,3 +635,77 @@ Minutes on a first play (estimates): **ch.6 about 100 min, ch.7 about 72 min**.
 
 Minutes on a first play (estimates): **ch.6 about 118 min, ch.7 about 89 min**: both chapters are at their
 designed length (120 / 90) within the estimate's margin.
+
+**Progression fix (after L):** ch.1's Sergeant's Map already pulls `bedroom.book_2`, so the ch.7 moon book is
+now `bedroom.book_6` (no other chapter or side quest uses it). Ch.6 and ch.7 also put back what earlier
+chapters leave open before they ask for it (`setup`: sofa cushion, toy chest, fridge, toaster, cupboard 2;
+book 6, coat pocket, cabinet drawer), and ch.5 starts with the hall light on.
+
+### Milestone M: chapter 5 "Lights Out"
+
+Ch.5 is now built by `tools/story/build_ch5.py` from the story lane's S8 version (kept in `tools/story/base/`).
+Hush teaches Pip the night, one lesson per beat; the washing-machine rescue is the peak.
+
+| Beat | Gameplay | Moment |
+|---|---|---|
+| Lesson one: freeze | `evade` Sam's slippers down the hall (hides: shoes, hall table, radiator, coats, cabinet) | Hush stops mid-step "like a photo of a ninja"; Sam says "night, soldier" in his sleep |
+| Lesson two: make your own night | kitchen light off, then `stealth` past a robot and a knight to the pet bowls | "they're looking for light, not for us" |
+| The drum | the washer fight is 40 s with two more waves and Pip talking to the glass | Bramble's face going past every turn; his walkie crackles once |
+| Why the wash | talk | Théo was sick on him; "you come out smelling of someone else's house"; "small and green and shouting: best thing I ever saw" |
+| Walking out like a bear | ride Bramble out of the bathroom door, `evade` Biscotte circling the kitchen door | she sniffs him and walks away: he smells of soap |
+| One small light | oven light on to warm Bramble; it draws the second patrol | "a light for a friend is a light for everyone" |
+| Lesson three: the low road | ride Hush, `stealth` to the cat flap past a robot and a dino | "nobody looks at the floor" |
+| Lesson four: the fire is enough | living-room lamp off after the embers; a longer fireside talk | what the spark cost Pip; Hush keeps watch every night |
+| Lesson five: give it something it loves | `evade` to the remote on the coffee table inside the cat's circle, TV on with no sound: the cat goes to the fish | then the original window run, calmer |
+| The last lesson | ride Hush, defeat two robots that followed through the cat flap | Hush's first real sentences: "the dark is where you keep watch" |
+
+Lumen is "she" in ch.5 now too (as in ch.6, ch.7 and the bedroom).
+
+
+### Milestone N
+
+- **The first moon** (ch.5, kitchen, before the oven light): Hush points at the top cupboard (`kitchen.cupboard_4`,
+  now a main beat; its old one-line find no longer plays on top). Grandpa's jam jar with a torch taped inside:
+  the moon he made for Inès the night of the storm, the week before he bought Lumen. Hush: "...Kept."
+- **Night bathroom:** ch.5's setup switches `bathroom.light_switch` off; the drum is lit by the window and the
+  night-light. The TV lure starts on channel 2 ("Deep Blue", the fish).
+- **Last fight memory:** its two robots spawn 3 s after the objective starts (a radio line first), so the spawn
+  never lands on a room build. Measured alone, with the lamp off and the fire lit: 166.6 MB peak (was 174.7).
+- **Bed bounce challenge:** `bedroom.ixc_bounce_1` moved onto clear floor at (6, 0.5, 18) (it was inside an
+  obstacle); medals recomputed. `ixcourses` now logs `COURSE START <file> clear|BLOCKED by ...` per course.
+- Dev: `ixbeats` beats can apply object states a player has by then and hold a camera on a marker
+  (`c5_tv`, `c5_last`, `c5_drum`).
+
+Minutes on a first play (estimates): **ch.5 about 115 min**, at its 2 h design within the estimate's margin.
+
+### Milestone O: side content and the post-game
+
+Built by `tools/story/make_side_o.py` (run it after `make_challenges.py`). Every quest starts with an
+approach step (nothing plays or changes when a chapter merely offers it) and shuts what it opens in its
+`on_start` (shared-id rule).
+
+| Quest | Chapter | Steps | Payoff |
+|---|---|---|---|
+| `ix_first_garage` | 1 | desk drawer, ride Dash under the bed | Dash's shoebox garage, now full of socks; "the socks can stay" |
+| `ix_jules_notebook` | 2 | hall cabinet: bottom drawer, spiral stairs, both tall doors | Grandpa's repair notebook; "Robot, seventh of the line... he counts everything. Let him." |
+| `ix_shoe_post` | 2 | the red trainer, the raincoat pocket, Dash's delivery round (race) | Noa's notes to her family and to herself; "one day she'll stop writing them" |
+| `ix_radiator_band` | 2 | the radiator valve, ride Clash up the warm pipe | how Clash lost his cymbals and learned to listen |
+| `ix_lighthouse` | 3 | bathroom light off, Corkbeard up the vanity, light it again | Jules stood Noa there: "you're the lighthouse" |
+| `ix_coco_ribbon` | 4 | `evade` the cat to under the sofa and back | Coco in Noa's first school photo |
+| `ix_window_seat` | 4 | curtains, fly Skylark to the sill | the pigeon on the wire; "I always know where mine is" |
+| `ix_midnight_snack` | 5 (after the cat) | kitchen light off, `evade` Sam's slippers to the fridge | Pip writes the "NO." on the cake note ch.6 reads |
+| `ix_wobble_visor` | 6 | the spiral stairs, the right-hand door | the visor Jules kept "for when he's brave enough" |
+| `ix_jules_last_page` | post-game | the stairs, the STORAGE box, Lumen by Noa's bed | "three turns, not four. Tell her stories." |
+| `ix_toy_reunion` | post-game | find 11 friends across the five rooms | a line from each after the story; Bramble: what a toy box is |
+
+Gold-only records (post-game, all three medals at the friend's record, 85 % of the course's gold):
+`ix_ch_gold_bed_tunnel`, `ix_ch_gold_kit_counter` (Dash), `ix_ch_gold_kit_launch` (Seven),
+`ix_ch_gold_bath_catwalk` (Coco); each brings its own toy.
+
+The notebook chain runs ch.2 -> ch.6 -> post-game. Ch.7's `post_game` block (story engine S11): lantern home,
+doors open, the key usable, morning light, start at Pip's desk. Post-game quests carry `"postgame": true`.
+
+Free play: every `ix_ch_*` challenge with a toy brings its own (`ix_free_<name>`, at its start, `"after":
+"c7_key"` so it only appears after THE END). Known engine limit (story lane): in free play every challenge is
+running, so riding one plane advances every plane challenge's possess step and the first race claims the single
+race slot; the gold records avoid it (their possess names their own toy).
