@@ -255,17 +255,35 @@
 			},
 			{
 				"from": [
-					14,
-					22,
-					6
+					10,
+					32,
+					10
 				],
 				"to": [
-					10,
-					20,
-					2
+					8,
+					30,
+					6
 				],
 				"look": "living_room.lantern",
-				"dur": 2.5
+				"dur": 2.5,
+				"dialogue": "c4_lumen",
+				"hold": true
+			},
+			{
+				"from": [
+					34,
+					42,
+					40
+				],
+				"to": [
+					28,
+					38,
+					32
+				],
+				"look": "hero",
+				"dur": 2.0,
+				"dialogue": "c4_lumen_cold",
+				"hold": true
 			}
 		]
 	},
@@ -581,6 +599,11 @@
 					"dialogue": "c4_letter",
 					"on_start": [
 						{
+							"do": "time_of_day",
+							"value": "golden",
+							"room": "living_room"
+						},
+						{
 							"do": "set_state",
 							"id": "living_room.curtains",
 							"patch": {
@@ -597,6 +620,11 @@
 					"type": "wait",
 					"time": 0.5,
 					"on_done": [
+						{
+							"do": "time_of_day",
+							"value": "night",
+							"room": "living_room"
+						},
 						{
 							"do": "set_state",
 							"id": "living_room.lamp",
@@ -629,9 +657,10 @@
 							"id": "c4_lumen"
 						},
 						{
-							"do": "dialogue",
-							"id": "c4_lumen",
-							"scene": true
+							"do": "fx_burst",
+							"toy": "bramble",
+							"color": "#7fa8ff",
+							"size": 2.6
 						},
 						{
 							"do": "eject"
