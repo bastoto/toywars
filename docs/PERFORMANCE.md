@@ -551,3 +551,27 @@ unchanged (a kind's geometry is dropped with its last toy and loaded again next 
 `--no-rig-disk` turns it off. `apartment -Low`, same machine load: spawns over 40 ms 131 -> 14 (max
 1232 -> 80 ms), walkthrough max frame 607 -> 251 ms, p99 73.8 -> 66.5 ms (the rest is room builds and
 other games on the machine).
+
+## Session caches on Low: chapter carry-over and free-play build-up (run 10)
+
+`shot.ps1 -Scenario story_retain -Low -Extra "--chapters=pg,--room=living_room+kitchen+bedroom+bathroom+hallway,--laps=3"`
+logs static memory at each stop, then at the menu, then drops each session cache one at a time with what it
+held. Findings: no lap-to-lap leak (lap 1 = lap 2), but the material cache (`Mats._cache`) kept every
+material of rooms that had streamed out (~100-450 entries, ~3 MB), and a match started from the menu kept the
+menu's materials and source meshes (266 / 906). On Low the House now drops cached materials and source meshes
+that only the caches hold: at match start (`Mats.trim_unused()` + `WorldBatch.trim_mesh_cache()`) and after
+each room unload, once no room is building on the worker (`--no-trim` turns both off).
+
+| Free play, lap 2 (static MB) | living room | kitchen | bedroom | bathroom |
+|---|---|---|---|---|
+| before | 179.4 | 177.2 | 180.2 | 174.3 |
+| after | 175.9 | 173.6 | 176.9 | 170.4 |
+
+`story_budget -Low --inplay` (main ae7b5d6): ch.6 alone 177.0 -> 175.3 / 175.4; ch.6 right after ch.5
+178.9 -> 175.0 / 173.4 (the carry-over is gone). Walkthrough frames unchanged (apartment -Low max 162 vs
+191 ms). Caution when measuring stalls: any edit under src/map, src/interact, mesh_gen, mats changes the
+room-bake hash, so the next runs merge rooms live (LODs on the main thread, 0.4-1.4 s frames) until the
+user:// bakes are written again; compare runs only after a warm-up run of the same code.
+
+About 25 MB stays above the first menu after a story session even with every cache dropped (allocator
+pools, compiled story scripts); it does not grow (chapters 6+6+6 in one process: 185.0 / 186.0 / 185.1).

@@ -1007,7 +1007,7 @@ func _dispose(root: Node3D) -> void:
 				return
 	if is_instance_valid(root):
 		root.queue_free()
-	if Settings.quality == 0 and "--trim-unload" in OS.get_cmdline_user_args():
+	if Settings.quality == 0 and not "--no-trim" in OS.get_cmdline_user_args():
 		_trim_session_caches()
 
 
