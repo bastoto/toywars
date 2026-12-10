@@ -543,6 +543,12 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
     {"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "THE END", "title_fr": "FIN", "subtitle": "Thank you for playing", "subtitle_fr": "Merci d'avoir joué"}]},
 ]}
 c7["quests"] = [key]
+# free play after THE END (story engine S11, chapters/postgame.json first, then this on top, every load):
+# the morning after, Lumen at home by Noa's bed, Pip at Noa's desk
+c7["post_game"] = {"setup": [{"do": "lantern", "marker": "bedroom.ixc_lantern_home", "glow": "warm"},
+                             {"do": "unlock", "id": "hallway.door_living_room"}, {"do": "set_state", "id": "hallway.door_living_room", "patch": {"open": True}},
+                             {"do": "unlock", "id": "hallway.lantern"}],
+                   "time_of_day": "morning", "start": "bedroom.ixc_pip_desk"}
 # the moon book has its own id (ch.1 pulls bedroom.book_2 for the Sergeant's map); objects ch.7 opens start shut
 c7["setup"] = [a for a in c7.get("setup", []) if not (a.get("do") == "set_state" and a.get("id") in ("bedroom.book_6", "hallway.coat_pocket", "hallway.cabinet_1"))] + [
     {"do": "set_state", "id": "bedroom.book_6", "patch": {"pulled": False, "open": False}},

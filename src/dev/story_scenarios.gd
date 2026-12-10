@@ -752,8 +752,10 @@ func side(the_dev: Node) -> void:
 		var key := ""
 		var started := Time.get_ticks_msec()
 		var ok := false
+		var peak := 0.0 # interact lane: static memory peak while the quest runs (reported with its result)
 		while Time.get_ticks_msec() - started < 45000: # wall clock: a slow solve step must not stretch it
 			await dev.wait(0.3)
+			peak = maxf(peak, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
 			if d.dialogue.is_blocking():
 				d.dialogue.dev_advance()
 				continue
@@ -771,7 +773,7 @@ func side(the_dev: Node) -> void:
 				key = "%d" % q.i
 				dev.log_line("  %s #%s %s" % [sq.id, key, o.get("type", "")])
 			await _solve(q, o)
-		dev.log_line("SIDE %s %s" % [sq.id, "DONE" if ok else "STUCK"])
+		dev.log_line("SIDE %s %s (static peak %.1f MB)" % [sq.id, "DONE" if ok else "STUCK", peak])
 		if ok:
 			done += 1
 	dev.log_line("SIDE RESULT %d / %d" % [done, all.size()])

@@ -1,0 +1,118 @@
+{
+	"id": "ix_wobble_visor",
+	"chapter": 6,
+	"room": "hallway",
+	"auto": "chapter",
+	"title": "The Knight's Visor",
+	"title_fr": "La visière du chevalier",
+	"desc": "Grandpa's notebook, page twelve: 'Knight: visor off, kept safe. Give back when he's brave enough.' Sir Wobblesworth has been brave enough for years.",
+	"desc_fr": "Le carnet de Papi, page douze : « Chevalier : visière enlevée, rangée. À lui rendre quand il sera assez courageux. » Sire Bancal l'est depuis des années.",
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "hallway.cabinet_4",
+			"patch": {
+				"open": false
+			}
+		}
+	],
+	"objectives": [
+		{
+			"type": "goto",
+			"marker": "hallway.stairs_base",
+			"radius": 10,
+			"text": "Page twelve: 'top of the stairs, behind the right door'",
+			"text_fr": "Page douze : « en haut de l'escalier, derrière la porte de droite »",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_wv_start",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"marker": "hallway.stairs_top",
+			"radius": 10,
+			"text": "Up the spiral stairs",
+			"text_fr": "Monte l'escalier en colimaçon"
+		},
+		{
+			"type": "interact",
+			"target": "hallway.cabinet_4",
+			"verb": "open",
+			"text": "Open the tall door on the right",
+			"text_fr": "Ouvre la grande porte de droite",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_wv_found",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "wobble",
+			"radius": 10,
+			"text": "Bring the visor to Sir Wobblesworth",
+			"text_fr": "Apporte la visière à Sire Bancal",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_wv_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_visor"
+		}
+	],
+	"dialogue": {
+		"ix_wv_start": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Seven gave me a page from Grandpa's notebook this morning. He said: 'It is about the knight. I calculated that he should not wait any longer.'",
+					"fr": "Sept m'a donné une page du carnet de Papi ce matin. Il a dit : « Ça concerne le chevalier. J'ai calculé qu'il ne devait plus attendre. »"
+				}
+			]
+		},
+		"ix_wv_found": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "A tin visor wrapped in a handkerchief. And a label on string: 'For Sir W., when he's ready. He'll know when.'",
+					"fr": "Une visière en fer-blanc enveloppée dans un mouchoir. Et une étiquette au bout d'une ficelle : « Pour Sire B., quand il sera prêt. Il saura quand. »"
+				}
+			]
+		},
+		"ix_wv_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "My visor. Jules took it off when I fell down the stairs in 1991. He said a knight should see where he's going before he hides his face.",
+					"fr": "Ma visière. Jules me l'a enlevée quand je suis tombé dans l'escalier en 1991. Il disait qu'un chevalier doit voir où il va avant de cacher son visage."
+				},
+				{
+					"who": "pip",
+					"en": "And now?",
+					"fr": "Et maintenant ?"
+				},
+				{
+					"who": "wobble",
+					"en": "Now I know where I'm going. ...I shall wear it up. Visor up. A knight who has nothing to hide, Sir Pip.",
+					"fr": "Maintenant, je sais où je vais. ... Je la porterai relevée. Visière levée. Un chevalier qui n'a rien à cacher, Sire Pip."
+				}
+			]
+		}
+	}
+}

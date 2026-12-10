@@ -1,0 +1,457 @@
+{
+	"id": "ix_toy_reunion",
+	"chapter": 7,
+	"room": "",
+	"auto": "chapter",
+	"after": "c7_key",
+	"title": "The Toy Box Reunion",
+	"title_fr": "Les retrouvailles du coffre à jouets",
+	"desc": "The house is warm again. Every friend Pip made is somewhere in the apartment. Go and find them all.",
+	"desc_fr": "La maison est de nouveau chaude. Chaque ami que Pip s'est fait est quelque part dans l'appartement. Va tous les retrouver.",
+	"toys": [
+		{
+			"id": "ix_re_bramble",
+			"type": "teddy",
+			"name": "Bramble",
+			"marker": "bedroom.bed_top",
+			"offset": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"id": "ix_re_dash",
+			"type": "racer",
+			"name": "Dash",
+			"marker": "bedroom.ixc_bounce_1",
+			"offset": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"id": "ix_re_clash",
+			"type": "monkey",
+			"name": "Clash",
+			"marker": "hallway.radiator_top",
+			"offset": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"id": "ix_re_seven",
+			"type": "robot",
+			"name": "Seven",
+			"marker": "kitchen.fridge_top",
+			"offset": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"id": "ix_re_gobble",
+			"type": "dino",
+			"name": "Gobble",
+			"marker": "kitchen.ixc_relay_1",
+			"offset": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"id": "ix_re_corkbeard",
+			"type": "pirate",
+			"name": "Corkbeard",
+			"marker": "bathroom.tub_rim",
+			"offset": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"id": "ix_re_coco",
+			"type": "doll",
+			"name": "Coco",
+			"marker": "living_room.piano",
+			"offset": [
+				0,
+				0,
+				8
+			]
+		},
+		{
+			"id": "ix_re_wobble",
+			"type": "knight",
+			"name": "Sir Wobblesworth",
+			"marker": "living_room.hearth",
+			"offset": [
+				10,
+				0,
+				0
+			]
+		},
+		{
+			"id": "ix_re_brick",
+			"type": "tank",
+			"name": "Brick",
+			"marker": "living_room.door",
+			"offset": [
+				-12,
+				0,
+				-10
+			]
+		},
+		{
+			"id": "ix_re_skylark",
+			"type": "plane",
+			"name": "Skylark",
+			"marker": "living_room.window_sill",
+			"offset": [
+				0,
+				0,
+				0
+			]
+		},
+		{
+			"id": "ix_re_hush",
+			"type": "ninja",
+			"name": "Hush",
+			"marker": "hallway.cabinet_top",
+			"offset": [
+				0,
+				0,
+				0
+			]
+		}
+	],
+	"postgame": true,
+	"on_start": [
+		{
+			"do": "unlock",
+			"id": "hallway.door_living_room"
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.door_living_room",
+			"patch": {
+				"open": true
+			}
+		}
+	],
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "ix_re_bramble",
+			"marker": "bedroom.bed_top",
+			"radius": 10,
+			"text": "Find Bramble",
+			"text_fr": "Trouve Bramble",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_bramble",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_dash",
+			"marker": "bedroom.ixc_bounce_1",
+			"radius": 10,
+			"text": "Find Dash",
+			"text_fr": "Trouve Dash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_dash",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_clash",
+			"marker": "hallway.radiator_top",
+			"radius": 10,
+			"text": "Find Clash",
+			"text_fr": "Trouve Clash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_clash",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_seven",
+			"marker": "kitchen.fridge_top",
+			"radius": 10,
+			"text": "Find Seven",
+			"text_fr": "Trouve Sept",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_seven",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_gobble",
+			"marker": "kitchen.ixc_relay_1",
+			"radius": 10,
+			"text": "Find Gobble",
+			"text_fr": "Trouve Gobble",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_gobble",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_corkbeard",
+			"marker": "bathroom.tub_rim",
+			"radius": 10,
+			"text": "Find Corkbeard",
+			"text_fr": "Trouve Barbe-Bouchon",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_corkbeard",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_coco",
+			"marker": "living_room.piano",
+			"radius": 10,
+			"text": "Find Coco",
+			"text_fr": "Trouve Coco",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_coco",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_wobble",
+			"marker": "living_room.hearth",
+			"radius": 10,
+			"text": "Find Sir Wobblesworth",
+			"text_fr": "Trouve Sire Bancal",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_wobble",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_brick",
+			"marker": "living_room.door",
+			"radius": 10,
+			"text": "Find Brick",
+			"text_fr": "Trouve Brique",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_brick",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_skylark",
+			"marker": "living_room.window_sill",
+			"radius": 10,
+			"text": "Find Skylark",
+			"text_fr": "Trouve Alouette",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_skylark",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "ix_re_hush",
+			"marker": "hallway.cabinet_top",
+			"radius": 10,
+			"text": "Find Hush",
+			"text_fr": "Trouve Chut",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_hush",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "talk",
+			"dialogue": "ix_re_done"
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_reunion"
+		}
+	],
+	"dialogue": {
+		"ix_re_bramble": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "On Noa's bed, where I belong. She sleeps with the lantern on one side and me on the other. Two moons, she says. One of them is a bear. Mmm.",
+					"fr": "Sur le lit de Noa, là où est ma place. Elle dort avec la lanterne d'un côté et moi de l'autre. Deux lunes, elle dit. L'une des deux est un ours. Mmm."
+				}
+			]
+		},
+		"ix_re_dash": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Morning post's delivered, rookie. Fastest round ever. Want to know my secret? I wasn't in a hurry.",
+					"fr": "Courrier du matin livré, le bleu. Ma tournée la plus rapide. Tu veux mon secret ? J'étais pas pressé."
+				}
+			]
+		},
+		"ix_re_clash": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "Tik tik, CLONK. The radiator and me are rehearsing for Christmas. You're on triangle.",
+					"fr": "Tic tic, CLONG. Le radiateur et moi, on répète pour Noël. Toi, tu es au triangle."
+				}
+			]
+		},
+		"ix_re_seven": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "I have counted the days since the night of the key. Eleven. I have also counted the bad nights since. Zero. That is my favourite number now.",
+					"fr": "J'ai compté les jours depuis la nuit de la clé. Onze. J'ai aussi compté les mauvaises nuits depuis. Zéro. C'est mon chiffre préféré maintenant."
+				}
+			]
+		},
+		"ix_re_gobble": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "I'm guarding the biscuit tin. From the outside. I've grown. ...Mostly from the outside.",
+					"fr": "Je garde la boîte à biscuits. De l'extérieur. J'ai grandi. ... Surtout de l'extérieur."
+				}
+			]
+		},
+		"ix_re_corkbeard": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "corkbeard",
+					"en": "The lighthouse is lit every night now, matey. Noa does it herself. Arr. Soap in the eye again.",
+					"fr": "Le phare est allumé tous les soirs maintenant, moussaillon. Noa le fait elle-même. Arr. Encore du savon dans l'œil."
+				}
+			]
+		},
+		"ix_re_coco": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Darling! The ribbon has been to three tea parties and a bath. It's never looked better. Neither have I.",
+					"fr": "Mon chou ! Le ruban est allé à trois goûters et dans un bain. Il n'a jamais été aussi beau. Moi non plus."
+				}
+			]
+		},
+		"ix_re_wobble": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "Visor up, Sir Pip! I have knighted the cat. She did not notice. That is the highest honour a cat can give.",
+					"fr": "Visière levée, Sire Pip ! J'ai adoubé le chat. Elle n'a rien remarqué. C'est le plus grand honneur qu'un chat puisse accorder."
+				}
+			]
+		},
+		"ix_re_brick": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "Night shift's quiet now, Private. I keep doing it anyway. Somebody stays up, so everybody else can sleep.",
+					"fr": "La garde de nuit est calme maintenant, soldat. Je continue quand même. Quelqu'un veille, pour que tout le monde puisse dormir."
+				}
+			]
+		},
+		"ix_re_skylark": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "The pigeon came back. Every morning, same wire. We have an understanding. I wave a wing. It ignores me. Best friends.",
+					"fr": "Le pigeon est revenu. Tous les matins, le même fil. On a un accord. Je fais coucou d'une aile. Il m'ignore. Meilleurs amis."
+				}
+			]
+		},
+		"ix_re_hush": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "hush",
+					"en": "...You found me. Nobody finds me. ...Good. Keep watch with me a minute.",
+					"fr": "... Tu m'as trouvé. Personne ne me trouve. ... Bien. Monte la garde avec moi une minute."
+				}
+			]
+		},
+		"ix_re_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Everyone. Every single one. In every room of the house.",
+					"fr": "Tout le monde. Chacun d'eux. Dans chaque pièce de la maison."
+				},
+				{
+					"who": "bramble",
+					"en": "Bramble to Pip. That's what a toy box is, you know. Not the box. Everyone who knows where everyone else is. Over.",
+					"fr": "Bramble à Pip. C'est ça, un coffre à jouets, tu sais. Pas la boîte. Tous ceux qui savent où sont tous les autres. Terminé."
+				},
+				{
+					"who": "pip",
+					"en": "Pip to Bramble. Received. ...Over and out.",
+					"fr": "Pip à Bramble. Bien reçu. ... Terminé, à vous."
+				}
+			]
+		}
+	}
+}

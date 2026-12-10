@@ -6253,6 +6253,8 @@ func sc_ixchk(dev: Node) -> void:
 		await dev.wait(0.5)
 		if not sc.d.state.quests.has(str(sq.id)):
 			sc.d._start_quest(str(sq.id))
+		if sq.has("start") and sc._has_pawn():
+			sc.d.teleport_to(sc.p.pawn, str(sq.start)) # as the journal's Retry does
 		var kind := ""
 		for o in sq.objectives:
 			if str(o.get("type", "")) == "possess":

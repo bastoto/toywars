@@ -1,0 +1,96 @@
+{
+	"id": "ix_ch_gold_bath_catwalk",
+	"chapter": 7,
+	"room": "bathroom",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 33,
+		"silver": 33,
+		"bronze": 33,
+		"unit": "seconds"
+	},
+	"title": "Coco's Encore",
+	"title_fr": "Le rappel de Coco",
+	"desc": "The bath-rim catwalk, at the pace Coco walked it in her ribbon. Darling, she didn't even look down.",
+	"desc_fr": "Le défilé sur le bord de la baignoire, au rythme de Coco avec son ruban. Mon chou, elle n'a même pas regardé en bas.",
+	"start": "bathroom.ixc_catwalk_1",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "doll",
+			"text": "Ride Coco",
+			"text_fr": "Prends le contrôle de Coco",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_gold_bath_catwalk_intro",
+					"scene": true
+				}
+			],
+			"toy": "ix_gold_coco"
+		},
+		{
+			"type": "race",
+			"time": 41,
+			"radius": 7,
+			"checkpoints": [
+				"bathroom.ixc_catwalk_1",
+				"bathroom.ixc_catwalk_2",
+				"bathroom.ixc_catwalk_3",
+				"bathroom.ixc_catwalk_4",
+				"bathroom.ixc_catwalk_5",
+				"bathroom.ixc_catwalk_6"
+			],
+			"text": "Hop the runway: toilet lid, washer, laundry, bath rim, vanity",
+			"text_fr": "Saute le podium : abattant, lave-linge, linge, baignoire, lavabo",
+			"fail": "Not a record. Again!",
+			"fail_fr": "Pas un record. Encore !",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_gold_bath_catwalk_done",
+					"scene": true
+				}
+			],
+			"kind": "doll"
+		}
+	],
+	"dialogue": {
+		"ix_ch_gold_bath_catwalk_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Darling, a catwalk is just a floor that believes in itself. Double jump on the turns. And SMILE.",
+					"fr": "Mon chou, un podium, c'est juste un sol qui croit en lui. Double saut dans les virages. Et SOURIS."
+				}
+			]
+		},
+		"ix_ch_gold_bath_catwalk_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Fabulous. The vanity mirror says so, and the vanity mirror never lies. It just exaggerates.",
+					"fr": "Fabuleux. Le miroir du lavabo le dit, et le miroir ne ment jamais. Il exagère, c'est tout."
+				}
+			]
+		}
+	},
+	"after": "c7_key",
+	"postgame": true,
+	"toys": [
+		{
+			"id": "ix_gold_coco",
+			"type": "doll",
+			"name": "Coco",
+			"marker": "bathroom.ixc_catwalk_1",
+			"offset": [
+				6,
+				0,
+				0
+			]
+		}
+	]
+}

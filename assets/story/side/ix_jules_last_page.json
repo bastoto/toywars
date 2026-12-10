@@ -1,0 +1,104 @@
+{
+	"id": "ix_jules_last_page",
+	"chapter": 7,
+	"room": "hallway",
+	"auto": "chapter",
+	"after": "c7_key",
+	"title": "The Last Page",
+	"title_fr": "La dernière page",
+	"desc": "Seven kept Grandpa's notebook. One page was never read: it was stuck to the back cover with jam.",
+	"desc_fr": "Sept a gardé le carnet de Papi. Une page n'a jamais été lue : elle était collée à la couverture avec de la confiture.",
+	"postgame": true,
+	"objectives": [
+		{
+			"type": "goto",
+			"marker": "hallway.stairs_top",
+			"radius": 10,
+			"text": "Up the spiral stairs, one more time",
+			"text_fr": "En haut de l'escalier en colimaçon, une dernière fois",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_lp_start",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"marker": "hallway.storage_box",
+			"radius": 12,
+			"text": "The STORAGE box, where Lumen waited",
+			"text_fr": "La boîte RANGEMENT, où Lumen attendait",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_lp_page",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"marker": "bedroom.ixc_lantern_home",
+			"radius": 14,
+			"text": "Read it to Lumen, by Noa's bed",
+			"text_fr": "Lis-la à Lumen, près du lit de Noa",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_lp_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_last_page"
+		}
+	],
+	"dialogue": {
+		"ix_lp_start": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Pip. The last page has unstuck. I have not read it. It says 'for the moon' at the top. Reading other people's post is not correct.",
+					"fr": "Pip. La dernière page s'est décollée. Je ne l'ai pas lue. Il y a écrit « pour la lune » en haut. Lire le courrier des autres, ce n'est pas correct."
+				}
+			]
+		},
+		"ix_lp_page": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Up here the box is just a box again. Lighter, somehow. ...The page says: 'Moon lamp. Wind gently: three turns, not four. Tell her stories. She is afraid of the dark too.'",
+					"fr": "Ici, la boîte n'est plus qu'une boîte. Plus légère, on dirait. ... La page dit : « Lampe lune. Remonter doucement : trois tours, pas quatre. Lui raconter des histoires. Elle a peur du noir, elle aussi. »"
+				}
+			]
+		},
+		"ix_lp_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "lumen_named",
+					"en": "...He knew. All those years, he knew I was afraid too. He wound me three turns, never four, and he told me about the sea.",
+					"fr": "... Il savait. Toutes ces années, il savait que moi aussi j'avais peur. Il me remontait de trois tours, jamais quatre, et il me parlait de la mer."
+				},
+				{
+					"who": "pip",
+					"en": "Then I'll tell you stories. I've got a lot now. A knight with his visor up. A robot who counts peas. A cat who can be distracted by fish.",
+					"fr": "Alors je te raconterai des histoires. J'en ai plein maintenant. Un chevalier visière levée. Un robot qui compte les petits pois. Un chat qu'on distrait avec des poissons."
+				},
+				{
+					"who": "lumen_named",
+					"en": "Three turns, little soldier. Not four. And start with the cat.",
+					"fr": "Trois tours, petit soldat. Pas quatre. Et commence par le chat."
+				}
+			]
+		}
+	}
+}

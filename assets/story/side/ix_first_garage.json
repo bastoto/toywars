@@ -1,0 +1,130 @@
+{
+	"id": "ix_first_garage",
+	"chapter": 1,
+	"room": "bedroom",
+	"auto": "chapter",
+	"after": "c1_camp",
+	"title": "The First Garage",
+	"title_fr": "Le premier garage",
+	"desc": "Dash keeps saying he 'used to have a garage'. Nobody believes him. Noa's desk drawer might.",
+	"desc_fr": "Dash répète qu'il « avait un garage, avant ». Personne ne le croit. Le tiroir du bureau de Noa, peut-être.",
+	"markers": {
+		"bedroom.ixq_garage": [
+			-40,
+			0.5,
+			4
+		]
+	},
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "bedroom.drawer_1",
+			"patch": {
+				"open": false
+			}
+		}
+	],
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "bedroom.drawer_1",
+			"verb": "open",
+			"text": "Open the top drawer of Noa's desk",
+			"text_fr": "Ouvre le tiroir du haut du bureau de Noa",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_fg_drawer",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "possess",
+			"kind": "racer",
+			"toy": "dash",
+			"text": "Ride Dash",
+			"text_fr": "Prends le contrôle de Dash"
+		},
+		{
+			"type": "goto",
+			"kind": "racer",
+			"marker": "bedroom.ixq_garage",
+			"radius": 9,
+			"text": "Under the bed: the old shoebox",
+			"text_fr": "Sous le lit : la vieille boîte à chaussures",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_fg_box",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Park",
+			"text_fr": "Gare-toi",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_fg_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_garage"
+		}
+	],
+	"dialogue": {
+		"ix_fg_drawer": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Felt-tips, a ruler, a sticker sheet... and a drawing of a shoebox with a door cut in it. 'DASH'S GARAGE. KEEP OUT. (EXCEPT DASH.)'",
+					"fr": "Des feutres, une règle, des autocollants... et un dessin de boîte à chaussures avec une porte découpée. « GARAGE DE DASH. DÉFENSE D'ENTRER. (SAUF DASH.) »"
+				},
+				{
+					"who": "dash",
+					"en": "SEE? I told you! It's real! It's under the bed, I'd know that box anywhere!",
+					"fr": "TU VOIS ? Je te l'avais dit ! Il existe ! Il est sous le lit, je reconnaîtrais cette boîte entre mille !"
+				}
+			]
+		},
+		"ix_fg_box": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "A shoebox with a door cut in the side, a car painted on the roof, and DASH in glitter glue. It's full of socks now.",
+					"fr": "Une boîte à chaussures avec une porte découpée sur le côté, une voiture peinte sur le toit, et DASH en paillettes. Elle est pleine de chaussettes maintenant."
+				},
+				{
+					"who": "dash",
+					"en": "...Socks. They turned my garage into a sock drawer.",
+					"fr": "... Des chaussettes. Ils ont transformé mon garage en tiroir à chaussettes."
+				}
+			]
+		},
+		"ix_fg_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "She kept it, though. Under her bed. With your name still on it.",
+					"fr": "Mais elle l'a gardée. Sous son lit. Avec ton nom toujours dessus."
+				},
+				{
+					"who": "dash",
+					"en": "...Yeah. Yeah, she did. Okay. The socks can stay. But I'm parking in it tonight. Nobody tell the socks.",
+					"fr": "... Ouais. Ouais, c'est vrai. Bon. Les chaussettes peuvent rester. Mais je me gare dedans ce soir. Personne ne prévient les chaussettes."
+				}
+			]
+		}
+	}
+}

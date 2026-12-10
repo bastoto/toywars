@@ -165,7 +165,9 @@ table.append(challenge("ix_ch_kit_launch", 2, "kitchen", "c2_seven", "robot", RI
     cps, "Climb on the toaster, push the lever, land on top of the fridge", "Monte sur le grille-pain, baisse la manette, atterris sur le frigo",
     [L("seven", "Launch angle: nearly vertical. Steering in the air: required. Probability of landing on the fridge: high. Probability of landing in the sink: also high.", "Angle de lancement : presque vertical. Pilotage en vol : obligatoire. Probabilité d'atterrir sur le frigo : élevée. Probabilité d'atterrir dans l'évier : élevée aussi.")],
     [L("seven", "Landed. I will now update the probability of the sink to 'lower'. Thank you for your service to science.", "Atterri. Je mets à jour la probabilité de l'évier : « plus basse ». Merci pour ton service rendu à la science.")], radius=7, overhead=8))
-cps = ["kitchen.pet_corner", "kitchen.cat_flap", "living_room.cat_flap", "living_room.under_sofa", "living_room.cat_flap", "kitchen.cat_flap", "kitchen.pet_corner"]
+# start / finish on clear floor beside the bowls (kitchen.pet_corner itself is inside the dog bed)
+rs = course("kitchen", "relay", [(-32, 0.5, 22)])
+cps = rs + ["kitchen.cat_flap", "living_room.cat_flap", "living_room.under_sofa", "living_room.cat_flap", "kitchen.cat_flap"] + rs
 table.append(challenge("ix_ch_flap_relay", 4, "kitchen", "c4_tv", "", None,
     "Cat Flap Relay", "Le relais de la chatière", "Biscotte's route: food bowl, cat flap, under the sofa and back. Biscotte does it in four seconds. You won't.",
     "L'itinéraire de Biscotte : la gamelle, la chatière, sous le canapé, et retour. Biscotte le fait en quatre secondes. Pas toi.",
@@ -262,7 +264,8 @@ write({"id": "ix_ch_liv_scale", "chapter": 4, "room": "living_room", "auto": "ch
 table.append(("ix_ch_liv_scale", pmed))
 
 # --- hallway ---------------------------------------------------------------------------------------------
-cps = ["hallway.shoe_rack", "hallway.radiator_top", "hallway.hall_cabinet_top", "hallway.storage_box"]
+# start on the floor in front of the shoe rack (hallway.shoe_rack is on top of it, inside its collider)
+cps = course("hallway", "hclimb", [(0, 0.5, 14)]) + ["hallway.shoe_rack", "hallway.radiator_top", "hallway.hall_cabinet_top", "hallway.storage_box"]
 table.append(challenge("ix_ch_hall_climb", 2, "hallway", "c2_hall", "monkey", RIDE["monkey"],
     "The Cabinet Ascent", "L'ascension du buffet", "Shoe rack, radiator, the top of the hall cabinet and the STORAGE box. Lumen's shelf, climbed for fun.",
     "Le range-chaussures, le radiateur, le haut du buffet de l'entrée et la boîte RANGEMENT. L'étagère de Lumen, escaladée pour le plaisir.",

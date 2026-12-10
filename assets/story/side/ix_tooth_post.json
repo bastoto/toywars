@@ -63,5 +63,14 @@
 				}
 			]
 		}
-	}
+	},
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "bathroom.mirror_cabinet",
+			"patch": {
+				"open": false
+			}
+		}
+	]
 }

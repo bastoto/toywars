@@ -1,0 +1,92 @@
+{
+	"id": "ix_ch_gold_kit_launch",
+	"chapter": 7,
+	"room": "kitchen",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 12,
+		"silver": 12,
+		"bronze": 12,
+		"unit": "seconds"
+	},
+	"title": "Perfect Trajectory",
+	"title_fr": "La trajectoire parfaite",
+	"desc": "Seven has recalculated the toaster launch. The margin for error is now zero. He finds this relaxing.",
+	"desc_fr": "Sept a recalculé le lancer du grille-pain. La marge d'erreur est maintenant nulle. Il trouve ça reposant.",
+	"start": "kitchen.ixc_launch_1",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "robot",
+			"text": "Ride Seven",
+			"text_fr": "Prends le contrôle de Sept",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_gold_kit_launch_intro",
+					"scene": true
+				}
+			],
+			"toy": "ix_gold_seven"
+		},
+		{
+			"type": "race",
+			"time": 15,
+			"radius": 7,
+			"checkpoints": [
+				"kitchen.ixc_launch_1",
+				"kitchen.fridge_top"
+			],
+			"text": "Climb on the toaster, push the lever, land on top of the fridge",
+			"text_fr": "Monte sur le grille-pain, baisse la manette, atterris sur le frigo",
+			"fail": "Not a record. Again!",
+			"fail_fr": "Pas un record. Encore !",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_gold_kit_launch_done",
+					"scene": true
+				}
+			],
+			"kind": "robot"
+		}
+	],
+	"dialogue": {
+		"ix_ch_gold_kit_launch_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Launch angle: nearly vertical. Steering in the air: required. Probability of landing on the fridge: high. Probability of landing in the sink: also high.",
+					"fr": "Angle de lancement : presque vertical. Pilotage en vol : obligatoire. Probabilité d'atterrir sur le frigo : élevée. Probabilité d'atterrir dans l'évier : élevée aussi."
+				}
+			]
+		},
+		"ix_ch_gold_kit_launch_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Landed. I will now update the probability of the sink to 'lower'. Thank you for your service to science.",
+					"fr": "Atterri. Je mets à jour la probabilité de l'évier : « plus basse ». Merci pour ton service rendu à la science."
+				}
+			]
+		}
+	},
+	"after": "c7_key",
+	"postgame": true,
+	"toys": [
+		{
+			"id": "ix_gold_seven",
+			"type": "robot",
+			"name": "Seven",
+			"marker": "kitchen.ixc_launch_1",
+			"offset": [
+				6,
+				0,
+				0
+			]
+		}
+	]
+}

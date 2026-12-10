@@ -663,6 +663,61 @@
 			"id": "k_bath_wand",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "k_ix_jules_photo",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_visor",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_shoe_post",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_radiator",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_garage",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_ribbon",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_window",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_snack",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_lighthouse",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_last_page",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_reunion",
+			"room": "",
+			"reward": true
 		}
 	]
 }

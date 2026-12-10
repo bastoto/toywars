@@ -1,0 +1,153 @@
+{
+	"id": "ix_radiator_band",
+	"chapter": 2,
+	"room": "hallway",
+	"auto": "chapter",
+	"after": "c2_hall",
+	"title": "The Radiator Band",
+	"title_fr": "Le groupe du radiateur",
+	"desc": "Clash used to wake the whole house with his cymbals. Now he says the radiator has better rhythm than he ever had.",
+	"desc_fr": "Clash réveillait toute la maison avec ses cymbales. Maintenant, il dit que le radiateur a plus de rythme que lui.",
+	"spots": [
+		{
+			"id": "hallway.radiator_climb",
+			"pos": [
+				-24,
+				0,
+				-26
+			],
+			"verb": "use",
+			"prompt": "Climb the radiator pipe",
+			"prompt_fr": "Grimper le long du tuyau",
+			"requires": [
+				"monkey"
+			],
+			"reach": 7.0
+		}
+	],
+	"on_interact": {
+		"hallway.radiator_climb": [
+			{
+				"do": "climb",
+				"marker": "hallway.radiator_top"
+			}
+		]
+	},
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "clash",
+			"radius": 10,
+			"text": "Clash wants to show you something in the hall",
+			"text_fr": "Clash veut te montrer quelque chose dans le couloir"
+		},
+		{
+			"type": "state",
+			"target": "hallway.radiator_valve",
+			"key": "on",
+			"op": "==",
+			"value": true,
+			"marker": "hallway.radiator_valve",
+			"text": "Turn the radiator valve: Clash wants to hear the pipes",
+			"text_fr": "Tourne la vanne du radiateur : Clash veut entendre les tuyaux",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "hallway.radiator_valve",
+					"patch": {
+						"on": false
+					}
+				}
+			],
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_rb_pipes",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "possess",
+			"kind": "monkey",
+			"toy": "clash",
+			"text": "Ride Clash: monkeys climb",
+			"text_fr": "Prends le contrôle de Clash : les singes grimpent"
+		},
+		{
+			"type": "goto",
+			"kind": "monkey",
+			"marker": "hallway.radiator_top",
+			"radius": 8,
+			"text": "Climb the pipe to the top of the radiator",
+			"text_fr": "Grimpe le long du tuyau jusqu'en haut du radiateur",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_rb_top",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Hop off Clash",
+			"text_fr": "Descends de Clash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_rb_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_radiator"
+		}
+	],
+	"dialogue": {
+		"ix_rb_pipes": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "Listen! Clank... tik tik... CLONK. Clank... tik tik... CLONK. That's a waltz! The radiator is playing a waltz!",
+					"fr": "Écoute ! Clang... tic tic... CLONG. Clang... tic tic... CLONG. C'est une valse ! Le radiateur joue une valse !"
+				}
+			]
+		},
+		"ix_rb_top": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "From up here you can feel it in your feet. Warm, and on the beat. When Noa was a baby, I banged my cymbals and she cried. Every time.",
+					"fr": "D'ici, on le sent dans les pieds. Chaud, et en rythme. Quand Noa était bébé, je tapais mes cymbales et elle pleurait. À chaque fois."
+				},
+				{
+					"who": "clash",
+					"en": "Then Grandpa took my cymbals off. I was so angry. I sat on this radiator for a week. And I learned to listen instead.",
+					"fr": "Alors Papi m'a enlevé mes cymbales. J'étais tellement en colère. Je suis resté assis sur ce radiateur une semaine. Et j'ai appris à écouter, à la place."
+				}
+			]
+		},
+		"ix_rb_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Do you miss them? The cymbals?",
+					"fr": "Elles te manquent ? Les cymbales ?"
+				},
+				{
+					"who": "clash",
+					"en": "Every day. But a band needs someone who listens. ...Tik tik, CLONK. Hear that? We're a duo now, me and the heating.",
+					"fr": "Tous les jours. Mais un groupe a besoin de quelqu'un qui écoute. ... Tic tic, CLONG. T'entends ? On est un duo maintenant, moi et le chauffage."
+				}
+			]
+		}
+	}
+}

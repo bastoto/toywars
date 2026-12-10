@@ -1,0 +1,97 @@
+{
+	"id": "ix_ch_gold_bed_tunnel",
+	"chapter": 7,
+	"room": "bedroom",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 14,
+		"silver": 14,
+		"bronze": 14,
+		"unit": "seconds"
+	},
+	"title": "Dash's Record",
+	"title_fr": "Le record de Dash",
+	"desc": "Dash's personal best on the under-bed express. Gold or nothing: he says silver is just a shiny way of losing.",
+	"desc_fr": "Le record personnel de Dash sur l'express sous le lit. L'or ou rien : il dit que l'argent, c'est juste une façon brillante de perdre.",
+	"start": "bedroom.ixc_tunnel_1",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "racer",
+			"text": "Ride Dash",
+			"text_fr": "Prends le contrôle de Dash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_gold_bed_tunnel_intro",
+					"scene": true
+				}
+			],
+			"toy": "ix_gold_dash"
+		},
+		{
+			"type": "race",
+			"time": 18,
+			"radius": 8,
+			"checkpoints": [
+				"bedroom.ixc_tunnel_1",
+				"bedroom.ixc_tunnel_2",
+				"bedroom.ixc_tunnel_3",
+				"bedroom.ixc_tunnel_4",
+				"bedroom.ixc_tunnel_5",
+				"bedroom.ixc_tunnel_6",
+				"bedroom.ixc_tunnel_7"
+			],
+			"text": "Under the bed, round the blocks, past the desk, home",
+			"text_fr": "Sous le lit, autour des cubes, devant le bureau, retour",
+			"fail": "Not a record. Again!",
+			"fail_fr": "Pas un record. Encore !",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_gold_bed_tunnel_done",
+					"scene": true
+				}
+			],
+			"kind": "racer"
+		}
+	],
+	"dialogue": {
+		"ix_ch_gold_bed_tunnel_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Under the bed it's dark and full of socks. Perfect race track. Socks are just speed bumps with feelings.",
+					"fr": "Sous le lit, il fait noir et c'est plein de chaussettes. Piste parfaite. Les chaussettes, c'est des ralentisseurs avec des sentiments."
+				}
+			]
+		},
+		"ix_ch_gold_bed_tunnel_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "New record! Probably! I forgot to start counting! AGAIN!",
+					"fr": "Nouveau record ! Sûrement ! J'ai oublié de compter ! ENCORE !"
+				}
+			]
+		}
+	},
+	"after": "c7_key",
+	"postgame": true,
+	"toys": [
+		{
+			"id": "ix_gold_dash",
+			"type": "racer",
+			"name": "Dash",
+			"marker": "bedroom.ixc_tunnel_1",
+			"offset": [
+				6,
+				0,
+				0
+			]
+		}
+	]
+}
