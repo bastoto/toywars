@@ -529,6 +529,13 @@
 					"radius": 9,
 					"on_done": [
 						{
+							"do": "set_state",
+							"id": "bathroom.mirror_cabinet",
+							"patch": {
+								"steam": true
+							}
+						},
+						{
 							"do": "dialogue",
 							"id": "c3_steam_write",
 							"scene": true
