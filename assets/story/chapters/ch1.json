@@ -177,7 +177,9 @@
 					30
 				],
 				"look": "bedroom.arena",
-				"dur": 3.0
+				"dur": 3.0,
+				"dialogue": "c1_cold",
+				"hold": true
 			}
 		]
 	},
@@ -417,11 +419,6 @@
 							"do": "sfx",
 							"name": "clockwork",
 							"db": -6
-						},
-						{
-							"do": "dialogue",
-							"id": "c1_cold",
-							"scene": true
 						},
 						{
 							"do": "spawn_enemy",
