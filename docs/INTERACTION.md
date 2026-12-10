@@ -635,3 +635,28 @@ Minutes on a first play (estimates): **ch.6 about 100 min, ch.7 about 72 min**.
 
 Minutes on a first play (estimates): **ch.6 about 118 min, ch.7 about 89 min**: both chapters are at their
 designed length (120 / 90) within the estimate's margin.
+
+**Progression fix (after L):** ch.1's Sergeant's Map already pulls `bedroom.book_2`, so the ch.7 moon book is
+now `bedroom.book_6` (no other chapter or side quest uses it). Ch.6 and ch.7 also put back what earlier
+chapters leave open before they ask for it (`setup`: sofa cushion, toy chest, fridge, toaster, cupboard 2;
+book 6, coat pocket, cabinet drawer), and ch.5 starts with the hall light on.
+
+### Milestone M: chapter 5 "Lights Out"
+
+Ch.5 is now built by `tools/story/build_ch5.py` from the story lane's S8 version (kept in `tools/story/base/`).
+Hush teaches Pip the night, one lesson per beat; the washing-machine rescue is the peak.
+
+| Beat | Gameplay | Moment |
+|---|---|---|
+| Lesson one: freeze | `evade` Sam's slippers down the hall (hides: shoes, hall table, radiator, coats, cabinet) | Hush stops mid-step "like a photo of a ninja"; Sam says "night, soldier" in his sleep |
+| Lesson two: make your own night | kitchen light off, then `stealth` past a robot and a knight to the pet bowls | "they're looking for light, not for us" |
+| The drum | the washer fight is 40 s with two more waves and Pip talking to the glass | Bramble's face going past every turn; his walkie crackles once |
+| Why the wash | talk | Théo was sick on him; "you come out smelling of someone else's house"; "small and green and shouting: best thing I ever saw" |
+| Walking out like a bear | ride Bramble out of the bathroom door, `evade` Biscotte circling the kitchen door | she sniffs him and walks away: he smells of soap |
+| One small light | oven light on to warm Bramble; it draws the second patrol | "a light for a friend is a light for everyone" |
+| Lesson three: the low road | ride Hush, `stealth` to the cat flap past a robot and a dino | "nobody looks at the floor" |
+| Lesson four: the fire is enough | living-room lamp off after the embers; a longer fireside talk | what the spark cost Pip; Hush keeps watch every night |
+| Lesson five: give it something it loves | `evade` to the remote on the coffee table inside the cat's circle, TV on with no sound: the cat goes to the fish | then the original window run, calmer |
+| The last lesson | ride Hush, defeat two robots that followed through the cat flap | Hush's first real sentences: "the dark is where you keep watch" |
+
+Lumen is "she" in ch.5 now too (as in ch.6, ch.7 and the bedroom).
