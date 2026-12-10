@@ -312,6 +312,8 @@ func tick(delta: float) -> void:
 	_track_respawn()
 	_collect_pickups()
 	_tick_enemies()
+	if _rings != null and is_instance_valid(_rings):
+		_rings.visible = not ((cutscene != null and cutscene._i >= 0) or ending) # no hoops over a cutscene
 	if _busy <= 0:
 		_drain_queue()
 	if _busy <= 0:
@@ -413,7 +415,9 @@ func _on_objective_start(q: Dictionary, o: Dictionary) -> void:
 	_drain_queue()
 	match str(o.get("type", "")):
 		"race", "timed":
-			_race = {"q": q.id, "left": float(o.get("time", 30.0)), "cp": 0}
+			# each quest keeps its own race state (q.race); _race is the one shown (rings, HUD clock)
+			q.race = {"q": q.id, "left": float(o.get("time", 30.0)), "cp": 0}
+			_race = q.race
 			_spawn_rings(o.get("checkpoints", []), float(o.get("radius", 7.0)))
 		"talk":
 			_enqueue([{"do": "dialogue", "id": str(o.get("dialogue", "")), "scene": true}])
@@ -427,8 +431,10 @@ func _on_objective_start(q: Dictionary, o: Dictionary) -> void:
 
 
 func _advance(q: Dictionary, o: Dictionary) -> void:
-	if str(o.get("type", "")) in ["race", "timed"] and _race.has("el") and str(_race.get("q", "")) == str(q.id):
-		q.result_t = float(q.get("result_t", 0.0)) + float(_race.el)
+	var qr: Dictionary = q.get("race", {})
+	if str(o.get("type", "")) in ["race", "timed"] and qr.has("el"):
+		q.result_t = float(q.get("result_t", 0.0)) + float(qr.el)
+	q.erase("race")
 	if str(_race.get("q", q.id)) == str(q.id):
 		# only this quest's race: another quest moving on (a side quest's goto on the way) must not wipe it
 		_race = {}
@@ -600,26 +606,34 @@ func _spotted(pw: Pawn, tag: String, r: float) -> bool:
 
 func _tick_race(q: Dictionary, o: Dictionary, delta: float) -> bool:
 	var pw := hero_pawn()
-	if _race.is_empty() or pw == null:
+	if not q.has("race") or pw == null:
 		return false
+	var r: Dictionary = q.race
 	if bool(o.get("needs_toy", true)) and o.has("kind") and pw.kind != str(o.kind):
 		return false # the clock starts once you're in the right toy
-	_race.left = float(_race.left) - delta
-	_race.el = float(_race.get("el", 0.0)) + delta # challenge medals: the run's time
+	var shown := is_same(_race, r)
+	if not shown and str(_race.get("q", "")) == "":
+		_race = r # nobody else's race on screen: show this one
+		_spawn_rings(o.get("checkpoints", []), float(o.get("radius", 7.0)))
+		shown = true
+	r.left = float(r.left) - delta
+	r.el = float(r.get("el", 0.0)) + delta # challenge medals: the run's time
 	var cps: Array = o.get("checkpoints", [])
-	var cp := int(_race.cp)
+	var cp := int(r.cp)
 	if cp < cps.size() and _near(pw, str(cps[cp]), float(o.get("radius", 7.0))):
-		_race.cp = cp + 1
-		_ring_passed(cp)
+		r.cp = cp + 1
+		if shown:
+			_ring_passed(cp)
 		Sfx.play_ui("flag_take", -6.0, false)
-		if int(_race.cp) < cps.size():
-			_race.left = float(_race.left) + float(o.get("bonus", 0.0))
-	if int(_race.cp) >= cps.size():
+		if int(r.cp) < cps.size():
+			r.left = float(r.left) + float(o.get("bonus", 0.0))
+	if int(r.cp) >= cps.size():
 		return true
-	if float(_race.left) <= 0.0:
+	if float(r.left) <= 0.0:
 		toast_msg(str(o.get("fail", "Too slow! Try again.")), "fail")
 		Sfx.play_ui("vo_you_lose", -8.0, false)
-		_race = {"q": q.id, "left": float(o.get("time", 30.0)), "cp": 0}
+		q.race = {"q": q.id, "left": float(o.get("time", 30.0)), "cp": 0}
+		_race = q.race
 		_spawn_rings(cps, float(o.get("radius", 7.0)))
 		for a in o.get("on_fail", []):
 			_enqueue([a])
@@ -1360,6 +1374,13 @@ func _run_action(a: Dictionary) -> void:
 				_hazards[str(a.get("id", "hazard"))] = hz
 		"hazard_stop":
 			hazard_stop(str(a.get("id", "")))
+		"props":
+			_spawn_props(a)
+		"props_clear":
+			var pr: Variant = _props.get(str(a.get("id", "")))
+			if pr != null and is_instance_valid(pr):
+				(pr as Node).queue_free()
+			_props.erase(str(a.get("id", "")))
 		"lantern":
 			load("res://src/story/story_lantern.gd").call("place", self, str(a.get("marker", "")), str(a.get("glow", "cold"))) # loaded on demand (2 chapters)
 		"":
@@ -1431,6 +1452,41 @@ func release_story() -> void:
 	Sfx._streams.clear()
 	if Settings.quality == 0:
 		WorldBatch.trim_mesh_cache()
+
+
+## Set-piece props from data (the cushion fort's walls): plain shapes with collision, freed by props_clear.
+## action props {id, items: [{look "cushion" | "box", marker, offset, size [x,y,z], rot, color}]}
+var _props := {}
+
+
+func _spawn_props(a: Dictionary) -> void:
+	var pid := str(a.get("id", "props"))
+	var old: Variant = _props.get(pid)
+	if old != null and is_instance_valid(old):
+		(old as Node).queue_free()
+	var root := Node3D.new()
+	root.name = "Props_" + pid
+	m.world_root.add_child(root)
+	_props[pid] = root
+	for it: Dictionary in a.get("items", []):
+		var mk := str(it.get("marker", ""))
+		var room := mk.get_slice(".", 0)
+		var pos := marker_pos(mk) + room_xform(room).basis * MapBuilder.v3(it.get("offset"), Vector3.ZERO)
+		var size := MapBuilder.v3(it.get("size"), Vector3(14, 7, 4))
+		var col := Color(str(it.get("color", "#c8506a")))
+		var body := StaticBody3D.new()
+		body.collision_layer = Layers.WORLD
+		body.collision_mask = 0
+		root.add_child(body)
+		body.global_position = pos + Vector3.UP * size.y * 0.5
+		body.rotation.y = room_xform(room).basis.get_euler().y + deg_to_rad(float(it.get("rot", 0.0)))
+		var mat: Material = Mats.matte(col) if str(it.get("look", "cushion")) == "cushion" else Mats.toy(col, 0.5, "matte")
+		MeshGen.rbox(size, minf(size.y, size.z) * 0.35, mat, Vector3.ZERO, body)
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = size
+		cs.shape = box
+		body.add_child(cs)
 
 
 func hazard_stop(hid: String) -> void:

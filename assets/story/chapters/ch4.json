@@ -581,6 +581,13 @@
 					"dialogue": "c4_letter",
 					"on_start": [
 						{
+							"do": "set_state",
+							"id": "living_room.curtains",
+							"patch": {
+								"open": false
+							}
+						},
+						{
 							"do": "music",
 							"id": "story_reveal"
 						}
@@ -590,6 +597,20 @@
 					"type": "wait",
 					"time": 0.5,
 					"on_done": [
+						{
+							"do": "set_state",
+							"id": "living_room.lamp",
+							"patch": {
+								"on": false
+							}
+						},
+						{
+							"do": "set_state",
+							"id": "living_room.tv",
+							"patch": {
+								"on": false
+							}
+						},
 						{
 							"do": "music",
 							"id": "story_lumen_tune"
@@ -827,7 +848,61 @@
 					"text": "Up onto the sofa: the fort",
 					"text_fr": "Monte sur le canapé : le fort",
 					"marker": "living_room.sofa_seat",
-					"radius": 12
+					"radius": 12,
+					"on_start": [
+						{
+							"do": "props",
+							"id": "fort",
+							"items": [
+								{
+									"look": "cushion",
+									"marker": "living_room.sofa_seat",
+									"offset": [
+										14,
+										0,
+										-6
+									],
+									"size": [
+										4,
+										8,
+										14
+									],
+									"color": "#c8506a"
+								},
+								{
+									"look": "cushion",
+									"marker": "living_room.sofa_seat",
+									"offset": [
+										-14,
+										0,
+										-6
+									],
+									"size": [
+										4,
+										8,
+										14
+									],
+									"color": "#5a7fc8"
+								},
+								{
+									"look": "cushion",
+									"marker": "living_room.sofa_seat",
+									"offset": [
+										0,
+										0,
+										6
+									],
+									"size": [
+										22,
+										7,
+										4
+									],
+									"rot": 0,
+									"color": "#e0b040"
+								}
+							]
+						}
+					]
 				},
 				{
 					"type": "survive",
@@ -890,6 +965,10 @@
 							"do": "dialogue",
 							"id": "c4_fort_done",
 							"scene": true
+						},
+						{
+							"do": "props_clear",
+							"id": "fort"
 						}
 					]
 				}

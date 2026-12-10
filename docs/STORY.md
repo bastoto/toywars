@@ -702,6 +702,8 @@ French goes beside every English string as `<key>_fr` (or `"fr"` in a dialogue l
 - set pieces: `hazard {id, look vacuum|cat|slippers|wave, path [markers], speed, radius, pause}` starts a
   big moving thing walking a loop (re-issue it with another path to change its route mid-scene),
   `hazard_stop {id}`. Script `story_hazard.gd`, loaded on demand.
+- set-piece props: `props {id, items: [{look cushion|box, marker, offset, size [x,y,z], rot, color}]}`
+  spawns plain shapes with collision (the cushion fort's walls), `props_clear {id}` removes them.
 - exploration: a collectible with `"container": "<object id>"` hides in that object; pair it with a
   chapter `on_interact` dialogue with `"once": true` for its family story fragment.
 - `launch`: only while the real toaster is missing (placeholder for its launch).
