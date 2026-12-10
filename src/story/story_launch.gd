@@ -18,7 +18,9 @@ static func start(slot: int, new_game: bool, difficulty := 1, known: StoryState 
 		st.marker = str(c1.get("start", st.room + ".start"))
 		st.save()
 	StoryState.set_current(st)
-	var chap := StoryData.chapter(st.chapter)
+	var chap := StoryData.chapter_for(st)
+	if bool(st.flag("story_done")) and st.marker == "":
+		st.marker = str(chap.get("start", "hallway.mid"))
 	var start_room := st.marker.get_slice(".", 0) if st.marker != "" else st.room
 	Game.start_match({
 		"mode": "story", "map": "apartment", "house_start": start_room, "house_toys": false,

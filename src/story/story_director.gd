@@ -72,7 +72,11 @@ func setup(match_node: Match, game_mode: GameMode) -> void:
 	Sfx._streams.clear()
 	if Settings.quality == 0:
 		WorldBatch.trim_mesh_cache.call_deferred()
-	chap = StoryData.chapter(state.chapter)
+	chap = StoryData.chapter_for(state)
+	if postgame():
+		for k in ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]:
+			if not (k in state.toys_unlocked):
+				state.toys_unlocked.append(k)
 	_checkpoint = state.marker if state.marker != "" else str(chap.get("start", state.room + ".start"))
 
 
@@ -234,8 +238,12 @@ func _offer_side_quests() -> void:
 	var room := str(house().call("room_of", Vector3.ZERO))
 	for q in StoryData.side_quests():
 		var id := str(q.id)
-		if state.quests.has(id) or str(q.get("auto", "")) != "chapter" or int(q.get("chapter", 99)) > state.chapter or _expired(q):
+		var pg := postgame()
+		var missed := str(state.quests.get(id, {}).get("status", "")) == "missed"
+		if (state.quests.has(id) and not (pg and missed)) or str(q.get("auto", "")) != "chapter" or _expired(q):
 			continue
+		if not pg and (int(q.get("chapter", 99)) > state.chapter or bool(q.get("postgame", false))):
+			continue # later chapters' quests wait; "postgame": true ones open only after THE END
 		if str(q.get("room", "")) not in ["", room] and m.get("house") == null:
 			continue
 		var after := str(q.get("after", ""))
@@ -777,7 +785,7 @@ func _collect(cat: String, cid: String) -> void:
 	list.append(cid)
 	state.collectibles[cat] = list
 	var total := (StoryData.collectibles().get(cat, []) as Array).size()
-	var label: String = str({"soldier": "Lost soldier", "gear": "Watch part", "sticker": "Noa's sticker"}.get(cat, cat))
+	var label: String = str({"soldier": "Lost soldier", "gear": "Watch part", "sticker": "Noa's sticker", "page": "Grandpa's journal page"}.get(cat, cat))
 	toast_msg("%s  %d / %d" % [tr(label), list.size(), total], "collect")
 	if list.size() == 1:
 		# the first find of a kind explains what it is (once)
@@ -785,16 +793,42 @@ func _collect(cat: String, cid: String) -> void:
 	if cat == "soldier":
 		_build_camp.call_deferred()
 	Sfx.play_ui("sparkle", -6.0, false)
-	# watch parts carry a line of Grandpa's notebook
+	# watch parts and journal pages carry Grandpa's words
+	var room := ""
 	for c in StoryData.collectibles().get(cat, []):
-		if str(c.get("id", "")) == cid and c.has("note"):
-			_enqueue([{"do": "note", "text": str(c.note), "who": "jules"}])
+		if str(c.get("id", "")) == cid:
+			room = str(c.get("room", ""))
+			if c.has("note"):
+				_enqueue([{"do": "note", "text": str(c.note), "who": "jules"}])
+	_check_room_set(room)
 	save_now()
+
+
+## Every find of a room collected: a set reward (a toast, a sting, a star on the journal map, and the
+## room's set prize from collectibles.json "sets": {room: "cat:id"}).
+func _check_room_set(room: String) -> void:
+	if room == "" or state.flags.has("set_done:" + room):
+		return
+	var all := StoryData.collectibles()
+	for cat in all:
+		if not (all[cat] is Array):
+			continue
+		for c in all[cat]:
+			if str(c.get("room", "")) == room and not (str(c.get("id", "")) in (state.collectibles.get(cat, []) as Array)):
+				return
+	state.flags["set_done:" + room] = true
+	toast_msg(tr("Every find in the %s!") % tr(MapLibrary.display_name(room) if room != "hallway" else "Hallway"), "unlock")
+	Game.music.sting("victory", false)
+	var prize := str((all.get("sets", {}) as Dictionary).get(room, ""))
+	if prize != "":
+		_got_item.call_deferred(prize)
 
 
 func _place_collectibles() -> void:
 	var all := StoryData.collectibles()
 	for cat in all:
+		if not (all[cat] is Array):
+			continue # "sets" (room prizes) is not a category
 		for c in all[cat]:
 			var cid := str(c.get("id", ""))
 			if cid in (state.collectibles.get(cat, []) as Array) or bool(c.get("reward", false)):
@@ -951,8 +985,14 @@ func _challenge_spots() -> Array:
 
 
 ## A side quest with "until": N is only open up to chapter N (its toys would cost memory later on).
+## In the post-game nothing expires: every side quest, secret and challenge is open again.
 func _expired(def: Dictionary) -> bool:
-	return int(def.get("until", 99)) < state.chapter
+	return not postgame() and int(def.get("until", 99)) < state.chapter
+
+
+## Free play after THE END (state flag story_done): the post-game chapter data, everything open.
+func postgame() -> bool:
+	return bool(state.flag("story_done"))
 
 
 ## A list from the chapter plus every running side quest ("toys", "spots"...): side quests bring their own
@@ -1368,6 +1408,7 @@ func _chapter_end(a: Dictionary) -> void:
 		return
 	if last:
 		state.flags["story_done"] = true
+		_checkpoint = str(StoryData.chapter_for(state).get("start", "hallway.mid")) # Continue: free play start
 		save_now()
 		await release_story()
 		Game.go_to_menu()

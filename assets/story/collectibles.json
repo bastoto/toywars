@@ -271,6 +271,78 @@
 			"id": "s_liv_lamp",
 			"room": "living_room",
 			"container": "living_room.book_16"
+		},
+		{
+			"id": "s_bed_desktop",
+			"room": "bedroom",
+			"marker": "bedroom.desk_top",
+			"pos": [
+				6,
+				0.3,
+				4
+			],
+			"hint": "On the desk, behind the pencil cup.",
+			"hint_fr": "Sur le bureau, derrière le pot à crayons."
+		},
+		{
+			"id": "s_bed_sill",
+			"room": "bedroom",
+			"marker": "bedroom.window_sill",
+			"pos": [
+				0,
+				0.5,
+				3
+			],
+			"hint": "On the bedroom window sill, behind the curtain.",
+			"hint_fr": "Sur le rebord de la fenêtre de la chambre, derrière le rideau."
+		},
+		{
+			"id": "s_kit_sink",
+			"room": "kitchen",
+			"marker": "kitchen.sink",
+			"pos": [
+				6,
+				0.3,
+				2
+			],
+			"hint": "By the kitchen sink, near the sponge.",
+			"hint_fr": "Près de l'évier, à côté de l'éponge."
+		},
+		{
+			"id": "s_kit_sill",
+			"room": "kitchen",
+			"marker": "kitchen.window_sill",
+			"pos": [
+				6,
+				0.3,
+				0
+			],
+			"hint": "On the kitchen window sill, among the herbs.",
+			"hint_fr": "Sur le rebord de la fenêtre de la cuisine, parmi les herbes."
+		},
+		{
+			"id": "s_bath_rim",
+			"room": "bathroom",
+			"marker": "bathroom.bath_rim",
+			"pos": [
+				-8,
+				0.3,
+				0
+			],
+			"hint": "On the rim of the bath, near the taps.",
+			"hint_fr": "Sur le rebord de la baignoire, près des robinets."
+		},
+		{
+			"id": "s_liv_sill",
+			"room": "living_room",
+			"marker": "living_room.window_sill",
+			"pos": [
+				10,
+				0.3,
+				0
+			],
+			"hint": "On the big window sill, behind the curtain.",
+			"hint_fr": "Sur le rebord de la grande fenêtre, derrière le rideau."
 		}
 	],
 	"gear": [
@@ -719,6 +791,185 @@
 			"id": "k_liv_frame",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "k_set_bedroom",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_set_kitchen",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_set_bathroom",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_set_living",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_set_hallway",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_bath_portrait",
+			"room": "",
+			"reward": true
 		}
-	]
+	],
+	"page": [
+		{
+			"id": "p_01",
+			"room": "bedroom",
+			"marker": "bedroom.bookshelf_top",
+			"pos": [
+				0,
+				0.5,
+				0
+			],
+			"hint": "Up where only wings reach, above the bedtime books.",
+			"hint_fr": "Là où seules les ailes arrivent, au-dessus des livres du soir.",
+			"note": "Page 1. Noa won't sleep with the light off. Inès says she'll grow out of it. I say: then let's give the dark a friend.",
+			"note_fr": "Page 1. Noa ne veut pas dormir lumière éteinte. Inès dit que ça passera. Moi je dis : alors donnons un ami au noir."
+		},
+		{
+			"id": "p_02",
+			"room": "kitchen",
+			"marker": "kitchen.table_top",
+			"pos": [
+				8,
+				0.5,
+				-4
+			],
+			"hint": "On the kitchen table, among the breakfast crumbs.",
+			"hint_fr": "Sur la table de la cuisine, parmi les miettes du petit-déjeuner.",
+			"note": "Page 2. Sketched a moon over coffee. Inès drew a face on it. A moon with a face is less lonely, she says.",
+			"note_fr": "Page 2. J'ai dessiné une lune en buvant mon café. Inès lui a fait un visage. Une lune avec un visage est moins seule, dit-elle."
+		},
+		{
+			"id": "p_03",
+			"room": "bathroom",
+			"marker": "bathroom.window_sill",
+			"pos": [
+				4,
+				0.5,
+				0
+			],
+			"hint": "The bathroom window sill, high above the bath.",
+			"hint_fr": "Le rebord de la fenêtre de la salle de bain, bien au-dessus du bain.",
+			"note": "Page 3. The brass came from my old trumpet. It hasn't played in thirty years. Now it will glow instead.",
+			"note_fr": "Page 3. Le laiton vient de ma vieille trompette. Elle n'a pas joué depuis trente ans. Maintenant, elle brillera."
+		},
+		{
+			"id": "p_04",
+			"room": "living_room",
+			"marker": "living_room.piano_top",
+			"pos": [
+				-8,
+				0.5,
+				2
+			],
+			"hint": "On top of the piano, beside the metronome.",
+			"hint_fr": "Sur le piano, à côté du métronome.",
+			"note": "Page 4. A wind-up key, so it needs someone. A light that needs no one would forget why it shines.",
+			"note_fr": "Page 4. Une clé à remonter, pour qu'elle ait besoin de quelqu'un. Une lumière qui n'a besoin de personne oublierait pourquoi elle brille."
+		},
+		{
+			"id": "p_05",
+			"room": "hallway",
+			"marker": "hallway.hall_cabinet_top",
+			"pos": [
+				-6,
+				0.5,
+				2
+			],
+			"hint": "Up on the hall cabinet. The drawers make a staircase.",
+			"hint_fr": "En haut de la commode du couloir. Les tiroirs font un escalier.",
+			"note": "Page 5. First light! It glowed the warm orange of the fire. Noa clapped. Then the spring slipped and it went cold blue. Must fix.",
+			"note_fr": "Page 5. Premier allumage ! Elle a brillé de l'orange chaud du feu. Noa a applaudi. Puis le ressort a glissé et elle est devenue bleu froid. À réparer."
+		},
+		{
+			"id": "p_06",
+			"room": "bedroom",
+			"marker": "bedroom.bed_top",
+			"pos": [
+				6,
+				0.5,
+				4
+			],
+			"hint": "On Noa's bed, under the corner of the pillow.",
+			"hint_fr": "Sur le lit de Noa, sous le coin de l'oreiller.",
+			"note": "Page 6. Cold blue means the spring is starving. It drinks warmth from whatever is near. I must teach it to give, not take.",
+			"note_fr": "Page 6. Le bleu froid veut dire que le ressort a faim. Il boit la chaleur de tout ce qui est près. Je dois lui apprendre à donner, pas à prendre."
+		},
+		{
+			"id": "p_07",
+			"room": "kitchen",
+			"marker": "kitchen.fridge_top",
+			"pos": [
+				-10,
+				0.5,
+				6
+			],
+			"hint": "On top of the fridge, where the cereal boxes hide.",
+			"hint_fr": "Sur le frigo, là où se cachent les boîtes de céréales.",
+			"note": "Page 7. Tired today. Hands shaking. The small screws are hard. Noa held the torch for me. Best assistant in the world.",
+			"note_fr": "Page 7. Fatigué aujourd'hui. Les mains tremblent. Les petites vis sont difficiles. Noa m'a tenu la lampe. La meilleure assistante du monde."
+		},
+		{
+			"id": "p_08",
+			"room": "bathroom",
+			"marker": "bathroom.laundry",
+			"pos": [
+				0,
+				0.5,
+				-4
+			],
+			"hint": "In the laundry basket, folded into a sock.",
+			"hint_fr": "Dans le panier à linge, pliée dans une chaussette.",
+			"note": "Page 8. Doctor says rest. Lumen will have to wait in his box a while. I told him so. Silly, talking to a lamp.",
+			"note_fr": "Page 8. Le docteur dit repos. Lumen devra attendre dans sa boîte un moment. Je le lui ai dit. C'est bête, de parler à une lampe."
+		},
+		{
+			"id": "p_09",
+			"room": "living_room",
+			"marker": "living_room.bookcase_top",
+			"pos": [
+				6,
+				0.5,
+				0
+			],
+			"hint": "On top of the tall bookcase. Only climbers and fliers.",
+			"hint_fr": "En haut de la grande bibliothèque. Grimpeurs et volants seulement.",
+			"note": "Page 9. If I can't finish him: whoever does, give him a heart that remembers warmth. And let Noa wind him herself.",
+			"note_fr": "Page 9. Si je ne peux pas le finir : à qui le fera, donnez-lui un cœur qui se souvient de la chaleur. Et laissez Noa le remonter elle-même."
+		},
+		{
+			"id": "p_10",
+			"room": "hallway",
+			"marker": "hallway.radiator_top",
+			"pos": [
+				4,
+				0.5,
+				0
+			],
+			"hint": "On the warm radiator in the hall.",
+			"hint_fr": "Sur le radiateur chaud du couloir.",
+			"note": "Page 10. Last page. Not finished, but he's good. I can tell. Some things don't need finishing. They need someone to keep going.",
+			"note_fr": "Page 10. Dernière page. Pas fini, mais il est bon. Je le sens. Certaines choses n'ont pas besoin d'être finies. Elles ont besoin que quelqu'un continue."
+		}
+	],
+	"sets": {
+		"bedroom": "sticker:k_set_bedroom",
+		"kitchen": "sticker:k_set_kitchen",
+		"bathroom": "sticker:k_set_bathroom",
+		"living_room": "sticker:k_set_living",
+		"hallway": "sticker:k_set_hallway"
+	}
 }

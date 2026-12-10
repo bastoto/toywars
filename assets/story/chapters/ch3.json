@@ -1213,6 +1213,101 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c3_lap"
+				}
+			]
+		},
+		{
+			"id": "c3_lap",
+			"main": true,
+			"title": "Gobble's Victory Lap",
+			"title_fr": "Le tour d'honneur de Gobble",
+			"desc": "Gobble faced the ducks, the drum and the storm. He wants a victory lap of the bathroom floor, and Coco wants to paint his portrait after.",
+			"desc_fr": "Gobble a affronté les canards, le tambour et la tempête. Il veut un tour d'honneur du carrelage, et Coco veut faire son portrait ensuite.",
+			"markers": {
+				"bathroom.glap_1": [
+					30,
+					0,
+					20
+				],
+				"bathroom.glap_2": [
+					30,
+					0,
+					-10
+				],
+				"bathroom.glap_3": [
+					0,
+					0,
+					-6
+				],
+				"bathroom.glap_4": [
+					0,
+					0,
+					22
+				],
+				"bathroom.glap_5": [
+					16,
+					0,
+					8
+				]
+			},
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Ride Gobble",
+					"text_fr": "Prends Gobble",
+					"kind": "dino"
+				},
+				{
+					"type": "race",
+					"text": "A lap of the bathroom tiles",
+					"text_fr": "Un tour du carrelage",
+					"kind": "dino",
+					"time": 35,
+					"bonus": 3,
+					"radius": 8,
+					"checkpoints": [
+						"bathroom.glap_1",
+						"bathroom.glap_2",
+						"bathroom.glap_3",
+						"bathroom.glap_4",
+						"bathroom.glap_5"
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_lap_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Gobble",
+					"text_fr": "Descends de Gobble"
+				},
+				{
+					"type": "goto",
+					"text": "Join Coco at the vanity for the portrait",
+					"text_fr": "Rejoins Coco au lavabo pour le portrait",
+					"marker": "bathroom.vanity_top",
+					"radius": 12,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_portrait",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "sticker:k_bath_portrait"
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c3_drips"
 				}
 			]

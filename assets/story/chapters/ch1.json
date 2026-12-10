@@ -1034,6 +1034,107 @@
 			"on_done": [
 				{
 					"do": "start_quest",
+					"id": "c1_rally"
+				}
+			]
+		},
+		{
+			"id": "c1_rally",
+			"main": true,
+			"title": "The Mat Rally",
+			"title_fr": "Le rallye du tapis",
+			"desc": "Dash won't leave without one lap of the play-mat roads. Then Bramble wants to do Noa's bedtime ritual, so the room feels right tonight.",
+			"desc_fr": "Dash ne partira pas sans un tour des routes du tapis de jeu. Puis Bramble veut faire le rituel du coucher de Noa, pour que la chambre soit comme il faut ce soir.",
+			"markers": {
+				"bedroom.mat_1": [
+					20,
+					0.3,
+					0
+				],
+				"bedroom.mat_2": [
+					20,
+					0.3,
+					14
+				],
+				"bedroom.mat_3": [
+					-8,
+					0.3,
+					14
+				],
+				"bedroom.mat_4": [
+					-8,
+					0.3,
+					0
+				],
+				"bedroom.mat_5": [
+					6,
+					0.3,
+					6
+				]
+			},
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Ride Dash",
+					"text_fr": "Prends Dash",
+					"kind": "racer"
+				},
+				{
+					"type": "race",
+					"text": "One lap of the play-mat roads",
+					"text_fr": "Un tour des routes du tapis de jeu",
+					"kind": "racer",
+					"time": 30,
+					"bonus": 3,
+					"radius": 6,
+					"checkpoints": [
+						"bedroom.mat_1",
+						"bedroom.mat_2",
+						"bedroom.mat_3",
+						"bedroom.mat_4",
+						"bedroom.mat_5"
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_rally_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Dash",
+					"text_fr": "Descends de Dash"
+				},
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c1_ritual_intro"
+				},
+				{
+					"type": "sequence",
+					"text": "The ritual, in order: desk lamp, alarm clock, night-light",
+					"text_fr": "Le rituel, dans l'ordre : lampe de bureau, réveil, veilleuse",
+					"targets": [
+						"bedroom.desk_lamp",
+						"bedroom.clock",
+						"bedroom.night_light"
+					],
+					"marker": "bedroom.bed",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_ritual_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
 					"id": "c1_door"
 				}
 			]

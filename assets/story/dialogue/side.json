@@ -38,5 +38,20 @@
 				"fr": "Un des autocollants de Noa. Un petit dessin de... moi ? Avec une cape."
 			}
 		]
+	},
+	"first_page": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A page of handwriting. Grandpa's workshop journal. There must be more of these around the apartment.",
+				"fr": "Une page manuscrite. Le carnet d'atelier de Papi. Il doit y en avoir d'autres dans l'appartement."
+			},
+			{
+				"who": "bramble",
+				"en": "The journal will tell you where to look, if you get stuck. He always left clues.",
+				"fr": "Le journal te dira où chercher, si tu bloques. Il laissait toujours des indices."
+			}
+		]
 	}
 }

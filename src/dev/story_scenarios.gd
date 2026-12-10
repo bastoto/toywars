@@ -638,6 +638,8 @@ func finds(the_dev: Node) -> void:
 		var n := 0
 		var all := StoryData.collectibles()
 		for cat in all:
+			if not (all[cat] is Array):
+				continue
 			for c in all[cat]:
 				if str(c.get("room", "")) != room or not c.has("pos"):
 					continue
