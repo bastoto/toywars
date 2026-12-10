@@ -137,7 +137,7 @@
 			{
 				"who": "bramble",
 				"en": "Then Noa found you on the shelf, Pip. The marker on your base had faded. So she took her pen and wrote it again.",
-				"fr": "Ensuite, Noa t'a trouvé sur l'étagère, Pip. Le feutre sur ton socle s'était effacé. Alors elle a pris son stylo et l'a écrit de nouveau."
+				"fr": "Ensuite, Noa t'a trouvé sur l'étagère, Pip. Le feutre sur ton socle s'était effacé. Alors elle a pris son stylo et l'a réécrit."
 			},
 			{
 				"who": "bramble",
@@ -277,8 +277,8 @@
 		"lines": [
 			{
 				"who": "lumen_named",
-				"en": "Warm. Warm all the way through. Like the night Jules first wound me, and Inès was six, and afraid.",
-				"fr": "Chaud. Chaud jusqu'au cœur. Comme la nuit où Jules m'a remontée la première fois, et qu'Inès avait six ans, et peur."
+				"en": "Warm. Warm all the way through. Like the night Jules first wound me, and Inès was eight, and afraid.",
+				"fr": "Chaud. Chaud jusqu'au cœur. Comme la nuit où Jules m'a remontée la première fois, et qu'Inès avait huit ans, et peur."
 			}
 		]
 	},
@@ -527,8 +527,8 @@
 		"lines": [
 			{
 				"who": "lumen_named",
-				"en": "Do you know the first night? A storm. Inès was six. Every flash, she counted, like her father taught her. She got to three and hid under the blanket.",
-				"fr": "Tu connais la première nuit ? Un orage. Inès avait six ans. À chaque éclair, elle comptait, comme son père lui avait appris. Elle arrivait à trois et se cachait sous la couverture."
+				"en": "Do you know the first night? A storm. Inès was eight. Every flash, she counted, like her father taught her. She got to three and hid under the blanket.",
+				"fr": "Tu connais la première nuit ? Un orage. Inès avait huit ans. À chaque éclair, elle comptait, comme son père lui avait appris. Elle arrivait à trois et se cachait sous la couverture."
 			},
 			{
 				"who": "lumen_named",
@@ -637,13 +637,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "I'm going to get your moon. She's scared. That's all. Being scared isn't the same as being bad.",
-				"fr": "Je vais chercher ta lune. Elle a peur. C'est tout. Avoir peur, ce n'est pas être méchant."
-			},
-			{
-				"who": "pip",
-				"en": "You taught me that, when you checked under the bed and then said hello to whatever was there.",
-				"fr": "C'est toi qui me l'as appris, quand tu regardais sous le lit et que tu disais bonjour à ce qu'il y avait dessous."
+				"en": "I'm going to get your moon. She's scared, that's all. Scared isn't bad. You taught me that: you look under the bed, then you say hello.",
+				"fr": "Je vais chercher ta lune. Elle a peur, c'est tout. Avoir peur, ce n'est pas être méchant. C'est toi qui me l'as appris : tu regardes sous le lit, et puis tu dis bonjour."
 			},
 			{
 				"who": "skylark",
@@ -722,8 +717,8 @@
 		"lines": [
 			{
 				"who": "lumen_named",
-				"en": "The hall. I haven't seen it in... I don't know. Up here, time is just dust. Is it still the same green rug?",
-				"fr": "Le couloir. Je ne l'ai pas vu depuis... je ne sais pas. Ici, le temps, c'est juste de la poussière. C'est toujours le même tapis vert ?"
+				"en": "The hall. I haven't seen it in... I don't know. Up here, time is just dust. Is it still the same red rug?",
+				"fr": "Le couloir. Je ne l'ai pas vu depuis... je ne sais pas. Ici, le temps, c'est juste de la poussière. C'est toujours le même tapis rouge ?"
 			},
 			{
 				"who": "skylark",

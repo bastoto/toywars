@@ -53,6 +53,7 @@ const MARKERS := {
 	"hallway": {
 		"ixc_hclimb_1": [0, 0.5, 14],
 		"ixc_lumen_wind": [-59, 83, -24.5, -90],
+		"ixc_cab_watch": [-44, 70, -24.5, 90],
 		"ixc_c7climb_1": [-22, 32, -12],
 		"ixc_c7climb_2": [8, 44, 4],
 		"ixc_c7climb_3": [-20, 56, 12],

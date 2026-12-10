@@ -263,9 +263,9 @@
 				"fr": "..."
 			},
 			{
-				"who": "hush",
-				"en": "There. The real moon. Every night Lumen turns her face to this window.",
-				"fr": "Là. La vraie lune. Chaque nuit, Lumen tourne son visage vers cette fenêtre."
+				"who": "pip",
+				"en": "He's pointing at the window. The real moon. Every night, Lumen turns her face to it.",
+				"fr": "Il montre la fenêtre. La vraie lune. Chaque nuit, Lumen tourne son visage vers elle."
 			},
 			{
 				"who": "pip",
@@ -274,8 +274,8 @@
 			},
 			{
 				"who": "hush",
-				"en": "She was made to be a moon for one little girl. Nobody finished telling her how.",
-				"fr": "Elle a été faite pour être la lune d'une petite fille. Personne n'a fini de lui expliquer comment."
+				"en": "...",
+				"fr": "..."
 			},
 			{
 				"who": "pip",
@@ -349,8 +349,13 @@
 			},
 			{
 				"who": "hush",
-				"en": "It's enough.",
-				"fr": "Ça suffit."
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "He nodded. Very slowly. Right: cat is enough.",
+				"fr": "Il a hoché la tête. Très lentement. D'accord : chat, ça suffit."
 			}
 		]
 	},
@@ -364,8 +369,13 @@
 			},
 			{
 				"who": "hush",
-				"en": "Best place to be, with cats.",
-				"fr": "La meilleure place, avec les chats."
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Hush is giving me a thumbs up. Beneath a cat's notice: best place to be.",
+				"fr": "Chut me fait un pouce levé. Indignes de l'attention d'un chat : la meilleure place qui soit."
 			}
 		]
 	},
@@ -439,13 +449,8 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "Click. Just the fridge hum and the blue clock on the oven. And two shapes by the table, glowing cold.",
-				"fr": "Clic. Juste le ronron du frigo et l'horloge bleue du four. Et deux formes près de la table, qui brillent froid."
-			},
-			{
-				"who": "pip",
-				"en": "They didn't notice the light go. They're looking for light, not for us.",
-				"fr": "Ils n'ont pas remarqué la lumière s'éteindre. Ils cherchent de la lumière, pas nous."
+				"en": "Click. Fridge hum. Blue oven clock. Two shapes by the table, glowing cold. They didn't see the light go. They hunt light, not us.",
+				"fr": "Clic. Le ronron du frigo. L'horloge bleue du four. Deux formes près de la table, qui brillent froid. Ils n'ont pas vu la lumière s'éteindre. Ils chassent la lumière, pas nous."
 			}
 		]
 	},
@@ -584,13 +589,18 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Mmm. I know that jar. That's the first moon. Before Lumen. Grandpa made it for Inès the night of the storm, from the pantry, in five minutes, because she was crying.",
-				"fr": "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen. Papi l'a faite pour Inès la nuit de l'orage, avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."
+				"en": "Mmm. I know that jar. That's the first moon. Before Lumen.",
+				"fr": "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen."
 			},
 			{
 				"who": "bramble",
-				"en": "It worked so well he went out the next week and bought a real one. A brass moon with a winding key.",
-				"fr": "Ça a si bien marché qu'il est allé en acheter une vraie la semaine d'après. Une lune en laiton avec une clé à remonter."
+				"en": "The first night Inès was scared of the dark, Grandpa made it from the pantry in five minutes, because she was crying.",
+				"fr": "La première nuit où Inès a eu peur du noir, Papi l'a faite avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."
+			},
+			{
+				"who": "bramble",
+				"en": "It worked. So that week he sat at his workbench every night and built a real one. Brass, with a winding key. She had it in time for the big storm.",
+				"fr": "Ça a marché. Alors, cette semaine-là, il s'est mis à son établi tous les soirs et il en a fabriqué une vraie. En laiton, avec une clé à remonter. Elle l'a eue à temps pour le grand orage."
 			},
 			{
 				"who": "pip",
@@ -604,13 +614,13 @@
 			},
 			{
 				"who": "bramble",
-				"en": "Nobody throws anything away in this family, Pip. Not jars, not lamps, not bears who smell of soap.",
-				"fr": "Dans cette famille, on ne jette rien, Pip. Ni les pots, ni les lampes, ni les ours qui sentent le savon."
+				"en": "In this family things don't get thrown away, Pip. They get put up high. Jars, lamps, bears who smell of soap.",
+				"fr": "Dans cette famille, on ne jette rien, Pip. On range en hauteur. Les pots, les lampes, les ours qui sentent le savon."
 			},
 			{
 				"who": "bramble",
-				"en": "Mmm. Hush keeps this one safe. I think he's been waiting for someone to show it to.",
-				"fr": "Mmm. Chut garde celui-là en sécurité. Je crois qu'il attendait quelqu'un à qui le montrer."
+				"en": "Mmm. Hush keeps this one safe. I think he was waiting for someone to show it to.",
+				"fr": "Mmm. Chut garde celui-là. Je crois qu'il attendait quelqu'un à qui le montrer."
 			}
 		]
 	},
@@ -659,13 +669,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "He's pointing down. Low. Under the table, along the skirting, to the cat flap.",
-				"fr": "Il montre le bas. Au ras du sol. Sous la table, le long de la plinthe, jusqu'à la chatière."
-			},
-			{
-				"who": "pip",
-				"en": "Lesson three: grown-ups look at eye height. Dimmed look at the light. Nobody looks at the floor.",
-				"fr": "Troisième leçon : les grands regardent à hauteur d'yeux. Les assombris regardent la lumière. Personne ne regarde par terre."
+				"en": "He's pointing down. Under the table, along the skirting, to the cat flap. Lesson three: grown-ups look at eye height. Dimmed look at the light. Nobody looks at the floor.",
+				"fr": "Il montre le bas. Sous la table, le long de la plinthe, jusqu'à la chatière. Troisième leçon : les grands regardent à hauteur d'yeux, les assombris regardent la lumière. Personne ne regarde par terre."
 			}
 		]
 	},
@@ -703,14 +708,9 @@
 		"mode": "scene",
 		"lines": [
 			{
-				"who": "hush",
-				"en": "Cat.",
-				"fr": "Chat."
-			},
-			{
 				"who": "pip",
-				"en": "Again. On the rug. Between us and the window.",
-				"fr": "Encore. Sur le tapis. Entre nous et la fenêtre."
+				"en": "Biscotte. On the rug again, right between us and the window.",
+				"fr": "Biscotte. Encore sur le tapis, pile entre nous et la fenêtre."
 			},
 			{
 				"who": "hush",
@@ -764,8 +764,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "You talked! Twice in one night!",
-				"fr": "Tu as parlé ! Deux fois dans la même nuit !"
+				"en": "Whole sentences! You've been saving those.",
+				"fr": "Des phrases entières ! Tu les gardais en réserve."
 			},
 			{
 				"who": "hush",
@@ -776,6 +776,11 @@
 				"who": "hush",
 				"en": "The last lesson is this: the dark is not where you hide. It's where you keep watch. For the ones asleep.",
 				"fr": "La dernière leçon, c'est celle-ci : le noir n'est pas l'endroit où on se cache. C'est l'endroit où on veille. Pour ceux qui dorment."
+			},
+			{
+				"who": "hush",
+				"en": "And Lumen... she was made to be a moon for one little girl. Nobody finished telling her how. Finish it, Pip.",
+				"fr": "Et Lumen... elle a été faite pour être la lune d'une petite fille. Personne n'a fini de lui expliquer comment. Finis-le, Pip."
 			},
 			{
 				"who": "bramble",

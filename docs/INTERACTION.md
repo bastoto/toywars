@@ -666,7 +666,7 @@ Lumen is "she" in ch.5 now too (as in ch.6, ch.7 and the bedroom).
 
 - **The first moon** (ch.5, kitchen, before the oven light): Hush points at the top cupboard (`kitchen.cupboard_4`,
   now a main beat; its old one-line find no longer plays on top). Grandpa's jam jar with a torch taped inside:
-  the moon he made for Inès the night of the storm, the week before he bought Lumen. Hush: "...Kept."
+  the moon he made for Inès the first night she was scared of the dark, before he built Lumen at his workbench. Hush: "...Kept."
 - **Night bathroom:** ch.5's setup switches `bathroom.light_switch` off; the drum is lit by the window and the
   night-light. The TV lure starts on channel 2 ("Deep Blue", the fish).
 - **Last fight memory:** its two robots spawn 3 s after the objective starts (a radio line first), so the spawn
@@ -709,3 +709,21 @@ Free play: every `ix_ch_*` challenge with a toy brings its own (`ix_free_<name>`
 "c7_key"` so it only appears after THE END). Known engine limit (story lane): in free play every challenge is
 running, so riding one plane advances every plane challenge's possess step and the first race claims the single
 race slot; the gold records avoid it (their possess names their own toy).
+
+### Milestone P: quality pass
+
+- Voices: Hush says one word ("Cat.") and nods until his last lesson in ch.5, where his first sentences
+  now also carry "she was made to be a moon for one little girl... Finish it, Pip"; Pip's longest lines
+  trimmed; no joke used twice (ch.5's jar no longer repeats ch.7's "nobody throws anything away"; the gold
+  records have their own lines).
+- Readability: ch.7's cabinet-top fights restart at `hallway.ixc_cab_watch`, facing out over the hall (the
+  old checkpoint faced the STORAGE box from a step away); the radiator climb restarts on the floor in front
+  of the shoe rack.
+- Visual pass (`ixbeats`, with the light states a player has): night hall, dark kitchen, drum, siege, dino,
+  climb, beams, line, shadow, winding, warm cutscene, morning.
+
+**Ch.6 in-play memory (milestone P):** ch.6 now spawns three enemy kinds (Dimmed teddies, planes and the dino
+boss; the wedge, the second siege wave, the dino's mid-phase and Brick's night shift use teddies), and
+Gobble's pawn only arrives at the wrapping-paper beat (silent helper quest `c6_gobble`). `story_budget -Low
+--inplay`: ch.6 alone 172.2 MB; right after ch.5 in the same run 177.0 MB (about 5 MB carried over from the
+previous chapter, reported to the house lane).

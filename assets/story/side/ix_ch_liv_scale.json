@@ -18,6 +18,13 @@
 	"start": "living_room.piano",
 	"objectives": [
 		{
+			"type": "goto",
+			"marker": "living_room.piano",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
 			"type": "possess",
 			"kind": "monkey",
 			"text": "Ride Clash",

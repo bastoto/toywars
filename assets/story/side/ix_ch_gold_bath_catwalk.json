@@ -17,6 +17,13 @@
 	"start": "bathroom.ixc_catwalk_1",
 	"objectives": [
 		{
+			"type": "goto",
+			"marker": "bathroom.ixc_catwalk_1",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
 			"type": "possess",
 			"kind": "doll",
 			"text": "Ride Coco",
@@ -62,8 +69,8 @@
 			"lines": [
 				{
 					"who": "coco",
-					"en": "Darling, a catwalk is just a floor that believes in itself. Double jump on the turns. And SMILE.",
-					"fr": "Mon chou, un podium, c'est juste un sol qui croit en lui. Double saut dans les virages. Et SOURIS."
+					"en": "The encore, darling. Same rim, my pace, ribbon on. Nobody looks down at an encore. Especially not the performer.",
+					"fr": "Le rappel, mon chou. Même rebord, mon rythme, ruban attaché. Personne ne regarde en bas pendant un rappel. Surtout pas l'artiste."
 				}
 			]
 		},
@@ -72,8 +79,8 @@
 			"lines": [
 				{
 					"who": "coco",
-					"en": "Fabulous. The vanity mirror says so, and the vanity mirror never lies. It just exaggerates.",
-					"fr": "Fabuleux. Le miroir du lavabo le dit, et le miroir ne ment jamais. Il exagère, c'est tout."
+					"en": "Bravo. Bravo! Almost as good as me, darling. Almost.",
+					"fr": "Bravo. Bravo ! Presque aussi bien que moi, mon chou. Presque."
 				}
 			]
 		}

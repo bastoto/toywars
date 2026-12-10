@@ -29,8 +29,20 @@ def shut(*ids):
     return [{"do": "set_state", "id": i, "patch": {"open": False}} for i in ids]
 
 
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(__file__))
+from dlg_util import keep_splits, split_long
+
+
 def write(q):
-    with open(os.path.join(SIDE, q["id"] + ".json"), "w", encoding="utf-8", newline="\n") as f:
+    p = os.path.join(SIDE, q["id"] + ".json")
+    if "dialogue" in q:
+        # the story lane's line splits survive a rebuild; lines still too long for the box are split
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                keep_splits(q["dialogue"], json.load(f).get("dialogue", {}))
+        split_long(q["dialogue"])
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
         json.dump(q, f, ensure_ascii=False, indent="\t")
         f.write("\n")
 
@@ -299,7 +311,7 @@ quest("ix_lighthouse", 3, "bathroom", "c3_tide", "Corkbeard's Lighthouse", "Le p
        "ix_lh_dark": {"mode": "radio", "lines": [
            L("pip", "Dark. Just the tap dripping and the blue from the window. It does feel like the sea at night.", "Noir. Juste le robinet qui goutte et le bleu de la fenêtre. On se croirait vraiment sur la mer, la nuit.")]},
        "ix_lh_top": {"mode": "scene", "lines": [
-           L("corkbeard", "Up here, see? Every boat in that bath steers by this spot. Grandpa Jules sailed the real sea, you know. Twenty years. Noa's got his compass in her drawer.", "Là-haut, tu vois ? Chaque bateau de cette baignoire se guide sur cet endroit. Papi Jules a navigué sur la vraie mer, tu sais. Vingt ans. Noa a sa boussole dans son tiroir."),
+           L("corkbeard", "Up here, see? Every boat in that bath steers by this spot. Grandpa Jules made clocks, you know. He said a lighthouse is just a clock that tells boats where, instead of when.", "Là-haut, tu vois ? Chaque bateau de cette baignoire se guide sur cet endroit. Papi Jules fabriquait des horloges, tu sais. Il disait qu'un phare, c'est juste une horloge qui dit aux bateaux où, au lieu de quand."),
            L("corkbeard", "He used to stand Noa on this very spot and say 'You're the lighthouse. Shine so I can find you.' Now hit the light, matey.", "Il mettait Noa debout juste ici et il disait « C'est toi le phare. Brille, que je te retrouve. » Allez, allume, moussaillon.")]},
        "ix_lh_done": {"mode": "scene", "lines": [
            L("corkbeard", "There she shines. ...Arr. Something in me eye. A bit of soap. Pirates get a lot of soap in the eye.", "La voilà qui brille. ... Arr. J'ai quelque chose dans l'œil. Un peu de savon. Les pirates prennent beaucoup de savon dans l'œil."),
@@ -323,13 +335,13 @@ quest("ix_jules_last_page", 7, "hallway", "c7_key", "The Last Page", "La derniè
        "ix_lp_page": {"mode": "scene", "lines": [
            L("pip", "Up here the box is just a box again. Lighter, somehow. ...The page says: 'Moon lamp. Wind gently: three turns, not four. Tell her stories. She is afraid of the dark too.'", "Ici, la boîte n'est plus qu'une boîte. Plus légère, on dirait. ... La page dit : « Lampe lune. Remonter doucement : trois tours, pas quatre. Lui raconter des histoires. Elle a peur du noir, elle aussi. »")]},
        "ix_lp_done": {"mode": "scene", "lines": [
-           L("lumen_named", "...He knew. All those years, he knew I was afraid too. He wound me three turns, never four, and he told me about the sea.", "... Il savait. Toutes ces années, il savait que moi aussi j'avais peur. Il me remontait de trois tours, jamais quatre, et il me parlait de la mer."),
+           L("lumen_named", "...He knew. All those years, he knew I was afraid too. He wound me three turns, never four, and he told me about the clocks in his shop.", "... Il savait. Toutes ces années, il savait que moi aussi j'avais peur. Il me remontait de trois tours, jamais quatre, et il me parlait des horloges de sa boutique."),
            L("pip", "Then I'll tell you stories. I've got a lot now. A knight with his visor up. A robot who counts peas. A cat who can be distracted by fish.", "Alors je te raconterai des histoires. J'en ai plein maintenant. Un chevalier visière levée. Un robot qui compte les petits pois. Un chat qu'on distrait avec des poissons."),
            L("lumen_named", "Three turns, little soldier. Not four. And start with the cat.", "Trois tours, petit soldat. Pas quatre. Et commence par le chat.")]}},
       reward="k_ix_last_page", postgame=True)
 
 # the reunion: every friend somewhere in the apartment, each with a line after the story. Memory: at most
-# three toy kinds per room, two in the hall and one in the living room (the heaviest room) (every room borders the hall, two rooms load at once)
+# three toy kinds per room, one in the hall and one in the living room (the heaviest room) (every room borders the hall, two rooms load at once)
 R = [("bramble", "teddy", "Bramble", "bedroom.bed_top", [0, 0, 0],
       "On Noa's bed, where I belong. She sleeps with the lantern on one side and me on the other. Two moons, she says. One of them is a bear. Mmm.",
       "Sur le lit de Noa, là où est ma place. Elle dort avec la lanterne d'un côté et moi de l'autre. Deux lunes, elle dit. L'une des deux est un ours. Mmm."),
@@ -351,7 +363,7 @@ R = [("bramble", "teddy", "Bramble", "bedroom.bed_top", [0, 0, 0],
      ("coco", "doll", "Coco", "living_room.piano", [0, 0, 8],
       "Darling! The ribbon has been to three tea parties and a bath. It's never looked better. Neither have I.",
       "Mon chou ! Le ruban est allé à trois goûters et dans un bain. Il n'a jamais été aussi beau. Moi non plus."),
-     ("wobble", "knight", "Sir Wobblesworth", "hallway.coat_stand", [-6, 0, 0],
+     ("wobble", "knight", "Sir Wobblesworth", "bathroom.door", [-8, 0, -8],
       "Visor up, Sir Pip! I have knighted the cat. She did not notice. That is the highest honour a cat can give.",
       "Visière levée, Sire Pip ! J'ai adoubé le chat. Elle n'a rien remarqué. C'est le plus grand honneur qu'un chat puisse accorder."),
      ("brick", "tank", "Brick", "kitchen.door", [-10, 0, -8],
@@ -392,6 +404,20 @@ GOLD = [("ix_ch_bed_tunnel", "dash", "racer", "Dash", "Dash's Record", "Le recor
          "Seven has recalculated the toaster launch. The margin for error is now zero. He finds this relaxing.", "Sept a recalculé le lancer du grille-pain. La marge d'erreur est maintenant nulle. Il trouve ça reposant."),
         ("ix_ch_bath_catwalk", "coco", "doll", "Coco", "Coco's Encore", "Le rappel de Coco",
          "The bath-rim catwalk, at the pace Coco walked it in her ribbon. Darling, she didn't even look down.", "Le défilé sur le bord de la baignoire, au rythme de Coco avec son ruban. Mon chou, elle n'a même pas regardé en bas.")]
+GOLD_LINES = {
+    "ix_ch_gold_bed_tunnel": {
+        "intro": [L("dash", "My record. Set the morning after the key, with nobody watching. Beat it and I'll tell everyone. Lose and I'll tell everyone louder.", "Mon record. Établi le matin après la clé, sans personne pour regarder. Bats-le et je le dirai à tout le monde. Perds et je le dirai encore plus fort.")],
+        "done": [L("dash", "...Okay. Okay okay okay. You're faster than me under a bed. I'm putting that on a sticker. A small one.", "... D'accord. D'accord d'accord d'accord. T'es plus rapide que moi sous un lit. Je vais mettre ça sur un autocollant. Un petit.")]},
+    "ix_ch_gold_kit_counter": {
+        "intro": [L("dash", "Countertop, full send. I did it with a crumb in my wheel. No excuses today: the crumbs are all gone. Seven counted.", "Le plan de travail, à fond. Je l'ai fait avec une miette dans la roue. Pas d'excuse aujourd'hui : il n'y a plus de miettes. Sept les a comptées.")],
+        "done": [L("dash", "Gold! Proper gold! Don't tell the toaster. It thinks it's the fastest thing in this kitchen.", "De l'or ! Du vrai ! Le dis pas au grille-pain. Il se croit le plus rapide de la cuisine.")]},
+    "ix_ch_gold_kit_launch": {
+        "intro": [L("seven", "New calculation. Margin for error: zero. Probability of the sink: unchanged, and rude. Please land exactly where I say.", "Nouveau calcul. Marge d'erreur : zéro. Probabilité de l'évier : inchangée, et impolie. Atterris exactement là où je dis.")],
+        "done": [L("seven", "Exact. I have nothing to correct. That has happened twice in my life. The other time was Grandpa's oil.", "Exact. Je n'ai rien à corriger. C'est arrivé deux fois dans ma vie. L'autre fois, c'était l'huile de Papi.")]},
+    "ix_ch_gold_bath_catwalk": {
+        "intro": [L("coco", "The encore, darling. Same rim, my pace, ribbon on. Nobody looks down at an encore. Especially not the performer.", "Le rappel, mon chou. Même rebord, mon rythme, ruban attaché. Personne ne regarde en bas pendant un rappel. Surtout pas l'artiste.")],
+        "done": [L("coco", "Bravo. Bravo! Almost as good as me, darling. Almost.", "Bravo. Bravo ! Presque aussi bien que moi, mon chou. Presque.")]},
+}
 for src, tid, kind, name, title, title_fr, desc, desc_fr in GOLD:
     with open(os.path.join(SIDE, src + ".json"), encoding="utf-8") as f:
         b = json.load(f)
@@ -408,9 +434,12 @@ for src, tid, kind, name, title, title_fr, desc, desc_fr in GOLD:
             o["toy"] = "ix_gold_" + tid
     room = b["start"].split(".")[0]
     g["toys"] = [{"id": "ix_gold_" + tid, "type": kind, "name": name, "marker": b["start"], "offset": [6, 0, 0]}]
-    # the dialogue ids must be the variant's own
+    # the dialogue ids must be the variant's own, and so must the lines (no repeat of the original course's)
     ren = {k: k.replace(src, gid) for k in g.get("dialogue", {})}
     g["dialogue"] = {ren[k]: v for k, v in g.get("dialogue", {}).items()}
+    for k in g["dialogue"]:
+        part = "intro" if k.endswith("_intro") else "done"
+        g["dialogue"][k] = {"mode": "scene", "lines": GOLD_LINES[gid][part]}
     s = json.dumps(g, ensure_ascii=False)
     for k, v in ren.items():
         s = s.replace('"%s"' % k, '"%s"' % v)

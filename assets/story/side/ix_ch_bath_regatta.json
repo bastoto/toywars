@@ -17,6 +17,13 @@
 	"start": "bathroom.ixc_regatta_1",
 	"objectives": [
 		{
+			"type": "goto",
+			"marker": "bathroom.ixc_regatta_1",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
 			"type": "possess",
 			"kind": "pirate",
 			"text": "Ride Captain Corkbeard",

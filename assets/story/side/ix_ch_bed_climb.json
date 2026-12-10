@@ -17,6 +17,13 @@
 	"start": "bedroom.ixc_climb_1",
 	"objectives": [
 		{
+			"type": "goto",
+			"marker": "bedroom.ixc_climb_1",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
 			"type": "possess",
 			"kind": "monkey",
 			"text": "Ride Clash",

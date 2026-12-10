@@ -50,17 +50,6 @@
 			"name": "Skylark",
 			"name_fr": "Alouette",
 			"marker": "living_room.arena_n"
-		},
-		{
-			"id": "gobble",
-			"type": "dino",
-			"name": "Gobble",
-			"marker": "living_room.arena_w",
-			"offset": [
-				6,
-				0,
-				0
-			]
 		}
 	],
 	"first_quest": "c6_party",
@@ -576,11 +565,11 @@
 						},
 						{
 							"at": 24,
-							"kind": "knight",
+							"kind": "teddy",
 							"marker": "living_room.arena_n",
 							"tag": "siege",
 							"count": 2,
-							"name": "Dimmed knight"
+							"name": "Dimmed teddy"
 						},
 						{
 							"at": 34,
@@ -663,8 +652,8 @@
 					"kind": "tank",
 					"toy": "brick",
 					"checkpoint": "living_room.ixc_siege",
-					"text": "A wedge of Dimmed knights at the door! Ride Brick",
-					"text_fr": "Un coin de chevaliers assombris à la porte ! Prends le contrôle de Brique",
+					"text": "A wedge of Dimmed teddies at the door! Ride Brick",
+					"text_fr": "Un coin d'oursons assombris à la porte ! Prends le contrôle de Brique",
 					"on_start": [
 						{
 							"do": "dialogue",
@@ -673,11 +662,11 @@
 						},
 						{
 							"do": "spawn_enemy",
-							"kind": "knight",
+							"kind": "teddy",
 							"marker": "living_room.door",
 							"tag": "c6_wedge",
 							"count": 3,
-							"name": "Dimmed knight",
+							"name": "Dimmed teddy",
 							"health": 0.8
 						}
 					]
@@ -686,8 +675,8 @@
 					"type": "defeat",
 					"tag": "c6_wedge",
 					"checkpoint": "living_room.ixc_siege",
-					"text": "Break the wedge: ram and shell the knights",
-					"text_fr": "Brise le coin : fonce et pilonne les chevaliers",
+					"text": "Break the wedge: ram and shell them",
+					"text_fr": "Brise le coin : fonce et pilonne-les",
 					"on_done": [
 						{
 							"do": "dialogue",
@@ -740,11 +729,11 @@
 								},
 								{
 									"do": "spawn_enemy",
-									"kind": "tank",
+									"kind": "teddy",
 									"marker": "living_room.arena_w",
 									"tag": "siege",
 									"count": 1,
-									"name": "Dimmed tank",
+									"name": "Dimmed teddy",
 									"health": 1.0
 								}
 							]
@@ -942,9 +931,16 @@
 				{
 					"type": "goto",
 					"toy": "gobble",
+					"marker": "living_room.arena_w",
 					"radius": 9,
 					"text": "Where's Gobble? Follow the rustling wrapping paper",
 					"text_fr": "Où est Gobble ? Suis le bruit du papier cadeau",
+					"on_start": [
+						{
+							"do": "start_quest",
+							"id": "c6_gobble"
+						}
+					],
 					"on_done": [
 						{
 							"do": "dialogue",
@@ -1166,11 +1162,11 @@
 						},
 						{
 							"at": 18,
-							"kind": "knight",
+							"kind": "teddy",
 							"marker": "living_room.cat_flap",
 							"tag": "c6_shift",
-							"count": 1,
-							"name": "Dimmed knight",
+							"count": 2,
+							"name": "Dimmed teddy",
 							"health": 0.8
 						}
 					],
@@ -1224,6 +1220,31 @@
 							"do": "chapter_end"
 						}
 					]
+				}
+			]
+		},
+		{
+			"id": "c6_gobble",
+			"main": false,
+			"toys": [
+				{
+					"id": "gobble",
+					"type": "dino",
+					"name": "Gobble",
+					"marker": "living_room.arena_w",
+					"offset": [
+						6,
+						0,
+						0
+					]
+				}
+			],
+			"objectives": [
+				{
+					"type": "flag",
+					"flag": "c6_gobble_never",
+					"text": "",
+					"text_fr": ""
 				}
 			]
 		}

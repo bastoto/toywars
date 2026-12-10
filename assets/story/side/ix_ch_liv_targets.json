@@ -17,6 +17,13 @@
 	"start": "living_room.ixc_target_4",
 	"objectives": [
 		{
+			"type": "goto",
+			"marker": "living_room.ixc_target_4",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
 			"type": "possess",
 			"kind": "tank",
 			"text": "Ride Brick",

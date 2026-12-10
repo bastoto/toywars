@@ -67,8 +67,20 @@ def medals(names, kind, overhead=0.0):
     return {"gold": gold, "silver": silver, "bronze": bronze, "unit": "seconds"}, math.ceil(bronze * 1.3)
 
 
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(__file__))
+from dlg_util import keep_splits, split_long
+
+
 def write(q):
-    with open(os.path.join(SIDE, q["id"] + ".json"), "w", encoding="utf-8", newline="\n") as f:
+    p = os.path.join(SIDE, q["id"] + ".json")
+    if "dialogue" in q:
+        # the story lane's line splits survive a rebuild; lines still too long for the box are split
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                keep_splits(q["dialogue"], json.load(f).get("dialogue", {}))
+        split_long(q["dialogue"])
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
         json.dump(q, f, ensure_ascii=False, indent="\t")
         f.write("\n")
 
@@ -285,6 +297,9 @@ table.append(challenge("ix_ch_hall_joust", 7, "hallway", "", "knight", RIDE["kni
 # (-47, 70, -24.5)). The old StoryMarkers climb_1..4 sat outside the apartment's hallway.
 # where ch.7 sets Lumen down on the cabinet top for the winding (its key faces the player at cabinet_top)
 markers.setdefault("hallway", {})["ixc_lumen_wind"] = [-59.0, 83.0, -24.5, -90.0]   # on the STORAGE box, key facing Pip
+# ch.7's fights on the cabinet top: stand in front of the STORAGE box facing out over the hall (the plain
+# cabinet_top marker faced the box from a step away: the camera saw only cardboard)
+markers["hallway"]["ixc_cab_watch"] = [-44.0, 70.0, -24.5, 90.0]
 # the epilogue: Lumen home again, on the floor by the head of Noa's bed, beside the moon socket
 # (bedroom.night_light, on the wall at (-60, 9, 54.8)), facing into the room
 # ch.6 Skylark's scouting flight: round the living room's high points to the top of the bookcase (living-local)
@@ -324,6 +339,11 @@ for cid, _med in table:
     kinds = [o["kind"] for o in q["objectives"] if o.get("type") == "possess" and o.get("kind")]
     if not kinds or not q.get("start"):
         continue
+    # a challenge only starts at its start: riding the same kind of toy for the story elsewhere must not
+    # advance it (and start its race in the director's single race slot)
+    if q["objectives"][0].get("type") == "possess":
+        q["objectives"].insert(0, {"type": "goto", "marker": q["start"], "radius": 10,
+                                   "text": "Go to the start", "text_fr": "Va au départ"})
     q["toys"] = [t for t in q.get("toys", []) if not str(t.get("id", "")).startswith("ix_free_")] + [
         {"id": "ix_free_" + cid[6:], "type": kinds[0], "name": FRIEND.get(kinds[0], kinds[0]), "marker": q["start"],
          "offset": [6, 0, 0], "after": "c7_key"}]

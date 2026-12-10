@@ -457,7 +457,7 @@
 				{
 					"type": "defeat",
 					"tag": "c7_guard",
-					"checkpoint": "hallway.shoe_rack",
+					"checkpoint": "hallway.ixc_hclimb_1",
 					"text": "A Dimmed plane circles the radiator. Calm it before you climb",
 					"text_fr": "Un avion assombri tourne autour du radiateur. Calme-le avant de grimper",
 					"on_start": [
@@ -487,7 +487,7 @@
 					"type": "possess",
 					"kind": "monkey",
 					"toy": "clash",
-					"checkpoint": "hallway.shoe_rack",
+					"checkpoint": "hallway.ixc_hclimb_1",
 					"text": "Clash is waiting by the radiator. Ride him: monkeys climb",
 					"text_fr": "Clash attend près du radiateur. Prends son contrôle : les singes grimpent",
 					"on_start": [
@@ -503,7 +503,7 @@
 					"kind": "monkey",
 					"marker": "hallway.radiator_top",
 					"radius": 8,
-					"checkpoint": "hallway.shoe_rack",
+					"checkpoint": "hallway.ixc_hclimb_1",
 					"save": true,
 					"text": "Climb the radiator pipe to the top",
 					"text_fr": "Grimpe le long du tuyau du radiateur jusqu'en haut",
@@ -558,14 +558,14 @@
 				},
 				{
 					"type": "unpossess",
-					"checkpoint": "hallway.cabinet_top",
+					"checkpoint": "hallway.ixc_cab_watch",
 					"save": true,
 					"text": "Jump out onto the cabinet top",
 					"text_fr": "Saute sur le haut du buffet",
 					"on_done": [
 						{
 							"do": "teleport",
-							"marker": "hallway.cabinet_top"
+							"marker": "hallway.ixc_cab_watch"
 						}
 					]
 				},
@@ -596,7 +596,7 @@
 					"type": "possess",
 					"kind": "knight",
 					"toy": "wobble",
-					"checkpoint": "hallway.cabinet_top",
+					"checkpoint": "hallway.ixc_cab_watch",
 					"text": "Skylark flew Sir Wobblesworth up! Take his shield",
 					"text_fr": "Alouette a monté Sire Bancal ! Prends son bouclier",
 					"on_start": [
@@ -616,7 +616,7 @@
 					"type": "survive",
 					"time": 35,
 					"marker": "hallway.cabinet_top",
-					"checkpoint": "hallway.cabinet_top",
+					"checkpoint": "hallway.ixc_cab_watch",
 					"text": "Lumen's cold beams! Shield up and hold the top of the cabinet",
 					"text_fr": "Les rayons froids de Lumen ! Bouclier levé, tiens le haut du buffet",
 					"waves": [
@@ -673,7 +673,7 @@
 					"marker": "hallway.cabinet_top",
 					"text": "Hold on! Your friends are holding the line below",
 					"text_fr": "Tiens bon ! Tes amis tiennent la ligne en bas",
-					"checkpoint": "hallway.cabinet_top",
+					"checkpoint": "hallway.ixc_cab_watch",
 					"waves": [
 						{
 							"at": 1,
@@ -780,7 +780,7 @@
 					"type": "goto",
 					"marker": "hallway.ixc_lumen_wind",
 					"radius": 15,
-					"checkpoint": "hallway.cabinet_top",
+					"checkpoint": "hallway.ixc_cab_watch",
 					"text": "Her light's gone out. Find her in the dark, on top of the box",
 					"text_fr": "Sa lumière s'est éteinte. Trouve-la dans le noir, en haut de la boîte",
 					"on_start": [
@@ -870,14 +870,14 @@
 							"scene": false
 						}
 					],
-					"checkpoint": "hallway.cabinet_top",
+					"checkpoint": "hallway.ixc_cab_watch",
 					"marker": "hallway.ixc_lumen_wind"
 				},
 				{
 					"type": "possess",
 					"kind": "plane",
 					"toy": "skylark",
-					"checkpoint": "hallway.cabinet_top",
+					"checkpoint": "hallway.ixc_cab_watch",
 					"text": "Lumen wants to see the hall in her own warm light. Fly Skylark down through it",
 					"text_fr": "Lumen veut voir le couloir dans sa propre lumière chaude. Descends-y avec Alouette",
 					"on_start": [
