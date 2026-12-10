@@ -127,6 +127,34 @@ func _update_flash() -> void:
 		_update_awake()
 
 
+const ZZZ_MAX_SCREEN := 0.05 ## the sleep "z Z" never gets taller than this fraction of the screen height
+const ZZZ_WORLD_H := 96.0 * 0.012 ## its unscaled height (font_size * pixel_size)
+
+
+## Shrinks the sleep label when a camera is close (it covered a third of the screen next to a toy),
+## so it stays a hint; from further away it keeps its normal world size. Uses the nearest player camera.
+func _zzz_fit_screen() -> void:
+	var cams: Array[Camera3D] = []
+	var m := Game.match_node
+	if m:
+		for v in m.views:
+			if v and v.rig and is_instance_valid(v.rig.camera):
+				cams.append(v.rig.camera)
+	if cams.is_empty():
+		var c := get_viewport().get_camera_3d()
+		if c:
+			cams.append(c)
+	var k := 1.0
+	var world_h := ZZZ_WORLD_H * global_basis.get_scale().y
+	for c in cams:
+		var d := c.global_position.distance_to(_zzz.global_position)
+		var view_h := 2.0 * d * tan(deg_to_rad(c.fov) * 0.5)
+		k = minf(k, ZZZ_MAX_SCREEN * view_h / maxf(world_h, 0.001))
+	k = maxf(k, 0.05)
+	if absf(_zzz.scale.x - k) > 0.01:
+		_zzz.scale = Vector3.ONE * k
+
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if _engine:
@@ -141,6 +169,7 @@ func _physics_process(delta: float) -> void:
 		# perf: fade with the instance transparency (a Label3D rebuilds its text mesh whenever its
 		# modulate changes: 22 sleeping toys did that every physics tick); same alpha 0.6..0.9 as before
 		_zzz.transparency = 1.0 - (0.6 + 0.3 * sin(_zzz_t * 3.0)) / 0.9
+		_zzz_fit_screen()
 	for k in _ram_cd.keys():
 		_ram_cd[k] -= delta
 		if _ram_cd[k] <= 0.0:

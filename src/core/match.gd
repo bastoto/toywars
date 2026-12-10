@@ -523,6 +523,8 @@ func on_pawn_damaged(pawn: Pawn, _amount: float, attacker_id: int) -> void:
 
 
 func _on_pawn_destroyed(pawn: Pawn, killer_id: int) -> void:
+	if Game.is_online():
+		Net.send_death(pawn)   # (clients: the killing blow, so their corpse flies the same way)
 	var killer := get_participant(killer_id)
 	if pawn is Trooper:
 		var victim := pawn.participant
@@ -938,6 +940,24 @@ func client_apply_snapshot(rows: PackedFloat32Array, seen := {}, complete := tru
 			_pawn_by_net.erase(nid)
 			if is_instance_valid(pv) and (pv as Pawn).alive:
 				(pv as Pawn).queue_free()
+
+
+## Client: the server says this pawn died (Net.send_death): the blow first, then the death, so the local
+## corpse / wreck pieces get the same impulse as on the server.
+func client_pawn_died(a: PackedFloat32Array) -> void:
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
+	var v: Variant = _pawn_by_net.get(int(a[0]), null)
+	if not is_instance_valid(v):
+		return
+	var pw := v as Pawn
+	if not pw.alive:
+		return
+	pw.hit_impulse = Vector3(a[1], a[2], a[3])
+	pw.hit_dir = Vector3(a[4], a[5], a[6])
+	pw.velocity = Vector3(a[7], a[8], a[9])
+	pw.global_position = Vector3(a[10], a[11], a[12])
+	pw.destroy(-1)
 
 
 func _client_create_pawn(kind_code: int, nid: int) -> Pawn:

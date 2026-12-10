@@ -114,7 +114,11 @@ static var _charred := {}
 
 
 ## Turns a visible mesh part into a physical piece of debris (used when toys are wrecked).
+static var pieces := 0   ## dev: wreck pieces thrown this session (online checks)
+
+
 static func mesh_piece(mi: MeshInstance3D, vel: Vector3, charred := true, life := LIFETIME) -> RigidBody3D:
+	pieces += 1
 	var root := _root()
 	if root == null or mi.mesh == null:
 		return null
