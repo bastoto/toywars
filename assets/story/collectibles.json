@@ -14,7 +14,7 @@
 			"room": "bedroom",
 			"pos": [
 				-14,
-				20.8,
+				22.2,
 				46
 			]
 		},
@@ -289,9 +289,9 @@
 			"room": "bedroom",
 			"marker": "bedroom.window_sill",
 			"pos": [
-				-8,
-				0.3,
-				0
+				0,
+				0.5,
+				3
 			],
 			"hint": "On the bedroom window sill, behind the curtain.",
 			"hint_fr": "Sur le rebord de la fenêtre de la chambre, derrière le rideau."
@@ -343,6 +343,54 @@
 			],
 			"hint": "On the big window sill, behind the curtain.",
 			"hint_fr": "Sur le rebord de la grande fenêtre, derrière le rideau."
+		},
+		{
+			"id": "s_hall_phone",
+			"room": "hallway",
+			"marker": "hallway.phone",
+			"pos": [
+				4,
+				0.3,
+				2
+			],
+			"hint": "On the hall table, beside the answering machine.",
+			"hint_fr": "Sur la table du couloir, à côté du répondeur."
+		},
+		{
+			"id": "s_hall_coat",
+			"room": "hallway",
+			"marker": "hallway.coat_stand",
+			"pos": [
+				6,
+				0.3,
+				4
+			],
+			"hint": "Behind the coat stand, where a scarf fell.",
+			"hint_fr": "Derrière le portemanteau, là où une écharpe est tombée."
+		},
+		{
+			"id": "s_hall_cabinet",
+			"room": "hallway",
+			"marker": "hallway.cabinet_top",
+			"pos": [
+				-10,
+				0.3,
+				0
+			],
+			"hint": "On the hall cabinet, at the far end from the box.",
+			"hint_fr": "Sur la commode du couloir, à l'autre bout de la boîte."
+		},
+		{
+			"id": "s_hall_rug_end",
+			"room": "hallway",
+			"marker": "hallway.runner_rug",
+			"pos": [
+				-52,
+				0.3,
+				0
+			],
+			"hint": "Under the curled end of the hall runner.",
+			"hint_fr": "Sous le bout recourbé du tapis du couloir."
 		}
 	],
 	"gear": [
@@ -583,6 +631,20 @@
 			"reward": true,
 			"note": "Cold things only need to be near warm things. That's the whole secret. - J.",
 			"note_fr": "Les choses froides ont juste besoin d'être près des choses chaudes. C'est tout le secret. - J."
+		},
+		{
+			"id": "g_hall_rug",
+			"room": "hallway",
+			"marker": "hallway.runner_rug",
+			"pos": [
+				46,
+				0.3,
+				0
+			],
+			"hint": "At the kitchen end of the hall runner.",
+			"hint_fr": "Au bout du tapis du couloir, côté cuisine.",
+			"note": "The hall is where a house says hello and goodbye. Keep it warm. - J.",
+			"note_fr": "Le couloir, c'est là qu'une maison dit bonjour et au revoir. Garde-le chaud. - J."
 		}
 	],
 	"sticker": [
@@ -823,6 +885,83 @@
 			"reward": true
 		},
 		{
+			"id": "k_hall_switch",
+			"room": "hallway",
+			"marker": "hallway.light_switch",
+			"pos": [
+				3,
+				0.3,
+				4
+			],
+			"hint": "Near the hall light switch, low down where a child would stick it.",
+			"hint_fr": "Près de l'interrupteur du couloir, en bas, là où un enfant le collerait."
+		},
+		{
+			"id": "k_pg_bedroom",
+			"room": "bedroom",
+			"marker": "bedroom.desk_top",
+			"pos": [
+				-6,
+				0.3,
+				-2
+			],
+			"hint": "A new drawing on the desk: Noa drew something last night.",
+			"hint_fr": "Un nouveau dessin sur le bureau : Noa a dessiné quelque chose hier soir.",
+			"postgame": true
+		},
+		{
+			"id": "k_pg_kitchen",
+			"room": "kitchen",
+			"marker": "kitchen.fridge_front",
+			"pos": [
+				0,
+				0.3,
+				4
+			],
+			"hint": "Stuck low on the fridge door: a fresh drawing.",
+			"hint_fr": "Collé en bas de la porte du frigo : un dessin tout neuf.",
+			"postgame": true
+		},
+		{
+			"id": "k_pg_bathroom",
+			"room": "bathroom",
+			"marker": "bathroom.bath_rim",
+			"pos": [
+				8,
+				0.3,
+				0
+			],
+			"hint": "On the bath rim, drying: a waterproof sticker.",
+			"hint_fr": "Sur le rebord du bain, en train de sécher : un autocollant imperméable.",
+			"postgame": true
+		},
+		{
+			"id": "k_pg_living",
+			"room": "living_room",
+			"marker": "living_room.hearth",
+			"pos": [
+				6,
+				0.3,
+				0
+			],
+			"hint": "By the hearth: Noa left a drawing for the fire.",
+			"hint_fr": "Près de l'âtre : Noa a laissé un dessin pour le feu.",
+			"postgame": true
+		},
+		{
+			"id": "k_pg_hall",
+			"room": "hallway",
+			"marker": "hallway.radiator_top",
+			"pos": [
+				-8,
+				0.3,
+				0
+			],
+			"hint": "On the radiator: the drawing Noa made of all of you.",
+			"hint_fr": "Sur le radiateur : le dessin que Noa a fait de vous tous.",
+			"postgame": true
+		},
+		{
 			"id": "k_ix_jules_photo",
 			"room": "",
 			"reward": true
@@ -884,7 +1023,7 @@
 			"room": "bedroom",
 			"marker": "bedroom.bookshelf_top",
 			"pos": [
-				-6,
+				0,
 				0.5,
 				0
 			],
@@ -988,7 +1127,7 @@
 			],
 			"hint": "In the laundry basket, folded into a sock.",
 			"hint_fr": "Dans le panier à linge, pliée dans une chaussette.",
-			"note": "Page 8. Doctor says rest. Lumen will have to wait in his box a while. I told him so. Silly, talking to a lamp.",
+			"note": "Page 8. Doctor says rest. Lumen will have to wait in her box a while. I told her so. Silly, talking to a lamp.",
 			"note_fr": "Page 8. Le docteur dit repos. Lumen devra attendre dans sa boîte un moment. Je le lui ai dit. C'est bête, de parler à une lampe."
 		},
 		{
@@ -1002,8 +1141,8 @@
 			],
 			"hint": "On top of the tall bookcase. Only climbers and fliers.",
 			"hint_fr": "En haut de la grande bibliothèque. Grimpeurs et volants seulement.",
-			"note": "Page 9. If I can't finish him: whoever does, give him a heart that remembers warmth. And let Noa wind him herself.",
-			"note_fr": "Page 9. Si je ne peux pas le finir : à qui le fera, donnez-lui un cœur qui se souvient de la chaleur. Et laissez Noa le remonter elle-même."
+			"note": "Page 9. If I can't finish her: whoever does, give her a heart that remembers warmth. And let Noa wind her herself.",
+			"note_fr": "Page 9. Si je ne peux pas la finir : à qui le fera, donnez-lui un cœur qui se souvient de la chaleur. Et laissez Noa la remonter elle-même."
 		},
 		{
 			"id": "p_10",
@@ -1016,8 +1155,23 @@
 			],
 			"hint": "On the warm radiator in the hall.",
 			"hint_fr": "Sur le radiateur chaud du couloir.",
-			"note": "Page 10. Last page. Not finished, but he's good. I can tell. Some things don't need finishing. They need someone to keep going.",
-			"note_fr": "Page 10. Dernière page. Pas fini, mais il est bon. Je le sens. Certaines choses n'ont pas besoin d'être finies. Elles ont besoin que quelqu'un continue."
+			"note": "Page 10. Last page. Not finished, but she's good. I can tell. Some things don't need finishing. They need someone to keep going.",
+			"note_fr": "Page 10. Dernière page. Pas finie, mais elle est bonne. Je le sens. Certaines choses n'ont pas besoin d'être finies. Elles ont besoin que quelqu'un continue."
+		},
+		{
+			"id": "p_11",
+			"room": "hallway",
+			"marker": "hallway.storage_box",
+			"pos": [
+				0,
+				0.5,
+				6
+			],
+			"hint": "In free play: on the storage box, where Lumen waited.",
+			"hint_fr": "En jeu libre : sur la boîte de rangement, là où Lumen attendait.",
+			"postgame": true,
+			"note": "Page 11, in another hand. Grandpa, we finished her. She's warm. She's Noa's. - the toys",
+			"note_fr": "Page 11, d'une autre écriture. Papi, on l'a finie. Elle est chaude. Elle est à Noa. - les jouets"
 		}
 	],
 	"sets": {

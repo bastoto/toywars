@@ -386,31 +386,6 @@
 			}
 		]
 	},
-	"c2_phone": {
-		"mode": "scene",
-		"lines": [
-			{
-				"who": "radio",
-				"en": "Beep. One new message.",
-				"fr": "Bip. Un nouveau message."
-			},
-			{
-				"who": "radio",
-				"en": "Hi, it's Mum. Sam, don't forget: Grandpa's lantern is in the storage box on top of the hall cabinet. I'll find it a proper place after the party, promise.",
-				"fr": "Coucou, c'est Maman. Sam, n'oublie pas : la lanterne de Papi est dans le carton tout en haut de la commode du couloir. Je lui trouverai une vraie place après la fête, promis."
-			},
-			{
-				"who": "radio",
-				"en": "And Noa's star projector is hidden in our wardrobe. Don't let her see it! Bye. Beep.",
-				"fr": "Et le projecteur d'étoiles de Noa est caché dans notre armoire. Qu'elle ne le voie pas ! Bisous. Bip."
-			},
-			{
-				"who": "pip",
-				"en": "Grandpa's lantern. In a box. On top of the cabinet...",
-				"fr": "La lanterne de Papi. Dans un carton. Tout en haut de la commode..."
-			}
-		]
-	},
 	"c2_parts_intro": {
 		"mode": "scene",
 		"lines": [
@@ -486,8 +461,13 @@
 			},
 			{
 				"who": "grandma",
-				"en": "And... Jules's lantern. It's in the storage box in the hall, I think. He'd want her to have it. Finished or not.",
-				"fr": "Et... la veilleuse de Jules. Elle est dans la boîte de rangement du couloir, je crois. Il voudrait qu'elle l'ait. Finie ou pas."
+				"en": "And... Jules's lantern. It's in the storage box on top of the hall cabinet. He'd want her to have it. Finished or not.",
+				"fr": "Et... la veilleuse de Jules. Elle est dans la boîte de rangement, en haut de la commode du couloir. Il voudrait qu'elle l'ait. Finie ou pas."
+			},
+			{
+				"who": "grandma",
+				"en": "Oh, and Noa's star projector is hidden in your wardrobe. Don't let her see it! Bye, darlings.",
+				"fr": "Ah, et le projecteur d'étoiles de Noa est caché dans votre armoire. Qu'elle ne le voie pas ! Bisous, mes chéris."
 			},
 			{
 				"who": "seven",
