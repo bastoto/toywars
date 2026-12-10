@@ -154,13 +154,25 @@ void fragment() {
 	base *= 1.0 - ground * 0.25;
 	rough = mix(rough, 0.8, ground * 0.5);
 #endif
+	float spec = specular_amount;
+#ifdef MOBILE
+	// Mobile renderer: probe reflections are blurred and strong (see surface.gdshader): on plastic they read
+	// as a grey glowing outline around every toy. Damp the non-metal reflection towards grazing angles.
+	float gz = mix(mix(0.3, 1.0, smoothstep(0.0, 0.45, dot(NORMAL, VIEW))), 1.0, metallic_amount);
+	clear *= gz;
+	spec *= mix(0.6, 1.0, gz);
+#endif
 	ALBEDO = base;
 	ROUGHNESS = clamp(rough, 0.04, 1.0);
 	METALLIC = metallic_amount;
-	SPECULAR = specular_amount;
+	SPECULAR = spec;
 	CLEARCOAT = clear;
 	CLEARCOAT_ROUGHNESS = clearcoat_rough;
+#ifdef MOBILE
+	RIM = rim_amount * 0.6;
+#else
 	RIM = rim_amount;
+#endif
 	RIM_TINT = rim_tint_amount;
 	BACKLIGHT = base * backlight_amount;
 }

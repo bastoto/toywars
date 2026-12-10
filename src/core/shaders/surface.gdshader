@@ -21,6 +21,8 @@ render_mode blend_mix, depth_draw_opaque, cull_back, diffuse_burley, specular_sc
 
 #include "res://src/core/shaders/tex_common.gdshaderinc"
 
+const float MOBILE_GRAZE = 0.08; // reflection kept at full grazing on the Mobile renderer (see fragment end)
+
 uniform int kind = 0; // 0 surface, 1 fabric, 2 print (mesh UV)
 uniform bool world_space = false;
 uniform bool planar = false;
@@ -558,10 +560,19 @@ void fragment() {
 	if (use_normal || dot(grad, grad) > 0.0) {
 		NORMAL = normalize(to_view * nv);
 	}
+	float spec = specular_value;
+#ifdef MOBILE
+	// Mobile renderer (Godot 4.7.2): a probe's reflection is blurred to the room's average colour and comes
+	// out strong against its ambient, so a glossy floor seen from toy height (always grazing) turned into a
+	// grey mirror that hid its colour. Damp the non-metal reflection towards grazing angles; sun glints stay.
+	float gz = mix(mix(MOBILE_GRAZE, 1.0, smoothstep(0.0, 0.55, dot(NORMAL, VIEW))), 1.0, metal);
+	clear *= gz;
+	spec *= mix(0.3, 1.0, gz);
+#endif
 	ALBEDO = col;
 	ROUGHNESS = clamp(rough, 0.03, 1.0);
 	METALLIC = metal;
-	SPECULAR = specular_value;
+	SPECULAR = spec;
 	CLEARCOAT = clear;
 	CLEARCOAT_ROUGHNESS = clearcoat_rough;
 	RIM = sheen;

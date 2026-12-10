@@ -249,7 +249,9 @@ static func toy_shader() -> Shader:
 ## procedural detail behind `#ifndef LOW` (also inside the shared include).
 static func low_variant(src: Shader) -> Shader:
 	var sh := Shader.new()
-	sh.code = src.code.replace("shader_type spatial;", "shader_type spatial;" + char(10) + "#define LOW")
+	# MOBILE: the Mobile renderer's reflection-probe quirks are compensated in the shader (see "#ifdef MOBILE")
+	var defs := "#define LOW" + (char(10) + "#define MOBILE" if Settings.is_mobile_renderer() else "")
+	sh.code = src.code.replace("shader_type spatial;", "shader_type spatial;" + char(10) + defs)
 	return sh
 
 

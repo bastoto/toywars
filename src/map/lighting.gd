@@ -322,7 +322,9 @@ static func _build_local(room: Dictionary, size: Vector3, parent: Node3D, m: Dic
 	probe.interior = true
 	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT # COLOR at 0 energy turned the room black (see docs)
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	probe.intensity = m.probe
+	# Mobile renderer (Godot 4.7.2): a probe's reflection is multiplied by 2 (REFLECTION_MULTIPLIER) and its
+	# ambient is not, so reflections come out twice as strong against the room's light as on Forward+
+	probe.intensity = float(m.probe) * (float(m.get("probe_mobile", 0.5)) if Settings.is_mobile_renderer() else 1.0)
 	if off("probe"):
 		probe.free()
 	else:
