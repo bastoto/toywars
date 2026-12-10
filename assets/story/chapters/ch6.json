@@ -1243,6 +1243,41 @@
 			"do": "contents",
 			"id": "living_room.book_2",
 			"item": "cocktail_lance"
+		},
+		{
+			"do": "set_state",
+			"id": "living_room.sofa_cushion_1",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "living_room.toy_chest",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "kitchen.fridge",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "kitchen.toaster",
+			"patch": {
+				"down": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "kitchen.cupboard_2",
+			"patch": {
+				"open": false
+			}
 		}
 	]
 }

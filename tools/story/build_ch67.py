@@ -42,6 +42,12 @@ c6["setup"] = [
     {"do": "unlock", "id": "hallway.door_living_room"},
     {"do": "set_state", "id": "hallway.door_living_room", "patch": {"open": True}},
     {"do": "contents", "id": "living_room.book_2", "item": "cocktail_lance"},
+    # objects earlier chapters leave open or pressed: put them back so this chapter's verbs are offered
+    {"do": "set_state", "id": "living_room.sofa_cushion_1", "patch": {"open": False}},
+    {"do": "set_state", "id": "living_room.toy_chest", "patch": {"open": False}},
+    {"do": "set_state", "id": "kitchen.fridge", "patch": {"open": False}},
+    {"do": "set_state", "id": "kitchen.toaster", "patch": {"down": False}},
+    {"do": "set_state", "id": "kitchen.cupboard_2", "patch": {"open": False}},
 ]
 c6["hours"] = 2.0
 c6["first_quest"] = "c6_party"
@@ -434,7 +440,7 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
     dict(type="state", target="bedroom.desk_lamp", key="on", op="==", value=True, **T(
         "Switch Noa's desk lamp on low, so she doesn't wake in the dark", "Allume la lampe du bureau de Noa, pour qu'elle ne se réveille pas dans le noir"),
         on_done=[say("c7_lamp")]),
-    dict(type="interact", target="bedroom.book_2", verb="pull", **T(
+    dict(type="interact", target="bedroom.book_6", verb="pull", **T(
         "A book sticks out of Noa's shelf, read to bits. Pull it out", "Un livre dépasse de l'étagère de Noa, lu et relu. Tire-le"),
         on_done=[say("c7_book")]),
     dict(type="goto", marker="bedroom.bed", radius=16, **T(
@@ -537,6 +543,11 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
     {"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "THE END", "title_fr": "FIN", "subtitle": "Thank you for playing", "subtitle_fr": "Merci d'avoir joué"}]},
 ]}
 c7["quests"] = [key]
+# the moon book has its own id (ch.1 pulls bedroom.book_2 for the Sergeant's map); objects ch.7 opens start shut
+c7["setup"] = [a for a in c7.get("setup", []) if not (a.get("do") == "set_state" and a.get("id") in ("bedroom.book_6", "hallway.coat_pocket", "hallway.cabinet_1"))] + [
+    {"do": "set_state", "id": "bedroom.book_6", "patch": {"pulled": False, "open": False}},
+    {"do": "set_state", "id": "hallway.coat_pocket", "patch": {"open": False}},
+    {"do": "set_state", "id": "hallway.cabinet_1", "patch": {"open": False}}]
 # Clash joins for the climb (one more toy kind: the Low budget allows it since milestone J)
 c7["toys"] = [t for t in c7.get("toys", []) if t.get("id") not in ("clash", "brick")] + [
     {"id": "clash", "type": "monkey", "name": "Clash", "marker": "hallway.shoe_rack"},

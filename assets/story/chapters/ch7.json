@@ -71,6 +71,28 @@
 			"id": "hallway.door_living_room",
 			"reason": "Shut. The party guests are asleep on the sofa.",
 			"reason_fr": "Fermée. Les invités dorment sur le canapé."
+		},
+		{
+			"do": "set_state",
+			"id": "bedroom.book_6",
+			"patch": {
+				"pulled": false,
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.coat_pocket",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.cabinet_1",
+			"patch": {
+				"open": false
+			}
 		}
 	],
 	"first_quest": "c7_key",
@@ -247,7 +269,7 @@
 				},
 				{
 					"type": "interact",
-					"target": "bedroom.book_2",
+					"target": "bedroom.book_6",
 					"verb": "pull",
 					"text": "A book sticks out of Noa's shelf, read to bits. Pull it out",
 					"text_fr": "Un livre dépasse de l'étagère de Noa, lu et relu. Tire-le",
