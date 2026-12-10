@@ -546,14 +546,33 @@ func smoke(the_dev: Node) -> void:
 			await dev.wait(0.3)
 			if not is_instance_valid(d) or not is_instance_valid(m) or Game.match_node != m:
 				break
+			var beats := str(dev.args.get("beatids", "")).split("+", false)
 			if d.dialogue and d.dialogue.is_playing() and d.dialogue.is_blocking():
 				if not shots.has(ch):
 					shots[ch] = true
 					await dev.shot("smoke_ch%d_dialogue" % ch)
+				var did := str(d.dialogue.get_meta("dialogue_id", ""))
+				if did in beats:
+					# a story beat to look at: one frame per line, once the line is fully shown
+					var li := int(d.dialogue.get("_i"))
+					if not shots.has(did + str(li)):
+						shots[did + str(li)] = true
+						await dev.wait(2.2)
+						await dev.shot("smoke_line_%s_%d" % [did, li])
 				d.dialogue.dev_advance()
 				continue
 			if d.cutscene and d.cutscene._i >= 0:
-				d.cutscene._end()
+				if dev.args.has("talkshots") and not shots.has("cut%d_%s" % [ch, str(d.tracked().get("quest", {}).get("id", ""))]):
+					# inside the camera rail: a frame early, a frame late
+					shots["cut%d_%s" % [ch, str(d.tracked().get("quest", {}).get("id", ""))]] = true
+					await dev.wait(1.2)
+					await dev.shot("smoke_cut_%d_a" % ch)
+					await dev.wait(2.6)
+					await dev.shot("smoke_cut_%d_b" % ch)
+				if dev.args.has("talkshots"):
+					await dev.wait(0.3) # let the rail play out (held shots carry their dialogue)
+				else:
+					d.cutscene._end()
 				continue
 			if d._busy > 0:
 				continue
@@ -568,7 +587,7 @@ func smoke(the_dev: Node) -> void:
 				last_key = key
 				stuck = 0.0
 				dev.log_line("  %s %s  %s" % [key, str(o.get("type", "")), str(o.get("text", ""))])
-				if dev.args.has("talkshots") and (str(o.get("type", "")) in ["talk", "cutscene", "wait"] or str(t.quest.id) == "c4_tune") and not shots.has(key):
+				if dev.args.has("talkshots") and (str(o.get("type", "")) in ["talk", "cutscene", "wait", "evade", "sequence"] or str(t.quest.id) == "c4_tune") and not shots.has(key):
 					shots[key] = true # story beats (S16 visual pass): what the player sees during the scene
 					await dev.wait(1.6)
 					await dev.shot("smoke_beat_%s" % key.replace(":", "_"))

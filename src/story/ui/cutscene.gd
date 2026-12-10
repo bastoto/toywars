@@ -3,7 +3,8 @@ extends Node
 ## Short camera-rail cutscenes on the hero's view: a list of shots, each {from, to (camera positions:
 ## [x,y,z] or marker names), look (point or marker; "hero" = the player), dur, ease, dialogue (id,
 ## played during the shot), wait (s)}. The camera glides from `from` to `to` looking at `look`; players
-## can't move; B / Backspace / Tab skips. Uses the CameraRig override (same as the dev harness).
+## can't move; B / Backspace / Tab skips. A shot with "dialogue" and "hold": true plays that dialogue as a
+## scene and keeps the camera there until it ends. Uses the CameraRig override (same as the dev harness).
 
 signal finished
 
@@ -46,7 +47,9 @@ func _next() -> void:
 	_t = 0.0
 	_dur = float(s.get("dur", 2.5))
 	if s.has("dialogue") and director.dialogue:
-		director.dialogue.play(StoryData.dialogue(str(s.dialogue)), false)
+		# "hold": true keeps this shot on screen until the dialogue is over (a scene played on the rail)
+		director.dialogue.set_meta("dialogue_id", str(s.dialogue))
+		director.dialogue.play(StoryData.dialogue(str(s.dialogue)), bool(s.get("hold", false)))
 
 
 func _end() -> void:
@@ -79,5 +82,7 @@ func _process(delta: float) -> void:
 	if skip:
 		_end()
 		return
+	if bool(s.get("hold", false)) and director.dialogue and director.dialogue.is_playing():
+		return # the camera stays on this shot while its lines play
 	if _t >= _dur + float(s.get("wait", 0.0)):
 		_next()

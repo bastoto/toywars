@@ -172,6 +172,17 @@ func _process(delta: float) -> void:
 		_update_count(t)
 		_update_prompt()
 	if _boss_pawn and is_instance_valid(_boss_pawn):
+		# the bar belongs to the quest that fights this boss (a boss waiting under the dog bed while other
+		# kitchen quests run should not hang over them)
+		if _poll >= 0.09:
+			var btag := str(_boss_pawn.get_meta("story_enemy", ""))
+			var tq := director.tracked()
+			var mine := false
+			if not tq.is_empty():
+				for bo in ((tq.quest as Dictionary).def as Dictionary).get("objectives", []):
+					if str((bo as Dictionary).get("tag", "")) == btag:
+						mine = true
+			_boss.visible = mine
 		_boss_bar.value = _boss_pawn.health_ratio()
 		var shielded := _boss_pawn.has_meta("story_shield")
 		if shielded != _boss_shielded:
