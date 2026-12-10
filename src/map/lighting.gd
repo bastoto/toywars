@@ -69,7 +69,11 @@ const TIME := {
 
 ## Room themes: adjustments on top of the time of day (lerp towards colours, multiply energies).
 const THEMES := {
-	"bedroom": {"bounce_col": Color(1.0, 0.78, 0.55), "probe": 0.7, "vignette": 0.2, "reverb": [0.3, 0.75, 0.10]},
+	# day moods (gfx lane): the window half of the room read milky (wide shaft cards over the play mat, white
+	# panelling and furniture near clipping): thinner beams, less sky fill, a touch less exposure
+	"bedroom": {"bounce_col": Color(1.0, 0.78, 0.55), "probe": 0.7, "vignette": 0.2, "reverb": [0.3, 0.75, 0.10],
+		"morning": {"exposure_k": 0.93, "fill_k": 0.8, "shaft_k": 0.5},
+		"afternoon": {"exposure_k": 0.93, "fill_k": 0.8, "shaft_k": 0.5}},
 	# kitchen / bathroom retuned by the rooms lane after play feedback ("too bright and white"): readable
 	# mid values, warm and cosy, no milky beam, no glare on glazed tiles (probe and glow kept low)
 	"kitchen": {"exposure_k": 0.98, "amb_k": 1.0, "amb_to": [Color(0.95, 0.9, 0.85), 0.2], "sun_to": [Color(1.0, 0.9, 0.75), 0.2],
@@ -520,7 +524,9 @@ static func _shaft_cards(beam: Dictionary, wnd: Dictionary, m: Dictionary, paren
 	var mat := ShaderMaterial.new()
 	mat.shader = _shaft_shader
 	mat.set_shader_parameter("color", (m.sun_col as Color).lerp(Color(1, 1, 1), 0.15))
-	mat.set_shader_parameter("intensity", 0.5 * float(m.shaft) * minf(float(m.sun_e) / 4.6, 1.3))
+	# golden hour / night are tuned for the High fog volume (shaft 1.25): as cards they veiled half the room
+	var card_k := 0.6 if str(m.get("rays", "fog")) == "fog" else 1.0
+	mat.set_shader_parameter("intensity", 0.5 * float(m.shaft) * card_k * minf(float(m.sun_e) / 4.6, 1.3))
 	mat.set_shader_parameter("mullions", Vector2(_frac_of(wnd, "mullion_x", 0.5), _frac_of(wnd, "mullion_y", 0.5)))
 	var mi := MeshInstance3D.new()
 	mi.name = "SunShafts"

@@ -50,6 +50,8 @@ static func walls(theme: String, room: Dictionary) -> ShaderMaterial:
 		"living_room": # sage paint, warm cream panelling
 			wp.set_shader_parameter("pattern", 1)
 			wp.set_shader_parameter("wainscot_color", Color("#d9cbb0"))
+		"bedroom": # the panelling was near-white (0.97 0.95 0.90) and glared in the sun: warm cream, toys pop more
+			wp.set_shader_parameter("wainscot_color", Color("#e6dcc8"))
 	return wp
 
 

@@ -82,6 +82,10 @@ static func plush(tint: Color) -> StandardMaterial3D:
 		m.normal_scale = 1.3
 		m.uv1_scale = Vector3.ONE * 1.4
 		m.roughness = 1.0
+	else:
+		# Low (no detail maps): roughness 1.0 makes the engine's rim term constant (pow(1 - NdotV, 0) = 1), which
+		# lit the whole teddy flat pale yellow. 0.7 = what High gets from 1.0 x the detail roughness map.
+		m.roughness = DETAIL_ROUGH_BASE
 	return m
 
 
