@@ -81,7 +81,10 @@ const THEMES := {
 		"bounce_col": Color(1.0, 0.8, 0.6), "probe": 0.5, "vignette": 0.22, "reverb": [0.6, 0.12, 0.34]},
 	"living_room": {"sun_to": [Color(1.0, 0.7, 0.42), 0.35], "sun_el_add": -5.0, "amb_to": [Color(0.78, 0.64, 0.62), 0.25],
 		"sat_k": 1.03, "high_to": [Color(1.08, 0.98, 0.86), 0.6], "lamp_add": 0.25, "bounce_col": Color(1.0, 0.7, 0.45),
-		"probe": 0.7, "vignette": 0.24, "reverb": [0.55, 0.6, 0.14]},
+		"probe": 0.7, "vignette": 0.24, "reverb": [0.55, 0.6, 0.14],
+		# at night its light walls and big window read much brighter than the other rooms (interact lane,
+		# ch.5 with the lamp off): weaker moonlight and ambient, a touch less exposure (still readable)
+		"night": {"sun_e_k": 0.42, "amb_k": 0.62, "exposure_k": 0.8, "fill_k": 0.62, "bounce_e_k": 0.6, "shaft_k": 0.6}},
 	# the apartment hallway (house lane): no window, two ceiling lamps always on, warm and a little dim
 	"hallway": {"exposure_k": 1.15, "amb_k": 1.8, "amb_to": [Color(1.0, 0.86, 0.72), 0.35], "lamp_add": 1.6, "sat_k": 1.02,
 		"high_to": [Color(1.06, 0.98, 0.88), 0.5], "shaft_k": 0.0, "fog_k": 0.0, "dust_k": 0.0, "bounce_col": Color(1.0, 0.8, 0.6),
@@ -152,6 +155,14 @@ static func mood_of(room: Dictionary) -> Dictionary:
 		if th.has(pair[0]):
 			var a: Array = th[pair[0]]
 			m[pair[1]] = (m[pair[1]] as Color).lerp(a[0], float(a[1]))
+	# per-time adjustments of a theme (e.g. "night": {...}): the same *_k keys, applied on top
+	var per_t: Dictionary = th.get(tod, {})
+	m.exposure *= float(per_t.get("exposure_k", 1.0))
+	m.amb_e *= float(per_t.get("amb_k", 1.0))
+	m.fill_e *= float(per_t.get("fill_k", 1.0))
+	for k in ["sun_e", "bounce_e", "shaft", "fog", "dust"]:
+		if per_t.has(k + "_k"):
+			m[k] = float(m[k]) * float(per_t[k + "_k"])
 	var over: Dictionary = room.get("mood", {})
 	for k in over:
 		m[k] = over[k]

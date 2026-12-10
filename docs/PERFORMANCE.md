@@ -483,3 +483,57 @@ at once; a pawn missing from a snapshot is only removed once every part of that 
 lost part never deletes anybody. The server prints `[net] snapshot N: pawns, bytes in parts` every 10 s.
 nettest, 10 bots: 32 pawns = 2432 B in 3 parts (one 2140-byte packet before); two clients on one server
 both joined and moved.
+
+## Apartment memory while rooms stream (run 7, `house_cycle`)
+
+Private bytes from the watchdog's `ram_curve.txt`; a lap = hallway -> each room -> hallway (teleports,
+blocking builds), editor binary, gated seed. With baked merges (run 6) a room build adds no lasting
+memory and almost no peak:
+
+| Profile | lap 0 (cold) | lap 1 | lap 2 | lap 3 | build peak over the lap end |
+|---|---|---|---|---|---|
+| High | 2377 | 2674 | 2665 | — | 0-60 MB (run 5: +250-500) |
+| Low | 1298 | 1386 | 1400 | 1401 | <= 7 MB |
+
+There is no creep: run 6's "~40 MB per lap" on Low was the first lap filling (every room loaded once:
+shaders, caches, nav regions). What the High plateau (~2.65 GB) is made of, one knob at a time (±100 MB
+run to run): toys off (`house_cycle --notoys`) 2.28 GB (-400 MB: toy rigs and their skinned buffers),
+contact shadows off (`--light_off=contact`) 2.32 GB (-350 MB), WorldBatch off 2.56, nav off
+(`--house_nonav`) 2.54, contact maps static only (`--contact_nodyn`) 2.59. The source meshes the room
+builders create are not a factor on High (the MeshGen cache keeps them across builds), so skipping them
+for baked rooms was not done (risky, small gain: Low's 300-900 ms "props" step only).
+
+## Toy material slots (run 7: looked at, left as they are)
+
+`drawcensus -Low` lists the material slots per toy rig: tank 11, plane 10, racer 11, doll 14, teddy 11,
+robot 11 (StandardMaterial3D plastic), knight / dino / monkey / ninja / pirate 7-11 (mostly the toy
+ShaderMaterial, already colour-batched by RigSkin). Colour-batching the StandardMaterial plastic too
+(vertex colour as albedo in `Mats.lit_base`, a white copy per toy, the hit flash remapped) kept the
+close-ups identical but barely removed a slot (tank 11 -> 11, doll 14 -> 11): every part has its own
+roughness (tank 0.15 / 0.3 / 0.36 / 0.4 / 0.6 / 0.75), plus the flashing body materials, team and eye
+materials. Draws even rose (budget -Low 572 -> 609, 4 players 2253 -> 2500; +1 shader, +4 MB static), so
+it was reverted. Both budgets pass with headroom (800 / 3000 draws). If draws ever need it:
+- (a) snap roughness to 2-3 values per toy: ~11 -> 4-5 slots, a slight gloss change, no colour change;
+- (b) a toy ShaderMaterial copying the StandardMaterial plastic with roughness and colour per vertex:
+  identical look, ~3 slots per toy, but one more shader variant (~40 MB on High).
+
+## Toy spawn spikes in the apartment (run 7)
+
+The 200-900 ms frames in the `apartment` walkthrough were game work, not machine load: every one lined
+up with a toy spawning ("toy knight spawned in 544 ms (main thread)", logged by the House when a spawn
+takes > 40 ms). A kind's first spawn bakes its rig on the main thread (`RigSkin._build_shared`: part
+arrays + LODs, 60-850 ms, tank the worst), and `RigSkin.release` drops a kind when its last instance
+goes, so every room that streamed in again re-baked its toys.
+- **High:** `RigSkin.keep_cache` (set by the House for the match, trimmed when it ends) keeps every kind
+  baked, like the MeshGen mesh cache. Walkthrough: max frame 452 -> 202 ms, p99 134 -> 49 ms, spawns
+  over 40 ms 146 -> 11 (each kind once, at its first, blocking build); memory unchanged.
+- **Low:** the release-on-last-instance rule stays (keeping kinds cost +3.5 MB static in story ch.6).
+  Prewarming them on a worker while the room streams in (`RigSkin.prewarm`, `--house_rig_prewarm`) was
+  measured and is off: the toy's own build for it still runs on the main thread (up to 1.2 s under load)
+  and the frames around it got worse (0.9-1.6 s against 0.4-0.6 s). Low walkthrough: max 522 ms, p99
+  41 ms (unchanged from main within noise). Reading the part arrays back from the GPU was not the cost
+  (removing the read-backs left the bake time the same): the GDScript array work and the LODs are.
+  Next lever: move `_build_shared`'s per-vertex loops to native code (MeshDataTool / packed-array math)
+  or cache baked rigs on disk like the room merges.
+- `story_budget -Low --inplay`: ch.6 is over 175 on main too (176.3 / 178.0 in two runs; this branch
+  179.5 / 180.5): in-play enemies of five kinds; the story lane's.
