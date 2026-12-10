@@ -18,11 +18,16 @@ $err = Join-Path $build "export_err.txt"
 # baked room merges (MeshBake, docs/HOUSE.md): every room on High and Low into assets/baked/ (windowed:
 # the meshes need the real renderer), so the export streams rooms without runtime merges
 if (-not $NoBake) {
-    Remove-Item (Join-Path $root "assetsaked") -Recurse -Force -ErrorAction SilentlyContinue
+    # (stale files from an older builder hash would still ship in the zip)
+    $bakedDir = Join-Path $root "assets/baked"
+    Remove-Item $bakedDir -Recurse -Force -ErrorAction SilentlyContinue
+    if (Test-Path $bakedDir) { "WARNING: could not clear $bakedDir" }
     foreach ($q in @("", "-Low")) {
-        $bargs = @{ Scenario = "house_bake"; Timeout = 400; OutName = "house_bake$q" }
-        if ($q) { $bargs.Low = $true }
-        & (Join-Path $PSScriptRoot "shot.ps1") @bargs | Where-Object { $_ -match 'HOUSE BAKE|EXIT|SCRIPT ERROR' }
+        foreach ($sc in @("house_bake", "rig_bake")) {
+            $bargs = @{ Scenario = $sc; Timeout = 400; OutName = "$sc$q" }
+            if ($q) { $bargs.Low = $true }
+            & (Join-Path $PSScriptRoot "shot.ps1") @bargs | Where-Object { $_ -match 'HOUSE BAKE|RIG BAKE|EXIT|SCRIPT ERROR' }
+        }
     }
 }
 $mode = if ($Debug) { "--export-debug" } else { "--export-release" }
