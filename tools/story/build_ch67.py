@@ -148,7 +148,7 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         checkpoint="living_room.ixc_siege", waves=[
             {"at": 1, "kind": "teddy", "marker": "living_room.tv_side", "tag": "siege", "count": 2, "name": "Dimmed teddy"},
             {"at": 12, "kind": "teddy", "marker": "living_room.tv_side", "tag": "siege", "count": 2, "name": "Dimmed teddy"},
-            {"at": 24, "kind": "knight", "marker": "living_room.arena_n", "tag": "siege", "count": 2, "name": "Dimmed knight"},
+            {"at": 24, "kind": "teddy", "marker": "living_room.arena_n", "tag": "siege", "count": 2, "name": "Dimmed teddy"},
             {"at": 34, "kind": "plane", "marker": "living_room.arena_w", "tag": "siege", "count": 1, "name": "Dimmed plane"}]),
     # act 2: Lumen puts the warm lights out; relight them under attack
     dict(type="interact", target="living_room.fireplace", checkpoint="living_room.ixc_siege", **T(
@@ -162,12 +162,13 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
     dict(type="state", target="living_room.curtains", key="open", op="==", value=True, **T(
         "And the curtains: let the sun back in!", "Et les rideaux : refais entrer le soleil !"),
         on_done=[{"do": "mood", "mood": "normal", "time": 2.0}]),
-    # act 2b: a wedge of Dimmed knights at the hall door; only Brick can ram through it
+    # act 2b: a wedge of Dimmed teddies at the hall door; only Brick can ram through it (ch.6 uses three enemy
+    # kinds, teddy, plane and the dino boss: the in-play budget spawns one of each at once)
     dict(type="possess", kind="tank", toy="brick", checkpoint="living_room.ixc_siege", **T(
-        "A wedge of Dimmed knights at the door! Ride Brick", "Un coin de chevaliers assombris à la porte ! Prends le contrôle de Brique"),
-        on_start=[say("c6_wedge", False), {"do": "spawn_enemy", "kind": "knight", "marker": "living_room.door", "tag": "c6_wedge", "count": 3, "name": "Dimmed knight", "health": 0.8}]),
+        "A wedge of Dimmed teddies at the door! Ride Brick", "Un coin d'oursons assombris à la porte ! Prends le contrôle de Brique"),
+        on_start=[say("c6_wedge", False), {"do": "spawn_enemy", "kind": "teddy", "marker": "living_room.door", "tag": "c6_wedge", "count": 3, "name": "Dimmed teddy", "health": 0.8}]),
     dict(type="defeat", tag="c6_wedge", checkpoint="living_room.ixc_siege", **T(
-        "Break the wedge: ram and shell the knights", "Brise le coin : fonce et pilonne les chevaliers"),
+        "Break the wedge: ram and shell them", "Brise le coin : fonce et pilonne-les"),
         on_done=[say("c6_wedge_done", False)]),
     dict(type="unpossess", **T("Hop out of Brick", "Descends de Brique")),
     # act 3: the big Dimmed dino
@@ -175,7 +176,7 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         "Here comes something big! Calm the Big Dimmed Dino", "Voilà quelque chose de gros ! Calme le grand dino assombri"),
         on_start=[{"do": "mood", "mood": "cold"}, say("c6_dino"),
                   {"do": "spawn_enemy", "kind": "dino", "marker": "living_room.tv_side", "tag": "c6_dino", "boss": "Big Dimmed Dino", "boss_fr": "Le grand dino assombri", "name": "Big Dimmed Dino", "health": 3.0}],
-        phases=[{"below": 0.6, "do": [say("c6_dino_mid", False), {"do": "spawn_enemy", "kind": "knight", "marker": "living_room.arena_w", "tag": "siege", "count": 1, "name": "Dimmed knight", "health": 1.0}]},
+        phases=[{"below": 0.6, "do": [say("c6_dino_mid", False), {"do": "spawn_enemy", "kind": "teddy", "marker": "living_room.arena_w", "tag": "siege", "count": 1, "name": "Dimmed teddy", "health": 1.0}]},
                 {"below": 0.25, "do": [say("c6_dino_low", False)]}]),
     dict(type="defeat", tag="siege", save=True, **T("Calm the last Dimmed toys", "Calme les derniers jouets assombris"),
         on_done=[{"do": "mood", "mood": "normal"}, say("c6_plan")]),
@@ -246,7 +247,7 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         "Under the door: blue light. Hold the doorway", "Sous la porte : de la lumière bleue. Tiens le seuil"),
         waves=[{"at": 1, "kind": "teddy", "marker": "living_room.cat_flap", "tag": "c6_shift", "count": 2, "name": "Dimmed teddy", "health": 0.7},
                {"at": 16, "do": [say("c6_shift_mid", False)]},
-               {"at": 18, "kind": "knight", "marker": "living_room.cat_flap", "tag": "c6_shift", "count": 1, "name": "Dimmed knight", "health": 0.8}],
+               {"at": 18, "kind": "teddy", "marker": "living_room.cat_flap", "tag": "c6_shift", "count": 2, "name": "Dimmed teddy", "health": 0.8}],
         on_done=[{"do": "clear_enemies", "tag": "c6_shift"}, say("c6_shift_done")]),
     dict(type="unpossess", **T("Leave Brick on watch", "Laisse Brique de garde")),
     # rest: the evening after the party
@@ -282,8 +283,8 @@ d6.update({
         L("pip", "Brick... why do you always take the night?", "Brique... pourquoi tu prends toujours la nuit ?"),
         L("brick", "Jules. Grandpa. He was a night guard at the station for thirty years. He'd tell me: 'Somebody stays up, so everybody else can sleep.' I liked that job.", "Jules. Papi. Il a été gardien de nuit à la gare pendant trente ans. Il me disait : « Quelqu'un veille, pour que tout le monde puisse dormir. » J'aimais bien ce travail.")]},
     "c6_shift_mid": {"mode": "radio", "lines": [
-        L("skylark", "A knight behind them! It's walking like Wobble, all clanky. Somebody dimmed a knight!", "Un chevalier derrière eux ! Il marche comme Bancal, tout cliquetant. Quelqu'un a assombri un chevalier !"),
-        L("wobble", "Then he deserves a proper fight. Hit him on the shield, Brick: he will understand.", "Alors il mérite un vrai combat. Frappe sur le bouclier, Brique : il comprendra.")]},
+        L("skylark", "Two more behind them! Big ones, slow, all cold fur. Somebody dimmed the bears from the bottom of the toy box!", "Deux autres derrière eux ! Des gros, lents, tout en fourrure froide. Quelqu'un a assombri les ours du fond du coffre !"),
+        L("wobble", "Then go gently, Brick. A cold bear is still a bear. Bump them home.", "Alors doucement, Brique. Un ours froid reste un ours. Ramène-les chez eux d'un petit coup.")]},
     "c6_shift_done": {"mode": "scene", "lines": [
         L("brick", "Door held. They'll try again tonight, upstairs. Not here. Not on my watch.", "Porte tenue. Ils réessaieront cette nuit, en haut. Pas ici. Pas pendant ma garde."),
         L("brick", "Go and sit by the fire, Private. I'll wake you when it's time. ...Sir Private. Sir Pip. Whatever you are now.", "Va t'asseoir près du feu, soldat. Je te réveillerai quand ce sera l'heure. ... Sire soldat. Sire Pip. Enfin, ce que tu es maintenant.")]},
@@ -387,7 +388,7 @@ d6.update({
         L("pip", "And she loves you, Gobble. Help me show him he doesn't have to be cold.", "Et elle t'aime, Gobble. Aide-moi à lui montrer qu'il n'a pas besoin d'être froid."),
         L("gobble", "...ROAR. That was for courage. Mine, not his.", "... ROAR. C'était pour le courage. Le mien, pas le sien.")]},
     "c6_dino_mid": {"mode": "radio", "lines": [
-        L("brick", "Knight coming through the west side! I've got him. Nobody touches the cake on my watch.", "Un chevalier arrive par l'ouest ! Je m'en occupe. Personne ne touche au gâteau quand je monte la garde.")]},
+        L("brick", "Another one coming through the west side! I've got it. Nobody touches the cake on my watch.", "Un autre arrive par l'ouest ! Je m'en occupe. Personne ne touche au gâteau quand je monte la garde.")]},
     "c6_dino_low": {"mode": "radio", "lines": [
         L("skylark", "He's slowing down! His glow's going warm at the edges! Keep going!", "Il ralentit ! Sa lueur se réchauffe sur les bords ! Continue !")]},
     "c6_evening": {"mode": "scene", "lines": [
