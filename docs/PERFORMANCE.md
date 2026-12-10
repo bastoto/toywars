@@ -203,6 +203,33 @@ CYCLE GROWTH ws +16..+30 MB (noise), static +1.1..+1.6 MB, VRAM +1 MB, nodes +0,
 * Exit warnings (ObjectDB / resources in use / PagedAllocator pages) are the pre-existing script-cycle
   exit leaks (see "Leaks and growth status"), unchanged by this work.
 
+## Graphics pass (gfx lane, 2026-12-10)
+
+What changed is in docs/LIGHTING.md ("Graphics pass") and docs/ART.md ("Low profile on the Mobile renderer").
+No new shader variant, no new texture, one more light on High in the hallway (`GIFill`). Before = main
+3882a9f, after = gfx branch, same machine and session, gated runs (seed 1234, fixed 60 fps).
+
+| Run | before: static / VRAM / nodes / draws / shaders | after | limit |
+|---|---|---|---|
+| `budget` High | 181.6 / 756.8 / 3041 / 1967 / 17 | 182.0 / 760.8 / 3089 / 1947 / 16 PASS (3 runs: static 180.8-182.5, VRAM 756-761) | 195 / 830 / 3500 / 2350 / 22 |
+| `budget -Low` | 167.1 / 234.3 / 2851 / 580 / 17 | 166.0 / 241.6 / 2812 / 546 / 17 PASS (3 runs: static 165.6-167.7, VRAM 242-246) | 170 / 265 / 3200 / 800 / 20 |
+| `story_budget -Low` (worst chapter, static) | 171.3 | 171.6 PASS (ch.1-7: 170.0 / 170.7 / 165.3 / 163.8 / 171.6 / 170.0 / 167.2) | 175 |
+
+`switchbench` (Low, medians, 2 runs each; GPU ms on the test PC, the GPU is shared with other games):
+
+| config | GPU ms before | after | VRAM before | after |
+|---|---|---|---|---|
+| low_1p_720 | 1.46 / 1.48 | 1.68 / 1.67 (+14 %) | 235 / 231 | 240 / 240 |
+| low_4p_720 | 2.21 / 2.18 | 2.29 / 2.28 (+4 %) | 251 / 247 | 263 / 262 |
+| low_1p_540 | 1.28 / 1.24 | 1.30 / 1.26 (+2 %) | 215 / 216 | 219 / 220 |
+
+CPU per frame is unchanged (4.4-4.6 ms 1 player, 6.0-6.1 ms 4 players). The whole cost on Low is **MSAA 2x**
+(`Settings.PRESETS[0].msaa`): about +9 MB VRAM in `budget` (a second colour + depth sample at 960x540) and
++0.2 ms GPU at 720p on this PC. The shader side is free or cheaper: the `MOBILE` block is a smoothstep and
+two multiplies, and floors reflect less. If a real Switch turns out fill-rate bound docked, set that preset
+value back to 0: everything else in the pass stays (FXAA alone leaves the stair-steps of the 0.75 scale).
+High: the room-sized shadow pancake and the hallway fill cost nothing measurable (draws 1967 -> 1952).
+
 ## Results (perf branch, 2026-12-08)
 
 Same content on both sides: the graphics + animation build of `main` (8213e49: skinned toys, hinged
