@@ -1030,7 +1030,7 @@ func _spawn_cast_loaded() -> void:
 		var pos := xf.origin + room_xform(room).basis * MapBuilder.v3(t.get("offset"), Vector3.ZERO) + Vector3.UP * 0.2
 		var yaw := xf.basis.get_euler().y if not t.has("rot") else room_xform(room).basis.get_euler().y + deg_to_rad(float(t.rot))
 		pos = ground_at(pos)
-		var sp := {"type": str(t.type), "xform": Transform3D(Basis(Vector3.UP, yaw), pos), "toy": null, "timer": 0.0}
+		var sp := {"type": str(t.type), "xform": Transform3D(Basis(Vector3.UP, yaw), pos), "toy": null, "timer": 0.0, "room": room}
 		m.toy_spawners.append(sp)
 		m._spawn_toy(sp)
 		_named[key] = sp
@@ -1062,6 +1062,20 @@ func _on_room_loaded(room_id: String) -> void:
 
 ## A room leaves memory: its pickups go too (they come back when it loads again).
 func _on_room_unloaded(room_id: String) -> void:
+	# the story's own toys leave with their room (free play walks every room: without this every kind met
+	# stayed alive, 182 MB on Low); they come back when the room loads again. Ridden or carried ones stay.
+	for key in _named.keys():
+		var sp: Dictionary = _named[key]
+		if str(sp.get("room", "")) != room_id or bool(sp.get("removed", false)):
+			continue
+		var toy: Variant = sp.get("toy")
+		if toy != null and is_instance_valid(toy):
+			if (toy as Pawn).occupant != null or str(house().call("room_of", (toy as Node3D).global_position)) != room_id:
+				continue # ridden, or driven to a room that is still here
+		m.toy_spawners.erase(sp)
+		if toy != null and is_instance_valid(toy):
+			(toy as Node).queue_free()
+		_named.erase(key)
 	for pk in _pickups.duplicate():
 		if is_instance_valid(pk) and str(pk.get_meta("room", "")) == room_id:
 			_pickups.erase(pk)
