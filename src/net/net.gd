@@ -35,19 +35,9 @@ var _snap_last_full := 0          ## client: newest snapshot seq whose every par
 var predict := not ("--no_predict" in OS.get_cmdline_user_args())
 var _in_seq := 0
 var last_ack := -1                ## client: the server's latest applied input sequence for us
-## Simulated latency on the client (nettest): --net_lag=ms one way, --net_jitter=ms. Outgoing input and
-## incoming snapshots / props / state are held back that long (order kept).
-var _lag_ms := 0.0
-var _jitter_ms := 0.0
-var _lag_out: Array = []          ## [release msec, Callable]
-var _lag_in: Array = []
-var _lag_last_out := 0
-var _lag_last_in := 0
-## input -> motion measurement (client, logged): when the stick starts moving, how long until the pawn does
-var _motion_t0 := -1
-var _motion_p0 := Vector3.ZERO
-var _motion_prev := false
-var motion_samples: Array[float] = []
+## Client test tooling (simulated latency, input -> motion measurement): src/net/net_lab.gd, loaded on
+## join only (an offline game never compiles it).
+var lab: RefCounted = null
 var net_stats := {"snap_packets": 0, "snap_max_bytes": 0, "props_packets": 0, "props_max_bytes": 0}
 var _ready_peers := {}           ## server: peers whose match scene is loaded
 var _pending_cfg := {}
@@ -60,7 +50,6 @@ var _lan_id := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_ready_lag()
 	multiplayer.peer_connected.connect(_on_peer_connected)
 	multiplayer.peer_disconnected.connect(_on_peer_disconnected)
 	multiplayer.connected_to_server.connect(_on_connected)
@@ -108,6 +97,9 @@ func host(cfg: Dictionary, p := DEFAULT_PORT) -> bool:
 func join(address: String, p := DEFAULT_PORT) -> bool:
 	_snap_parts.clear()
 	_snap_last_full = 0
+	if lab == null:
+		lab = load("res://src/net/net_lab.gd").new()
+	last_ack = -1
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_client(address, p)
 	if err != OK:
@@ -275,45 +267,17 @@ func client_match_ready() -> void:
 
 # --- per tick ---------------------------------------------------------------------------
 
-func _ready_lag() -> void:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--net_lag="):
-			_lag_ms = float(a.get_slice("=", 1))
-		elif a.begins_with("--net_jitter="):
-			_jitter_ms = float(a.get_slice("=", 1))
-
-
-func _lag_delay() -> int:
-	return int(_lag_ms + randf_range(-_jitter_ms, _jitter_ms))
-
-
-## Runs `c` now, or after the simulated latency (outgoing: out = true).
+## Runs `c` now, or after the simulated latency (NetLab, tests).
 func _lagged(c: Callable, out: bool) -> void:
-	if _lag_ms <= 0.0 and _jitter_ms <= 0.0:
+	if lab == null:
 		c.call()
-		return
-	var t := Time.get_ticks_msec() + maxi(0, _lag_delay())
-	if out:
-		t = maxi(t, _lag_last_out)
-		_lag_last_out = t
-		_lag_out.append([t, c])
 	else:
-		t = maxi(t, _lag_last_in)
-		_lag_last_in = t
-		_lag_in.append([t, c])
-
-
-func _flush_lag() -> void:
-	var now := Time.get_ticks_msec()
-	for q: Array in [_lag_out, _lag_in]:
-		while not q.is_empty() and int(q[0][0]) <= now:
-			var c: Callable = q.pop_front()[1]
-			c.call()
+		lab.call("lagged", c, out)
 
 
 func _physics_process(delta: float) -> void:
-	if _lag_out.size() + _lag_in.size() > 0:
-		_flush_lag()
+	if lab:
+		lab.call("flush")
 	var m := Game.match_node
 	if lan._server and not Game.is_online():
 		lan.stop()   # left the hosted game (Game.go_to_menu closes the peer directly)
@@ -364,23 +328,9 @@ func _client_send_input(m: Match, delta: float) -> void:
 		pw.predict_step(_send_input, _in_seq, delta)
 	elif pw:
 		pw.predicted = false
-	_measure_motion(pw)
+	if lab and pw:
+		lab.call("measure_motion", pw, _send_input.move.length() > 0.5, pw.predicted)
 	_send_input.clear_edges()
-
-
-func _measure_motion(pw: Pawn) -> void:
-	if pw == null:
-		return
-	var moving := _send_input.move.length() > 0.5
-	if moving and not _motion_prev:
-		_motion_t0 = Time.get_ticks_msec()
-		_motion_p0 = pw.global_position
-	_motion_prev = moving
-	if _motion_t0 >= 0 and Vector2(pw.global_position.x - _motion_p0.x, pw.global_position.z - _motion_p0.z).length() > 0.3:
-		var ms := float(Time.get_ticks_msec() - _motion_t0)
-		motion_samples.append(ms)
-		print("[net] input -> motion %.0f ms (%s)" % [ms, "predicted" if pw.predicted else "from snapshots"])
-		_motion_t0 = -1
 
 
 @rpc("any_peer", "unreliable_ordered")
