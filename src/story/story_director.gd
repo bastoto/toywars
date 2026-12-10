@@ -664,6 +664,8 @@ func race_info() -> Dictionary:
 	if _race.is_empty():
 		return {}
 	var t := tracked()
+	if t.is_empty() or str(_race.get("q", "")) != str((t.quest as Dictionary).get("id", "")):
+		return {} # another quest's race (a challenge waiting for its toy) is not this objective's clock
 	var o: Dictionary = t.get("obj", {})
 	var cps: Array = o.get("checkpoints", [])
 	return {"left": _race.left, "cp": _race.cp, "n": cps.size(), "next": str(cps[int(_race.cp)]) if int(_race.cp) < cps.size() else ""}
