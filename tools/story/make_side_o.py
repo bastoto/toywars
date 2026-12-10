@@ -65,6 +65,39 @@ def quest(qid, chapter, room, after, title, title_fr, desc, desc_fr, objectives,
     return q
 
 
+def chain(q, cuts):
+    """Memory: a quest's own toys only exist while their part of the quest runs. Splits q's objectives at
+    `cuts` into parts: q keeps its id (offered as before, no toys), the next parts (id_2, id_3...) are
+    started by the previous part ("auto": "manual", never offered by themselves) and each brings only the
+    toys its objectives name. The last part gets q's on_done (the reward)."""
+    objs = q["objectives"]
+    bounds = [0] + list(cuts) + [len(objs)]
+    toys = {t["id"]: t for t in q.get("toys", [])}
+    parts = []
+    for k in range(len(bounds) - 1):
+        part = {kk: v for kk, v in q.items() if kk not in ("objectives", "toys", "on_done", "on_start", "after", "auto")}
+        part["id"] = q["id"] if k == 0 else "%s_%d" % (q["id"], k + 1)
+        part["auto"] = "chapter" if k == 0 else "manual"
+        if k == 0:
+            if "after" in q:
+                part["after"] = q["after"]
+            if "on_start" in q:
+                part["on_start"] = q["on_start"]
+        part["objectives"] = objs[bounds[k]:bounds[k + 1]]
+        need = {o.get("toy") for o in part["objectives"]}
+        part_toys = [toys[t] for t in need if t in toys]
+        if part_toys:
+            part["toys"] = part_toys
+        parts.append(part)
+    for k, part in enumerate(parts):
+        part["on_done"] = [{"do": "start_quest", "id": parts[k + 1]["id"]}] if k + 1 < len(parts) else q.get("on_done", [])
+        # keep the key order readable: dialogue last
+        d = part.pop("dialogue")
+        part["dialogue"] = d
+        write(part)
+    return parts
+
+
 # =====================================================================================================
 # Chain: Grandpa Jules's notebook (ch.2 the hall cabinet -> ch.6 the visor -> post-game the last page)
 # =====================================================================================================
@@ -122,7 +155,7 @@ quest("ix_wobble_visor", 6, "hallway", "", "The Knight's Visor", "La visière du
 # =====================================================================================================
 post = {"hallway.ixq_post_1": [-62, 0.5, -4], "hallway.ixq_post_2": [-20, 0.5, 14], "hallway.ixq_post_3": [30, 0.5, -16],
         "hallway.ixq_post_4": [62, 0.5, -4]}
-quest("ix_shoe_post", 2, "hallway", "c2_hall", "Shoe Post", "La poste des chaussures",
+chain(quest("ix_shoe_post", 2, "hallway", "c2_hall", "Shoe Post", "La poste des chaussures",
       "Noa leaves notes in the family's shoes. Dash has been the postman since she was four. Today the post is late.",
       "Noa laisse des mots dans les chaussures de la famille. Dash est le facteur depuis qu'elle a quatre ans. Aujourd'hui, le courrier est en retard.",
       [dict(type="interact", target="hallway.shoe_rack", verb="open", **T("Look in the red trainer on the shoe rack", "Regarde dans la basket rouge du range-chaussures"),
@@ -149,7 +182,7 @@ quest("ix_shoe_post", 2, "hallway", "c2_hall", "Shoe Post", "La poste des chauss
            L("dash", "Don't tell anyone. Bad for the brand.", "Le dis à personne. Mauvais pour l'image.")]}},
       reward="k_ix_shoe_post", markers=post,
       # the postman comes to the hall for his round (the chapter's own Dash stays in the kitchen)
-      toys=[{"id": "ix_post_dash", "type": "racer", "name": "Dash", "marker": "hallway.from_kitchen", "offset": [-6, 0, 0]}], on_start=shut("hallway.shoe_rack", "hallway.coat_pocket"))
+      toys=[{"id": "ix_post_dash", "type": "racer", "name": "Dash", "marker": "hallway.from_kitchen", "offset": [-6, 0, 0]}], on_start=shut("hallway.shoe_rack", "hallway.coat_pocket")), [2])  # Dash comes to the hall only for his round
 
 quest("ix_radiator_band", 2, "hallway", "c2_hall", "The Radiator Band", "Le groupe du radiateur",
       "Clash used to wake the whole house with his cymbals. Now he says the radiator has better rhythm than he ever had.",
@@ -393,6 +426,8 @@ quest("ix_toy_reunion", 7, "", "c7_key", "The Toy Box Reunion", "Les retrouvaill
       "La maison est de nouveau chaude. Chaque ami que Pip s'est fait est quelque part dans l'appartement. Va tous les retrouver.",
       objs, dlg, reward="k_ix_reunion", toys=toys, postgame=True,
       on_start=[{"do": "unlock", "id": "hallway.door_living_room"}, {"do": "set_state", "id": "hallway.door_living_room", "patch": {"open": True}}])
+# memory: one friend out at a time (each part brings only the friend it looks for)
+chain(json.load(open(os.path.join(SIDE, "ix_toy_reunion.json"), encoding="utf-8")), list(range(1, len(R))))
 
 # gold-only records: four courses, the friend's own best to beat (all three medals at the record)
 GOLD = [("ix_ch_bed_tunnel", "dash", "racer", "Dash", "Dash's Record", "Le record de Dash",

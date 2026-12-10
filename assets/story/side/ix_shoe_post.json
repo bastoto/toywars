@@ -2,8 +2,6 @@
 	"id": "ix_shoe_post",
 	"chapter": 2,
 	"room": "hallway",
-	"auto": "chapter",
-	"after": "c2_hall",
 	"title": "Shoe Post",
 	"title_fr": "La poste des chaussures",
 	"desc": "Noa leaves notes in the family's shoes. Dash has been the postman since she was four. Today the post is late.",
@@ -30,19 +28,8 @@
 			-4
 		]
 	},
-	"toys": [
-		{
-			"id": "ix_post_dash",
-			"type": "racer",
-			"name": "Dash",
-			"marker": "hallway.from_kitchen",
-			"offset": [
-				-6,
-				0,
-				0
-			]
-		}
-	],
+	"auto": "chapter",
+	"after": "c2_hall",
 	"on_start": [
 		{
 			"do": "set_state",
@@ -87,55 +74,12 @@
 					"scene": true
 				}
 			]
-		},
-		{
-			"type": "possess",
-			"kind": "racer",
-			"toy": "ix_post_dash",
-			"text": "Dash is waiting by the kitchen door. Ride him",
-			"text_fr": "Dash attend près de la porte de la cuisine. Prends son contrôle"
-		},
-		{
-			"type": "race",
-			"kind": "racer",
-			"time": 40,
-			"bonus": 5,
-			"radius": 8,
-			"checkpoints": [
-				"hallway.ixq_post_1",
-				"hallway.ixq_post_2",
-				"hallway.ixq_post_3",
-				"hallway.ixq_post_4"
-			],
-			"text": "Deliver before anyone comes home: bedroom door, rug, bathroom door, kitchen door",
-			"text_fr": "Livre avant que quelqu'un rentre : porte de la chambre, tapis, porte de la salle de bain, porte de la cuisine",
-			"fail": "Too late, the post is late! Again.",
-			"fail_fr": "Trop tard, le courrier est en retard ! Encore.",
-			"on_start": [
-				{
-					"do": "dialogue",
-					"id": "ix_sp_go",
-					"scene": false
-				}
-			]
-		},
-		{
-			"type": "unpossess",
-			"text": "Hop out of Dash",
-			"text_fr": "Descends de Dash",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_sp_done",
-					"scene": true
-				}
-			]
 		}
 	],
 	"on_done": [
 		{
-			"do": "give_item",
-			"item": "sticker:k_ix_shoe_post"
+			"do": "start_quest",
+			"id": "ix_shoe_post_2"
 		}
 	],
 	"dialogue": {

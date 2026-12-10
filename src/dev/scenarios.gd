@@ -6377,6 +6377,14 @@ func sc_ixchk(dev: Node) -> void:
 				continue
 			o = sc.d.current_objective(q)
 			if str(o.get("type", "")) == "possess":
+				if sc._has_pawn() and not sc.p.pawn.is_toy:
+					# the chapter's friend of that kind may be in another room (Seven stays in the kitchen in ch.2):
+					# walk over to it first, as a player would
+					for ct in c.get("toys", []):
+						if str(ct.get("type", "")) == kind:
+							sc.d.teleport_to(sc.p.pawn, str(ct.get("marker", "")))
+							await dev.wait(2.0)
+							break
 				await sc._be(kind)
 				continue
 			if str(o.get("type", "")) == "goto" and sc._has_pawn(): # a challenge on foot: step onto its start

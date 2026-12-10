@@ -188,7 +188,7 @@ table.append(challenge("ix_ch_flap_relay", 4, "kitchen", "c4_tv", "", None,
     [L("pip", "Done! Through the flap twice and I only got stuck once.", "Fini ! Deux fois la chatière et je ne suis resté coincé qu'une fois."),
      L("bramble", "Mmm. Biscotte sends her regards. She watched the whole thing from the windowsill. Over.", "Mmm. Biscotte te salue. Elle a tout regardé depuis le rebord de la fenêtre. Terminé.")], radius=7, overhead=6))
 
-# kitchen target practice (Brick): three dummies, one after another
+# living-room target practice (Brick): three dummies, one after another
 tk = course("living_room", "target", [(-28, 0, 50), (60, 0, -20), (-60, 0, -50), (0, 0, 30)])
 tmed = {"gold": 25, "silver": 34, "bronze": 50, "unit": "seconds"}
 objs = [{"type": "possess", "kind": "tank", "text": RIDE["tank"][0], "text_fr": RIDE["tank"][1],
