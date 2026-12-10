@@ -1,0 +1,115 @@
+{
+	"id": "ix_coco_mirror",
+	"chapter": 3,
+	"room": "bathroom",
+	"auto": "chapter",
+	"after": "c3_tide",
+	"title": "Mirror, Mirror",
+	"title_fr": "Miroir, miroir",
+	"desc": "Coco hasn't looked in a mirror since the Great Glitter Incident. She says she's not ready. She says it very loudly.",
+	"desc_fr": "Coco ne s'est pas regardée dans un miroir depuis le Grand Incident des Paillettes. Elle dit qu'elle n'est pas prête. Elle le dit très fort.",
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "coco",
+			"radius": 10,
+			"text": "Coco is pretending not to look at the mirror",
+			"text_fr": "Coco fait semblant de ne pas regarder le miroir",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_cm_start",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "bathroom.light_switch",
+			"key": "on",
+			"op": "==",
+			"value": true,
+			"text": "A mirror needs light: switch it on",
+			"text_fr": "Un miroir a besoin de lumière : allume",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "bathroom.light_switch",
+					"patch": {
+						"on": false
+					}
+				}
+			]
+		},
+		{
+			"type": "possess",
+			"kind": "doll",
+			"toy": "coco",
+			"text": "Ride Coco",
+			"text_fr": "Prends le contrôle de Coco"
+		},
+		{
+			"type": "goto",
+			"kind": "doll",
+			"marker": "bathroom.vanity_top",
+			"radius": 10,
+			"text": "Up to the mirror",
+			"text_fr": "Jusqu'au miroir",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_cm_mirror",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Give her a minute",
+			"text_fr": "Laisse-lui une minute"
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_mirror"
+		}
+	],
+	"dialogue": {
+		"ix_cm_start": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Darling, I know what I look like. I looked like it before the glitter and I look like it after. Mostly after. There's still some in my left ear.",
+					"fr": "Mon chou, je sais à quoi je ressemble. J'y ressemblais avant les paillettes et j'y ressemble après. Surtout après. Il en reste dans mon oreille gauche."
+				},
+				{
+					"who": "pip",
+					"en": "Then it's just a look. In and out. I'll be right there.",
+					"fr": "Alors c'est juste un coup d'œil. Aller-retour. Je serai juste là."
+				}
+			]
+		},
+		"ix_cm_mirror": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "...Oh. The paint's chipped on my nose. My dress has a crayon line. Théo, I think, or a very small burglar.",
+					"fr": "... Oh. La peinture de mon nez est écaillée. Ma robe a un trait de crayon. Théo, je pense, ou un très petit cambrioleur."
+				},
+				{
+					"who": "coco",
+					"en": "And I look like a toy someone plays with every day. ...You know, darling, that is the best look there is.",
+					"fr": "Et j'ai l'air d'un jouet avec qui on joue tous les jours. ... Tu sais, mon chou, c'est le plus beau look qui soit."
+				},
+				{
+					"who": "coco",
+					"en": "Don't tell anyone I said something sincere. I have a reputation.",
+					"fr": "Ne dis à personne que j'ai dit quelque chose de sincère. J'ai une réputation."
+				}
+			]
+		}
+	}
+}

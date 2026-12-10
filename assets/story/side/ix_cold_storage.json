@@ -10,6 +10,13 @@
 	"desc_fr": "Sept a laissé quelque chose dans le congélateur quand il était coincé dans le frigo. Il préfère que tu le voies plutôt que d'en parler.",
 	"on_start": [
 		{
+			"do": "set_state",
+			"id": "kitchen.freezer",
+			"patch": {
+				"open": false
+			}
+		},
+		{
 			"do": "contents",
 			"id": "kitchen.freezer",
 			"item": "sticker:k_ix_freezer"

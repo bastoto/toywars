@@ -1,0 +1,103 @@
+{
+	"id": "ix_ch_liv_rally",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 53,
+		"silver": 72,
+		"bronze": 101,
+		"unit": "seconds"
+	},
+	"title": "Brick's Rally",
+	"title_fr": "Le rallye de Brique",
+	"desc": "Brick has decided tanks can race. Round the rug, past the piano, along the hearth. He has not decided how to turn.",
+	"desc_fr": "Brique a décidé que les chars pouvaient faire la course. Autour du tapis, devant le piano, le long de la cheminée. Il n'a pas encore décidé comment tourner.",
+	"start": "living_room.ixc_rally_1",
+	"objectives": [
+		{
+			"type": "goto",
+			"marker": "living_room.ixc_rally_1",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
+			"type": "possess",
+			"kind": "tank",
+			"text": "Ride Brick",
+			"text_fr": "Prends le contrôle de Brique",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_rally_intro",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "race",
+			"time": 132,
+			"radius": 11,
+			"checkpoints": [
+				"living_room.ixc_rally_1",
+				"living_room.ixc_rally_2",
+				"living_room.ixc_rally_3",
+				"living_room.ixc_rally_4",
+				"living_room.ixc_rally_5",
+				"living_room.ixc_rally_6",
+				"living_room.ixc_rally_7"
+			],
+			"text": "Round the living room: rug, piano, hearth, and back",
+			"text_fr": "Le tour du salon : le tapis, le piano, la cheminée, et retour",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_liv_rally_done",
+					"scene": true
+				}
+			],
+			"kind": "tank"
+		}
+	],
+	"dialogue": {
+		"ix_ch_liv_rally_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "A rally. In a tank. Nobody's ever done it because nobody's ever been brave enough. Or silly enough. Engines on.",
+					"fr": "Un rallye. En char. Personne ne l'a jamais fait parce que personne n'a jamais été assez courageux. Ou assez bête. Moteurs."
+				}
+			]
+		},
+		"ix_ch_liv_rally_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "Hmph. Corners are overrated. ...Again. I'll take the inside line this time.",
+					"fr": "Hmph. Les virages, c'est surfait. ... Encore. Cette fois, je prends la corde."
+				}
+			]
+		}
+	},
+	"after": "c4_brick",
+	"toys": [
+		{
+			"id": "ix_free_liv_rally",
+			"type": "tank",
+			"name": "Brick",
+			"marker": "living_room.ixc_rally_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
+}
