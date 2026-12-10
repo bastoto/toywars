@@ -69,7 +69,11 @@ const TIME := {
 
 ## Room themes: adjustments on top of the time of day (lerp towards colours, multiply energies).
 const THEMES := {
-	"bedroom": {"bounce_col": Color(1.0, 0.78, 0.55), "probe": 0.7, "vignette": 0.2, "reverb": [0.3, 0.75, 0.10]},
+	# day moods (gfx lane): the window half of the room read milky (wide shaft cards over the play mat, white
+	# panelling and furniture near clipping): thinner beams, less sky fill, a touch less exposure
+	"bedroom": {"bounce_col": Color(1.0, 0.78, 0.55), "probe": 0.7, "vignette": 0.2, "reverb": [0.3, 0.75, 0.10],
+		"morning": {"exposure_k": 0.93, "fill_k": 0.8, "shaft_k": 0.5},
+		"afternoon": {"exposure_k": 0.93, "fill_k": 0.8, "shaft_k": 0.5}},
 	# kitchen / bathroom retuned by the rooms lane after play feedback ("too bright and white"): readable
 	# mid values, warm and cosy, no milky beam, no glare on glazed tiles (probe and glow kept low)
 	"kitchen": {"exposure_k": 0.98, "amb_k": 1.0, "amb_to": [Color(0.95, 0.9, 0.85), 0.2], "sun_to": [Color(1.0, 0.9, 0.75), 0.2],
@@ -99,6 +103,7 @@ static var _luts := {}
 static var _shaft_shader: Shader
 static var _vignette_shader: Shader
 static var _off: Variant = null
+static var _dev: Variant = null
 
 
 ## Dev knob for cost measurements: --light_off=shafts+dust+fill+bounce+lamps+grade+fog+ambience+vignette
@@ -110,6 +115,17 @@ static func off(part: String) -> bool:
 			if a.begins_with("--light_off="):
 				_off = a.get_slice("=", 1).split("+")
 	return part in (_off as Array)
+
+
+## Dev knob for tuning: --mood=exposure:0.8+probe:0.4+sun_e_x:1.2 sets numeric mood keys (key_x multiplies).
+static func _dev_mood() -> Dictionary:
+	if _dev == null:
+		_dev = {}
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--mood="):
+				for kv in a.get_slice("=", 1).split("+", false):
+					_dev[kv.get_slice(":", 0)] = float(kv.get_slice(":", 1))
+	return _dev
 
 
 ## Time of day of a room: room.time_of_day, else the running match's config, else "afternoon".
@@ -166,6 +182,13 @@ static func mood_of(room: Dictionary) -> Dictionary:
 	var over: Dictionary = room.get("mood", {})
 	for k in over:
 		m[k] = over[k]
+	for k: String in _dev_mood():
+		if k.ends_with("_x"):
+			var base := k.trim_suffix("_x")
+			if m.has(base):
+				m[base] = float(m[base]) * float(_dev[k])
+		else:
+			m[k] = float(_dev[k])
 	m["sun_dir"] = sun_direction(float(m.sun_el), float(m.sun_az))
 	return m
 
@@ -199,15 +222,29 @@ static func make_sun(m: Dictionary, size: Vector3) -> DirectionalLight3D:
 	sun.basis = Basis.looking_at(dir, Vector3.UP)
 	sun.light_color = m.sun_col
 	sun.light_energy = m.sun_e
-	sun.shadow_enabled = true
+	sun.shadow_enabled = not m.has("noshadow")
 	# grounding: contact shadows must stay attached at toy scale (was bias 0.05 / normal bias 1.2)
 	sun.shadow_bias = 0.03 if not off("contact") else 0.05   # (--light_off=contact = the old look, for comparisons)
 	sun.shadow_normal_bias = 0.7 if not off("contact") else 1.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = clampf(maxf(size.x, size.z) * 1.5, 180.0, 340.0)   # room-sized: denser splits
 	sun.shadow_blur = 1.5
+	# Forward+ leaked sunlight onto the floor near a low camera (view-dependent: the near split lost the far
+	# wall / ceiling casters beyond the default 20-unit pancake). Room-sized pancake = no leak (gfx lane).
+	if not Settings.is_mobile_renderer():
+		sun.directional_shadow_pancake_size = 300.0
 	sun.light_angular_distance = m.sun_soft
 	sun.light_volumetric_fog_energy = 2.5
+	# dev (--mood=sh_bias:..): shadow tuning
+	for k: String in _dev_mood():
+		match k:
+			"sh_bias": sun.shadow_bias = float(_dev[k])
+			"sh_nbias": sun.shadow_normal_bias = float(_dev[k])
+			"sh_pancake": sun.directional_shadow_pancake_size = float(_dev[k])
+			"sh_split1": sun.directional_shadow_split_1 = float(_dev[k])
+			"sh_blur": sun.shadow_blur = float(_dev[k])
+			"sh_max": sun.directional_shadow_max_distance = float(_dev[k])
+			"sh_fade": sun.directional_shadow_fade_start = float(_dev[k])
 	return sun
 
 
@@ -261,6 +298,22 @@ static func _build_local(room: Dictionary, size: Vector3, parent: Node3D, m: Dic
 			cl.light_specular = 0.3
 			cl.light_volumetric_fog_energy = 0.0
 			parent.add_child(cl)
+			# window-less room with SDFGI (the apartment hallway on High): SDFGI replaces the ambient light and
+			# the probe's, and a closed box gets almost none: its walls rendered near black (60-70 % of the picture
+			# under 5 % luma; Medium and Low were fine). A soft unshadowed fill stands in; it hangs under the first
+			# ceiling lamp so the wall switch turns it off with the lamps.
+			if i == 0 and not windowed and gi_on and not off("fill"):
+				var gf := OmniLight3D.new()
+				gf.name = "GIFill"
+				gf.position = Vector3(0, size.y * 0.62, 0) - cl.position
+				gf.omni_range = maxf(size.x, size.z) * 1.3
+				gf.omni_attenuation = 0.2
+				gf.light_color = (m.amb_col as Color).lerp(Color(1.0, 0.86, 0.72), 0.5)
+				gf.light_energy = float(m.get("gi_fill", 1.2)) * float(m.amb_e)
+				gf.light_specular = 0.0
+				gf.light_volumetric_fog_energy = 0.0
+				gf.shadow_enabled = false
+				cl.add_child(gf)
 	# ceiling glow stars: brighter at night (shared cached material, set on every build)
 	Mats.emissive(Color(0.92, 1.0, 0.78), 0.55).emission_energy_multiplier = m.stars_glow
 	if not off("lamps"):
@@ -289,8 +342,13 @@ static func _build_local(room: Dictionary, size: Vector3, parent: Node3D, m: Dic
 	probe.interior = true
 	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT # COLOR at 0 energy turned the room black (see docs)
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
-	probe.intensity = m.probe
-	parent.add_child(probe)
+	# Mobile renderer (Godot 4.7.2): a probe's reflection is multiplied by 2 (REFLECTION_MULTIPLIER) and its
+	# ambient is not, so reflections come out twice as strong against the room's light as on Forward+
+	probe.intensity = float(m.probe) * (float(m.get("probe_mobile", 0.5)) if Settings.is_mobile_renderer() else 1.0)
+	if off("probe"):
+		probe.free()
+	else:
+		parent.add_child(probe)
 	if windowed:
 		_sky(parent, m, size, wnd)
 
@@ -482,7 +540,9 @@ static func _shaft_cards(beam: Dictionary, wnd: Dictionary, m: Dictionary, paren
 	var mat := ShaderMaterial.new()
 	mat.shader = _shaft_shader
 	mat.set_shader_parameter("color", (m.sun_col as Color).lerp(Color(1, 1, 1), 0.15))
-	mat.set_shader_parameter("intensity", 0.5 * float(m.shaft) * minf(float(m.sun_e) / 4.6, 1.3))
+	# golden hour / night are tuned for the High fog volume (shaft 1.25): as cards they veiled half the room
+	var card_k := 0.6 if str(m.get("rays", "fog")) == "fog" else 1.0
+	mat.set_shader_parameter("intensity", 0.5 * float(m.shaft) * card_k * minf(float(m.sun_e) / 4.6, 1.3))
 	mat.set_shader_parameter("mullions", Vector2(_frac_of(wnd, "mullion_x", 0.5), _frac_of(wnd, "mullion_y", 0.5)))
 	var mi := MeshInstance3D.new()
 	mi.name = "SunShafts"

@@ -184,3 +184,24 @@ lighting, not decoration). `--light_off=contact` builds the old look (no contact
 for comparisons. Proof: `shot.ps1 -Scenario grounding [-Low] [-Extra "--quality=1,--tod=...,--map=kitchen"]`
 (bedroom: fixed cameras; other rooms: automatic toy-height views of floor and raised items), `--contactdump`
 saves the occlusion maps.
+
+## Graphics pass (gfx lane, 2026-12-10): leaks, Low parity, readable hall
+
+Method: every room shot on High and Low (`gfx`, `rooms` at afternoon / golden / night, `toys`, `apartment`,
+`house_hall`), then fixes in order of what the pictures showed. Tuning knob for such runs:
+`--mood=key:value+key_x:multiplier` overrides any numeric mood key (`exposure`, `probe`, `fill_e_x:1.3`,
+`sh_pancake`, `sh_blur`...), `--light_off=probe` builds a room without its reflection probe.
+
+| Problem (seen in the shots) | Cause | Fix |
+|---|---|---|
+| **High / Medium: the floor around a toy-level camera was sunlit where it should be in shade**, and it changed with the view (kitchen and living room floors, under the bedroom toy chest) | the near shadow split lost the far wall / ceiling casters: the default 20-unit shadow pancake is far smaller than a room (found with `--mood=sh_pancake:200`, `sh_blur:0` also hid it) | `Lighting.make_sun`: `directional_shadow_pancake_size = 300` on Forward+ (Mobile did not leak). Floor views are now properly shaded: kitchen floor luma 0.47 -> 0.36, saturation 0.59 -> 0.66 |
+| **Low: glossy floors read as a grey-green mirror from toy height** (kitchen checker, parquet, table tops), toys had a grey outline | Godot 4.7.2 Mobile: a probe's reflection is multiplied by 2 (`REFLECTION_MULTIPLIER`) and its ambient is not, and the reflection is blurred to the room's average colour; clearcoat + Fresnel make a floor ~60 % mirror at grazing angles | probe intensity x0.5 on Mobile (`probe_mobile`); the LOW shader variants are compiled with `MOBILE` on that renderer and damp clearcoat / specular of non-metals towards grazing angles (`surface.gdshader`, `toy_plastic.gdshader`; metals keep their reflections, sun glints stay). No new shader variant. Kitchen floor saturation 0.47 -> 0.56 (High 0.66), living room 0.53 -> 0.57 |
+| **Low: the teddy rendered flat pale yellow** | `Mats.plush` roughness 1.0 without the detail maps: the engine's rim term `pow(1 - NdotV, (1 - roughness) * 16)` becomes 1 everywhere | roughness 0.7 on Low (what High gets from the detail roughness map) |
+| **Bedroom, day: the window half read milky** (shaft cards over the play mat, white panelling near clipping; High luma 0.55-0.68) | wide additive cards + sky fill on near-white surfaces | bedroom `morning` / `afternoon`: exposure x0.93, fill x0.8, shafts x0.5; panelling `#e6dcc8` (was 0.97 0.95 0.90). gfx overview luma 0.55 -> 0.51, near-white pixels 3.3 % -> 1.2 % |
+| **Low / Medium, golden hour and night: beams veiled half the room** | those moods are tuned for the High fog volume (`shaft` 1.25); as cards they are too strong | cards x0.6 when they stand in for the fog volume |
+| **High: the hallway was near black** (60-70 % of the picture under 5 % luma; Medium and Low fine) | SDFGI replaces the ambient light and the probe ambient; a window-less box with two small lamps gets almost none | `GIFill`: one unshadowed omni (energy 1.2 x ambient) under the first ceiling lamp when SDFGI is on and the room has no window; the wall switch hides it with the lamps. `house_hall` luma 0.10-0.14 -> 0.14-0.23 (Medium 0.19-0.29) |
+| **Low: stair-stepped edges** (0.75 render scale, FXAA only) | | Low preset: MSAA 2x + FXAA (MSAA alone left dotted bright edges) |
+
+Not changed: the story's lighting states (curtains, switches, cold mood) go through the same mood keys and
+`HouseLight`; `house_c4dark`, `house_cold` and `story_smoke --talkshots` were re-shot after the pass.
+Cost: see docs/PERFORMANCE.md ("Graphics pass").

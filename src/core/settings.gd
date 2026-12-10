@@ -131,7 +131,7 @@ const KEYS := {
 ## Graphics presets (index = gfx_preset). Low/Medium/High reproduce the original quality levels exactly.
 const PRESETS := [
 	{"quality": 0, "shadow_quality": 0, "sdfgi": false, "ssao": 0, "ssil": 0, "volumetric_fog": false, "glow": true, "decals": false,
-		"particle_density": 0.75, "msaa": 0, "post_aa": 1, "anisotropic": 2},
+		"particle_density": 0.75, "msaa": 1, "post_aa": 1, "anisotropic": 2},
 	{"quality": 1, "shadow_quality": 1, "sdfgi": false, "ssao": 2, "ssil": 0, "volumetric_fog": false, "glow": true, "decals": true,
 		"particle_density": 1.0, "msaa": 1, "post_aa": 0, "anisotropic": 4},
 	{"quality": 2, "shadow_quality": 2, "sdfgi": true, "ssao": 2, "ssil": 2, "volumetric_fog": true, "glow": true, "decals": true,

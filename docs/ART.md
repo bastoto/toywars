@@ -205,6 +205,17 @@ sphere and a cube, plus the packaging row); `--part=props` / `--part=toys` for m
 bedroom; `-Scenario tex_cost -Engine res://src/dev/empty.tscn -Extra "--shader=res://..."` measures one
 shader's working-set cost.
 
+## Low profile on the Mobile renderer (gfx lane, 2026-12-10)
+
+`Mats.low_variant()` adds `#define MOBILE` next to `LOW` when the Mobile renderer runs. Under it
+`surface.gdshader` and `toy_plastic.gdshader` damp clearcoat and specular of non-metals towards grazing
+angles (and the toy rim x0.6): on Mobile a reflection probe is blurred to the room's average colour and comes
+out twice as strong against its ambient as on Forward+, which turned every glossy floor seen from toy height
+into a grey mirror and drew a grey outline around toys. Metals are untouched (they need the probe), sun
+glints stay. `Mats.plush` uses roughness 0.7 when the detail maps are off (Low): 1.0 made the engine's rim
+term constant and the teddy flat. Bedroom panelling is warm cream (`#e6dcc8`), not near-white. Before/after:
+`shot.ps1 -Scenario rooms -Low -Extra "--rooms=kitchen+living_room,--views=floor+table"`, `-Scenario toys -Low`.
+
 ## Sources
 - [Inigo Quilez: texture repetition](https://iquilezles.org/articles/texturerepetition/) and [value noise derivatives](https://iquilezles.org/articles/morenoise/)
 - [Mikkelsen 2022, Practical Real-Time Hex-Tiling (JCGT)](https://jcgt.org/published/0011/03/05/) (considered; row shuffling suits plank textures better)
