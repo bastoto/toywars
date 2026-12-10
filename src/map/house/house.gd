@@ -1283,6 +1283,8 @@ func _on_screen(g: Dictionary) -> bool:
 ## region stays when the room unloads, so paths always span every visited room. Regions meet in the
 ## middle of each doorway (edge connection margin set in _setup).
 func _nav_for(id: String, root: Node3D, force := false) -> void:
+	if "--house_nonav" in OS.get_cmdline_user_args():
+		return   # (dev: measuring without navigation baking)
 	if _nav.has(id) and not force:
 		return
 	if _nav_cache.has(id) and not force:

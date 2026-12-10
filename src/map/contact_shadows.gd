@@ -75,6 +75,9 @@ static func create(size: Vector3, parent: Node3D, phys: Array) -> ContactShadows
 	return cs
 
 
+static var _no_dyn := "--contact_nodyn" in OS.get_cmdline_user_args()   ## dev: static contact maps only
+
+
 func _physics_process(_dt: float) -> void:
 	_frame += 1
 	if not _ready_done:
@@ -83,7 +86,7 @@ func _physics_process(_dt: float) -> void:
 			await _setup()
 			_ready_done = true
 		return
-	if _frame % _update_every() == 0:
+	if _frame % _update_every() == 0 and not _no_dyn:
 		_update()
 
 
