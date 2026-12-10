@@ -513,6 +513,10 @@
 							"do": "unlock_toy",
 							"kind": "dino",
 							"name": "Gobble"
+						},
+						{
+							"do": "start_quest",
+							"id": "s_diet"
 						}
 					],
 					"save": true,

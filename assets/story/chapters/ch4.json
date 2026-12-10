@@ -534,18 +534,18 @@
 		{
 			"id": "c4_tune",
 			"main": true,
-			"title": "Lumen's Tune",
-			"title_fr": "La mélodie de Lumen",
-			"desc": "Noa's music sheet on the piano has the music box tune on it: keys 1, 3, 2, 5, 4.",
-			"desc_fr": "La partition de Noa sur le piano contient l'air de la boîte à musique : touches 1, 3, 2, 5, 4.",
+			"title": "Grandpa's Letter",
+			"title_fr": "La lettre de Papi",
+			"desc": "The piano bench is open. Before they look inside, Bramble wants to sit with Pip for a moment.",
+			"desc_fr": "Le banc du piano est ouvert. Avant de regarder dedans, Bramble veut s'asseoir un moment avec Pip.",
 			"objectives": [
 				{
 					"type": "possess",
 					"kind": "teddy",
 					"toy": "bramble",
 					"marker": "living_room.coffee_table",
-					"text": "Ride Bramble for a moment: he wants to sit with you before the piano",
-					"text_fr": "Prends le contrôle de Bramble un moment : il veut s'asseoir avec toi avant le piano",
+					"text": "Ride Bramble for a moment: he wants to sit with you before you open the bench",
+					"text_fr": "Prends le contrôle de Bramble un moment : il veut s'asseoir avec toi avant d'ouvrir le banc",
 					"on_done": [
 						{
 							"do": "set_state",
@@ -564,39 +564,16 @@
 				},
 				{
 					"type": "unpossess",
-					"text": "Hop out of Bramble: time for the piano",
-					"text_fr": "Sors de Bramble : place au piano"
-				},
-				{
-					"type": "sequence",
-					"targets": [
-						"living_room.piano_key_1",
-						"living_room.piano_key_3",
-						"living_room.piano_key_2",
-						"living_room.piano_key_5",
-						"living_room.piano_key_4"
-					],
-					"marker": "living_room.piano_keys",
-					"text": "Play the tune on the piano keys: 1, 3, 2, 5, 4",
-					"text_fr": "Joue l'air sur les touches du piano : 1, 3, 2, 5, 4",
-					"on_done": [
-						{
-							"do": "unlock",
-							"id": "living_room.piano_bench"
-						},
-						{
-							"do": "dialogue",
-							"id": "c4_tune"
-						}
-					],
-					"save": true
+					"text": "Hop out of Bramble: the bench is open",
+					"text_fr": "Sors de Bramble : le banc est ouvert"
 				},
 				{
 					"type": "collect",
 					"item": "letter",
 					"marker": "living_room.piano_bench",
 					"text": "Open the piano bench",
-					"text_fr": "Ouvre le banc du piano"
+					"text_fr": "Ouvre le banc du piano",
+					"save": true
 				},
 				{
 					"type": "talk",
@@ -1421,11 +1398,16 @@
 					"marker": "living_room.piano",
 					"on_done": [
 						{
+							"do": "unlock",
+							"id": "living_room.piano_bench"
+						},
+						{
 							"do": "dialogue",
 							"id": "c4_lullaby_done",
 							"scene": true
 						}
-					]
+					],
+					"save": true
 				}
 			],
 			"on_done": [

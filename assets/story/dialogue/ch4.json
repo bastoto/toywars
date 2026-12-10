@@ -54,8 +54,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "I know that tune. Noa plays it on the piano. Badly. Her music sheet is still on the stand.",
-				"fr": "Je connais cet air. Noa le joue au piano. Pas très bien. Sa partition est encore sur le pupitre."
+				"en": "I know that tune. Grandpa used to play it on the piano, at bedtime.",
+				"fr": "Je connais cet air. Papi le jouait au piano, au coucher."
 			},
 			{
 				"who": "bramble",
@@ -156,16 +156,6 @@
 				"who": "brick",
 				"en": "Hmph. Fine. You can drive. Mind the treads. And the cannon. And my feelings.",
 				"fr": "Hmpf. Bon. Tu peux conduire. Attention aux chenilles. Et au canon. Et à mes sentiments."
-			}
-		]
-	},
-	"c4_tune": {
-		"mode": "radio",
-		"lines": [
-			{
-				"who": "pip",
-				"en": "One, three, two, five, four... The bench clicked open!",
-				"fr": "Un, trois, deux, cinq, quatre... Le banc s'est ouvert avec un clic !"
 			}
 		]
 	},
@@ -319,8 +309,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "Can we sit a moment, Pip? Before the piano. Sunny is about to bounce back. He always does.",
-				"fr": "On peut s'asseoir un moment, Pip ? Avant le piano. Soleil va rebondir. Il rebondit toujours."
+				"en": "Can we sit a moment, Pip? Before we open it. Sunny is about to bounce back. He always does.",
+				"fr": "On peut s'asseoir un moment, Pip ? Avant de l'ouvrir. Soleil va rebondir. Il rebondit toujours."
 			},
 			{
 				"who": "pip",
@@ -716,6 +706,16 @@
 				"who": "bramble",
 				"en": "Mmm. One, five, six, three. He played it at bedtime on the old piano. Noa called it 'the sleepy song'.",
 				"fr": "Mmm. Un, cinq, six, trois. Il la jouait au coucher sur le vieux piano. Noa l'appelait « la chanson qui endort »."
+			},
+			{
+				"who": "pip",
+				"en": "Wait. One, five, six, three... that's the tune from the TV. The music box's tune.",
+				"fr": "Attends. Un, cinq, six, trois... c'est l'air de la télé. L'air de la boîte à musique."
+			},
+			{
+				"who": "bramble",
+				"en": "Mmm. He put his lullaby inside the lantern, so it could sing to her when he wasn't there.",
+				"fr": "Mmm. Il a mis sa berceuse dans la lanterne, pour qu'elle puisse chanter pour elle quand il ne serait pas là."
 			}
 		]
 	},
@@ -729,13 +729,13 @@
 			},
 			{
 				"who": "pip",
-				"en": "The piano bench creaked when the last note rang. Like something inside it woke up.",
-				"fr": "Le banc du piano a craqué quand la dernière note a sonné. Comme si quelque chose dedans s'était réveillé."
+				"en": "Click. The piano bench came unlocked on the last note. Like it was waiting for that song.",
+				"fr": "Clic. Le banc du piano s'est déverrouillé sur la dernière note. Comme s'il attendait cette chanson."
 			},
 			{
 				"who": "bramble",
-				"en": "Something of his is in there. A letter, maybe. I'm sure of it now.",
-				"fr": "Il y a quelque chose de lui là-dedans. Une lettre, peut-être. J'en suis sûr maintenant."
+				"en": "Something of his is in there. A letter, maybe. I'm sure of it.",
+				"fr": "Il y a quelque chose de lui là-dedans. Une lettre, peut-être. J'en suis sûr."
 			}
 		]
 	},

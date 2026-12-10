@@ -3,11 +3,11 @@
 	"chapter": 1,
 	"room": "bedroom",
 	"auto": "chapter",
-	"after": "c1_door",
+	"after": "c1_drill",
 	"title": "Time Trials: Bedroom",
 	"title_fr": "Contre-la-montre : chambre",
-	"desc": "Dash wants a real record. Six hoops, thirty seconds.",
-	"desc_fr": "Dash veut un vrai record. Six cerceaux, trente secondes.",
+	"desc": "The sergeant said 'not bad'. Dash wants a real record. Six hoops, thirty seconds.",
+	"desc_fr": "Le sergent a dit « pas mal ». Dash veut un vrai record. Six cerceaux, trente secondes.",
 	"start": "bedroom.dash",
 	"medals": {
 		"gold": 16,
@@ -20,6 +20,14 @@
 			"kind": "racer",
 			"text": "Ride Dash",
 			"text_fr": "Prends le contrôle de Dash"
+		},
+		{
+			"type": "goto",
+			"kind": "racer",
+			"marker": "bedroom.trial_1",
+			"radius": 8,
+			"text": "Line up at the first hoop",
+			"text_fr": "Mets-toi en place au premier cerceau"
 		},
 		{
 			"type": "race",

@@ -3,7 +3,7 @@
 	"chapter": 4,
 	"room": "living_room",
 	"auto": "chapter",
-	"after": "c4_tune",
+	"after": "c4_summit",
 	"challenge": true,
 	"medals": {
 		"gold": 10,

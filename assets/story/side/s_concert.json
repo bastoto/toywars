@@ -3,11 +3,11 @@
 	"chapter": 4,
 	"room": "living_room",
 	"auto": "chapter",
-	"after": "c4_tune",
+	"after": "c4_fort",
 	"title": "Clash's Concert",
 	"title_fr": "Le concert de Clash",
-	"desc": "Clash wants to say sorry to everyone he scared. With music. Backwards.",
-	"desc_fr": "Clash veut s'excuser auprès de tous ceux qu'il a effrayés. En musique. À l'envers.",
+	"desc": "Clash watched the Dimmed toys pour out of the basket and saw himself on Monday. He wants to say sorry to everyone he scared. With music. Backwards.",
+	"desc_fr": "Clash a vu les jouets assombris sortir du panier et il s'est revu lundi. Il veut s'excuser auprès de tous ceux qu'il a effrayés. En musique. À l'envers.",
 	"objectives": [
 		{
 			"type": "sequence",
