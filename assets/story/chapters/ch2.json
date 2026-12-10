@@ -190,6 +190,14 @@
 				"scene": false,
 				"once": true
 			}
+		],
+		"hallway.radiator_hover": [
+			{
+				"do": "climb",
+				"marker": "hallway.radiator_top",
+				"time": 1.6,
+				"sfx": "robot_overheat"
+			}
 		]
 	},
 	"cutscenes": {
@@ -437,7 +445,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c2_supplies"
+					"id": "c2_radiator"
 				}
 			]
 		},
@@ -879,7 +887,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c2_seven"
+					"id": "c2_lap"
 				}
 			]
 		},
@@ -1161,6 +1169,161 @@
 					"id": "c2_dinner"
 				}
 			]
+		},
+		{
+			"id": "c2_lap",
+			"main": true,
+			"title": "Dash's Hallway Lap",
+			"title_fr": "Le tour de couloir de Dash",
+			"desc": "The cat is in the kitchen now; the hall runner is a racetrack. Dash has been waiting all week.",
+			"desc_fr": "Le chat est dans la cuisine maintenant ; le tapis du couloir est un circuit. Dash attend ça depuis toute la semaine.",
+			"markers": {
+				"hallway.lap_1": [
+					40,
+					0,
+					6
+				],
+				"hallway.lap_2": [
+					-40,
+					0,
+					6
+				],
+				"hallway.lap_3": [
+					-40,
+					0,
+					-10
+				],
+				"hallway.lap_4": [
+					40,
+					0,
+					-10
+				],
+				"hallway.lap_5": [
+					10,
+					0,
+					0
+				]
+			},
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c2_lap_intro"
+				},
+				{
+					"type": "possess",
+					"text": "Ride Dash",
+					"text_fr": "Prends Dash",
+					"kind": "racer"
+				},
+				{
+					"type": "race",
+					"text": "One lap of the runner, round the far end and back",
+					"text_fr": "Un tour du tapis, jusqu'au bout et retour",
+					"kind": "racer",
+					"time": 40,
+					"bonus": 3,
+					"radius": 9,
+					"checkpoints": [
+						"hallway.lap_1",
+						"hallway.lap_2",
+						"hallway.lap_3",
+						"hallway.lap_4",
+						"hallway.lap_5"
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c2_lap_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Dash",
+					"text_fr": "Descends de Dash"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c2_seven"
+				}
+			]
+		},
+		{
+			"id": "c2_radiator",
+			"main": true,
+			"title": "Warm Springs",
+			"title_fr": "Ressorts au chaud",
+			"desc": "Seven is out of the fridge but still shivering. The hall radiator is warm.",
+			"desc_fr": "Sept est sorti du frigo mais il grelotte encore. Le radiateur du couloir est chaud.",
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Seven is still shivering: ride him to the hall",
+					"text_fr": "Sept grelotte encore : emmène-le dans le couloir",
+					"kind": "robot"
+				},
+				{
+					"type": "interact",
+					"text": "Hover up onto the warm radiator",
+					"text_fr": "Monte sur le radiateur chaud en vol stationnaire",
+					"target": "hallway.radiator_hover",
+					"kind": "robot",
+					"marker": "hallway.radiator_top"
+				},
+				{
+					"type": "goto",
+					"text": "Sit on the radiator",
+					"text_fr": "Assieds-toi sur le radiateur",
+					"marker": "hallway.radiator_top",
+					"kind": "robot",
+					"radius": 9,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c2_radiator",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "gear:g_hall_radiator"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Seven",
+					"text_fr": "Descends de Sept"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c2_supplies"
+				}
+			]
+		}
+	],
+	"stub_spots": [
+		{
+			"id": "hallway.radiator_hover",
+			"marker": "hallway.radiator_top",
+			"offset": [
+				0,
+				-22.4,
+				6
+			],
+			"verb": "use",
+			"prompt": "Hover up onto the radiator",
+			"prompt_fr": "Monter sur le radiateur en vol stationnaire",
+			"requires": [
+				"robot"
+			],
+			"reach": 8.0
 		}
 	]
 }

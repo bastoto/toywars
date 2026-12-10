@@ -504,6 +504,13 @@
 			"reward": true,
 			"note": "Every crew needs someone who knows where home is. - J.",
 			"note_fr": "Chaque équipage a besoin de quelqu'un qui sait où est la maison. - J."
+		},
+		{
+			"id": "g_hall_radiator",
+			"room": "",
+			"reward": true,
+			"note": "Cold things only need to be near warm things. That's the whole secret. - J.",
+			"note_fr": "Les choses froides ont juste besoin d'être près des choses chaudes. C'est tout le secret. - J."
 		}
 	],
 	"sticker": [
@@ -707,6 +714,11 @@
 			"id": "k_liv_lightning",
 			"room": "living_room",
 			"container": "living_room.book_14"
+		},
+		{
+			"id": "k_liv_frame",
+			"room": "",
+			"reward": true
 		}
 	]
 }

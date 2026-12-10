@@ -414,6 +414,13 @@ func _solve(q: Dictionary, o: Dictionary) -> void:
 				k += 1
 			d.state.collectibles[str(o.get("cat", "soldier"))] = have
 		"interact":
+			if _ia().call("find", str(o.target)) == null and o.has("marker"):
+				# its room isn't loaded (the hero is elsewhere): walk over first, as a player would
+				await _tpm(str(o.marker))
+				for k in 20:
+					if _ia().call("find", str(o.target)) != null:
+						break
+					await dev.wait(0.25)
 			await _be(str(o.get("kind", "trooper")) if o.has("kind") else ("" if _has_pawn() and p.pawn.is_toy and not str(o.target).contains("door") else "trooper"))
 			await _use(str(o.target))
 		"collect", "have":

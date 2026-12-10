@@ -620,5 +620,50 @@
 				"fr": "L'écriture de Mamie sur un scotch près du bouton : « LAINE = FROID. JULES. » Quelqu'un a fait rétrécir un pull, un jour."
 			}
 		]
+	},
+	"c3_derby_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "A race, ye yellow rascals! Round the corners, first to the middle! ...They're not moving. Cowards. Or ducks.",
+				"fr": "Une course, bande de jaunes ! Les quatre coins, premier au milieu ! ... Ils ne bougent pas. Des lâches. Ou des canards."
+			}
+		]
+	},
+	"c3_derby_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "Victory! Against no one! The sweetest kind!",
+				"fr": "Victoire ! Contre personne ! La plus douce de toutes !"
+			},
+			{
+				"who": "gobble",
+				"en": "I was cheering for the ducks. Sorry. They looked so calm.",
+				"fr": "J'encourageais les canards. Pardon. Ils avaient l'air si calmes."
+			}
+		]
+	},
+	"c3_x_flush": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "The flush handle has a sticker: 'GENTLY'. Grandpa fixed it four times.",
+				"fr": "La poignée de la chasse a une étiquette : « DOUCEMENT ». Papi l'a réparée quatre fois."
+			}
+		]
+	},
+	"c3_x_plug": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "corkbeard",
+				"en": "The plug chain is made of old keys threaded together. Every key to every house the family ever lived in.",
+				"fr": "La chaînette de la bonde est faite de vieilles clés enfilées. Chaque clé de chaque maison où la famille a vécu."
+			}
+		]
 	}
 }

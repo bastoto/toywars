@@ -763,5 +763,35 @@
 				"fr": "Papi gardait une boîte d'allumettes sur la cheminée marquée « EN CAS D'ORAGE ». Toujours pleine."
 			}
 		]
+	},
+	"c4_basket_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Shoved. Opening to the wall. Nothing gets out of there now without asking.",
+				"fr": "Poussé. Ouverture contre le mur. Plus rien ne sort de là sans demander."
+			},
+			{
+				"who": "bramble",
+				"en": "Inside it's just toys, Pip. Old ones. Waiting to be wanted.",
+				"fr": "Dedans, ce ne sont que des jouets, Pip. Des vieux. Qui attendent qu'on les veuille."
+			}
+		]
+	},
+	"c4_piano_photo": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "skylark",
+				"en": "A photo, face down. Noa on Grandpa's shoulders, holding a paper moon on a stick.",
+				"fr": "Une photo, à l'envers. Noa sur les épaules de Papi, qui tient une lune en papier au bout d'un bâton."
+			},
+			{
+				"who": "skylark",
+				"en": "Somebody turned it over. Too sad to look at, maybe. I'll stand it up again.",
+				"fr": "Quelqu'un l'a retournée. Trop triste à regarder, peut-être. Je vais la remettre debout."
+			}
+		]
 	}
 }

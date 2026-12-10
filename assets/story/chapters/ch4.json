@@ -910,6 +910,13 @@
 			"desc_fr": "Bramble est sûr que Papi a laissé plus qu'une lettre dans cette pièce. Ses lunettes, son billet, son crayon. Trouve-les.",
 			"on_start": [
 				{
+					"do": "set_state",
+					"id": "living_room.sofa_cushion_1",
+					"patch": {
+						"open": false
+					}
+				},
+				{
 					"do": "contents",
 					"id": "living_room.sofa_cushion_1",
 					"item": "jules_pencil"
@@ -1222,7 +1229,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_album"
+					"id": "c4_basket"
 				}
 			]
 		},
@@ -1264,7 +1271,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c4_hearth"
+					"id": "c4_piano_photo"
 				}
 			]
 		},
@@ -1308,6 +1315,94 @@
 					"id": "c4_tune"
 				}
 			]
+		},
+		{
+			"id": "c4_basket",
+			"main": true,
+			"title": "Close the Basket",
+			"title_fr": "Fermer le panier",
+			"desc": "The Dimmed ones keep coming out of the toy basket. Bramble wants to shove it against the wall, opening first.",
+			"desc_fr": "Les assombris n'arrêtent pas de sortir du panier à jouets. Bramble veut le pousser contre le mur, ouverture en premier.",
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Ride Bramble: he's the heaviest here",
+					"text_fr": "Prends Bramble : c'est le plus lourd ici",
+					"kind": "teddy"
+				},
+				{
+					"type": "interact",
+					"text": "Shove the basket against the wall",
+					"text_fr": "Pousse le panier contre le mur",
+					"target": "living_room.basket_shove",
+					"kind": "teddy",
+					"marker": "living_room.arena_w",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_basket_done",
+							"scene": true
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Bramble",
+					"text_fr": "Descends de Bramble"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_album"
+				}
+			]
+		},
+		{
+			"id": "c4_piano_photo",
+			"main": true,
+			"title": "On the Piano",
+			"title_fr": "Sur le piano",
+			"desc": "From the window, Skylark saw a frame lying face down on top of the piano.",
+			"desc_fr": "Depuis la fenêtre, Alouette a vu un cadre posé face contre le piano.",
+			"objectives": [
+				{
+					"type": "possess",
+					"text": "Skylark again",
+					"text_fr": "Encore Alouette",
+					"kind": "plane"
+				},
+				{
+					"type": "goto",
+					"text": "Land on top of the piano",
+					"text_fr": "Pose-toi sur le piano",
+					"marker": "living_room.piano_top",
+					"kind": "plane",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c4_piano_photo",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "sticker:k_liv_frame"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back down",
+					"text_fr": "Redescends"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c4_hearth"
+				}
+			]
 		}
 	],
 	"stub_spots": [
@@ -1326,6 +1421,18 @@
 				"monkey"
 			],
 			"reach": 8.0
+		},
+		{
+			"id": "living_room.basket_shove",
+			"marker": "living_room.arena_w",
+			"verb": "push",
+			"prompt": "Shove the toy basket against the wall",
+			"prompt_fr": "Pousser le panier à jouets contre le mur",
+			"requires": [
+				"teddy",
+				"tank"
+			],
+			"reach": 10.0
 		}
 	]
 }

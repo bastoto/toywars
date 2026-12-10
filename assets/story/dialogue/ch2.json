@@ -765,5 +765,40 @@
 				"fr": "Un bac à glaçons en forme d'étoiles. Papi en faisait les jours de chaleur. Il manque une étoile : quelqu'un l'a mangée."
 			}
 		]
+	},
+	"c2_lap_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "dash",
+				"en": "The runner is a TRACK, Pip. Straight, bend, straight, bend. I've been looking at it for three years.",
+				"fr": "Le tapis est un CIRCUIT, Pip. Ligne droite, virage, ligne droite, virage. Ça fait trois ans que je le regarde."
+			}
+		]
+	},
+	"c2_lap_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "dash",
+				"en": "NEW HALLWAY RECORD. It's the only hallway record. It's still a record.",
+				"fr": "NOUVEAU RECORD DU COULOIR. C'est le seul record du couloir. Ça reste un record."
+			}
+		]
+	},
+	"c2_radiator": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "Warm. All of my springs are warm. I had forgotten the difference between still and frozen.",
+				"fr": "Chaud. Tous mes ressorts sont chauds. J'avais oublié la différence entre immobile et gelé."
+			},
+			{
+				"who": "pip",
+				"en": "Something's wedged behind the radiator valve. Brass.",
+				"fr": "Quelque chose est coincé derrière la vanne du radiateur. En laiton."
+			}
+		]
 	}
 }

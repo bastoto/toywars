@@ -153,6 +153,22 @@
 				"scene": false,
 				"once": true
 			}
+		],
+		"bathroom.toilet": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_flush",
+				"scene": false,
+				"once": true
+			}
+		],
+		"bathroom.plug": [
+			{
+				"do": "dialogue",
+				"id": "c3_x_plug",
+				"scene": false,
+				"once": true
+			}
 		]
 	},
 	"cutscenes": {
@@ -1102,6 +1118,89 @@
 						{
 							"do": "give_item",
 							"item": "gear:g_bath_compass"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Ashore",
+					"text_fr": "À terre"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c3_derby"
+				}
+			]
+		},
+		{
+			"id": "c3_derby",
+			"main": true,
+			"title": "The Duck Derby",
+			"title_fr": "Le derby des canards",
+			"desc": "With the crew home, Corkbeard challenges the rubber ducks to a race round the bath. The ducks have not agreed, but they float.",
+			"desc_fr": "L'équipage rentré, Barbe-Bouchon défie les canards en plastique à une course autour du bain. Les canards n'ont pas accepté, mais ils flottent.",
+			"markers": {
+				"bathroom.derby_1": [
+					-12,
+					11.5,
+					-24
+				],
+				"bathroom.derby_2": [
+					-12,
+					11.5,
+					-42
+				],
+				"bathroom.derby_3": [
+					-40,
+					11.5,
+					-42
+				],
+				"bathroom.derby_4": [
+					-40,
+					11.5,
+					-22
+				],
+				"bathroom.derby_5": [
+					-25,
+					11.5,
+					-32
+				]
+			},
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c3_derby_intro"
+				},
+				{
+					"type": "possess",
+					"text": "Corkbeard's ship",
+					"text_fr": "Le navire de Barbe-Bouchon",
+					"kind": "pirate"
+				},
+				{
+					"type": "race",
+					"text": "Round the four corners of the bath and back to the middle",
+					"text_fr": "Les quatre coins du bain et retour au milieu",
+					"kind": "pirate",
+					"time": 45,
+					"bonus": 4,
+					"radius": 8,
+					"checkpoints": [
+						"bathroom.derby_1",
+						"bathroom.derby_2",
+						"bathroom.derby_3",
+						"bathroom.derby_4",
+						"bathroom.derby_5"
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c3_derby_done",
+							"scene": true
 						}
 					]
 				},
