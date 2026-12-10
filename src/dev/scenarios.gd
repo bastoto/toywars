@@ -228,7 +228,9 @@ func sc_netclient(dev: Node) -> void:
 		await dev.wait(0.9)
 		rc.state.move = Vector2.ZERO
 		await dev.wait(0.7)
-	var ms: Array[float] = Net.motion_samples
+	var ms: Array[float] = []
+	if Net.lab:
+		ms.assign(Net.lab.get("motion_samples"))
 	var avg := 0.0
 	for v in ms:
 		avg += v
@@ -5512,6 +5514,22 @@ func sc_apartment(dev: Node) -> void:
 	await _house().sc_apartment(dev)
 
 
+func sc_story_retain(dev: Node) -> void:
+	await _house().sc_story_retain(dev)
+
+
+func sc_script_mem(dev: Node) -> void:
+	await _house().sc_script_mem(dev)
+
+
+func sc_house_cold(dev: Node) -> void:
+	await _house().sc_house_cold(dev)
+
+
+func sc_house_c4dark(dev: Node) -> void:
+	await _house().sc_house_c4dark(dev)
+
+
 func sc_house_budget(dev: Node) -> void:
 	await _house().sc_house_budget(dev)
 
@@ -6063,6 +6081,51 @@ func sc_ixswitch(dev: Node) -> void:
 			lit = true
 	dev.log_line("IXSWITCH switch %s on=%s, SwitchLamp nodes %d, lit %s" % ["found" if sw else "MISSING", Interact.get_state("bedroom.light_switch").get("on"), lamps.size(), lit])
 	await dev.shot("switch_bedroom_lit")
+
+
+## Steam on the bathroom mirror (state {steam: true}): ch.3 save, the bathroom, the camera on the glass.
+func sc_ixsteam(dev: Node) -> void:
+	var sc = load("res://src/dev/story_scenarios.gd").new()
+	sc.dev = dev
+	var SS = load("res://src/story/story_state.gd")
+	var st = SS.new()
+	st.slot = 2
+	st.chapter = 3
+	st.room = "bathroom"
+	st.marker = "bathroom.vanity_top"
+	st.toys_unlocked = ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"]
+	st.save()
+	SS.set_current(null)
+	load("res://src/story/story_launch.gd").start(2, false)
+	await dev.wait(0.5)
+	await sc._attach()
+	sc.d.teleport_to(sc.p.pawn, "bathroom.vanity_top")
+	await dev.wait(2.0)
+	var cab = Interact.find("bathroom.mirror_cabinet")
+	dev.log_line("IXSTEAM cabinet %s, steam meta %s" % ["found" if cab else "MISSING", cab.has_meta("steam") if cab else false])
+	if cab:
+		var c: Vector3 = (cab as Node3D).global_transform * (cab.get_meta("steam")[0] as Vector3)
+		dev.camera_at(0, c + (cab as Node3D).global_transform.basis * Vector3(0, 2, 30), c)
+	await dev.wait(0.5)
+	await dev.shot("steam_00_clear")
+	Interact.set_state("bathroom.mirror_cabinet", {"steam": true})
+	await dev.wait(0.6)
+	await dev.shot("steam_01_on")
+	TranslationServer.set_locale("fr")
+	Interact.set_state("bathroom.mirror_cabinet", {"steam": false})
+	await dev.wait(0.2)
+	Interact.set_state("bathroom.mirror_cabinet", {"steam": true})
+	await dev.wait(0.6)
+	await dev.shot("steam_02_fr")
+	TranslationServer.set_locale("en")
+	Interact.set_state("bathroom.mirror_cabinet", {"open": true})
+	await dev.wait(1.0)
+	await dev.shot("steam_03_open")
+	Interact.set_state("bathroom.mirror_cabinet", {"open": false, "steam": false})
+	await dev.wait(1.0)
+	await dev.shot("steam_04_off")
+	dev.log_line("IXSTEAM done, state %s" % str(Interact.get_state("bathroom.mirror_cabinet")))
+	dev.camera_release(0)
 
 
 ## The winding, in real time (not completed by script): ch.7 resumed at the winding objective, the hold driven

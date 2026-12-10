@@ -21,6 +21,8 @@ FR = {
     "Open the book": "Ouvrir le livre",
     "Close the book": "Fermer le livre",
     "Take it": "Le prendre",
+    # bathroom mirror: the message written in the steam (state {steam: true})
+    "WE'RE STILL HERE": "ON EST TOUJOURS LÀ",
     # lock / requirement reasons
     "It's stuck.": "C'est coincé.",
     "Needs a heavy toy": "Il faut un jouet lourd",

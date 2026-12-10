@@ -1153,3 +1153,248 @@ func sc_rig_bake(dev: Node) -> void:
 		for fn in d.get_files():
 			bytes += FileAccess.get_file_as_bytes(dir + fn).size()
 	dev.log_line("RIG BAKE: hash %s, quality %d, %d kinds, %.1f MB, %.0f s" % [MeshBake.rig_hash(), Settings.quality, done, bytes / 1048576.0, (Time.get_ticks_msec() - t0) / 1000.0])
+
+
+## Memory left behind by a story chapter (shot.ps1 -Scenario story_retain -Low [-Extra "--chapters=5,--inplay"]):
+## menu static, the chapter (in play), back to the menu, then each session cache dropped one at a time with
+## the static memory it held. What is still above the first menu after every cache is gone is a leak.
+func sc_story_retain(dev: Node) -> void:
+	var data: Variant = load("res://src/story/story_data.gd")
+	var state_cls: Variant = load("res://src/story/story_state.gd")
+	var launch: Variant = load("res://src/story/story_launch.gd")
+	var mb := func() -> float: return Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0
+	var objs := func() -> String: return "objs %d res %d nodes %d orphans %d" % [Performance.get_monitor(Performance.OBJECT_COUNT),
+		Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT)]
+	await dev.wait(2.0)
+	var base: float = mb.call()
+	dev.log_line("RETAIN menu: static %.1f MB  %s" % [base, objs.call()])
+	for c in str(dev.args.get("chapters", "5")).split("+"):
+		var st: Object = state_cls.new()
+		st.set("slot", 2)
+		st.set("chapter", 7 if c == "pg" else int(c))
+		var ch: Dictionary = data.call("postgame") if c == "pg" else data.call("chapter", int(c))
+		if c == "pg":
+			st.set("flags", {"story_done": true})
+		st.set("room", str(ch.get("start", "hallway.spawn")).get_slice(".", 0))
+		st.set("marker", str(ch.get("start", "hallway.spawn")))
+		st.set("toys_unlocked", ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"])
+		st.call("save")
+		state_cls.call("set_current", null)
+		launch.call("start", 2, false)
+		await dev.wait(0.5)
+		while Game.match_node == null or not Game.match_node.is_node_ready() or Game.match_node.get("story") == null:
+			await get_tree().process_frame
+		var dir: Node = Game.match_node.get("story")
+		var t := 0.0
+		while t < 12.0:
+			await dev.wait(0.5)
+			t += 0.5
+			var dlg: Variant = dir.get("dialogue")
+			if dlg and dlg.call("is_blocking"):
+				dlg.call("dev_advance")
+			var cs: Variant = dir.get("cutscene")
+			if cs and int(cs.get("_i")) >= 0:
+				cs.call("_end")
+		if dev.args.has("room"):
+			var hero_p: Variant = Game.match_node.local_participants()[0]
+			for lap in int(dev.args.get("laps", "1")):
+				for stop in str(dev.args.get("room", "")).split("+"):
+					dir.call("teleport_to", hero_p.pawn, stop + ".start")
+					await dev.wait(8.0)
+					dev.log_line("RETAIN lap %d %s: static %.1f MB  %s | Mats %d MeshGen %d Rig %d WB %d Sfx %d rooms %s" % [lap, stop, mb.call(), objs.call(),
+						Mats._cache.size(), MeshGen._cache.size(), RigSkin._cache.size(), WorldBatch._class_cache.size(), Sfx._streams.size(), Game.match_node.house.rooms_loaded.keys()])
+		if dev.args.has("inplay"):
+			var kinds := {}
+			var stack: Array = [ch]
+			while not stack.is_empty():
+				var o: Variant = stack.pop_back()
+				if o is Dictionary:
+					var od: Dictionary = o
+					if od.has("kind") and (str(od.get("do", "")) == "spawn_enemy" or od.has("at")):
+						kinds[str(od.kind)] = true
+					stack.append_array(od.values())
+				elif o is Array:
+					stack.append_array(o)
+			for k in kinds:
+				dir.call("_run_action", {"do": "spawn_enemy", "kind": k, "marker": str(ch.get("start", "hallway.spawn")), "tag": "budget", "count": 1})
+			await dev.wait(3.0)
+		dev.log_line("RETAIN ch%s in play: static %.1f MB  %s" % [c, mb.call(), objs.call()])
+		_retain_sizes(dev)
+	Game.go_to_menu()
+	await dev.wait(4.0)
+	var after: float = mb.call()
+	dev.log_line("RETAIN back at the menu: static %.1f MB (+%.1f over the first menu)  %s" % [after, after - base, objs.call()])
+	_retain_sizes(dev)
+	# drop the session caches one at a time
+	var steps := [
+		["Sfx streams", func() -> void: Sfx._streams.clear()],
+		["StoryVoice/StoryData", func() -> void: load("res://src/story/ui/voice.gd").call("clear_cache"); data.call("clear_cache")],
+		["RigSkin", func() -> void: RigSkin.keep_cache = false; RigSkin.trim_unused(); RigSkin._cache.clear(); RigSkin._debris_mats.clear()],
+		["WorldBatch mesh cache", func() -> void: WorldBatch.trim_mesh_cache(); WorldBatch._class_cache.clear()],
+		["MeshGen", func() -> void: MeshGen._cache.clear()],
+		["Mats", func() -> void: Mats._cache.clear()],
+		["RoomMats", func() -> void: RoomMats._cache.clear()],
+		["Fx/Particles/Debris/Corpse", func() -> void: Fx.clear_caches(); Debris.clear_caches(); Corpse.clear_caches()],
+		["Scorch", func() -> void: Scorch._marks.clear()],
+		["Lighting", func() -> void: Lighting.clear_caches()],
+		["House nav cache", func() -> void: House._nav_cache.clear()],
+		["Tap meshes", func() -> void: TapInteract._stream_meshes.clear()],
+		["ShaderKeepAlive", func() -> void: ShaderKeepAlive._keep.clear()],
+	]
+	var prev := after
+	for s in steps:
+		(s[1] as Callable).call()
+		await get_tree().process_frame
+		await get_tree().process_frame
+		var now: float = mb.call()
+		dev.log_line("RETAIN drop %-28s -%.2f MB  (static %.1f)" % [s[0], prev - now, now])
+		prev = now
+	dev.log_line("RETAIN RESULT: chapter left +%.1f MB at the menu; with every cache dropped +%.1f MB (unexplained)  %s" % [after - base, prev - base, objs.call()])
+
+
+func _retain_sizes(dev: Node) -> void:
+	dev.log_line("  caches: Mats %d MeshGen %d Rig %d (refs %d) RoomMats %d Fx %d/%d/%d Debris %d/%d Corpse %d Sfx %d nav %d keep %d luts %d scorch %d WB class %d" % [
+		Mats._cache.size(), MeshGen._cache.size(), RigSkin._cache.size(), RigSkin._refs.size(), RoomMats._cache.size(),
+		Fx._burst_mats.size(), Fx._fx_mats.size(), Fx._spark_meshes.size(), Debris._chunk_mats.size(), Debris._charred.size(),
+		Corpse._shapes.size(), Sfx._streams.size(), House._nav_cache.size(), ShaderKeepAlive._keep.size(), Lighting._luts.size(),
+		Scorch._marks.size(), WorldBatch._class_cache.size()])
+
+
+## Static memory of compiled scripts (shot.ps1 -Scenario script_mem -Headless -Extra "--dir=C:/...,--files=a+b"):
+## each file compiled fresh (no cache) and kept; the static memory it added is logged.
+func sc_script_mem(dev: Node) -> void:
+	var dir := str(dev.args.get("dir", ""))
+	var keep: Array = []
+	await dev.wait(0.5)
+	for f in str(dev.args.get("files", "")).split("+"):
+		var p := dir.path_join(f)
+		var before := Performance.get_monitor(Performance.MEMORY_STATIC)
+		var s: Resource = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE)
+		keep.append(s)
+		var d := (Performance.get_monitor(Performance.MEMORY_STATIC) - before) / 1024.0
+		dev.log_line("SCRIPT MEM %s: %.0f KB%s" % [f, d, "" if s else " (failed to load)"])
+
+
+## The story's "cold" beat in the apartment (shot.ps1 -Scenario house_cold [-Low]): the living room with its
+## curtains shut and the lamp / TV off (ch.4, Lumen arrives), before and during StoryMood "cold"; then the
+## hallway at night for comparison.
+func sc_house_cold(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true, "house_start": "living_room", "time_of_day": "golden"})
+	var me := m.local_participants()[0]
+	var rc: RemoteController = dev.script_controller(me)
+	me.trooper.invulnerable_time = 9999.0
+	var h: House = m.house
+	await dev.wait(3.0)
+	Interact.set_state("living_room.curtains", {"open": false})
+	Interact.set_state("living_room.light_switch", {"on": false})
+	Interact.set_state("living_room.tv", {"on": false})
+	var spot := h.marker("living_room.start")
+	_teleport_to(me.trooper, spot.origin)
+	rc.set_aim(spot.basis.get_euler().y + PI, -0.12)
+	await dev.wait(3.0)
+	await _house_shot(dev, "cold_0_dark_warm")
+	StoryMood.apply(m, "cold", 0.5)
+	await dev.wait(4.0)
+	dev.log_line("COLD weight %.2f, ambient %s, sun %s" % [h.light.cold, h.light.env.ambient_light_color, h.light.sun.light_color])
+	await _house_shot(dev, "cold_1_cold")
+	rc.set_aim(spot.basis.get_euler().y, -0.12)
+	await dev.wait(1.5)
+	await _house_shot(dev, "cold_2_cold_other_way")
+	StoryMood.apply(m, "normal", 0.5)
+	await dev.wait(4.0)
+	dev.log_line("COLD after normal: weight %.2f" % h.light.cold)
+	await _house_shot(dev, "cold_3_back")
+	h.set_time_of_day("night")
+	var hs := h.marker("hallway.start")
+	_teleport_to(me.trooper, hs.origin)
+	rc.set_aim(hs.basis.get_euler().y + PI, -0.12)
+	await dev.wait(5.0)
+	await _house_shot(dev, "cold_4_hallway_night")
+
+
+## Ch.4's dark beat in the real story (shot.ps1 -Scenario house_c4dark): the story starts at ch.4, the hero
+## goes to the living room, then the chapter's own actions run (golden + curtains shut, then night, lamp and
+## TV off, mood cold); the House light state is logged and filmed before / after.
+func sc_house_c4dark(dev: Node) -> void:
+	var state_cls: Variant = load("res://src/story/story_state.gd")
+	var data: Variant = load("res://src/story/story_data.gd")
+	var st: Object = state_cls.new()
+	st.set("slot", 2)
+	st.set("chapter", 4)
+	var ch: Dictionary = data.call("chapter", 4)
+	st.set("room", str(dev.args.get("from_room", "living_room")))
+	st.set("marker", str(dev.args.get("from_room", "living_room")) + ".start")
+	st.set("toys_unlocked", ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"])
+	st.call("save")
+	state_cls.call("set_current", null)
+	load("res://src/story/story_launch.gd").call("start", 2, false)
+	await dev.wait(0.5)
+	while Game.match_node == null or not Game.match_node.is_node_ready() or Game.match_node.get("story") == null:
+		await get_tree().process_frame
+	var m: Match = Game.match_node
+	var dir: Node = m.get("story")
+	var t := 0.0
+	while t < 8.0:
+		await dev.wait(0.5)
+		t += 0.5
+		var dlg: Variant = dir.get("dialogue")
+		if dlg and dlg.call("is_blocking"):
+			dlg.call("dev_advance")
+		var cs: Variant = dir.get("cutscene")
+		if cs and int(cs.get("_i")) >= 0:
+			cs.call("_end")
+	var h: House = m.house
+	var hero: Variant = m.local_participants()[0]
+	dir.call("teleport_to", hero.pawn, "living_room.start")
+	await dev.wait(4.0)
+	var log_state := func(tag: String) -> void:
+		var hl := h.light
+		dev.log_line("C4DARK %s: view room %s, curtains %s, switch %s, lamp %s, time %s | sun_e %.2f amb %s x%.2f exp %.2f cold %.2f | cam %s" % [tag,
+			h.room_of(h.view_position()), Interact.get_state("living_room.curtains"), Interact.get_state("living_room.light_switch"),
+			Interact.get_state("living_room.lamp"), h.time_of_day("living_room"), hl.sun.light_energy, hl.env.ambient_light_color,
+			hl.env.ambient_light_energy, hl.env.tonemap_exposure, hl.cold, h.view_position()])
+	log_state.call("before")
+	await _house_shot(dev, "c4dark_0_before")
+	for a in [{"do": "time_of_day", "value": "golden", "room": "living_room"}, {"do": "set_state", "id": "living_room.curtains", "patch": {"open": false}}]:
+		dir.call("_run_action", a)
+	await dev.wait(2.0)
+	log_state.call("golden+shut")
+	await _house_shot(dev, "c4dark_1_golden_shut")
+	var lr: Node3D = h.rooms_loaded.get("living_room")
+	var cur: Node3D = lr.find_child("Curtains", true, false) as Node3D if lr else null
+	if cur:
+		var cl: Array = cur.get("cloths")
+		dev.log_line("C4DARK curtains node %s, cloths %d, state %s, first cloth parent %s visible %s scale %s" % [cur.get_path(), cl.size(), cur.get("state"),
+			(cl[0] as Node).get_parent().name if not cl.is_empty() else "-", (cl[0] as Node3D).is_visible_in_tree() if not cl.is_empty() else false,
+			(cl[0] as Node3D).transform.basis.get_scale() if not cl.is_empty() else Vector3.ZERO])
+		var f := ((cl[0] as Node3D).global_position + (cl[1] as Node3D).global_position) * 0.5 if cl.size() > 1 else cur.call("focus_global") as Vector3
+		dev.camera_at(0, f + lr.global_basis.z * 70.0 + Vector3.UP * 10.0, f + Vector3.UP * 12.0)
+		await dev.wait(1.0)
+		await _house_shot(dev, "c4dark_1b_window")
+		dev.camera_release(0)
+	else:
+		dev.log_line("C4DARK no Curtains node in the living room")
+	for a in [{"do": "time_of_day", "value": "night", "room": "living_room"}, {"do": "set_state", "id": "living_room.lamp", "patch": {"on": false}},
+			{"do": "set_state", "id": "living_room.tv", "patch": {"on": false}}, {"do": "mood", "mood": "cold"}]:
+		dir.call("_run_action", a)
+	if dev.args.has("switch_off"):
+		dir.call("_run_action", {"do": "set_state", "id": "living_room.light_switch", "patch": {"on": false}})
+	await dev.wait(2.0)
+	log_state.call("night+cold")
+	await _house_shot(dev, "c4dark_2_night_cold")
+	var lr2: Node3D = h.rooms_loaded.get("living_room")
+	var cur2: Node3D = lr2.find_child("Curtains", true, false) as Node3D if lr2 else null
+	if cur2:
+		var cl2: Array = cur2.get("cloths")
+		var f2 := ((cl2[0] as Node3D).global_position + (cl2[1] as Node3D).global_position) * 0.5
+		dev.camera_at(0, f2 + lr2.global_basis.z * 90.0 + Vector3.UP * 10.0, f2 + Vector3.UP * 12.0)
+		await dev.wait(1.0)
+		await _house_shot(dev, "c4dark_3_room_night")
+		var probes := lr2.find_children("*", "ReflectionProbe", true, false)
+		var lights: Array = []
+		for l in lr2.find_children("*", "Light3D", true, false):
+			if (l as Light3D).is_visible_in_tree() and (l as Light3D).light_energy > 0.01:
+				lights.append("%s %.2f %s" % [l.name, (l as Light3D).light_energy, (l as Light3D).light_color.to_html(false)])
+		dev.log_line("C4DARK room lights on: %s | probes %s | sdfgi %s x%.2f ssil x%.2f" % [lights, probes.map(func(p: Node) -> String: return "%s vis %s" % [p.name, (p as Node3D).is_visible_in_tree()]),
+			h.light.env.sdfgi_enabled, h.light.env.sdfgi_energy, h.light.env.ssil_intensity])
+		dev.camera_release(0)

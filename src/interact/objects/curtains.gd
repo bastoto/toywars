@@ -75,10 +75,20 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 	for i in cloths.size():
 		var n := cloths[i] as Node3D
 		var to: Transform3D = _home[i]
+		var sp: Vector2 = _span[i]
+		# shut, a cloth hangs straight (no tie-back pinch: the tied drape only stretched still showed the
+		# window through its curved inner edge); the builder leaves the straight mesh in meta closed_mesh
+		var mi := n as MeshInstance3D
+		if mi and mi.has_meta("closed_mesh"):
+			if not mi.has_meta("open_mesh"):
+				mi.set_meta("open_mesh", mi.mesh)
+			mi.mesh = mi.get_meta("open_mesh") if open else mi.get_meta("closed_mesh")
+			if not open:
+				var bb: AABB = mi.mesh.get_aabb()
+				sp = Vector2(bb.position.x, bb.end.x)
 		if not open:
 			# spread each cloth over its half of the window (from the frame to the middle, a little overlap)
 			var half := win_w * 0.5 + 3.0
-			var sp: Vector2 = _span[i]
 			var sx := half / maxf(sp.y - sp.x, 1.0)
 			var side := -1.0 if to.origin.x < win_x else 1.0
 			var lo := win_x - half + 1.0 if side < 0.0 else win_x - 1.0

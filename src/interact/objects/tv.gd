@@ -202,8 +202,9 @@ func _find_light() -> OmniLight3D:
 		return null
 	var best: OmniLight3D = null
 	var best_d := 80.0
-	for c in m.world_root.get_children():
-		if c is OmniLight3D and String(c.name).begins_with("Practical_tv"):
+	# (single-room maps: children of the world root; the apartment: under the room's root)
+	for c in m.world_root.find_children("Practical_tv*", "OmniLight3D", true, false):
+		if c is OmniLight3D:
 			var d := (c as Node3D).global_position.distance_to(global_position)
 			if d < best_d:
 				best_d = d

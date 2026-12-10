@@ -117,6 +117,11 @@ func _setup() -> void:
 			if recs.has(id) and str(times[id]) in Lighting.TIMES:
 				(recs[id].room as Dictionary)["time_of_day"] = str(times[id])
 	_nav_cache.clear()   # door poses (story state) and room content may differ from the last match
+	if Settings.quality == 0 and not "--no-trim" in OS.get_cmdline_user_args():
+		# what the last scene (menu, previous chapter) left in the caches and nothing uses any more
+		var tm := Mats.trim_unused()
+		var tg := WorldBatch.trim_mesh_cache()
+		print("[house] match start: trimmed %d unused materials, %d source meshes" % [tm, tg])
 	for d: Dictionary in doors:
 		if d.kind == "door":
 			_gates.append(_make_gate(d, d.pos, [d.a, d.b]))
@@ -1002,6 +1007,34 @@ func _dispose(root: Node3D) -> void:
 				return
 	if is_instance_valid(root):
 		root.queue_free()
+	if Settings.quality == 0 and not "--no-trim" in OS.get_cmdline_user_args():
+		_trim_session_caches()
+
+
+## Low (memory): once a room is gone, drop the materials and source meshes only the session caches still
+## hold (free play climbed ~4 MB static over the first lap of the flat: materials of rooms that left).
+## Waits for any room build on the worker thread to finish first (the caches are shared with it).
+func _trim_session_caches() -> void:
+	if _trim_waiting:
+		return
+	_trim_waiting = true
+	var t := 0.0
+	while is_inside_tree() and (_building != "" or t < 0.1) and t < 20.0:
+		await get_tree().process_frame
+		t += get_process_delta_time()
+	_trim_waiting = false
+	if not is_inside_tree() or _building != "":
+		return
+	var t0 := Time.get_ticks_usec()
+	var mats := Mats.trim_unused()
+	var t1 := Time.get_ticks_usec()
+	var meshes := WorldBatch.trim_mesh_cache()
+	var t2 := Time.get_ticks_usec()
+	events.append("%.2f trimmed %d materials (%.1f ms), %d meshes (%.1f ms)" % [_now(), mats, (t1 - t0) / 1000.0, meshes, (t2 - t1) / 1000.0])
+	print("[house] trimmed %d unused materials (%.1f ms), %d source meshes (%.1f ms)" % [mats, (t1 - t0) / 1000.0, meshes, (t2 - t1) / 1000.0])
+
+
+var _trim_waiting := false
 
 
 # --- physics props ----------------------------------------------------------------------------------------
@@ -1379,14 +1412,23 @@ func _nav_for(id: String, root: Node3D, force := false) -> void:
 		_add_region(id, nm)
 		events.append("nav %s sync: aabb %s, %d verts parsed, %d polys" % [id, str(nm.filter_baking_aabb), src.get_vertices().size() / 3, nm.get_polygon_count()])
 		return
+	# the bake can finish after this House is gone (match replaced): the callback must not touch `self`
+	# then (a freed House's slot was seen reused by a StoryPickup: "Nonexistent function _add_region")
+	var wr: WeakRef = weakref(self)
 	NavigationServer3D.bake_from_source_geometry_data_async(nm, src, func() -> void:
 		_nav_cache[id] = nm
-		if is_inside_tree():
-			if force and _nav.has(id):   # a door moved: swap the region's mesh
-				(_nav[id] as NavigationRegion3D).navigation_mesh = nm
-			else:
-				_add_region(id, nm)
-		events.append("%.2f nav %s: parse %.0f ms (main thread), bake %d ms (thread), %d polys" % [_now(), id, parse_ms, Time.get_ticks_msec() - t1, nm.get_polygon_count()]))
+		var h: Variant = wr.get_ref()
+		if h == null or not (h is House) or not (h as House).is_inside_tree():
+			return
+		(h as House)._nav_baked(id, nm, force, parse_ms, t1))
+
+
+func _nav_baked(id: String, nm: NavigationMesh, force: bool, parse_ms: float, t1: int) -> void:
+	if force and _nav.has(id):   # a door moved: swap the region's mesh
+		(_nav[id] as NavigationRegion3D).navigation_mesh = nm
+	else:
+		_add_region(id, nm)
+	events.append("%.2f nav %s: parse %.0f ms (main thread), bake %d ms (thread), %d polys" % [_now(), id, parse_ms, Time.get_ticks_msec() - t1, nm.get_polygon_count()])
 
 
 func _add_region(id: String, nm: NavigationMesh) -> void:
