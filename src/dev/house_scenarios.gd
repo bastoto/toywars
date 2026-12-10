@@ -1310,3 +1310,91 @@ func sc_house_cold(dev: Node) -> void:
 	rc.set_aim(hs.basis.get_euler().y + PI, -0.12)
 	await dev.wait(5.0)
 	await _house_shot(dev, "cold_4_hallway_night")
+
+
+## Ch.4's dark beat in the real story (shot.ps1 -Scenario house_c4dark): the story starts at ch.4, the hero
+## goes to the living room, then the chapter's own actions run (golden + curtains shut, then night, lamp and
+## TV off, mood cold); the House light state is logged and filmed before / after.
+func sc_house_c4dark(dev: Node) -> void:
+	var state_cls: Variant = load("res://src/story/story_state.gd")
+	var data: Variant = load("res://src/story/story_data.gd")
+	var st: Object = state_cls.new()
+	st.set("slot", 2)
+	st.set("chapter", 4)
+	var ch: Dictionary = data.call("chapter", 4)
+	st.set("room", str(dev.args.get("from_room", "living_room")))
+	st.set("marker", str(dev.args.get("from_room", "living_room")) + ".start")
+	st.set("toys_unlocked", ["teddy", "racer", "monkey", "robot", "dino", "pirate", "doll", "plane", "tank", "ninja", "knight"])
+	st.call("save")
+	state_cls.call("set_current", null)
+	load("res://src/story/story_launch.gd").call("start", 2, false)
+	await dev.wait(0.5)
+	while Game.match_node == null or not Game.match_node.is_node_ready() or Game.match_node.get("story") == null:
+		await get_tree().process_frame
+	var m: Match = Game.match_node
+	var dir: Node = m.get("story")
+	var t := 0.0
+	while t < 8.0:
+		await dev.wait(0.5)
+		t += 0.5
+		var dlg: Variant = dir.get("dialogue")
+		if dlg and dlg.call("is_blocking"):
+			dlg.call("dev_advance")
+		var cs: Variant = dir.get("cutscene")
+		if cs and int(cs.get("_i")) >= 0:
+			cs.call("_end")
+	var h: House = m.house
+	var hero: Variant = m.local_participants()[0]
+	dir.call("teleport_to", hero.pawn, "living_room.start")
+	await dev.wait(4.0)
+	var log_state := func(tag: String) -> void:
+		var hl := h.light
+		dev.log_line("C4DARK %s: view room %s, curtains %s, switch %s, lamp %s, time %s | sun_e %.2f amb %s x%.2f exp %.2f cold %.2f | cam %s" % [tag,
+			h.room_of(h.view_position()), Interact.get_state("living_room.curtains"), Interact.get_state("living_room.light_switch"),
+			Interact.get_state("living_room.lamp"), h.time_of_day("living_room"), hl.sun.light_energy, hl.env.ambient_light_color,
+			hl.env.ambient_light_energy, hl.env.tonemap_exposure, hl.cold, h.view_position()])
+	log_state.call("before")
+	await _house_shot(dev, "c4dark_0_before")
+	for a in [{"do": "time_of_day", "value": "golden", "room": "living_room"}, {"do": "set_state", "id": "living_room.curtains", "patch": {"open": false}}]:
+		dir.call("_run_action", a)
+	await dev.wait(2.0)
+	log_state.call("golden+shut")
+	await _house_shot(dev, "c4dark_1_golden_shut")
+	var lr: Node3D = h.rooms_loaded.get("living_room")
+	var cur: Node3D = lr.find_child("Curtains", true, false) as Node3D if lr else null
+	if cur:
+		var cl: Array = cur.get("cloths")
+		dev.log_line("C4DARK curtains node %s, cloths %d, state %s, first cloth parent %s visible %s scale %s" % [cur.get_path(), cl.size(), cur.get("state"),
+			(cl[0] as Node).get_parent().name if not cl.is_empty() else "-", (cl[0] as Node3D).is_visible_in_tree() if not cl.is_empty() else false,
+			(cl[0] as Node3D).transform.basis.get_scale() if not cl.is_empty() else Vector3.ZERO])
+		var f := ((cl[0] as Node3D).global_position + (cl[1] as Node3D).global_position) * 0.5 if cl.size() > 1 else cur.call("focus_global") as Vector3
+		dev.camera_at(0, f + lr.global_basis.z * 70.0 + Vector3.UP * 10.0, f + Vector3.UP * 12.0)
+		await dev.wait(1.0)
+		await _house_shot(dev, "c4dark_1b_window")
+		dev.camera_release(0)
+	else:
+		dev.log_line("C4DARK no Curtains node in the living room")
+	for a in [{"do": "time_of_day", "value": "night", "room": "living_room"}, {"do": "set_state", "id": "living_room.lamp", "patch": {"on": false}},
+			{"do": "set_state", "id": "living_room.tv", "patch": {"on": false}}, {"do": "mood", "mood": "cold"}]:
+		dir.call("_run_action", a)
+	if dev.args.has("switch_off"):
+		dir.call("_run_action", {"do": "set_state", "id": "living_room.light_switch", "patch": {"on": false}})
+	await dev.wait(2.0)
+	log_state.call("night+cold")
+	await _house_shot(dev, "c4dark_2_night_cold")
+	var lr2: Node3D = h.rooms_loaded.get("living_room")
+	var cur2: Node3D = lr2.find_child("Curtains", true, false) as Node3D if lr2 else null
+	if cur2:
+		var cl2: Array = cur2.get("cloths")
+		var f2 := ((cl2[0] as Node3D).global_position + (cl2[1] as Node3D).global_position) * 0.5
+		dev.camera_at(0, f2 + lr2.global_basis.z * 90.0 + Vector3.UP * 10.0, f2 + Vector3.UP * 12.0)
+		await dev.wait(1.0)
+		await _house_shot(dev, "c4dark_3_room_night")
+		var probes := lr2.find_children("*", "ReflectionProbe", true, false)
+		var lights: Array = []
+		for l in lr2.find_children("*", "Light3D", true, false):
+			if (l as Light3D).is_visible_in_tree() and (l as Light3D).light_energy > 0.01:
+				lights.append("%s %.2f %s" % [l.name, (l as Light3D).light_energy, (l as Light3D).light_color.to_html(false)])
+		dev.log_line("C4DARK room lights on: %s | probes %s | sdfgi %s x%.2f ssil x%.2f" % [lights, probes.map(func(p: Node) -> String: return "%s vis %s" % [p.name, (p as Node3D).is_visible_in_tree()]),
+			h.light.env.sdfgi_enabled, h.light.env.sdfgi_energy, h.light.env.ssil_intensity])
+		dev.camera_release(0)

@@ -5526,6 +5526,10 @@ func sc_house_cold(dev: Node) -> void:
 	await _house().sc_house_cold(dev)
 
 
+func sc_house_c4dark(dev: Node) -> void:
+	await _house().sc_house_c4dark(dev)
+
+
 func sc_house_budget(dev: Node) -> void:
 	await _house().sc_house_budget(dev)
 

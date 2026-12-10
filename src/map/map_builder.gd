@@ -254,6 +254,8 @@ static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void
 		var cx: float = win_x + fx * (win_w * 0.5 + coff)
 		var c := MeshGen.inst(MeshGen.cloth(cw, ch, 4.5 * cw / 13.0, 0.8, 0.3, 0.42, 0.5, fx), curtain, Vector3(cx, sill - 10.0, -hd + 2.4), shell)
 		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		if Interact.build_objects(): # the same cloth hanging straight, for the curtains drawn shut (curtains.gd)
+			c.set_meta("closed_mesh", MeshGen.cloth(cw, ch, 4.5 * cw / 13.0, 0.8, 0.3, -1.0, 0.0, 0.0))
 		var tie := MeshGen.rbox(Vector3(7.4, 1.3, 4.4), 0.6, RoomMats.curtain_tie(theme), Vector3(cx + fx * 3.25 * cw / 13.0, sill - 10.0 + ch * 0.42, -hd + 2.4), shell)
 		tie.rotation.z = fx * 0.12
 		ix_cloths.append(c)
