@@ -187,6 +187,7 @@ static func _house_shell(room: Dictionary, size: Vector3, shell: Node3D) -> void
 	_static_box(shell, Vector3(w + WALL_T * 2, 4, d + WALL_T * 2), Vector3(0, -2, 0), floor_mat, 0.1)
 	# wallpaper / paint / tiles
 	var wp: ShaderMaterial = load(HOUSE_DIR + "hallway.gd").walls_mat() if theme == "hallway" else RoomMats.walls(theme, room)
+	RoomMats.wall_ao(wp, size, shell)
 	var t := WALL_T
 	# south, west, east walls (full; split around the door openings of the connected apartment)
 	var holes := openings_of(room)

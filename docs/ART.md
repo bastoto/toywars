@@ -216,6 +216,19 @@ glints stay. `Mats.plush` uses roughness 0.7 when the detail maps are off (Low):
 term constant and the teddy flat. Bedroom panelling is warm cream (`#e6dcc8`), not near-white. Before/after:
 `shot.ps1 -Scenario rooms -Low -Extra "--rooms=kitchen+living_room,--views=floor+table"`, `-Scenario toys -Low`.
 
+## Graphics pass 2: Low ambient occlusion in the shaders (gfx lane, 2026-12-10)
+
+The LOW variants of `surface.gdshader`, `toy_plastic.gdshader` and `wallpaper.gdshader` carry a cheap
+occlusion term each (the Mobile renderer has no SSAO): see docs/LIGHTING.md, "Graphics pass 2". For material
+authors:
+
+- `surface` / `toy`: nothing to set. Sides darken over the first 6 units above world y 0 (rooms' floors),
+  down-facing faces by ~30 %. Albedo only: highlights and reflections are untouched.
+- `wallpaper`: `ao_rect` (world xmin, zmin, xmax, zmax; 0 = off) and `ao_height`, set by
+  `RoomMats.wall_ao(material, size, shell)` right after the material is made (`MapBuilder._house_shell`).
+  A wallpaper material made elsewhere (room editor preview) simply has no occlusion.
+- They are code inside the existing LOW variants: the shader count is unchanged (16 on Low).
+
 ## Sources
 - [Inigo Quilez: texture repetition](https://iquilezles.org/articles/texturerepetition/) and [value noise derivatives](https://iquilezles.org/articles/morenoise/)
 - [Mikkelsen 2022, Practical Real-Time Hex-Tiling (JCGT)](https://jcgt.org/published/0011/03/05/) (considered; row shuffling suits plank textures better)

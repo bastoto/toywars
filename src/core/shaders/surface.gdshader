@@ -545,6 +545,17 @@ void fragment() {
 		rough = mix(mix(rough, min(rough + 0.35, 1.0), s), min(rough + 0.12, 1.0), traffic * sa);
 		clear *= 1.0 - s;
 	}
+#else
+	// LOW: no SSAO on the Mobile renderer. Cheap stand-ins from what the fragment already knows: the sides of
+	// furniture and props darken towards the floor they stand on (rooms' floors are at world y 0), and faces
+	// that look down (table and shelf undersides, the bed base) sit in their own shade.
+	{
+		float wy = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y;
+		float wny = normalize((INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz).y;
+		float gnd = (1.0 - smoothstep(0.0, 6.0, wy)) * (1.0 - smoothstep(0.3, 0.7, wny));
+		float under = 1.0 - smoothstep(-0.9, -0.25, wny);
+		col *= (1.0 - 0.3 * gnd) * (1.0 - 0.32 * under);
+	}
 #endif
 	// ---------- fabric folds ----------
 	if (crease_darken > 0.0) {

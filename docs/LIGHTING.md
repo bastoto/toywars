@@ -205,3 +205,41 @@ Method: every room shot on High and Low (`gfx`, `rooms` at afternoon / golden / 
 Not changed: the story's lighting states (curtains, switches, cold mood) go through the same mood keys and
 `HouseLight`; `house_c4dark`, `house_cold` and `story_smoke --talkshots` were re-shot after the pass.
 Cost: see docs/PERFORMANCE.md ("Graphics pass").
+
+## Graphics pass 2 (gfx lane, 2026-12-10): Low ambient occlusion, readable dark living room
+
+### 1. Ambient-occlusion stand-in on Low (the Mobile renderer has no SSAO)
+
+No new shader variant, no new texture, no new draw call, no new node: three terms inside shaders and data
+that already exist. `--light_off=ao` builds the old look.
+
+| Where | How | Strength |
+|---|---|---|
+| Walls (`wallpaper.gdshader`, `#ifdef LOW`) | analytic occlusion of the room box: the wall darkens towards the floor, the ceiling and the room's vertical corners. `RoomMats.wall_ao` gives the material the room box in world space (`ao_rect`, `ao_height`; the room's place in the apartment is read from the shell's parents, so it is right for the quarter-turned rooms too). Door and window jambs get no corner term | floor 36 % over 16 units, ceiling 26 % over 12, corners 30 % over 14 |
+| Floors, rugs, furniture tops (`ContactShadows._bake`, quality 0) | a third, wide layer in the occlusion map the contact film already draws: every static collider whose bottom is within 36 units of the surface (was 7 for the contact layers: beds, tables, sofas and chairs on legs now shade what is under them), blurred over ~11 units. Drawn in a padded frame where wall segments are extended outwards, so the blur sees a solid wall behind the floor's edge; doorways stay open (no dark band on thresholds) | alpha 0.62 x film 0.8: ~25 % at a wall's base, up to ~40 % under low furniture |
+| Furniture and props (`surface.gdshader`), toys (`toy_plastic.gdshader`), `#ifdef LOW` | sides darken towards the floor they stand on (world y 0, 6 units), faces that look down (table and shelf undersides, bed base, a toy's belly) sit in their own shade | 30 % / 32 % (toys 28 %; they already had the floor term) |
+
+Baked once per room at build time (the occlusion-map layer) or a few ALU instructions per fragment (the
+shader terms): no texture fetch added. High and Medium are untouched (SSAO).
+
+### 2. Curtains shut on High: the room keeps an ambient (`HouseShutFill`)
+
+Same bug as the pass-1 hallway: SDFGI replaces the ambient light and the probe's. With the curtains shut the
+sun is cut and the probe hidden, so a windowed room kept only its lamps. Ch.4's living room measured (mean
+luma / share of pixels under 5 %): golden hour + curtains shut 0.066 / 75 %, night + cold 0.083 / 45 %,
+against 0.189 / 1 % and 0.109 / 18 % on Low, which keeps its ambient.
+
+`HouseLight._shut_fill`: one unshadowed omni per room with shut curtains when SDFGI is on, in the room's
+ambient colour (blue in the cold beat), energy = 2.2 x the room's ambient energy (mood key `shut_fill`), no
+specular, eased in as the curtains close. It follows the light switch like the ambient does (x0.7 lamp off).
+Low and Medium never create it.
+
+| `house_c4dark`, High | before: mean / under 5 % | after | Low (reference) |
+|---|---|---|---|
+| golden + curtains shut (player view) | 0.066 / 75 % | 0.161 / 13 % | 0.189 / 1 % |
+| night + cold (player view) | 0.083 / 45 % | 0.163 / 16 % | 0.109 / 18 % |
+| night + cold (room camera, same camera) | 0.134 / 12 % | 0.182 / 11 % | 0.183 / 4 % |
+
+The beat still reads as night: the piano and the corners stay dark, the lamp shade and the fire are the
+bright points. Every room with shut curtains on High gets the fill (it is the same bug), nothing else changes.
+Cost: see docs/PERFORMANCE.md ("Graphics pass 2").

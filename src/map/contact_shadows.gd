@@ -18,6 +18,13 @@ const MAX_SUPPORTS := 6
 const UPDATE_EVERY := 3       ## physics frames between dynamic updates (20 Hz)
 const BRUSH_PX := [2, 3, 4, 6, 8, 11, 15, 20, 27, 36]
 const LEVELS := 4
+## Low profile (no SSAO on the Mobile renderer): a third, much wider static layer in the same occlusion
+## map = ambient occlusion of the surface. Walls and tall furniture shade a soft band around their base,
+## and things standing on legs (beds, tables, sofas, chairs) shade what lies under them.
+const AO_H := 36.0            ## occluders whose bottom is this far above a surface no longer shade it
+const AO_PAD := 32            ## texels of margin around the map (the blur must see the walls behind the edge)
+const AO_WALL := 0.62         ## layer alpha under / against an occluder that touches the surface
+const AO_BLUR := 5            ## halvings: ~11 units of falloff at 0.34 units per texel
 
 class Receiver:
 	var y := 0.0
@@ -297,6 +304,9 @@ func _shape_corners(cs: CollisionShape3D) -> Array:
 
 func _bake(r: Receiver, shapes: Array) -> void:
 	var items: Array = []   # [weight, hull]
+	var ao_on := Settings.quality == 0 and not Lighting.off("ao")
+	var ao_items: Array = []   # [alpha, hull]
+	var inner := r.rect.grow(-1.5)
 	for cs_v in shapes:
 		if not is_instance_valid(cs_v):
 			continue   # (a sliced setup: something was freed between two surfaces)
@@ -314,6 +324,26 @@ func _bake(r: Receiver, shapes: Array) -> void:
 			flat.append(Vector2(p.x, p.z))
 		if hi <= r.y + 0.6 or hi - lo < 0.8:
 			continue   # below or flush with the surface (the floor itself, the rug, the support's own top)
+		if ao_on and lo <= r.y + AO_H:
+			var ah := Geometry2D.convex_hull(flat)
+			if ah.size() >= 3 and r.rect.grow(AO_PAD * PX).intersects(_poly_rect(ah)):
+				var aw := AO_WALL * (1.0 - maxf(lo - r.y, 0.0) / AO_H) * (0.4 if cs.shape is ConvexPolygonShape3D else 1.0)
+				var ar := _poly_rect(ah)
+				if hi - r.y > 30.0 and not inner.intersects(ar):
+					# a wall segment behind the surface's edge: solid all the way out (else the blur would mix
+					# its thin footprint with the empty space behind it); doorways stay open
+					var big := AO_PAD * PX * 2.0
+					var c := ar.get_center()
+					if c.x <= inner.position.x:
+						ar = ar.grow_side(SIDE_LEFT, big)
+					elif c.x >= inner.end.x:
+						ar = ar.grow_side(SIDE_RIGHT, big)
+					if c.y <= inner.position.y:
+						ar = ar.grow_side(SIDE_TOP, big)
+					elif c.y >= inner.end.y:
+						ar = ar.grow_side(SIDE_BOTTOM, big)
+					ah = PackedVector2Array([ar.position, Vector2(ar.end.x, ar.position.y), ar.end, Vector2(ar.position.x, ar.end.y)])
+				ao_items.append([aw, ah])
 		if lo > r.y + NEAR_H:
 			continue
 		var wgt := clampf(1.0 - maxf(lo - r.y, 0.0) / NEAR_H, 0.0, 1.0)
@@ -334,6 +364,21 @@ func _bake(r: Receiver, shapes: Array) -> void:
 	_blur(tight, 2)
 	_blur(wide, 4)
 	r.base = wide
+	if ao_on and not ao_items.is_empty():
+		# drawn in a padded copy of the surface's frame, blurred wide, cropped back
+		var pad := Receiver.new()
+		pad.w = r.w + AO_PAD * 2
+		pad.h = r.h + AO_PAD * 2
+		var ux := r.rect.size.x / float(r.w)
+		var uy := r.rect.size.y / float(r.h)
+		pad.rect = Rect2(r.rect.position - Vector2(ux, uy) * AO_PAD, Vector2(ux * pad.w, uy * pad.h))
+		var amb := Image.create(pad.w, pad.h, false, Image.FORMAT_LA8)
+		amb.fill(Color(0, 0, 0, 0))
+		ao_items.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+		for it in ao_items:
+			_fill_poly(amb, pad, it[1], float(it[0]))
+		_blur(amb, AO_BLUR)
+		r.base.blend_rect(amb, Rect2i(AO_PAD, AO_PAD, r.w, r.h), Vector2i.ZERO)
 	r.base.blend_rect(tight, Rect2i(0, 0, r.w, r.h), Vector2i.ZERO)
 
 
