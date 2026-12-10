@@ -84,3 +84,44 @@ The single-room versus maps stay unchanged.
    position: {room, marker | transform}, toys_unlocked, play_time}
   ```
 - **Room requests:** story tells the lead which extra rooms the bible needs (name, size feeling, key objects). The lead passes them to house.
+
+## 4. Reach check (run before every story push)
+
+`story_smoke` teleports the hero next to each target, so it never notices a target a player can't get to. The
+static reach check does: it reads the story data and a dump of the built world and says, for every objective
+of every chapter, side quest and challenge, on Low and on High, whether a human can do it.
+
+```
+python tools/story/reach_check.py              # blockers fail (exit 1): UNREACHABLE, MISSING, LOW-ONLY-MISSING
+python tools/story/reach_check.py --only ch3    # one file (name prefixes)
+python tools/story/reach_check.py --all         # also the OK lines (target, position, toy, stand surface)
+python tools/story/reach_check.py --strict      # SUSPECT lines fail too
+```
+
+**The world dump** (`tools/story/reach_world.json`, committed) holds the room transforms, every house and
+story marker in world space, the walkable nav mesh of each room and every live Interactable (focus, reach,
+requirement, target radius) with stand points around it and their line of sight, for quality 0 (Low, where
+the upper bookshelf books are not built) and 2. Remake it when `src/map` or `src/interact` change (the check
+warns when they no longer match): a headless run, no window, ~30 s, ~400 MB, under the RAM watchdog:
+
+```
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/shot.ps1 -Scenario story_reach -Headless -Timeout 600
+```
+
+**The model** is the game's: an object is usable when `|pawn origin + UP*0.9 - focus_global()| <= reach` with a
+clear line of sight (the prompt; the server's +2.5 slack doesn't count). A pawn stands on the nav mesh: the
+floors, plus islands each toy can jump to (jump heights read from `src/pawns`; robot hover, doll/ninja double
+jump; planes fly but don't press things), plus the story's own ways up: `climb` hooks of the file's spots,
+teleports and the chapter start. What the nav mesh can't see is listed at the top of the script (`PLATES`:
+the bath's wade floor; `LINKS`: the craft-stick stairs; `LAUNCHES`: the toaster): keep them in step. Named
+toys rest where they fall, at their cast marker or where the last `move_toy` put them (`move_toy` is saved,
+per chapter). Challenges and post-game quests are checked in the free-play context (no chapter spots).
+
+**Verdicts.** `UNREACHABLE`: nowhere a toy allowed to do it can stand in reach. `MISSING`: unknown object,
+marker, item source or named toy. `LOW-ONLY-MISSING`: only built on High. `SUSPECT`: works, but only in a
+way the text may not lead to (a toy it doesn't name, no line of sight, an air route for a race ring). A
+reviewed SUSPECT goes in `tools/story/reach_reviewed.json` (`"<file>:<quest>:<objective>:<target>": "why"`).
+
+**Fixing a finding, for humans:** lower or move the object, raise `reach` for look / pull-from-below actions,
+add a story `climb` spot (spots + `on_interact` climb + a house marker to land on), move the toy with
+`move_toy`. Never make the check pass by teleporting or by easing content the player sees.

@@ -4923,6 +4923,12 @@ func sc_story_finds(dev: Node) -> void:
 
 func sc_story_race(dev: Node) -> void:
 	await load("res://src/dev/story_scenarios.gd").new().race(dev)
+
+
+## The world dump the static story checker reads (tools/story/reach_check.py, docs/STORY_CONTRACTS.md).
+## Headless only: tools/shot.ps1 -Scenario story_reach -Headless -Timeout 600
+func sc_story_reach(dev: Node) -> void:
+	await load("res://src/dev/story_scenarios.gd").new().reach(dev)
 # --- interact ---
 # Household objects (docs/INTERACTION.md). shot.ps1 -Scenario interact [-Extra "--only=fridge+tv"] [-Low]
 #   fridge, tv, book, tap, toaster, drawer: each section opens / uses its object through the real request

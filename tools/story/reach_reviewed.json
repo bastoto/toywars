@@ -1,0 +1,6 @@
+{
+	"ch2:c2_phone:3:hallway.phone": "Seven (robot) hovers onto the hall table (hallway.table_hover) and presses PLAY himself: the objective before it is a robot goto",
+	"ch4:c4_skylark:2:living_room.bookcase_top": "the player is flying Skylark (objective #1 possesses the plane): planes fly up there",
+	"ch7:c7_key:24:toy:skylark": "Clash climbs the radiator pipe (#23), Skylark is moved onto the radiator top: hop out of Clash there and take the plane",
+	"ix_cold_storage:ix_cold_storage:0:kitchen.freezer": "Seven hovers up the side of the fridge (kitchen.fridge_hover, this quest's spot) and pulls the freezer door's top edge from the fridge top"
+}

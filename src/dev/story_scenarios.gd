@@ -968,3 +968,130 @@ func _play_side(id: String, slow: bool) -> void:
 			if slow and str(o.get("type", "")) in ["race", "timed"]:
 				await dev.wait(3.0) # a slower second run: the best stays the first one
 		await _solve(q, o)
+
+
+# --- reach dump: the world the static story checker reads (tools/story/reach_check.py) ----------------
+# Headless only: tools/shot.ps1 -Scenario story_reach -Headless -Timeout 600
+# Builds the apartment (every room pinned, household objects on) on Low (quality 0) and High (2) and writes
+# tools/story/reach_world.json: room transforms, every house / story marker in world space, the walkable
+# nav mesh (world space, per room) and every live Interactable (focus, reach, requirement...) with the
+# stand points a player could use around it (closest nav points on a ring, eye -> focus distance and line of
+# sight, as Interact._find_target / _visible_from measure them). Nothing is played: the checker does the rest.
+
+const REACH_DIRS := ["res://src/map", "res://src/interact"]
+
+
+static func reach_source_hash() -> String:
+	var files: Array = []
+	var stack: Array = REACH_DIRS.duplicate()
+	while not stack.is_empty():
+		var dir: String = stack.pop_back()
+		for sub in DirAccess.get_directories_at(dir):
+			stack.append(dir.path_join(sub))
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				files.append(dir.path_join(f).trim_prefix("res://"))
+	files.sort()
+	var acc := ""
+	for f: String in files:
+		acc += FileAccess.get_md5("res://" + f)
+	return acc.md5_text()
+
+
+static func _r3(v: Vector3) -> Array:
+	return [snappedf(v.x, 0.01), snappedf(v.y, 0.01), snappedf(v.z, 0.01)]
+
+
+func reach(the_dev: Node) -> void:
+	dev = the_dev
+	var out := {"version": 1, "source_hash": reach_source_hash(), "quality": {}}
+	var path := str(dev.args.get("out", ProjectSettings.globalize_path("res://tools/story/reach_world.json")))
+	for qs in str(dev.args.get("qualities", "0+2")).split("+"):
+		Settings.quality = int(qs)
+		var mm: Match = await dev.start_match({"mode": "tdm", "bots": 0, "map": "apartment", "interactables": true,
+			"house_start": "hallway", "house_toys": false, "time_limit": 99999.0, "score_limit": 999999})
+		var h: House = mm.house
+		for rid in h.recs:
+			h.preload_room(rid)
+		var t := 0.0
+		while t < 120.0 and not (h.rooms_loaded.size() == h.recs.size() and h.nav_ready_for(h.recs.keys())):
+			await dev.wait(0.5)
+			t += 0.5
+		await dev.wait(1.5)
+		dev.log_line("REACH quality %s: rooms %s, nav %s after %.0f s" % [qs, str(h.rooms_loaded.keys()), str(h._nav.keys()), t])
+		out.quality[qs] = _reach_dump(mm, h)
+		dev.log_line("REACH quality %s: %d objects, %d markers" % [qs, (out.quality[qs].objects as Dictionary).size(), (out.quality[qs].markers as Dictionary).size()])
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	if f == null:
+		dev.log_line("REACH cannot write " + path)
+		dev.exit_code = 6
+		return
+	f.store_string(JSON.stringify(out))
+	f.close()
+	dev.log_line("REACH wrote " + path)
+
+
+func _reach_dump(mm: Match, h: House) -> Dictionary:
+	var rooms := {}
+	for rid: String in h.recs:
+		var xf: Transform3D = h.recs[rid].xform
+		rooms[rid] = {"origin": _r3(xf.origin), "yaw": snappedf(rad_to_deg(xf.basis.get_euler().y), 0.01), "size": _r3(h.recs[rid].size)}
+	var markers := {}
+	for name: String in h.marker_names():
+		markers[name] = _r3(h.marker(name).origin)
+	var story_markers := {}
+	for name: String in StoryMarkers.M:
+		var rid := name.get_slice(".", 0)
+		if h.recs.has(rid):
+			story_markers[name] = _r3((h.recs[rid].xform as Transform3D) * StoryMarkers.get_xform(name).origin)
+	var nav := {}
+	for rid: String in h._nav:
+		var reg := h._nav[rid] as NavigationRegion3D
+		var nm := reg.navigation_mesh
+		var xf := reg.global_transform
+		var verts: Array = []
+		for v in nm.get_vertices():
+			verts.append(_r3(xf * v))
+		var polys: Array = []
+		for i in nm.get_polygon_count():
+			polys.append(Array(nm.get_polygon(i)))
+		nav[rid] = {"verts": verts, "polys": polys}
+	var map := mm.get_world_3d().navigation_map
+	var space := mm.get_world_3d().direct_space_state
+	var objects := {}
+	for id: String in Interact.live_ids():
+		var n = Interact.find(id)
+		if n == null:
+			continue
+		var fp: Vector3 = n.focus_global()
+		var rec := {"cls": str(n.get_script().resource_path).get_file().get_basename(), "pos": _r3(n.global_position), "focus": _r3(fp),
+			"reach": n.reach, "radius": n.target_radius, "prio": n.priority, "requires": n.requires, "container": n.container,
+			"lock_parent": n.lock_parent, "verb": n.primary_verb(), "targetable": n.targetable(), "hold": n.hold_time,
+			"room": h.room_of(n.global_position)}
+		var seen := {}
+		var samples: Array = []
+		for r in [0.0, 1.5, 3.0, 4.5, 6.0, 8.0, 10.0, 12.0, 14.0]:
+			if r > n.reach + 2.5:
+				break
+			var steps := 1 if r == 0.0 else 12
+			for k in steps:
+				var a := TAU * float(k) / float(steps)
+				for qy in [fp.y - 0.9, fp.y - 5.0, fp.y - 10.0, 0.0]:
+					if qy < -0.5:
+						continue
+					var c := NavigationServer3D.map_get_closest_point(map, Vector3(fp.x + cos(a) * r, qy, fp.z + sin(a) * r))
+					var key := c.snapped(Vector3.ONE * 0.25)
+					if seen.has(key):
+						continue
+					seen[key] = true
+					var eye := c + Vector3.UP * 0.9
+					var d := eye.distance_to(fp)
+					if d > n.reach + 2.5:
+						continue
+					var rq := PhysicsRayQueryParameters3D.create(eye, fp, Layers.WORLD)
+					var hit := space.intersect_ray(rq)
+					var los: bool = hit.is_empty() or n.owns_collider(hit.collider) or (hit.position as Vector3).distance_to(fp) < n.target_radius + 0.6
+					samples.append([snappedf(c.x, 0.01), snappedf(c.y, 0.01), snappedf(c.z, 0.01), 1 if los else 0])
+		rec["samples"] = samples
+		objects[id] = rec
+	return {"rooms": rooms, "markers": markers, "story_markers": story_markers, "nav": nav, "objects": objects}
