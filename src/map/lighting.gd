@@ -99,6 +99,7 @@ static var _luts := {}
 static var _shaft_shader: Shader
 static var _vignette_shader: Shader
 static var _off: Variant = null
+static var _dev: Variant = null
 
 
 ## Dev knob for cost measurements: --light_off=shafts+dust+fill+bounce+lamps+grade+fog+ambience+vignette
@@ -110,6 +111,17 @@ static func off(part: String) -> bool:
 			if a.begins_with("--light_off="):
 				_off = a.get_slice("=", 1).split("+")
 	return part in (_off as Array)
+
+
+## Dev knob for tuning: --mood=exposure:0.8+probe:0.4+sun_e_x:1.2 sets numeric mood keys (key_x multiplies).
+static func _dev_mood() -> Dictionary:
+	if _dev == null:
+		_dev = {}
+		for a in OS.get_cmdline_user_args():
+			if a.begins_with("--mood="):
+				for kv in a.get_slice("=", 1).split("+", false):
+					_dev[kv.get_slice(":", 0)] = float(kv.get_slice(":", 1))
+	return _dev
 
 
 ## Time of day of a room: room.time_of_day, else the running match's config, else "afternoon".
@@ -166,6 +178,13 @@ static func mood_of(room: Dictionary) -> Dictionary:
 	var over: Dictionary = room.get("mood", {})
 	for k in over:
 		m[k] = over[k]
+	for k: String in _dev_mood():
+		if k.ends_with("_x"):
+			var base := k.trim_suffix("_x")
+			if m.has(base):
+				m[base] = float(m[base]) * float(_dev[k])
+		else:
+			m[k] = float(_dev[k])
 	m["sun_dir"] = sun_direction(float(m.sun_el), float(m.sun_az))
 	return m
 
@@ -199,15 +218,29 @@ static func make_sun(m: Dictionary, size: Vector3) -> DirectionalLight3D:
 	sun.basis = Basis.looking_at(dir, Vector3.UP)
 	sun.light_color = m.sun_col
 	sun.light_energy = m.sun_e
-	sun.shadow_enabled = true
+	sun.shadow_enabled = not m.has("noshadow")
 	# grounding: contact shadows must stay attached at toy scale (was bias 0.05 / normal bias 1.2)
 	sun.shadow_bias = 0.03 if not off("contact") else 0.05   # (--light_off=contact = the old look, for comparisons)
 	sun.shadow_normal_bias = 0.7 if not off("contact") else 1.2
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q >= 2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = clampf(maxf(size.x, size.z) * 1.5, 180.0, 340.0)   # room-sized: denser splits
 	sun.shadow_blur = 1.5
+	# Forward+ leaked sunlight onto the floor near a low camera (view-dependent: the near split lost the far
+	# wall / ceiling casters beyond the default 20-unit pancake). Room-sized pancake = no leak (gfx lane).
+	if not Settings.is_mobile_renderer():
+		sun.directional_shadow_pancake_size = 300.0
 	sun.light_angular_distance = m.sun_soft
 	sun.light_volumetric_fog_energy = 2.5
+	# dev (--mood=sh_bias:..): shadow tuning
+	for k: String in _dev_mood():
+		match k:
+			"sh_bias": sun.shadow_bias = float(_dev[k])
+			"sh_nbias": sun.shadow_normal_bias = float(_dev[k])
+			"sh_pancake": sun.directional_shadow_pancake_size = float(_dev[k])
+			"sh_split1": sun.directional_shadow_split_1 = float(_dev[k])
+			"sh_blur": sun.shadow_blur = float(_dev[k])
+			"sh_max": sun.directional_shadow_max_distance = float(_dev[k])
+			"sh_fade": sun.directional_shadow_fade_start = float(_dev[k])
 	return sun
 
 
@@ -290,7 +323,10 @@ static func _build_local(room: Dictionary, size: Vector3, parent: Node3D, m: Dic
 	probe.ambient_mode = ReflectionProbe.AMBIENT_ENVIRONMENT # COLOR at 0 energy turned the room black (see docs)
 	probe.update_mode = ReflectionProbe.UPDATE_ONCE
 	probe.intensity = m.probe
-	parent.add_child(probe)
+	if off("probe"):
+		probe.free()
+	else:
+		parent.add_child(probe)
 	if windowed:
 		_sky(parent, m, size, wnd)
 
