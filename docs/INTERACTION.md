@@ -744,3 +744,15 @@ Built by `tools/story/make_side_q.py` (quests) and `tools/story/make_challenges.
 New challenges (each with "go to the start" first and its own toy for free play): `ix_ch_hall_hover` (Seven,
 ch.2), `ix_ch_kit_stomp` (Gobble, three dummies, ch.2), `ix_ch_liv_rally` (Brick, ch.4), `ix_ch_liv_sofa_walk`
 (Coco, ch.4).
+
+### Milestone R
+
+- **Mirror steam:** `bathroom.mirror_cabinet` state `{"steam": true}` (optional `"steam_text"`, English, tr()
+  for the French; default "WE'RE STILL HERE" / "ON EST TOUJOURS LÀ") shows a frosted layer over the glass
+  with the words; hidden while the cabinet is open. Toy material and the toys' "z Z" Label3D flags: no new
+  shader variant. Test: `shot.ps1 -Scenario ixsteam`.
+- **Free-play memory, side-quest toys:** in free play every side quest runs, so a quest's own toys stood in
+  their rooms all the time (the hall had Dash, Seven and Clash from three quests). Quests that bring a toy are
+  now chained (`chain()` in `make_side_o.py` / `make_side_q.py`): the part before the toy has none, the
+  next part (`<id>_2`, `"auto": "manual"`, started by the previous one) brings it. `ix_toy_reunion` is eleven
+  parts, one friend out at a time. `ix_shoe_post`, `ix_paperback_stairs` likewise.

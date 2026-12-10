@@ -48,6 +48,39 @@ def quest(qid, chapter, room, after, title, title_fr, desc, desc_fr, objectives,
     with open(p, "w", encoding="utf-8", newline="\n") as f:
         json.dump(q, f, ensure_ascii=False, indent="\t")
         f.write("\n")
+    return q
+
+
+def _write(q):
+    with open(os.path.join(SIDE, q["id"] + ".json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(q, f, ensure_ascii=False, indent="\t")
+        f.write("\n")
+
+
+def chain(q, cuts):
+    """As make_side_o.chain: a quest's own toys only exist while the part that needs them runs. q keeps its
+    id (offered as before); the next parts (id_2...) are started by the previous one ("auto": "manual")."""
+    objs = q["objectives"]
+    bounds = [0] + list(cuts) + [len(objs)]
+    toys = {t["id"]: t for t in q.get("toys", [])}
+    parts = []
+    for k in range(len(bounds) - 1):
+        part = {kk: v for kk, v in q.items() if kk not in ("objectives", "toys", "on_done", "on_start", "after", "auto", "dialogue")}
+        part["id"] = q["id"] if k == 0 else "%s_%d" % (q["id"], k + 1)
+        part["auto"] = "chapter" if k == 0 else "manual"
+        if k == 0:
+            for kk in ("after", "on_start"):
+                if kk in q:
+                    part[kk] = q[kk]
+        part["objectives"] = objs[bounds[k]:bounds[k + 1]]
+        need = [toys[o["toy"]] for o in part["objectives"] if o.get("toy") in toys]
+        if need:
+            part["toys"] = need
+        parts.append(part)
+    for k, part in enumerate(parts):
+        part["on_done"] = [{"do": "start_quest", "id": parts[k + 1]["id"]}] if k + 1 < len(parts) else q.get("on_done", [])
+        part["dialogue"] = q["dialogue"]
+        _write(part)
 
 
 # ---------------------------------------------------------------- ch.1: three books nobody pulls any more
@@ -76,10 +109,11 @@ quest("ix_bedtime_books", 1, "bedroom", "c1_camp", "Three Old Books", "Trois vie
       "k_ix_books", on_start=[{"do": "set_state", "id": i, "patch": {"pulled": False, "open": False}} for i in ("bedroom.book_7", "bedroom.book_9", "bedroom.book_10")])
 
 # ---------------------------------------------------------------- ch.2: the paperback staircase (Seven)
-quest("ix_paperback_stairs", 2, "hallway", "c2_seven", "The Paperback Staircase", "L'escalier de poche",
+chain(quest("ix_paperback_stairs", 2, "hallway", "c2_seven", "The Paperback Staircase", "L'escalier de poche",
       "The spiral stairs up the hall cabinet are made of detective novels glued together. Seven wants to read the titles. All of them.",
       "L'escalier en colimaçon du buffet est fait de romans policiers collés ensemble. Sept veut lire les titres. Tous.",
-      [dict(type="possess", kind="robot", toy="ix_stairs_seven", **T("Seven is waiting at the foot of the stairs. Ride him", "Sept attend au pied de l'escalier. Prends son contrôle")),
+      [dict(type="goto", marker="hallway.stairs_base", radius=12, **T("The spiral stairs: Seven wants to read them", "L'escalier en colimaçon : Sept veut le lire")),
+       dict(type="possess", kind="robot", toy="ix_stairs_seven", **T("Seven is waiting at the foot of the stairs. Ride him", "Sept attend au pied de l'escalier. Prends son contrôle")),
        dict(type="goto", kind="robot", marker="hallway.stairs_base", radius=10, **T("The bottom step", "La première marche"),
             on_done=[say("ix_ps_start", False)]),
        dict(type="goto", kind="robot", marker="hallway.stairs_top", radius=10, **T("Hover up, step by step, reading", "Monte en vol stationnaire, marche par marche, en lisant"),
@@ -94,7 +128,7 @@ quest("ix_paperback_stairs", 2, "hallway", "c2_seven", "The Paperback Staircase"
            L("pip", "You counted the steps for me. That's a start.", "Tu as compté les marches pour moi. C'est un début.")]}},
       "k_ix_stairs",
       # Seven comes to the hall for this (the chapter's own Seven stays in the kitchen)
-      toys=[{"id": "ix_stairs_seven", "type": "robot", "name": "Seven", "marker": "hallway.stairs_base", "offset": [6, 0, 6]}])
+      toys=[{"id": "ix_stairs_seven", "type": "robot", "name": "Seven", "marker": "hallway.stairs_base", "offset": [6, 0, 6]}]), [1])  # Seven comes down to the stairs only once you are there
 
 # ---------------------------------------------------------------- ch.3: Gobble and the water
 quest("ix_gobble_water", 3, "bathroom", "c3_tide", "Gobble and the Bath", "Gobble et le bain",

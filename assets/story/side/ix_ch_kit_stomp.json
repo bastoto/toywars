@@ -43,7 +43,7 @@
 			"on_start": [
 				{
 					"do": "spawn_enemy",
-					"kind": "robot",
+					"kind": "dino",
 					"marker": "kitchen.ixc_stomp_1",
 					"tag": "ixc_stomp_1",
 					"name": "Practice dummy",
@@ -59,7 +59,7 @@
 			"on_start": [
 				{
 					"do": "spawn_enemy",
-					"kind": "robot",
+					"kind": "dino",
 					"marker": "kitchen.ixc_stomp_2",
 					"tag": "ixc_stomp_2",
 					"name": "Practice dummy",
@@ -75,7 +75,7 @@
 			"on_start": [
 				{
 					"do": "spawn_enemy",
-					"kind": "robot",
+					"kind": "dino",
 					"marker": "kitchen.ixc_stomp_3",
 					"tag": "ixc_stomp_3",
 					"name": "Practice dummy",

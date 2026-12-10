@@ -2,136 +2,13 @@
 	"id": "ix_toy_reunion",
 	"chapter": 7,
 	"room": "",
-	"auto": "chapter",
-	"after": "c7_key",
 	"title": "The Toy Box Reunion",
 	"title_fr": "Les retrouvailles du coffre à jouets",
 	"desc": "The house is warm again. Every friend Pip made is somewhere in the apartment. Go and find them all.",
 	"desc_fr": "La maison est de nouveau chaude. Chaque ami que Pip s'est fait est quelque part dans l'appartement. Va tous les retrouver.",
-	"toys": [
-		{
-			"id": "ix_re_bramble",
-			"type": "teddy",
-			"name": "Bramble",
-			"marker": "bedroom.bed_top",
-			"offset": [
-				0,
-				0,
-				0
-			]
-		},
-		{
-			"id": "ix_re_dash",
-			"type": "racer",
-			"name": "Dash",
-			"marker": "bedroom.ixc_bounce_1",
-			"offset": [
-				0,
-				0,
-				0
-			]
-		},
-		{
-			"id": "ix_re_clash",
-			"type": "monkey",
-			"name": "Clash",
-			"marker": "hallway.radiator_top",
-			"offset": [
-				0,
-				0,
-				0
-			]
-		},
-		{
-			"id": "ix_re_seven",
-			"type": "robot",
-			"name": "Seven",
-			"marker": "kitchen.fridge_top",
-			"offset": [
-				0,
-				0,
-				0
-			]
-		},
-		{
-			"id": "ix_re_gobble",
-			"type": "dino",
-			"name": "Gobble",
-			"marker": "kitchen.ixc_relay_1",
-			"offset": [
-				0,
-				0,
-				0
-			]
-		},
-		{
-			"id": "ix_re_corkbeard",
-			"type": "pirate",
-			"name": "Corkbeard",
-			"marker": "bathroom.tub_rim",
-			"offset": [
-				0,
-				0,
-				0
-			]
-		},
-		{
-			"id": "ix_re_coco",
-			"type": "doll",
-			"name": "Coco",
-			"marker": "living_room.piano",
-			"offset": [
-				0,
-				0,
-				8
-			]
-		},
-		{
-			"id": "ix_re_wobble",
-			"type": "knight",
-			"name": "Sir Wobblesworth",
-			"marker": "bathroom.door",
-			"offset": [
-				-8,
-				0,
-				-8
-			]
-		},
-		{
-			"id": "ix_re_brick",
-			"type": "tank",
-			"name": "Brick",
-			"marker": "kitchen.door",
-			"offset": [
-				-10,
-				0,
-				-8
-			]
-		},
-		{
-			"id": "ix_re_skylark",
-			"type": "plane",
-			"name": "Skylark",
-			"marker": "bedroom.window_sill",
-			"offset": [
-				0,
-				0,
-				0
-			]
-		},
-		{
-			"id": "ix_re_hush",
-			"type": "ninja",
-			"name": "Hush",
-			"marker": "bathroom.vanity_top",
-			"offset": [
-				0,
-				0,
-				0
-			]
-		}
-	],
 	"postgame": true,
+	"auto": "chapter",
+	"after": "c7_key",
 	"on_start": [
 		{
 			"do": "unlock",
@@ -164,206 +41,25 @@
 					"toy": "ix_re_bramble"
 				}
 			]
-		},
+		}
+	],
+	"toys": [
 		{
-			"type": "goto",
-			"toy": "ix_re_dash",
-			"marker": "bedroom.ixc_bounce_1",
-			"radius": 10,
-			"text": "Find Dash",
-			"text_fr": "Trouve Dash",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_dash",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_dash"
-				}
+			"id": "ix_re_bramble",
+			"type": "teddy",
+			"name": "Bramble",
+			"marker": "bedroom.bed_top",
+			"offset": [
+				0,
+				0,
+				0
 			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_clash",
-			"marker": "hallway.radiator_top",
-			"radius": 10,
-			"text": "Find Clash",
-			"text_fr": "Trouve Clash",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_clash",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_clash"
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_seven",
-			"marker": "kitchen.fridge_top",
-			"radius": 10,
-			"text": "Find Seven",
-			"text_fr": "Trouve Sept",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_seven",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_seven"
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_gobble",
-			"marker": "kitchen.ixc_relay_1",
-			"radius": 10,
-			"text": "Find Gobble",
-			"text_fr": "Trouve Gobble",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_gobble",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_gobble"
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_corkbeard",
-			"marker": "bathroom.tub_rim",
-			"radius": 10,
-			"text": "Find Corkbeard",
-			"text_fr": "Trouve Barbe-Bouchon",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_corkbeard",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_corkbeard"
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_coco",
-			"marker": "living_room.piano",
-			"radius": 10,
-			"text": "Find Coco",
-			"text_fr": "Trouve Coco",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_coco",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_coco"
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_wobble",
-			"marker": "bathroom.door",
-			"radius": 10,
-			"text": "Find Sir Wobblesworth",
-			"text_fr": "Trouve Sire Bancal",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_wobble",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_wobble"
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_brick",
-			"marker": "kitchen.door",
-			"radius": 10,
-			"text": "Find Brick",
-			"text_fr": "Trouve Brique",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_brick",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_brick"
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_skylark",
-			"marker": "bedroom.window_sill",
-			"radius": 10,
-			"text": "Find Skylark",
-			"text_fr": "Trouve Alouette",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_skylark",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_skylark"
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"toy": "ix_re_hush",
-			"marker": "bathroom.vanity_top",
-			"radius": 10,
-			"text": "Find Hush",
-			"text_fr": "Trouve Chut",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_re_hush",
-					"scene": false
-				},
-				{
-					"do": "remove_toy",
-					"toy": "ix_re_hush"
-				}
-			]
-		},
-		{
-			"type": "talk",
-			"dialogue": "ix_re_done"
 		}
 	],
 	"on_done": [
 		{
-			"do": "give_item",
-			"item": "sticker:k_ix_reunion"
+			"do": "start_quest",
+			"id": "ix_toy_reunion_2"
 		}
 	],
 	"dialogue": {

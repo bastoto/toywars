@@ -2,73 +2,25 @@
 	"id": "ix_paperback_stairs",
 	"chapter": 2,
 	"room": "hallway",
-	"auto": "chapter",
-	"after": "c2_seven",
 	"title": "The Paperback Staircase",
 	"title_fr": "L'escalier de poche",
 	"desc": "The spiral stairs up the hall cabinet are made of detective novels glued together. Seven wants to read the titles. All of them.",
 	"desc_fr": "L'escalier en colimaçon du buffet est fait de romans policiers collés ensemble. Sept veut lire les titres. Tous.",
-	"toys": [
-		{
-			"id": "ix_stairs_seven",
-			"type": "robot",
-			"name": "Seven",
-			"marker": "hallway.stairs_base",
-			"offset": [
-				6,
-				0,
-				6
-			]
-		}
-	],
+	"auto": "chapter",
+	"after": "c2_seven",
 	"objectives": [
 		{
-			"type": "possess",
-			"kind": "robot",
-			"toy": "ix_stairs_seven",
-			"text": "Seven is waiting at the foot of the stairs. Ride him",
-			"text_fr": "Sept attend au pied de l'escalier. Prends son contrôle"
-		},
-		{
 			"type": "goto",
-			"kind": "robot",
 			"marker": "hallway.stairs_base",
-			"radius": 10,
-			"text": "The bottom step",
-			"text_fr": "La première marche",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_ps_start",
-					"scene": false
-				}
-			]
-		},
-		{
-			"type": "goto",
-			"kind": "robot",
-			"marker": "hallway.stairs_top",
-			"radius": 10,
-			"text": "Hover up, step by step, reading",
-			"text_fr": "Monte en vol stationnaire, marche par marche, en lisant",
-			"on_done": [
-				{
-					"do": "dialogue",
-					"id": "ix_ps_top",
-					"scene": true
-				}
-			]
-		},
-		{
-			"type": "unpossess",
-			"text": "Hop off Seven",
-			"text_fr": "Descends de Sept"
+			"radius": 12,
+			"text": "The spiral stairs: Seven wants to read them",
+			"text_fr": "L'escalier en colimaçon : Sept veut le lire"
 		}
 	],
 	"on_done": [
 		{
-			"do": "give_item",
-			"item": "sticker:k_ix_stairs"
+			"do": "start_quest",
+			"id": "ix_paperback_stairs_2"
 		}
 	],
 	"dialogue": {

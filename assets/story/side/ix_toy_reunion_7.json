@@ -1,0 +1,183 @@
+{
+	"id": "ix_toy_reunion_7",
+	"chapter": 7,
+	"room": "",
+	"title": "The Toy Box Reunion",
+	"title_fr": "Les retrouvailles du coffre à jouets",
+	"desc": "The house is warm again. Every friend Pip made is somewhere in the apartment. Go and find them all.",
+	"desc_fr": "La maison est de nouveau chaude. Chaque ami que Pip s'est fait est quelque part dans l'appartement. Va tous les retrouver.",
+	"postgame": true,
+	"auto": "manual",
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "ix_re_coco",
+			"marker": "living_room.piano",
+			"radius": 10,
+			"text": "Find Coco",
+			"text_fr": "Trouve Coco",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_re_coco",
+					"scene": false
+				},
+				{
+					"do": "remove_toy",
+					"toy": "ix_re_coco"
+				}
+			]
+		}
+	],
+	"toys": [
+		{
+			"id": "ix_re_coco",
+			"type": "doll",
+			"name": "Coco",
+			"marker": "living_room.piano",
+			"offset": [
+				0,
+				0,
+				8
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "start_quest",
+			"id": "ix_toy_reunion_8"
+		}
+	],
+	"dialogue": {
+		"ix_re_bramble": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "On Noa's bed, where I belong. She sleeps with the lantern on one side and me on the other. Two moons, she says. One of them is a bear. Mmm.",
+					"fr": "Sur le lit de Noa, là où est ma place. Elle dort avec la lanterne d'un côté et moi de l'autre. Deux lunes, elle dit. L'une des deux est un ours. Mmm."
+				}
+			]
+		},
+		"ix_re_dash": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Morning post's delivered, rookie. Fastest round ever. Want to know my secret? I wasn't in a hurry.",
+					"fr": "Courrier du matin livré, le bleu. Ma tournée la plus rapide. Tu veux mon secret ? J'étais pas pressé."
+				}
+			]
+		},
+		"ix_re_clash": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "clash",
+					"en": "Tik tik, CLONK. The radiator and me are rehearsing for Christmas. You're on triangle.",
+					"fr": "Tic tic, CLONG. Le radiateur et moi, on répète pour Noël. Toi, tu es au triangle."
+				}
+			]
+		},
+		"ix_re_seven": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "I have counted the days since the night of the key. Eleven. I have also counted the bad nights since. Zero. That is my favourite number now.",
+					"fr": "J'ai compté les jours depuis la nuit de la clé. Onze. J'ai aussi compté les mauvaises nuits depuis. Zéro. C'est mon chiffre préféré maintenant."
+				}
+			]
+		},
+		"ix_re_gobble": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "I'm guarding the biscuit tin. From the outside. I've grown. ...Mostly from the outside.",
+					"fr": "Je garde la boîte à biscuits. De l'extérieur. J'ai grandi. ... Surtout de l'extérieur."
+				}
+			]
+		},
+		"ix_re_corkbeard": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "corkbeard",
+					"en": "The lighthouse is lit every night now, matey. Noa does it herself. Arr. Soap in the eye again.",
+					"fr": "Le phare est allumé tous les soirs maintenant, moussaillon. Noa le fait elle-même. Arr. Encore du savon dans l'œil."
+				}
+			]
+		},
+		"ix_re_coco": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "coco",
+					"en": "Darling! The ribbon has been to three tea parties and a bath. It's never looked better. Neither have I.",
+					"fr": "Mon chou ! Le ruban est allé à trois goûters et dans un bain. Il n'a jamais été aussi beau. Moi non plus."
+				}
+			]
+		},
+		"ix_re_wobble": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "wobble",
+					"en": "Visor up, Sir Pip! I have knighted the cat. She did not notice. That is the highest honour a cat can give.",
+					"fr": "Visière levée, Sire Pip ! J'ai adoubé le chat. Elle n'a rien remarqué. C'est le plus grand honneur qu'un chat puisse accorder."
+				}
+			]
+		},
+		"ix_re_brick": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "Night shift's quiet now, Private. I keep doing it anyway. Somebody stays up, so everybody else can sleep.",
+					"fr": "La garde de nuit est calme maintenant, soldat. Je continue quand même. Quelqu'un veille, pour que tout le monde puisse dormir."
+				}
+			]
+		},
+		"ix_re_skylark": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "The pigeon came back. Every morning, same wire. We have an understanding. I wave a wing. It ignores me. Best friends.",
+					"fr": "Le pigeon est revenu. Tous les matins, le même fil. On a un accord. Je fais coucou d'une aile. Il m'ignore. Meilleurs amis."
+				}
+			]
+		},
+		"ix_re_hush": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "hush",
+					"en": "...You found me. Nobody finds me. ...Good. Keep watch with me a minute.",
+					"fr": "... Tu m'as trouvé. Personne ne me trouve. ... Bien. Monte la garde avec moi une minute."
+				}
+			]
+		},
+		"ix_re_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Everyone. Every single one. In every room of the house.",
+					"fr": "Tout le monde. Chacun d'eux. Dans chaque pièce de la maison."
+				},
+				{
+					"who": "bramble",
+					"en": "Bramble to Pip. That's what a toy box is, you know. Not the box. Everyone who knows where everyone else is. Over.",
+					"fr": "Bramble à Pip. C'est ça, un coffre à jouets, tu sais. Pas la boîte. Tous ceux qui savent où sont tous les autres. Terminé."
+				},
+				{
+					"who": "pip",
+					"en": "Pip to Bramble. Received. ...Over and out.",
+					"fr": "Pip à Bramble. Bien reçu. ... Terminé, à vous."
+				}
+			]
+		}
+	}
+}

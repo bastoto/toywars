@@ -188,14 +188,14 @@ table.append(challenge("ix_ch_flap_relay", 4, "kitchen", "c4_tv", "", None,
     [L("pip", "Done! Through the flap twice and I only got stuck once.", "Fini ! Deux fois la chatière et je ne suis resté coincé qu'une fois."),
      L("bramble", "Mmm. Biscotte sends her regards. She watched the whole thing from the windowsill. Over.", "Mmm. Biscotte te salue. Elle a tout regardé depuis le rebord de la fenêtre. Terminé.")], radius=7, overhead=6))
 
-# kitchen target practice (Brick): three dummies, one after another
+# living-room target practice (Brick): three dummies, one after another (tank dummies: Brick's own rig)
 tk = course("living_room", "target", [(-28, 0, 50), (60, 0, -20), (-60, 0, -50), (0, 0, 30)])
 tmed = {"gold": 25, "silver": 34, "bronze": 50, "unit": "seconds"}
 objs = [{"type": "possess", "kind": "tank", "text": RIDE["tank"][0], "text_fr": RIDE["tank"][1],
          "on_done": [{"do": "dialogue", "id": "ix_ch_liv_targets_intro", "scene": True}]}]
 for i, mk in enumerate(tk[:3]):
     objs.append({"type": "defeat", "tag": "ixc_target_%d" % (i + 1),
-                 "on_start": [{"do": "spawn_enemy", "kind": "robot", "marker": mk, "tag": "ixc_target_%d" % (i + 1), "name": "Practice dummy", "health": 0.35}],
+                 "on_start": [{"do": "spawn_enemy", "kind": "tank", "marker": mk, "tag": "ixc_target_%d" % (i + 1), "name": "Practice dummy", "health": 0.35}],
                  "text": ["Target one: by the board games", "Target two: by the game box", "Target three: by the radiator"][i],
                  "text_fr": ["Cible un : près des jeux de société", "Cible deux : près de la boîte de jeu", "Cible trois : près du radiateur"][i]})
 objs[-1]["on_done"] = [{"do": "dialogue", "id": "ix_ch_liv_targets_done", "scene": True}]
@@ -334,14 +334,15 @@ table.append(challenge("ix_ch_liv_sofa_walk", 4, "living_room", "c4_tv", "doll",
     cps, "Along the sofa, leap to the coffee table, bow on the rug", "Le long du canapé, saut jusqu'à la table basse, révérence sur le tapis",
     [L("coco", "Cushions are the hardest runway, darling. They sink. You keep walking as if they didn't.", "Les coussins, c'est le podium le plus dur, mon chou. Ils s'enfoncent. Tu marches comme si de rien n'était.")],
     [L("coco", "And the bow! Perfect. Nobody saw the wobble on the second cushion. I saw it. Nobody else.", "Et la révérence ! Parfait. Personne n'a vu le vacillement sur le deuxième coussin. Moi, je l'ai vu. Personne d'autre.")], radius=8, overhead=6))
-# Gobble's stomp: three practice dummies on the kitchen floor
+# Gobble's stomp: three practice dummies on the kitchen floor (dino dummies: the same rig as Gobble, one
+# toy kind in memory instead of two)
 st = course("kitchen", "stomp", [(30, 0, -10), (-30, 0, 10), (10, 0, -30), (20, 0.5, 40)])
 smed = {"gold": 22, "silver": 30, "bronze": 44, "unit": "seconds"}
 objs = [{"type": "possess", "kind": "dino", "text": RIDE["dino"][0], "text_fr": RIDE["dino"][1],
          "on_done": [{"do": "dialogue", "id": "ix_ch_kit_stomp_intro", "scene": True}]}]
 for i, mk in enumerate(st[:3]):
     objs.append({"type": "defeat", "tag": "ixc_stomp_%d" % (i + 1),
-                 "on_start": [{"do": "spawn_enemy", "kind": "robot", "marker": mk, "tag": "ixc_stomp_%d" % (i + 1), "name": "Practice dummy", "health": 0.35}],
+                 "on_start": [{"do": "spawn_enemy", "kind": "dino", "marker": mk, "tag": "ixc_stomp_%d" % (i + 1), "name": "Practice dummy", "health": 0.35}],
                  "text": ["Dummy one: by the fridge", "Dummy two: by the bin", "Dummy three: under the window"][i],
                  "text_fr": ["Mannequin un : près du frigo", "Mannequin deux : près de la poubelle", "Mannequin trois : sous la fenêtre"][i]})
 objs[-1]["on_done"] = [{"do": "dialogue", "id": "ix_ch_kit_stomp_done", "scene": True}]
