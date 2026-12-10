@@ -40,6 +40,12 @@ func default_state() -> Dictionary:
 	return {}
 
 
+## A dropped item (its container was shot apart) has no container to hide it: it goes once taken.
+func apply_state(s: Dictionary, _old: Dictionary, _instant: bool) -> void:
+	if bool(s.get("collected", false)) and str(s.get("item", "")) == item_id and Interact.find(container_id) == null:
+		queue_free.call_deferred()
+
+
 func primary_verb() -> String:
 	if bool(state.get("collected", false)) and str(state.get("item", "")) == item_id:
 		return ""

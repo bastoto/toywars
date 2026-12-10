@@ -152,6 +152,8 @@ func shatter_local() -> void:
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
 	if not hit.is_empty():
 		at = (hit.position as Vector3) + Vector3.UP * 0.3
+	if Game.is_authority():
+		Interact.item_revealed.emit(cid, item) # the story hands items over on reveal (as when opened)
 	var it: Node3D = load("res://src/interact/interact_item.gd").make(cid, item)
 	get_parent().add_child(it)
 	it.global_position = at
