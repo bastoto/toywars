@@ -549,6 +549,56 @@
 			}
 		]
 	},
+	"c5_jar_hint": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "hush",
+				"en": "...",
+				"fr": "..."
+			},
+			{
+				"who": "pip",
+				"en": "Hush is pointing at the top cupboard. Then at Bramble. Then at his own heart. That's a lot of pointing.",
+				"fr": "Chut montre le placard du haut. Puis Bramble. Puis son propre cœur. Ça fait beaucoup de choses montrées."
+			}
+		]
+	},
+	"c5_jar_story": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "Behind the flour: an old jam jar. A little torch taped inside, with brown tape. A paper moon glued on the glass.",
+				"fr": "Derrière la farine : un vieux pot de confiture. Une petite lampe de poche scotchée dedans, avec du scotch marron. Une lune en papier collée sur le verre."
+			},
+			{
+				"who": "bramble",
+				"en": "Mmm. I know that jar. That's the first moon. Before Lumen. Grandpa made it for Inès the night of the storm, from the pantry, in five minutes, because she was crying.",
+				"fr": "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen. Papi l'a faite pour Inès la nuit de l'orage, avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."
+			},
+			{
+				"who": "bramble",
+				"en": "It worked so well he went out the next week and bought a real one. A brass moon with a winding key.",
+				"fr": "Ça a si bien marché qu'il est allé en acheter une vraie la semaine d'après. Une lune en laiton avec une clé à remonter."
+			},
+			{
+				"who": "pip",
+				"en": "Lumen.",
+				"fr": "Lumen."
+			},
+			{
+				"who": "hush",
+				"en": "...Kept.",
+				"fr": "... Gardé."
+			},
+			{
+				"who": "bramble",
+				"en": "Nobody throws anything away in this family, Pip. Not jars, not lamps, not bears who smell of soap. Mmm. Hush keeps this one safe. I think he's been waiting for someone to show it to.",
+				"fr": "Dans cette famille, on ne jette rien, Pip. Ni les pots, ni les lampes, ni les ours qui sentent le savon. Mmm. Chut garde celui-là en sécurité. Je crois qu'il attendait quelqu'un à qui le montrer."
+			}
+		]
+	},
 	"c5_shiver": {
 		"mode": "radio",
 		"lines": [

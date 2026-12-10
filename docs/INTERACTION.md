@@ -661,4 +661,19 @@ Hush teaches Pip the night, one lesson per beat; the washing-machine rescue is t
 
 Lumen is "she" in ch.5 now too (as in ch.6, ch.7 and the bedroom).
 
-Minutes on a first play (estimates): **ch.5 about 110 min** (from about 55-70), close to the 2 h design; one more beat would close the gap.
+
+### Milestone N
+
+- **The first moon** (ch.5, kitchen, before the oven light): Hush points at the top cupboard (`kitchen.cupboard_4`,
+  now a main beat; its old one-line find no longer plays on top). Grandpa's jam jar with a torch taped inside:
+  the moon he made for Inès the night of the storm, the week before he bought Lumen. Hush: "...Kept."
+- **Night bathroom:** ch.5's setup switches `bathroom.light_switch` off; the drum is lit by the window and the
+  night-light. The TV lure starts on channel 2 ("Deep Blue", the fish).
+- **Last fight memory:** its two robots spawn 3 s after the objective starts (a radio line first), so the spawn
+  never lands on a room build. Measured alone, with the lamp off and the fire lit: 166.6 MB peak (was 174.7).
+- **Bed bounce challenge:** `bedroom.ixc_bounce_1` moved onto clear floor at (6, 0.5, 18) (it was inside an
+  obstacle); medals recomputed. `ixcourses` now logs `COURSE START <file> clear|BLOCKED by ...` per course.
+- Dev: `ixbeats` beats can apply object states a player has by then and hold a camera on a marker
+  (`c5_tv`, `c5_last`, `c5_drum`).
+
+Minutes on a first play (estimates): **ch.5 about 115 min**, at its 2 h design within the estimate's margin.

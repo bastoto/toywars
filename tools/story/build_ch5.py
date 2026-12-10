@@ -38,8 +38,10 @@ d5 = load(os.path.join(BASE, "ch5_s8_dialogue.json"))
 Q = {q["id"]: q for q in c5["quests"]}
 night = Q["c5_night"]
 # the hall light is on at the start whatever ch.4 left (the first lesson is switching it off)
-c5["setup"] = [a for a in c5.get("setup", []) if a.get("id") != "hallway.light_switch"] + [
-    {"do": "set_state", "id": "hallway.light_switch", "patch": {"on": True}}]
+c5["setup"] = [a for a in c5.get("setup", []) if a.get("id") not in ("hallway.light_switch", "bathroom.light_switch")] + [
+    {"do": "set_state", "id": "hallway.light_switch", "patch": {"on": True}},
+    # Friday night: the bathroom's light is off (the drum glows by the night-light and the moon)
+    {"do": "set_state", "id": "bathroom.light_switch", "patch": {"on": False}}]
 base = copy.deepcopy(night["objectives"])
 
 
@@ -115,6 +117,10 @@ night["objectives"] = [
                                     "speed": 11, "radius": 11, "pause": 2.5}],
         on_done=[{"do": "hazard_stop", "id": "cat"}, say("c5_cat2_done")]),
     dict(ob(13), **T("Let Bramble rest by the fridge", "Laisse Bramble se reposer près du frigo")),
+    # the first moon: Hush knows the cupboard where Grandpa's jam jar lives
+    dict(type="interact", target="kitchen.cupboard_4", verb="open", checkpoint="kitchen.door", **T(
+        "Hush is pointing at a cupboard. He wants you to see something", "Chut montre un placard. Il veut te montrer quelque chose"),
+        on_start=[say("c5_jar_hint", False)], on_done=[say("c5_jar_story")]),
     # one small warm light for a friend, and what it costs
     dict(type="state", target="kitchen.oven_light", key="on", op="==", value=True, marker="kitchen.fridge_front", checkpoint="kitchen.door", **T(
         "Bramble is shivering. The oven light is warm: just for a minute", "Bramble grelotte. La lumière du four est chaude : juste une minute"),
@@ -151,7 +157,7 @@ cat["objectives"] = [cat["objectives"][0],
         on_start=[say("c5_lesson5")]),
     dict(type="state", target="living_room.tv", key="on", op="==", value=True, marker="living_room.coffee_table", **T(
         "TV on, sound off. Cats can't resist the fish", "Télé allumée, sans le son. Les chats ne résistent pas aux poissons"),
-        on_start=[{"do": "set_state", "id": "living_room.tv", "patch": {"on": False, "volume": 0}}],
+        on_start=[{"do": "set_state", "id": "living_room.tv", "patch": {"on": False, "volume": 0, "channel": 2}}],
         on_done=[{"do": "hazard", "id": "cat", "look": "cat", "path": ["living_room.tv_front", "living_room.cat_tv"], "speed": 6, "radius": 9, "pause": 6.0},
                  say("c5_fish", False)]),
     dict(cat_ev, **T("To the window, while she watches the fish", "Jusqu'à la fenêtre, pendant qu'elle regarde les poissons")),
@@ -161,15 +167,18 @@ cat["markers"] = dict(cat.get("markers", {}), **{"living_room.cat_tv": [76, 0, 6
 # the moon window: before the end, the patrol follows; Hush's last lesson, and his first sentence
 moon = Q["c5_moon"]
 # the lamp stays off (lesson four) even on a save resumed here
-moon["on_start"] = moon.get("on_start", []) + [{"do": "set_state", "id": "living_room.lamp", "patch": {"on": False}}]
+NIGHT_LR = [{"do": "set_state", "id": "living_room.lamp", "patch": {"on": False}}, {"do": "set_state", "id": "living_room.fireplace", "patch": {"on": True}}]
+moon["on_start"] = moon.get("on_start", []) + NIGHT_LR
+cat["on_start"] = [a for a in cat.get("on_start", []) if a.get("id") not in ("living_room.lamp", "living_room.fireplace")] + NIGHT_LR
 mo = moon["objectives"]
 end_i = next(i for i, o in enumerate(mo) if o["type"] == "unpossess")
 moon["objectives"] = mo[:end_i] + [
     dict(type="defeat", tag="c5_last", kind="ninja", checkpoint="living_room.window_sill", **T(
         "The patrol followed you through the cat flap. Drop on them from the dark", "La patrouille vous a suivis par la chatière. Tombe-leur dessus depuis l'ombre"),
         # one enemy kind only (memory: the living room at night is the chapter's heaviest room)
-        on_start=[{"do": "spawn_enemy", "kind": "robot", "marker": "living_room.cat_flap", "tag": "c5_last", "count": 2, "name": "Dimmed robot", "health": 0.8},
-                  say("c5_last", False)],
+        # (and a beat later than the objective, so the spawn never lands on a room build's peak)
+        on_start=[say("c5_last", False), {"do": "wait", "time": 3.0},
+                  {"do": "spawn_enemy", "kind": "robot", "marker": "living_room.cat_flap", "tag": "c5_last", "count": 2, "name": "Dimmed robot", "health": 0.8}],
         on_done=[say("c5_hush_speaks")]),
 ] + mo[end_i:]
 
@@ -227,6 +236,16 @@ d5.update({
     "c5_cat2_done": {"mode": "scene", "lines": [
         L("bramble", "She sniffed me. She sniffed me and walked away. ...I smell of soap. She didn't know me.", "Elle m'a reniflé. Elle m'a reniflé et elle est partie. ... Je sens le savon. Elle ne m'a pas reconnu."),
         L("pip", "She'll know you tomorrow. Tonight, not being known is the best thing that could happen to us.", "Elle te reconnaîtra demain. Ce soir, ne pas être reconnu, c'est ce qui pouvait nous arriver de mieux.")]},
+    "c5_jar_hint": {"mode": "radio", "lines": [
+        L("hush", "...", "..."),
+        L("pip", "Hush is pointing at the top cupboard. Then at Bramble. Then at his own heart. That's a lot of pointing.", "Chut montre le placard du haut. Puis Bramble. Puis son propre cœur. Ça fait beaucoup de choses montrées.")]},
+    "c5_jar_story": {"mode": "scene", "lines": [
+        L("pip", "Behind the flour: an old jam jar. A little torch taped inside, with brown tape. A paper moon glued on the glass.", "Derrière la farine : un vieux pot de confiture. Une petite lampe de poche scotchée dedans, avec du scotch marron. Une lune en papier collée sur le verre."),
+        L("bramble", "Mmm. I know that jar. That's the first moon. Before Lumen. Grandpa made it for Inès the night of the storm, from the pantry, in five minutes, because she was crying.", "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen. Papi l'a faite pour Inès la nuit de l'orage, avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."),
+        L("bramble", "It worked so well he went out the next week and bought a real one. A brass moon with a winding key.", "Ça a si bien marché qu'il est allé en acheter une vraie la semaine d'après. Une lune en laiton avec une clé à remonter."),
+        L("pip", "Lumen.", "Lumen."),
+        L("hush", "...Kept.", "... Gardé."),
+        L("bramble", "Nobody throws anything away in this family, Pip. Not jars, not lamps, not bears who smell of soap. Mmm. Hush keeps this one safe. I think he's been waiting for someone to show it to.", "Dans cette famille, on ne jette rien, Pip. Ni les pots, ni les lampes, ni les ours qui sentent le savon. Mmm. Chut garde celui-là en sécurité. Je crois qu'il attendait quelqu'un à qui le montrer.")]},
     "c5_shiver": {"mode": "radio", "lines": [
         L("bramble", "Sorry. My teeth are chattering. I don't have teeth. Something's chattering.", "Pardon. Je claque des dents. Je n'ai pas de dents. Quelque chose claque.")]},
     "c5_oven": {"mode": "scene", "lines": [
@@ -263,6 +282,8 @@ d5.update({
 # the hint now plays once the kitchen patrol is behind you
 d5["c5_vent_hint"]["mode"] = "radio"
 
+# the jar is a main beat now: its old one-line find would play on top of the scene
+c5["on_interact"] = {k: v for k, v in c5.get("on_interact", {}).items() if k != "kitchen.cupboard_4"}
 c5["quests"] = [Q[q["id"]] for q in c5["quests"]]
 save(os.path.join(CH, "ch5.json"), c5)
 save(os.path.join(DLG, "ch5.json"), d5)

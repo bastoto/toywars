@@ -127,7 +127,7 @@ table.append(challenge("ix_ch_bath_smash", 3, "bathroom", "c3_tide", "dino", RID
     [L("gobble", "Inès says: tidy the bathroom. I say: what if it's tidy when there are no piles left? ...Because I stepped on them.", "Maman dit : range la salle de bain. Moi je dis : et si c'était rangé quand il n'y a plus de tas ? ... Parce que je les ai piétinés.")],
     [L("gobble", "All tidy. Everything is on the floor, so nothing can fall off anything. That's science.", "Tout est rangé. Tout est par terre, donc plus rien ne peut tomber. C'est de la science.")], radius=8, overhead=3))
 # Bramble's bounce (teddy, ch1): heavy toy, high jumps
-cps = course("bedroom", "bounce", [(-8, 0.5, 20), (-53, 19, 20), (-53, 19, -4), (-8, 21, 44), (6, 0.5, 6), (-30, 0.5, 30)])
+cps = course("bedroom", "bounce", [(6, 0.5, 18), (-53, 19, 20), (-53, 19, -4), (-8, 21, 44), (6, 0.5, 6), (-30, 0.5, 30)])
 table.append(challenge("ix_ch_bed_bounce", 1, "bedroom", "c1_eye", "teddy", RIDE.get("teddy", ("Ride Bramble", "Prends le contrôle de Bramble")),
     "Bramble's Bounce", "Les rebonds de Bramble", "The bed is a trampoline if you're heavy enough. Bramble is exactly heavy enough.",
     "Le lit devient un trampoline quand on est assez lourd. Bramble est exactement assez lourd.",

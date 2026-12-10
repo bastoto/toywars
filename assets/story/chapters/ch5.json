@@ -47,14 +47,6 @@
 				"marker": "living_room.window_sill",
 				"time": 1.0
 			}
-		],
-		"kitchen.cupboard_4": [
-			{
-				"do": "dialogue",
-				"id": "c5_x_jar",
-				"scene": false,
-				"once": true
-			}
 		]
 	},
 	"first_quest": "c5_night",
@@ -557,6 +549,28 @@
 					"text_fr": "Laisse Bramble se reposer près du frigo"
 				},
 				{
+					"type": "interact",
+					"target": "kitchen.cupboard_4",
+					"verb": "open",
+					"checkpoint": "kitchen.door",
+					"text": "Hush is pointing at a cupboard. He wants you to see something",
+					"text_fr": "Chut montre un placard. Il veut te montrer quelque chose",
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c5_jar_hint",
+							"scene": false
+						}
+					],
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c5_jar_story",
+							"scene": true
+						}
+					]
+				},
+				{
 					"type": "state",
 					"target": "kitchen.oven_light",
 					"key": "on",
@@ -756,6 +770,13 @@
 					"patch": {
 						"on": false
 					}
+				},
+				{
+					"do": "set_state",
+					"id": "living_room.fireplace",
+					"patch": {
+						"on": true
+					}
 				}
 			],
 			"objectives": [
@@ -807,6 +828,15 @@
 					"text_fr": "La patrouille vous a suivis par la chatière. Tombe-leur dessus depuis l'ombre",
 					"on_start": [
 						{
+							"do": "dialogue",
+							"id": "c5_last",
+							"scene": false
+						},
+						{
+							"do": "wait",
+							"time": 3.0
+						},
+						{
 							"do": "spawn_enemy",
 							"kind": "robot",
 							"marker": "living_room.cat_flap",
@@ -814,11 +844,6 @@
 							"count": 2,
 							"name": "Dimmed robot",
 							"health": 0.8
-						},
-						{
-							"do": "dialogue",
-							"id": "c5_last",
-							"scene": false
 						}
 					],
 					"on_done": [
@@ -1004,6 +1029,20 @@
 					"speed": 13,
 					"radius": 12,
 					"pause": 2.5
+				},
+				{
+					"do": "set_state",
+					"id": "living_room.lamp",
+					"patch": {
+						"on": false
+					}
+				},
+				{
+					"do": "set_state",
+					"id": "living_room.fireplace",
+					"patch": {
+						"on": true
+					}
 				}
 			],
 			"objectives": [
@@ -1050,7 +1089,8 @@
 							"id": "living_room.tv",
 							"patch": {
 								"on": false,
-								"volume": 0
+								"volume": 0,
+								"channel": 2
 							}
 						}
 					],
@@ -1142,6 +1182,13 @@
 			"id": "hallway.light_switch",
 			"patch": {
 				"on": true
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "bathroom.light_switch",
+			"patch": {
+				"on": false
 			}
 		}
 	],

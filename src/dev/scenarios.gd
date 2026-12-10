@@ -6127,10 +6127,12 @@ func sc_ixbeats(dev: Node) -> void:
 		# ch.5 (night): an optional 6th entry names the quest when it isn't the chapter's first
 		["c5_sam", 5, func(o): return str(o.get("hazard", "")) == "sam", 20.0, -1.0],
 		["c5_kitchen", 5, func(o): return str(o.get("tag", "")) == "kpatrol", 14.0, -1.0],
-		["c5_drum", 5, func(o): return str(o.get("type", "")) == "survive", 45.0, -1.0],
+		["c5_drum", 5, func(o): return str(o.get("type", "")) == "survive", 45.0, -1.0, "c5_night", [["bathroom.light_switch", {"on": false}]], ["bathroom.washer", Vector3(-30, 24, -20)]],
 		["c5_cat2", 5, func(o): return str(o.get("hazard", "")) == "cat", 16.0, -1.0],
-		["c5_fish", 5, func(o): return str(o.get("type", "")) == "evade", 14.0, -1.0, "c5_cat"],
-		["c5_last", 5, func(o): return str(o.get("tag", "")) == "c5_last", 14.0, -1.0, "c5_moon"],
+		# 7th: object states a player has by then (the lamp off, the fire lit); 8th: a camera [look marker, offset]
+		["c5_fish", 5, func(o): return str(o.get("type", "")) == "evade", 14.0, -1.0, "c5_cat", [["living_room.lamp", {"on": false}], ["living_room.fireplace", {"on": true}]]],
+		["c5_tv", 5, func(o): return str(o.get("key", "")) == "on" and str(o.get("target", "")) == "living_room.tv", 16.0, 2.0, "c5_cat", [["living_room.lamp", {"on": false}], ["living_room.fireplace", {"on": true}]], ["living_room.tv_front", Vector3(-40, 24, 10)]],
+		["c5_last", 5, func(o): return str(o.get("tag", "")) == "c5_last", 14.0, -1.0, "c5_moon", [["living_room.lamp", {"on": false}], ["living_room.fireplace", {"on": true}]], ["living_room.cat_flap", Vector3(36, 22, -30)]],
 	]
 	var only := str(dev.args.get("beats", ""))
 	for b in beats:
@@ -6170,6 +6172,11 @@ func sc_ixbeats(dev: Node) -> void:
 		var cp := str((quest.objectives[idx] as Dictionary).get("checkpoint", (quest.objectives[idx] as Dictionary).get("marker", "")))
 		if cp != "" and not cp.contains("*"):
 			sc.d.teleport_to(sc.p.pawn, cp)
+		if (b as Array).size() > 6:
+			for sp in b[6]:
+				Interact.set_state(str(sp[0]), sp[1])
+			await dev.wait(0.5)
+			dev.log_line("IXBEAT %s: states %s" % [b[0], str(b[6].map(func(sp): return "%s=%s" % [sp[0], Interact.get_state(str(sp[0]))]))])
 		var t := 0.0
 		var peak := 0.0
 		var next_shot := 1.5
@@ -6185,12 +6192,21 @@ func sc_ixbeats(dev: Node) -> void:
 			if float(b[4]) >= 0.0 and t >= float(b[4]) and not done_by_hand:
 				done_by_hand = true
 				var lid := str((quest.objectives[idx] as Dictionary).get("target", ""))
+				if str((quest.objectives[idx] as Dictionary).get("type", "")) == "state":
+					var ob: Dictionary = quest.objectives[idx]
+					Interact.set_state(lid, {str(ob.key): ob.value})
+					dev.log_line("IXBEAT %s: %s %s = %s by hand" % [b[0], lid, ob.key, ob.value])
+					continue
 				Interact.set_locked(lid, false)
 				await dev.wait(1.0) # the key attaches to Lumen once unlocked (Interact polls twice a second)
 				Interact.dev_ignore_range = true
 				var ok: bool = Interact.server_try(sc.p.trooper if sc.p.trooper else sc.p.pawn, lid, "use", true)
 				Interact.dev_ignore_range = false
 				dev.log_line("IXBEAT %s: %s by hand -> %s" % [b[0], lid, ok])
+			if (b as Array).size() > 7 and is_instance_valid(sc.d):
+				var look: Vector3 = sc.d.marker_pos(str(b[7][0]))
+				var rb: Basis = sc.d.room_xform(str(b[7][0]).get_slice(".", 0)).basis # offset is room-local
+				dev.camera_at(0, look + rb * (b[7][1] as Vector3), look + Vector3.UP * 4.0)
 			if t >= next_shot:
 				dev.log_line("IXMEMT %s t=%.0f %.1f MB %s cut=%s" % [b[0], t, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, sc._obj() if is_instance_valid(sc.d) else "-", (sc.d.cutscene._i if is_instance_valid(sc.d) and sc.d.cutscene else -9)])
 				next_shot = t + 3.0
@@ -6205,6 +6221,7 @@ func sc_ixbeats(dev: Node) -> void:
 				sc.d.dialogue.dev_advance()
 				last_dlg = t
 		dev.log_line("IXBEAT %s: static peak %.1f MB over %.0f s, objective now %s" % [b[0], peak, t, sc._obj() if is_instance_valid(sc.d) else "(ended)"])
+		dev.camera_release(0)
 
 
 ## Toy challenges, cheap check: each ix_ch_* file loads, starts, possesses its toy and sets up its course
@@ -6327,6 +6344,15 @@ func sc_ixcourses(dev: Node) -> void:
 			hoops.append(tor)
 		if pts.size() >= 2:
 			var start: Vector3 = pts[0]
+			# the start must stand on clear floor (nav reaches it): a toy-sized box there must hit nothing solid
+			var box := BoxShape3D.new()
+			box.size = Vector3(4.0, 5.0, 4.0)
+			var sq := PhysicsShapeQueryParameters3D.new()
+			sq.shape = box
+			sq.transform = Transform3D(Basis.IDENTITY, start + Vector3.UP * 3.2)
+			sq.collision_mask = Layers.WORLD | Layers.PROPS
+			var hits: Array = m.get_world_3d().direct_space_state.intersect_shape(sq, 4)
+			dev.log_line("COURSE START %s %s" % [f, "clear" if hits.is_empty() else "BLOCKED by %s" % str(hits.map(func(h): return (h.collider as Node).name))])
 			# from above the middle of the course (inside the room), looking at the start
 			var mid := Vector3.ZERO
 			for pp in pts:
