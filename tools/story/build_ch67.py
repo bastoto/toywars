@@ -206,7 +206,8 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         "Slalom through the party balloons on the ceiling", "Slalom entre les ballons de la fête au plafond"),
         fail="Popped one! Again, gently.", fail_fr="Tu en as éclaté un ! Encore, doucement.", on_done=[say("c6_balloons")]),
     dict(type="unpossess", **T("Land", "Atterris")),
-    dict(type="goto", toy="gobble", radius=9, **T("Where's Gobble? Follow the rustling wrapping paper", "Où est Gobble ? Suis le bruit du papier cadeau"),
+    dict(type="goto", toy="gobble", marker="living_room.arena_w", radius=9, **T("Where's Gobble? Follow the rustling wrapping paper", "Où est Gobble ? Suis le bruit du papier cadeau"),
+        on_start=[{"do": "start_quest", "id": "c6_gobble"}],
         on_done=[say("c6_wrap")]),
     # Gobble, unwrapped, wants to be brave once: the last Dimmed balloon-poppers, then Théo's toy chest
     dict(type="possess", kind="dino", toy="gobble", **T(
@@ -256,7 +257,14 @@ morning = {"id": "c6_party", "main": True, "title": "The Party Plan", "title_fr"
         on_start=[{"do": "mood", "mood": "normal", "time": 3.0}], on_done=[say("c6_evening")]),
     {"type": "chapter_end", "on_done": [{"do": "lantern", "marker": "hallway.storage_box", "glow": "cold"}, {"do": "chapter_end"}]},
 ]}
-c6["quests"] = [morning]
+# memory (in-play budget): Gobble only comes out of the wrapping paper after the siege. His pawn is brought in
+# by a silent helper quest (no title, never finishes) started at that beat, so the siege and the dino boss
+# have one friend fewer on the field
+GOBBLE = {"id": "gobble", "type": "dino", "name": "Gobble", "marker": "living_room.arena_w", "offset": [6, 0, 0]}
+c6["toys"] = [t for t in c6.get("toys", []) if t.get("id") != "gobble"]
+gobble_q = {"id": "c6_gobble", "main": False, "toys": [GOBBLE],
+            "objectives": [{"type": "flag", "flag": "c6_gobble_never", "text": "", "text_fr": ""}]}
+c6["quests"] = [morning, gobble_q]
 
 d6.update({
     "c6_roar": {"mode": "scene", "lines": [

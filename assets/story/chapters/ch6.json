@@ -50,17 +50,6 @@
 			"name": "Skylark",
 			"name_fr": "Alouette",
 			"marker": "living_room.arena_n"
-		},
-		{
-			"id": "gobble",
-			"type": "dino",
-			"name": "Gobble",
-			"marker": "living_room.arena_w",
-			"offset": [
-				6,
-				0,
-				0
-			]
 		}
 	],
 	"first_quest": "c6_party",
@@ -942,9 +931,16 @@
 				{
 					"type": "goto",
 					"toy": "gobble",
+					"marker": "living_room.arena_w",
 					"radius": 9,
 					"text": "Where's Gobble? Follow the rustling wrapping paper",
 					"text_fr": "Où est Gobble ? Suis le bruit du papier cadeau",
+					"on_start": [
+						{
+							"do": "start_quest",
+							"id": "c6_gobble"
+						}
+					],
 					"on_done": [
 						{
 							"do": "dialogue",
@@ -1224,6 +1220,31 @@
 							"do": "chapter_end"
 						}
 					]
+				}
+			]
+		},
+		{
+			"id": "c6_gobble",
+			"main": false,
+			"toys": [
+				{
+					"id": "gobble",
+					"type": "dino",
+					"name": "Gobble",
+					"marker": "living_room.arena_w",
+					"offset": [
+						6,
+						0,
+						0
+					]
+				}
+			],
+			"objectives": [
+				{
+					"type": "flag",
+					"flag": "c6_gobble_never",
+					"text": "",
+					"text_fr": ""
 				}
 			]
 		}
