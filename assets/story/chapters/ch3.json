@@ -185,7 +185,9 @@
 					-6
 				],
 				"look": "bathroom.tub_island",
-				"dur": 3.0
+				"dur": 3.0,
+				"dialogue": "c3_captain",
+				"hold": true
 			}
 		]
 	},
@@ -274,11 +276,6 @@
 						{
 							"do": "cutscene",
 							"id": "c3_captain"
-						},
-						{
-							"do": "dialogue",
-							"id": "c3_captain",
-							"scene": true
 						},
 						{
 							"do": "spawn_enemy",

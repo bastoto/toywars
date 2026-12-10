@@ -475,6 +475,102 @@
 			],
 			"hint": "On the radiator's far end, warming his feet.",
 			"hint_fr": "Au bout du radiateur, en train de se réchauffer les pieds."
+		},
+		{
+			"id": "s_bed_underdesk",
+			"room": "bedroom",
+			"marker": "bedroom.floor_desk",
+			"pos": [
+				-6,
+				0.3,
+				-8
+			],
+			"hint": "Under the desk, behind a fallen crayon.",
+			"hint_fr": "Sous le bureau, derrière un crayon tombé."
+		},
+		{
+			"id": "s_bed_mat",
+			"room": "bedroom",
+			"marker": "bedroom.play_mat",
+			"pos": [
+				18,
+				0.3,
+				10
+			],
+			"hint": "On the play mat, parked in the toy garage.",
+			"hint_fr": "Sur le tapis de jeu, garé dans le garage à jouets."
+		},
+		{
+			"id": "s_kit_fridgefront",
+			"room": "kitchen",
+			"marker": "kitchen.fridge_front",
+			"pos": [
+				-10,
+				0.3,
+				4
+			],
+			"hint": "Under the fridge door, in the draught of cold air.",
+			"hint_fr": "Sous la porte du frigo, dans le courant d'air froid."
+		},
+		{
+			"id": "s_kit_petbowl",
+			"room": "kitchen",
+			"marker": "kitchen.pet_corner",
+			"pos": [
+				10,
+				0.3,
+				-6
+			],
+			"hint": "Beside the cat's water bowl.",
+			"hint_fr": "À côté du bol d'eau du chat."
+		},
+		{
+			"id": "s_bath_washer",
+			"room": "bathroom",
+			"marker": "bathroom.start",
+			"pos": [
+				14,
+				0.3,
+				-6
+			],
+			"hint": "In the middle of the bathroom floor, by the bath mat's corner.",
+			"hint_fr": "Au milieu du carrelage de la salle de bain, au coin du tapis de bain."
+		},
+		{
+			"id": "s_liv_hearth2",
+			"room": "living_room",
+			"marker": "living_room.hearth",
+			"pos": [
+				-8,
+				0.3,
+				6
+			],
+			"hint": "On the hearth rug, warm from the fire.",
+			"hint_fr": "Sur le tapis de l'âtre, tiède du feu."
+		},
+		{
+			"id": "s_hall_bath",
+			"room": "hallway",
+			"marker": "hallway.by_bathroom",
+			"pos": [
+				6,
+				0.3,
+				4
+			],
+			"hint": "Outside the bathroom door, by the door stop.",
+			"hint_fr": "Devant la porte de la salle de bain, près de la butée."
+		},
+		{
+			"id": "s_hall_west",
+			"room": "hallway",
+			"marker": "hallway.west",
+			"pos": [
+				0,
+				0.3,
+				6
+			],
+			"hint": "At the living-room end of the hall, under the radiator pipe.",
+			"hint_fr": "Au bout du couloir côté salon, sous le tuyau du radiateur."
 		}
 	],
 	"gear": [
@@ -729,6 +825,20 @@
 			"hint_fr": "Au bout du tapis du couloir, côté cuisine.",
 			"note": "The hall is where a house says hello and goodbye. Keep it warm. - J.",
 			"note_fr": "Le couloir, c'est là qu'une maison dit bonjour et au revoir. Garde-le chaud. - J."
+		},
+		{
+			"id": "g_kit_door",
+			"room": "kitchen",
+			"marker": "kitchen.door",
+			"pos": [
+				-12,
+				0.3,
+				-8
+			],
+			"hint": "Just inside the kitchen door, against the wall.",
+			"hint_fr": "Juste à l'intérieur de la porte de la cuisine, contre le mur.",
+			"note": "A kitchen is where the day starts and ends. Leave the light on for whoever comes in late. - J.",
+			"note_fr": "La cuisine, c'est là que la journée commence et finit. Laisse la lumière à qui rentre tard. - J."
 		}
 	],
 	"sticker": [
@@ -1153,6 +1263,30 @@
 			"id": "k_ix_shadows",
 			"room": "",
 			"reward": true
+		},
+		{
+			"id": "k_bed_shelf_low",
+			"room": "bedroom",
+			"marker": "bedroom.bookshelf",
+			"pos": [
+				0,
+				0.3,
+				6
+			],
+			"hint": "At the foot of the bookshelf, stuck to the skirting.",
+			"hint_fr": "Au pied de la bibliothèque, collé à la plinthe."
+		},
+		{
+			"id": "k_bath_door",
+			"room": "bathroom",
+			"marker": "bathroom.door",
+			"pos": [
+				8,
+				0.3,
+				-8
+			],
+			"hint": "Behind the bathroom door, at child height.",
+			"hint_fr": "Derrière la porte de la salle de bain, à hauteur d'enfant."
 		}
 	],
 	"page": [

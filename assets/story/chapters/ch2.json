@@ -195,23 +195,22 @@
 					-16
 				],
 				"look": "kitchen.fridge_front",
-				"dur": 2.5
+				"dur": 2.5,
+				"dialogue": "c2_frozen",
+				"hold": true
 			}
 		],
 		"c2_gobble": [
 			{
 				"from": [
-					-10,
-					30,
-					10
-				],
-				"to": [
-					-25,
-					14,
-					20
+					-24,
+					20,
+					8
 				],
 				"look": "kitchen.pet_corner",
-				"dur": 2.8
+				"dur": 2.8,
+				"dialogue": "c2_gobble",
+				"hold": true
 			}
 		]
 	},
@@ -288,11 +287,6 @@
 						{
 							"do": "cutscene",
 							"id": "c2_fridge"
-						},
-						{
-							"do": "dialogue",
-							"id": "c2_frozen",
-							"scene": true
 						},
 						{
 							"do": "move_toy",
@@ -413,11 +407,6 @@
 						{
 							"do": "cutscene",
 							"id": "c2_gobble"
-						},
-						{
-							"do": "dialogue",
-							"id": "c2_gobble",
-							"scene": true
 						},
 						{
 							"do": "unlock",

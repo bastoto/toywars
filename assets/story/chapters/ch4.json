@@ -255,14 +255,14 @@
 			},
 			{
 				"from": [
-					10,
-					32,
-					10
+					-18,
+					24,
+					-8
 				],
 				"to": [
-					8,
-					30,
-					6
+					-14,
+					22,
+					-8
 				],
 				"look": "living_room.lantern",
 				"dur": 2.5,
@@ -628,6 +628,13 @@
 						{
 							"do": "set_state",
 							"id": "living_room.lamp",
+							"patch": {
+								"on": false
+							}
+						},
+						{
+							"do": "set_state",
+							"id": "living_room.light_switch",
 							"patch": {
 								"on": false
 							}
