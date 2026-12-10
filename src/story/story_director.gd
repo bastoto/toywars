@@ -1086,9 +1086,9 @@ func _on_room_loaded(room_id: String) -> void:
 
 ## A room leaves memory: its pickups go too (they come back when it loads again).
 func _on_room_unloaded(room_id: String) -> void:
-	# the story's own toys leave with their room (free play walks every room: without this every kind met
+	# free play: the story's own toys leave with their room (it walks every room: without this every kind met
 	# stayed alive, 182 MB on Low); they come back when the room loads again. Ridden or carried ones stay.
-	for key in _named.keys():
+	for key in (_named.keys() if postgame() else []): # chapters keep their cast across rooms (quests rely on it)
 		var sp: Dictionary = _named[key]
 		if str(sp.get("room", "")) != room_id or bool(sp.get("removed", false)):
 			continue
