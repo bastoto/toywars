@@ -471,8 +471,8 @@
 			},
 			{
 				"who": "seven",
-				"en": "Jules. The grandfather. The lantern is... Lumen.",
-				"fr": "Jules. Le grand-père. La veilleuse, c'est... Lumen."
+				"en": "Jules. The grandfather. A lantern in a box... The voice on the radio was afraid of a box.",
+				"fr": "Jules. Le grand-père. Une veilleuse dans une boîte... La voix à la radio avait peur d'une boîte."
 			},
 			{
 				"who": "pip",
@@ -560,9 +560,9 @@
 				"fr": "Biscotte. Le chat. Endormi. Presque."
 			},
 			{
-				"who": "seven",
-				"en": "Its ears turn toward sound before its eyes open. Move when the ears face away.",
-				"fr": "Ses oreilles se tournent vers le bruit avant que ses yeux s'ouvrent. Bouge quand ses oreilles regardent ailleurs."
+				"who": "clash",
+				"en": "Watch the ears. Ears first, eyes after. Move when the ears look away. Clash... quietly.",
+				"fr": "Regarde les oreilles. D'abord les oreilles, ensuite les yeux. Bouge quand les oreilles regardent ailleurs. Clash... tout doux."
 			}
 		]
 	},
@@ -571,13 +571,13 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "Through. It sighed in its sleep. I think it was dreaming about us.",
-				"fr": "Passé. Il a soupiré dans son sommeil. Je crois qu'il rêvait de nous."
+				"en": "Through. She sighed in her sleep. I think she was dreaming about us.",
+				"fr": "Passé. Elle a soupiré dans son sommeil. Je crois qu'elle rêvait de nous."
 			},
 			{
-				"who": "seven",
-				"en": "Dreaming of being stepped past by a brave soldier. A good dream.",
-				"fr": "Il rêvait qu'un courageux soldat passait à côté de lui. Un beau rêve."
+				"who": "clash",
+				"en": "She dreamed a soldier walked past her. Nice dream. Clash.",
+				"fr": "Elle a rêvé qu'un soldat passait à côté d'elle. Joli rêve. Clash."
 			}
 		]
 	},

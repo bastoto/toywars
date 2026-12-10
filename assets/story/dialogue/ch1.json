@@ -198,8 +198,8 @@
 			},
 			{
 				"who": "bramble",
-				"en": "It's a bit dark. And there's a sock.",
-				"fr": "C'est un peu sombre. Et il y a une chaussette."
+				"en": "Mmm. It's a bit dark. And there's a sock.",
+				"fr": "Mmm. C'est un peu sombre. Et il y a une chaussette."
 			},
 			{
 				"who": "pip",
@@ -281,19 +281,19 @@
 			{
 				"who": "bramble",
 				"radio": true,
-				"en": "Pip, the door! The draught just pulled it open a crack... it'll slam shut again any second!",
-				"fr": "Pip, la porte ! Le courant d'air vient de l'entrouvrir... elle va se refermer d'une seconde à l'autre !"
+				"en": "Pip, the door. The draught pulls it open a crack now and then, and it slams shut again.",
+				"fr": "Pip, la porte. Le courant d'air l'entrouvre de temps en temps, et elle se referme d'un coup."
 			},
 			{
 				"who": "pip",
-				"en": "If it closes, we'll never know what's out there. I need speed. Real speed.",
-				"fr": "Si elle se ferme, on ne saura jamais ce qu'il y a dehors. Il me faut de la vitesse. De la vraie."
+				"en": "Next time it opens, I need to be through it. That takes speed. And a ready platoon.",
+				"fr": "La prochaine fois qu'elle s'ouvre, je dois passer. Il faut de la vitesse. Et un peloton prêt."
 			},
 			{
 				"who": "bramble",
 				"radio": true,
-				"en": "Dash! Noa's monster racer, by the toy chest. Fastest thing in this room. Ask him nicely.",
-				"fr": "Dash ! Le bolide de Noa, près du coffre à jouets. Le plus rapide de la chambre. Demande-lui gentiment."
+				"en": "Dash, Noa's monster racer, is by the toy chest. Fastest thing in this room. Ask him nicely, when it's time.",
+				"fr": "Dash, le bolide de Noa, est près du coffre. Le plus rapide de la chambre. Demande-lui gentiment, le moment venu."
 			}
 		]
 	},
@@ -302,8 +302,8 @@
 		"lines": [
 			{
 				"who": "dash",
-				"en": "VROOM! Who's driving? Doesn't matter! Count with me: three, two, one, GO!",
-				"fr": "VROUM ! Qui conduit ? On s'en fiche ! Compte avec moi : trois, deux, un, PARTEZ !"
+				"en": "VROOM! The door race? The real one? Count with me: three, two, one, GO!",
+				"fr": "VROUM ! La course de la porte ? La vraie ? Compte avec moi : trois, deux, un, PARTEZ !"
 			},
 			{
 				"who": "pip",
@@ -388,8 +388,8 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "Two home, thirty-eight to go. They'll wait. Soldiers are good at waiting.",
-				"fr": "Deux de rentrés, encore trente-huit. Ils attendront. Les soldats savent attendre."
+				"en": "Two home. The rest will wait for us. Soldiers are good at waiting.",
+				"fr": "Deux de rentrés. Les autres nous attendront. Les soldats savent attendre."
 			}
 		]
 	},
@@ -519,8 +519,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "It is. Now: the door.",
-				"fr": "C'en est une. Maintenant : la porte."
+				"en": "It is.",
+				"fr": "C'en est une."
 			}
 		]
 	},
@@ -674,8 +674,8 @@
 			},
 			{
 				"who": "clash",
-				"en": "I can climb. Clash. I mean, yes. I can climb.",
-				"fr": "Je sais grimper. Clash. Enfin, oui. Je sais grimper."
+				"en": "The chest lid's a ladder if somebody props it. I climbed a whole bed this morning. Clash!",
+				"fr": "Le couvercle du coffre fait une échelle si quelqu'un le cale. J'ai grimpé tout un lit ce matin. Clash !"
 			}
 		]
 	},
