@@ -228,7 +228,9 @@ func sc_netclient(dev: Node) -> void:
 		await dev.wait(0.9)
 		rc.state.move = Vector2.ZERO
 		await dev.wait(0.7)
-	var ms: Array[float] = Net.motion_samples
+	var ms: Array[float] = []
+	if Net.lab:
+		ms.assign(Net.lab.get("motion_samples"))
 	var avg := 0.0
 	for v in ms:
 		avg += v
@@ -5514,6 +5516,10 @@ func sc_apartment(dev: Node) -> void:
 
 func sc_story_retain(dev: Node) -> void:
 	await _house().sc_story_retain(dev)
+
+
+func sc_script_mem(dev: Node) -> void:
+	await _house().sc_script_mem(dev)
 
 
 func sc_house_budget(dev: Node) -> void:

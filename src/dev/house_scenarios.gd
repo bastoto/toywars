@@ -1258,3 +1258,18 @@ func _retain_sizes(dev: Node) -> void:
 		Fx._burst_mats.size(), Fx._fx_mats.size(), Fx._spark_meshes.size(), Debris._chunk_mats.size(), Debris._charred.size(),
 		Corpse._shapes.size(), Sfx._streams.size(), House._nav_cache.size(), ShaderKeepAlive._keep.size(), Lighting._luts.size(),
 		Scorch._marks.size(), WorldBatch._class_cache.size()])
+
+
+## Static memory of compiled scripts (shot.ps1 -Scenario script_mem -Headless -Extra "--dir=C:/...,--files=a+b"):
+## each file compiled fresh (no cache) and kept; the static memory it added is logged.
+func sc_script_mem(dev: Node) -> void:
+	var dir := str(dev.args.get("dir", ""))
+	var keep: Array = []
+	await dev.wait(0.5)
+	for f in str(dev.args.get("files", "")).split("+"):
+		var p := dir.path_join(f)
+		var before := Performance.get_monitor(Performance.MEMORY_STATIC)
+		var s: Resource = ResourceLoader.load(p, "", ResourceLoader.CACHE_MODE_IGNORE)
+		keep.append(s)
+		var d := (Performance.get_monitor(Performance.MEMORY_STATIC) - before) / 1024.0
+		dev.log_line("SCRIPT MEM %s: %.0f KB%s" % [f, d, "" if s else " (failed to load)"])
