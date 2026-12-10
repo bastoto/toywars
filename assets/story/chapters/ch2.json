@@ -203,9 +203,9 @@
 		"c2_gobble": [
 			{
 				"from": [
-					6,
-					40,
-					24
+					-24,
+					20,
+					8
 				],
 				"look": "kitchen.pet_corner",
 				"dur": 2.8,
