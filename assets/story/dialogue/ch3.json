@@ -470,5 +470,60 @@
 				"fr": "Il y a une toise au crayon à l'intérieur de la porte du placard. « Noa, 4 ans. » « Noa, 5 ans. » « Noa, 6 ans. » Et une dernière ligne : « Jules, toujours plus grand. »"
 			}
 		]
+	},
+	"c3_bounce_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "I have calculated it four times. My jets lift me nine centimetres. The vanity is seventy.",
+				"fr": "J'ai fait le calcul quatre fois. Mes réacteurs me soulèvent de neuf centimètres. Le lavabo est à soixante-dix."
+			},
+			{
+				"who": "coco",
+				"en": "Darling, the toilet lid is a trampoline if you believe in yourself. And if somebody flushes.",
+				"fr": "Mon chou, l'abattant est un trampoline si on croit en soi. Et si quelqu'un tire la chasse."
+			}
+		]
+	},
+	"c3_bounce_land": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "seven",
+				"en": "I flew. Partly. Mostly I was thrown. I am counting it.",
+				"fr": "J'ai volé. En partie. Surtout, on m'a lancé. Je le compte quand même."
+			},
+			{
+				"who": "coco",
+				"en": "That's all flying is, sweetie. Being thrown with style.",
+				"fr": "C'est tout ce qu'est voler, mon cœur. Se faire lancer avec style."
+			}
+		]
+	},
+	"c3_drips_done": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "My wand! Noa used it to paint me eyelashes. They came out crooked. I've never looked better.",
+				"fr": "Mon pinceau ! Noa s'en servait pour me peindre des cils. Ils étaient de travers. Je n'ai jamais été aussi belle."
+			},
+			{
+				"who": "pip",
+				"en": "There's a sticker stuck to the handle.",
+				"fr": "Il y a un autocollant collé sur le manche."
+			}
+		]
+	},
+	"c3_x_cabinet": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "coco",
+				"en": "Grandpa's shaving brush, still here. Nobody had the heart to throw it out.",
+				"fr": "Le blaireau de Papi, toujours là. Personne n'a eu le cœur de le jeter."
+			}
+		]
 	}
 }

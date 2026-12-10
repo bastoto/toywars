@@ -663,5 +663,35 @@
 				"fr": "Un soldat qui sert de marque-page ! Page 41. Il attend la suite de l'histoire."
 			}
 		]
+	},
+	"c1_tower_intro": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "sarge",
+				"en": "My binoculars. On the desk. Lost them in the great spill. A sergeant without binoculars is just a man with a moustache.",
+				"fr": "Mes jumelles. Sur le bureau. Perdues pendant le grand renversement. Un sergent sans jumelles, c'est juste un homme avec une moustache."
+			},
+			{
+				"who": "clash",
+				"en": "I can climb. Clash. I mean, yes. I can climb.",
+				"fr": "Je sais grimper. Clash. Enfin, oui. Je sais grimper."
+			}
+		]
+	},
+	"c1_tower_top": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "clash",
+				"en": "I'm on the DESK. I can see the whole room. The camp looks like a stamp!",
+				"fr": "Je suis sur le BUREAU. Je vois toute la chambre. Le camp ressemble à un timbre !"
+			},
+			{
+				"who": "pip",
+				"en": "The binoculars! And something under them... a brass gear, wrapped in a note.",
+				"fr": "Les jumelles ! Et quelque chose dessous... un engrenage en laiton, enveloppé dans un mot."
+			}
+		]
 	}
 }

@@ -97,6 +97,11 @@
 			"patch": {
 				"waiting": true
 			}
+		},
+		{
+			"do": "contents",
+			"id": "kitchen.cupboard_5",
+			"item": "doll_cup"
 		}
 	],
 	"on_interact": {
@@ -150,6 +155,22 @@
 			{
 				"do": "dialogue",
 				"id": "c2_x_jar",
+				"scene": false,
+				"once": true
+			}
+		],
+		"kitchen.cupboard_6": [
+			{
+				"do": "dialogue",
+				"id": "c2_x_cups",
+				"scene": false,
+				"once": true
+			}
+		],
+		"kitchen.oven": [
+			{
+				"do": "dialogue",
+				"id": "c2_x_oven",
 				"scene": false,
 				"once": true
 			}
@@ -224,20 +245,12 @@
 						}
 					],
 					"checkpoint": "hallway.from_bedroom"
-				},
-				{
-					"type": "goto",
-					"marker": "kitchen.door",
-					"radius": 10,
-					"text": "Go into the kitchen: the open door at the far end of the hall",
-					"text_fr": "Entre dans la cuisine : la porte ouverte au bout du couloir",
-					"checkpoint": "hallway.from_bedroom"
 				}
 			],
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c2_seven"
+					"id": "c2_catnap"
 				}
 			]
 		},
@@ -753,6 +766,156 @@
 						{
 							"do": "dialogue",
 							"id": "c2_rush_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c2_tea"
+				}
+			]
+		},
+		{
+			"id": "c2_catnap",
+			"main": true,
+			"title": "Let Sleeping Cats Lie",
+			"title_fr": "Ne réveillez pas le chat qui dort",
+			"desc": "The cat is asleep on the hall runner, tail twitching. Every few seconds it lifts its head and looks around.",
+			"desc_fr": "Le chat dort sur le tapis du couloir, la queue qui frémit. Toutes les quelques secondes, il lève la tête et regarde autour de lui.",
+			"markers": {
+				"hallway.catnap_1": [
+					-20,
+					0,
+					2
+				],
+				"hallway.catnap_2": [
+					20,
+					0,
+					2
+				],
+				"hallway.hide_radiator": [
+					-8,
+					0,
+					-24
+				],
+				"hallway.hide_rack": [
+					0,
+					0,
+					22
+				],
+				"hallway.hide_cabinet": [
+					-56,
+					0,
+					-8
+				]
+			},
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "hallcat",
+					"look": "cat",
+					"path": [
+						"hallway.catnap_1",
+						"hallway.catnap_2"
+					],
+					"speed": 4,
+					"radius": 16,
+					"pause": 4.0
+				}
+			],
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c2_catnap_intro"
+				},
+				{
+					"type": "evade",
+					"text": "Past the cat to the kitchen: freeze by the radiator, the shoe rack or the cabinet",
+					"text_fr": "Passe le chat jusqu'à la cuisine : fige-toi près du radiateur, de l'étagère à chaussures ou de la commode",
+					"hazard": "hallcat",
+					"marker": "kitchen.door",
+					"radius": 10,
+					"hides": [
+						"hallway.hide_radiator",
+						"hallway.hide_rack",
+						"hallway.hide_cabinet"
+					],
+					"hide_radius": 9,
+					"checkpoint": "hallway.cabinet_base",
+					"on_done": [
+						{
+							"do": "hazard_stop",
+							"id": "hallcat"
+						},
+						{
+							"do": "dialogue",
+							"id": "c2_catnap_done",
+							"scene": true
+						}
+					]
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c2_seven"
+				}
+			]
+		},
+		{
+			"id": "c2_tea",
+			"main": true,
+			"title": "A Cup for Gobble",
+			"title_fr": "Une tasse pour Gobble",
+			"desc": "Seven says Gobble only gets scary when he's scared. A doll's teacup of warm water by his bed might help.",
+			"desc_fr": "Sept dit que Gobble ne devient effrayant que quand il a peur. Une tasse de poupée d'eau tiède près de son panier pourrait aider.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c2_tea_intro"
+				},
+				{
+					"type": "collect",
+					"text": "Find the doll's teacup in the cupboard by the oven",
+					"text_fr": "Trouve la tasse de poupée dans le placard près du four",
+					"item": "doll_cup",
+					"marker": "kitchen.counter"
+				},
+				{
+					"type": "state",
+					"text": "Warm the water: put the kettle on",
+					"text_fr": "Fais chauffer l'eau : mets la bouilloire",
+					"target": "kitchen.kettle",
+					"key": "on",
+					"op": "==",
+					"value": true,
+					"marker": "kitchen.counter",
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c2_tea_kettle",
+							"scene": false
+						}
+					]
+				},
+				{
+					"type": "deliver",
+					"text": "Leave the cup by the dog bed, then step back",
+					"text_fr": "Pose la tasse près du panier du chien, puis recule",
+					"item": "doll_cup",
+					"marker": "kitchen.pet_corner",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c2_tea_left",
 							"scene": true
 						}
 					]

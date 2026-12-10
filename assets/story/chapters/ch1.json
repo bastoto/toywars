@@ -120,6 +120,13 @@
 				"scene": false,
 				"once": true
 			}
+		],
+		"bedroom.chest_lid_climb": [
+			{
+				"do": "climb",
+				"marker": "bedroom.desk_edge",
+				"time": 1.8
+			}
 		]
 	},
 	"cutscenes": {
@@ -799,7 +806,7 @@
 			"on_done": [
 				{
 					"do": "start_quest",
-					"id": "c1_door"
+					"id": "c1_tower"
 				}
 			]
 		},
@@ -949,6 +956,87 @@
 					"id": "c1_clock"
 				}
 			]
+		},
+		{
+			"id": "c1_tower",
+			"main": true,
+			"title": "The Desk Expedition",
+			"title_fr": "L'expédition du bureau",
+			"desc": "Last thing before the door: the sergeant's binoculars are up on the desk. Chest lid, a climber, and a long way up.",
+			"desc_fr": "Dernière chose avant la porte : les jumelles du sergent sont sur le bureau. Le couvercle du coffre, un grimpeur, et une longue montée.",
+			"objectives": [
+				{
+					"type": "talk",
+					"text": "",
+					"text_fr": "",
+					"dialogue": "c1_tower_intro"
+				},
+				{
+					"type": "possess",
+					"text": "Bramble can lift the chest lid: ride him",
+					"text_fr": "Bramble peut soulever le couvercle du coffre : prends-le",
+					"kind": "teddy"
+				},
+				{
+					"type": "state",
+					"text": "Prop the toy chest lid open",
+					"text_fr": "Cale le couvercle du coffre ouvert",
+					"target": "bedroom.toy_chest",
+					"key": "open",
+					"op": "==",
+					"value": true,
+					"marker": "bedroom.toy_chest"
+				},
+				{
+					"type": "unpossess",
+					"text": "Off Bramble",
+					"text_fr": "Descends de Bramble"
+				},
+				{
+					"type": "possess",
+					"text": "Clash climbs: ride him",
+					"text_fr": "Clash grimpe : prends-le",
+					"kind": "monkey"
+				},
+				{
+					"type": "interact",
+					"text": "Up the open lid, then the desk leg",
+					"text_fr": "Monte par le couvercle ouvert, puis le pied du bureau",
+					"target": "bedroom.chest_lid_climb",
+					"kind": "monkey",
+					"marker": "bedroom.toy_chest"
+				},
+				{
+					"type": "goto",
+					"text": "Across the desk to the pencil cup",
+					"text_fr": "Traverse le bureau jusqu'au pot à crayons",
+					"marker": "bedroom.desk_top",
+					"kind": "monkey",
+					"radius": 10,
+					"on_done": [
+						{
+							"do": "dialogue",
+							"id": "c1_tower_top",
+							"scene": true
+						},
+						{
+							"do": "give_item",
+							"item": "gear:g_bed_binoculars"
+						}
+					]
+				},
+				{
+					"type": "unpossess",
+					"text": "Back down",
+					"text_fr": "Redescends"
+				}
+			],
+			"on_done": [
+				{
+					"do": "start_quest",
+					"id": "c1_door"
+				}
+			]
 		}
 	],
 	"stub_spots": [
@@ -982,6 +1070,22 @@
 				"teddy"
 			],
 			"reach": 8.0
+		},
+		{
+			"id": "bedroom.chest_lid_climb",
+			"marker": "bedroom.toy_chest",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"verb": "use",
+			"prompt": "Climb the open lid",
+			"prompt_fr": "Grimper au couvercle ouvert",
+			"requires": [
+				"monkey"
+			],
+			"reach": 7.0
 		}
 	]
 }
