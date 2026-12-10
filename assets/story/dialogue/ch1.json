@@ -19,8 +19,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "BRAVE. Noa wrote it yesterday, for her first day at the big school. I spent the whole day in her pocket.",
-				"fr": "BRAVE. Noa l'a écrit hier, pour son premier jour à la grande école. J'ai passé toute la journée dans sa poche."
+				"en": "BRAVE. Noa wrote it for her first day at the big school. I spent the whole day in her pocket.",
+				"fr": "BRAVE. Noa l'a écrit pour son premier jour à la grande école. J'ai passé toute la journée dans sa poche."
 			},
 			{
 				"who": "pip",
@@ -59,6 +59,12 @@
 				"radio": true,
 				"en": "But I can't move. Not one paw. And I've lost my eye. My button eye.",
 				"fr": "Mais je ne peux pas bouger. Pas une patte. Et j'ai perdu mon œil. Mon œil-bouton."
+			},
+			{
+				"who": "bramble",
+				"radio": true,
+				"en": "Come to the bed? I think I know where it fell.",
+				"fr": "Tu viens jusqu'au lit ? Je crois savoir où il est tombé."
 			},
 			{
 				"who": "pip",
@@ -363,8 +369,8 @@
 		"lines": [
 			{
 				"who": "pip",
-				"en": "An empty socket. There used to be a little moon here. A night-light. Where did it go?",
-				"fr": "Une prise vide. Il y avait une petite lune, ici. Une veilleuse. Où est-elle passée ?"
+				"en": "A little plastic moon on the wall. Switched off for the day.",
+				"fr": "Une petite lune en plastique, au mur. Éteinte pour la journée."
 			}
 		]
 	},
@@ -574,8 +580,8 @@
 		"lines": [
 			{
 				"who": "sarge",
-				"en": "Every night that socket held a moon. The girl talked to it. It listened.",
-				"fr": "Chaque nuit, cette prise tenait une lune. La petite lui parlait. Elle écoutait."
+				"en": "Every night, a brass moon kept watch by that bed. The girl talked to it. It listened.",
+				"fr": "Chaque nuit, une lune en laiton montait la garde près de ce lit. La petite lui parlait. Elle écoutait."
 			},
 			{
 				"who": "sarge",
@@ -614,8 +620,8 @@
 		"lines": [
 			{
 				"who": "bramble",
-				"en": "Good. Now its plug, in the corner. I'm heavy enough to pull it. I think. I hope.",
-				"fr": "Bien. Maintenant sa prise, dans le coin. Je suis assez lourd pour la tirer. Je crois. J'espère."
+				"en": "Good. Now its charging dock, in the corner. Its cable goes into the wall there. I'm heavy enough to yank it out. I think. I hope.",
+				"fr": "Bien. Maintenant sa base de recharge, dans le coin. Son câble est branché au mur, là. Je suis assez lourd pour l'arracher. Je crois. J'espère."
 			}
 		]
 	},
@@ -731,6 +737,31 @@
 				"who": "bramble",
 				"en": "...You said it just like her.",
 				"fr": "... Tu l'as dit exactement comme elle."
+			}
+		]
+	},
+	"c1_hint_nightlight": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "That warm light last night... it came from over by the bed. From the night-light on the wall.",
+				"fr": "Cette lumière chaude, cette nuit... elle venait de près du lit. De la veilleuse, au mur."
+			},
+			{
+				"who": "pip",
+				"en": "I'll take a look on my way to Bramble.",
+				"fr": "Je vais jeter un œil en allant voir Bramble."
+			}
+		]
+	},
+	"c1_book_map": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "pip",
+				"en": "A map, drawn on the back of Noa's homework. With an X on it. Somebody made this for a reason. I'll hang on to it.",
+				"fr": "Une carte, dessinée au dos des devoirs de Noa. Avec une croix dessus. Quelqu'un l'a faite exprès. Je la garde."
 			}
 		]
 	}

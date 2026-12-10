@@ -451,6 +451,10 @@
 							"do": "unlock_toy",
 							"kind": "teddy",
 							"name": "Bramble"
+						},
+						{
+							"do": "take_item",
+							"item": "button_eye"
 						}
 					]
 				},
@@ -659,8 +663,8 @@
 					"type": "goto",
 					"marker": "living_room.cat_flap",
 					"radius": 9,
-					"text": "Through the cat flap into the living room: the others are waiting",
-					"text_fr": "Par la chatière jusqu'au salon : les autres attendent",
+					"text": "Through the cat flap into the living room: there are still embers in the hearth for Bramble",
+					"text_fr": "Par la chatière jusqu'au salon : il reste des braises dans la cheminée pour Bramble",
 					"on_done": [
 						{
 							"do": "clear_enemies",
@@ -928,8 +932,8 @@
 				},
 				{
 					"type": "interact",
-					"text": "Wind the mantel clock: someone keeps time tonight",
-					"text_fr": "Remonte la pendule : quelqu'un garde l'heure cette nuit",
+					"text": "Up the fire irons: wind the mantel clock, someone keeps time tonight",
+					"text_fr": "Grimpe par les tisonniers : remonte la pendule, quelqu'un garde l'heure cette nuit",
 					"target": "living_room.clock",
 					"marker": "living_room.hearth"
 				},

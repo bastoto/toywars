@@ -32,7 +32,9 @@
 				0,
 				-12
 			],
-			"rot": 90
+			"rot": 90,
+			"asleep": "Skylark is still dreaming of flying. You'll need wings soon enough",
+			"asleep_fr": "Alouette rêve encore de voler. Tu auras bientôt besoin d'ailes"
 		},
 		{
 			"id": "brick",
@@ -45,7 +47,9 @@
 				0,
 				-6
 			],
-			"rot": 180
+			"rot": 180,
+			"asleep": "Brick won't budge without his lost remote",
+			"asleep_fr": "Brique ne bougera pas sans sa télécommande perdue"
 		},
 		{
 			"id": "clash",
@@ -481,8 +485,8 @@
 			"main": true,
 			"title": "Brick's Remote",
 			"title_fr": "La télécommande de Brique",
-			"desc": "Brick the old RC tank won't budge without his lost remote. Last seen: under the sofa, years ago.",
-			"desc_fr": "Brique, le vieux char téléguidé, ne bougera pas sans sa télécommande perdue. Vue pour la dernière fois : sous le canapé, il y a des années.",
+			"desc": "Brick the old RC tank won't budge without his lost remote. Last seen: down the sofa, years ago.",
+			"desc_fr": "Brique, le vieux char téléguidé, ne bougera pas sans sa télécommande perdue. Vue pour la dernière fois : au fond du canapé, il y a des années.",
 			"markers": {
 				"living_room.sofa_cushion": [-34.4, 13.4, 14]
 			},
@@ -491,8 +495,8 @@
 					"type": "interact",
 					"target": "living_room.sofa_cushion_1",
 					"marker": "living_room.sofa_cushion",
-					"text": "Crawl under the sofa and look for Brick's remote",
-					"text_fr": "Rampe sous le canapé et cherche la télécommande de Brique",
+					"text": "Search the sofa for Brick's remote: lift the seat cushion",
+					"text_fr": "Cherche la télécommande de Brique dans le canapé : soulève le coussin",
 					"on_done": [
 						{
 							"do": "give_item",
@@ -540,18 +544,18 @@
 		{
 			"id": "c4_tune",
 			"main": true,
-			"title": "Lumen's Tune",
-			"title_fr": "La mélodie de Lumen",
-			"desc": "Noa's music sheet on the piano has the music box tune on it: keys 1, 3, 2, 5, 4.",
-			"desc_fr": "La partition de Noa sur le piano contient l'air de la boîte à musique : touches 1, 3, 2, 5, 4.",
+			"title": "Grandpa's Letter",
+			"title_fr": "La lettre de Papi",
+			"desc": "The piano bench is open. Before they look inside, Bramble wants to sit with Pip for a moment.",
+			"desc_fr": "Le banc du piano est ouvert. Avant de regarder dedans, Bramble veut s'asseoir un moment avec Pip.",
 			"objectives": [
 				{
 					"type": "possess",
 					"kind": "teddy",
 					"toy": "bramble",
 					"marker": "living_room.coffee_table",
-					"text": "Sit with Bramble on the coffee table for a moment",
-					"text_fr": "Assieds-toi un moment avec Bramble sur la table basse",
+					"text": "Ride Bramble for a moment: he wants to sit with you before you open the bench",
+					"text_fr": "Prends le contrôle de Bramble un moment : il veut s'asseoir avec toi avant d'ouvrir le banc",
 					"on_done": [
 						{
 							"do": "set_state",
@@ -570,39 +574,16 @@
 				},
 				{
 					"type": "unpossess",
-					"text": "Hop out of Bramble: time for the piano",
-					"text_fr": "Sors de Bramble : place au piano"
-				},
-				{
-					"type": "sequence",
-					"targets": [
-						"living_room.piano_key_1",
-						"living_room.piano_key_3",
-						"living_room.piano_key_2",
-						"living_room.piano_key_5",
-						"living_room.piano_key_4"
-					],
-					"marker": "living_room.piano_keys",
-					"text": "Play the tune on the piano keys: 1, 3, 2, 5, 4",
-					"text_fr": "Joue l'air sur les touches du piano : 1, 3, 2, 5, 4",
-					"on_done": [
-						{
-							"do": "unlock",
-							"id": "living_room.piano_bench"
-						},
-						{
-							"do": "dialogue",
-							"id": "c4_tune"
-						}
-					],
-					"save": true
+					"text": "Hop out of Bramble: the bench is open",
+					"text_fr": "Sors de Bramble : le banc est ouvert"
 				},
 				{
 					"type": "collect",
 					"item": "letter",
 					"marker": "living_room.piano_bench",
 					"text": "Open the piano bench",
-					"text_fr": "Ouvre le banc du piano"
+					"text_fr": "Ouvre le banc du piano",
+					"save": true
 				},
 				{
 					"type": "talk",
@@ -777,8 +758,8 @@
 			"objectives": [
 				{
 					"type": "interact",
-					"text": "Switch off the floor lamp",
-					"text_fr": "Éteins le lampadaire",
+					"text": "Switch off the floor lamp: storm stories are told by firelight",
+					"text_fr": "Éteins le lampadaire : les histoires d'orage se racontent au coin du feu",
 					"target": "living_room.lamp",
 					"marker": "living_room.sofa_seat"
 				},
@@ -798,8 +779,8 @@
 				},
 				{
 					"type": "interact",
-					"text": "Wind Grandpa's mantel clock",
-					"text_fr": "Remonte la pendule de Papi",
+					"text": "Climb the fire irons to the mantel and wind Grandpa's clock",
+					"text_fr": "Grimpe par les tisonniers jusqu'à la cheminée et remonte la pendule de Papi",
 					"target": "living_room.clock",
 					"marker": "living_room.hearth",
 					"on_done": [
@@ -1031,8 +1012,8 @@
 			"main": true,
 			"title": "Grandpa's Things",
 			"title_fr": "Les affaires de Papi",
-			"desc": "Bramble is sure Grandpa left more than a letter in this room. His glasses, his ticket, his pencil. Find them.",
-			"desc_fr": "Bramble est sûr que Papi a laissé plus qu'une lettre dans cette pièce. Ses lunettes, son billet, son crayon. Trouve-les.",
+			"desc": "Bramble is sure Grandpa left more of himself in this room: his glasses, his ticket, his pencil. Find them.",
+			"desc_fr": "Bramble est sûr que Papi a laissé un peu de lui dans cette pièce : ses lunettes, son billet, son crayon. Trouve-les.",
 			"on_start": [
 				{
 					"do": "set_state",
@@ -1141,8 +1122,8 @@
 			"main": true,
 			"title": "Dad's Nap",
 			"title_fr": "La sieste de Papa",
-			"desc": "Dad fell asleep on the sofa. His socked feet twitch in his dreams. The album is past them.",
-			"desc_fr": "Papa s'est endormi sur le canapé. Ses pieds en chaussettes s'agitent dans ses rêves. L'album est de l'autre côté.",
+			"desc": "Dad fell asleep on the sofa. His socked feet twitch in his dreams. The bookcase is past them.",
+			"desc_fr": "Papa s'est endormi sur le canapé. Ses pieds en chaussettes s'agitent dans ses rêves. La bibliothèque est de l'autre côté.",
 			"markers": {
 				"living_room.feet_1": [
 					-36,
@@ -1427,11 +1408,16 @@
 					"marker": "living_room.piano",
 					"on_done": [
 						{
+							"do": "unlock",
+							"id": "living_room.piano_bench"
+						},
+						{
 							"do": "dialogue",
 							"id": "c4_lullaby_done",
 							"scene": true
 						}
-					]
+					],
+					"save": true
 				}
 			],
 			"on_done": [

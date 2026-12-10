@@ -3,7 +3,7 @@
 	"chapter": 2,
 	"room": "hallway",
 	"auto": "chapter",
-	"after": "c2_hall",
+	"after": "c2_seven",
 	"title": "Grandpa's Notebook",
 	"title_fr": "Le carnet de Papi",
 	"desc": "Seven heard something rattle in the hall cabinet. He would like it catalogued.",

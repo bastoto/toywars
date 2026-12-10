@@ -10,7 +10,7 @@
 			{
 				"who": "pip",
 				"en": "Five doors. A coat stand like a tree. And a huge cabinet, with a box on top marked STORAGE.",
-				"fr": "Cinq portes. Un porte-manteau comme un arbre. Et une immense commode, avec une boîte dessus marquée RANGEMENT."
+				"fr": "Cinq portes. Un porte-manteau comme un arbre. Et un immense buffet, avec une boîte dessus marquée RANGEMENT."
 			},
 			{
 				"who": "pip",
@@ -107,8 +107,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "Just a crumb of it. Lend me your legs, Seven? I need to get to the radio.",
-				"fr": "Juste une miette. Tu me prêtes tes jambes, Sept ? Je dois aller jusqu'à la radio."
+				"en": "Just a crumb of it. Lend me your legs, Seven? The radio at the far end of the counter keeps humming that music-box tune. I want to hear it up close.",
+				"fr": "Juste une miette. Tu me prêtes tes jambes, Sept ? La radio, au bout du plan de travail, n'arrête pas de fredonner l'air de la boîte à musique. Je veux l'entendre de près."
 			},
 			{
 				"who": "seven",
@@ -177,8 +177,8 @@
 			},
 			{
 				"who": "seven",
-				"en": "That is Gobble, the wind-up dinosaur. He lives in the dog bed. He is usually shy.",
-				"fr": "C'est Gobble, le dinosaure mécanique. Il vit dans le panier du chien. D'habitude, il est timide."
+				"en": "That tune again... It is Gobble. The cold got into the dog bed. He is usually shy.",
+				"fr": "Encore cet air... C'est Gobble. Le froid est entré dans le panier du chien. D'habitude, il est timide."
 			},
 			{
 				"who": "bramble",
@@ -224,8 +224,8 @@
 			{
 				"who": "bramble",
 				"radio": true,
-				"en": "Pip! I heard all of it. The radio, the voice... It's the lantern from Noa's room. The little moon. It's gone from the socket.",
-				"fr": "Pip ! J'ai tout entendu. La radio, la voix... C'est la lanterne de la chambre de Noa. La petite lune. Elle n'est plus dans la prise."
+				"en": "Pip! I heard all of it. The radio, the voice... It's the lantern from Noa's room. The little moon. It's gone from beside her bed.",
+				"fr": "Pip ! J'ai tout entendu. La radio, la voix... C'est la lanterne de la chambre de Noa. La petite lune. Elle n'est plus près de son lit."
 			},
 			{
 				"who": "pip",
@@ -281,7 +281,7 @@
 			{
 				"who": "pip",
 				"en": "The hall cabinet. It goes up and up... and at the very top, a cardboard box. STORAGE.",
-				"fr": "La commode du couloir. Elle monte, elle monte... et tout en haut, un carton. RANGEMENT."
+				"fr": "Le buffet du couloir. Il monte, il monte... et tout en haut, un carton. RANGEMENT."
 			},
 			{
 				"who": "pip",
@@ -456,13 +456,13 @@
 		"lines": [
 			{
 				"who": "grandma",
-				"en": "Hello, darlings, it's Mum. Saturday, six o'clock, for Noa's party. I'm bringing the cake.",
-				"fr": "Bonjour, mes chéris, c'est Maman. Samedi, dix-huit heures, pour la fête de Noa. J'apporte le gâteau."
+				"en": "Hello, darlings, it's Mum. Saturday, six o'clock, for Noa's party. I'll come early to help with the cake.",
+				"fr": "Bonjour, mes chéris, c'est Maman. Samedi, dix-huit heures, pour la fête de Noa. Je viendrai plus tôt pour aider avec le gâteau."
 			},
 			{
 				"who": "grandma",
 				"en": "And... Jules's lantern. It's in the storage box on top of the hall cabinet. He'd want her to have it. Finished or not.",
-				"fr": "Et... la veilleuse de Jules. Elle est dans la boîte de rangement, en haut de la commode du couloir. Il voudrait qu'elle l'ait. Finie ou pas."
+				"fr": "Et... la veilleuse de Jules. Elle est dans la boîte de rangement, en haut du buffet du couloir. Il voudrait qu'elle l'ait. Finie ou pas."
 			},
 			{
 				"who": "grandma",
@@ -751,6 +751,11 @@
 		"lines": [
 			{
 				"who": "dash",
+				"en": "Pip! Noa took me to breakfast and forgot me under the kitchen table. Best. Day. Ever.",
+				"fr": "Pip ! Noa m'a emmené au petit-déjeuner et m'a oublié sous la table de la cuisine. Meilleure. Journée. De ma vie."
+			},
+			{
+				"who": "dash",
 				"en": "The runner is a TRACK, Pip. Straight, bend, straight, bend. I've been looking at it for three years.",
 				"fr": "Le tapis est un CIRCUIT, Pip. Ligne droite, virage, ligne droite, virage. Ça fait trois ans que je le regarde."
 			}
@@ -778,6 +783,21 @@
 				"who": "pip",
 				"en": "Something's wedged behind the radiator valve. Brass.",
 				"fr": "Quelque chose est coincé derrière la vanne du radiateur. En laiton."
+			}
+		]
+	},
+	"c2_hint_fridge": {
+		"mode": "radio",
+		"lines": [
+			{
+				"who": "clash",
+				"en": "Psst. Hear that? Tick... tick... It's coming from inside the fridge.",
+				"fr": "Psst. Tu entends ? Tic... tic... Ça vient de l'intérieur du frigo."
+			},
+			{
+				"who": "pip",
+				"en": "Something in there is wound up and can't get out.",
+				"fr": "Il y a quelque chose de remonté là-dedans, qui ne peut pas sortir."
 			}
 		]
 	}

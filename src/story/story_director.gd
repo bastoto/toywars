@@ -425,9 +425,48 @@ func _on_objective_start(q: Dictionary, o: Dictionary) -> void:
 		"cutscene":
 			_enqueue([{"do": "cutscene", "id": str(o.get("cutscene", ""))}])
 			_drain_queue()
+		"defeat":
+			_respawn_lost(q, o)
 	if o.has("checkpoint"):
 		_checkpoint = str(o.checkpoint)
 	objective_changed.emit()
+
+
+## Enemies are not saved: a save made between a fight's spawn (an earlier objective of the quest) and its
+## "defeat" objective came back with nobody to calm, and the objective could never finish. When this
+## session never spawned the tag, re-run the quest's last earlier spawn of it (unshielded if the quest
+## already opened its shield).
+func _respawn_lost(q: Dictionary, o: Dictionary) -> void:
+	var tag := str(o.get("tag", ""))
+	if tag == "" or _enemies.has(tag):
+		return
+	for a in o.get("on_start", []):
+		if str(a.get("do", "")) == "spawn_enemy" and str(a.get("tag", "")) == tag:
+			return # this objective spawns its own
+	var objs: Array = q.def.get("objectives", [])
+	var last := {}
+	var opened := false
+	for i in mini(int(q.i), objs.size()):
+		var prev: Dictionary = objs[i]
+		var acts: Array = (prev.get("on_start", []) as Array) + (prev.get("on_done", []) as Array)
+		for w in prev.get("waves", []):
+			if (w as Dictionary).has("kind"):
+				acts.append(w)
+		for a in acts:
+			if str(a.get("tag", "")) != tag:
+				continue
+			if str(a.get("do", "spawn_enemy")) == "spawn_enemy":
+				last = a
+			elif str(a.get("do", "")) == "unshield":
+				opened = true
+	if last.is_empty():
+		return
+	var s: Dictionary = last.duplicate()
+	s["do"] = "spawn_enemy"
+	if opened:
+		s.erase("shielded")
+	_enqueue([s])
+	_drain_queue()
 
 
 func _advance(q: Dictionary, o: Dictionary) -> void:
@@ -1154,6 +1193,14 @@ func toy_name(toy: Pawn) -> String:
 	return toy.display_name
 
 
+## Why a named toy won't wake yet: its "asleep" text in the chapter's (or a side quest's) "toys" list, or "".
+func asleep_text(toy: Pawn) -> String:
+	for t in _all_list("toys"):
+		if named_toy(str(t.get("id", ""))) == toy:
+			return str(t.get("asleep", ""))
+	return ""
+
+
 func can_possess(toy: Pawn) -> bool:
 	if toy == null:
 		return false
@@ -1270,7 +1317,13 @@ func _run_action(a: Dictionary) -> void:
 		"unlock":
 			ia().call("set_locked", str(a.get("id", "")), false, "")
 		"contents":
-			ia().call("set_contents", str(a.get("id", "")), str(a.get("item", "")))
+			# setup re-runs on every load: an item already taken from this container (its saved "<id>.item"
+			# state) is not put back (the button eye, the sergeant's map, Seven's key...)
+			var cid := str(a.get("id", ""))
+			var it := str(a.get("item", ""))
+			var got: Dictionary = ia().call("get_state", cid + ".item")
+			if it == "" or not (bool(got.get("collected", false)) and str(got.get("item", "")) == it):
+				ia().call("set_contents", cid, it)
 		"set_state":
 			ia().call("set_state", str(a.get("id", "")), a.get("patch", {}))
 		"spawn_enemy":

@@ -13,8 +13,8 @@
 			"type": "collect",
 			"item": "seven_key",
 			"marker": "kitchen.counter_west",
-			"text": "Search the kitchen drawers for Seven's key",
-			"text_fr": "Fouille les tiroirs de la cuisine pour trouver la clé de Sept"
+			"text": "Search the drawer left of the sink for Seven's key",
+			"text_fr": "Fouille le tiroir à gauche de l'évier pour trouver la clé de Sept"
 		},
 		{
 			"type": "deliver",

@@ -416,13 +416,13 @@ from geometry; they want a pass with a real pad once medals show in the journal.
 | `ix_ch_bed_climb` | Summit Clash | 2, bedroom (after `c2_hall`) | monkey | race | 31 / 42 / 59 s |
 | `ix_ch_bed_tunnel` | Under-Bed Express | 1, bedroom (after `c1_camp`) | racer | race | 17 / 23 / 33 s |
 | `ix_ch_flap_relay` | Cat Flap Relay | 4, kitchen (after `c4_tv`) | on foot | race | 64 / 87 / 122 s |
-| `ix_ch_hall_climb` | The Cabinet Ascent | 2, hallway (after `c2_hall`) | monkey | race | 25 / 34 / 48 s |
+| `ix_ch_hall_climb` | The Cabinet Ascent | 7, hallway (after `c7_key`) | monkey | race | 25 / 34 / 48 s |
 | `ix_ch_hall_joust` | The Hallway Joust | 7, hallway | knight | race | 47 / 64 / 90 s |
 | `ix_ch_hall_rings` | Night Flight | 7, hallway | plane | race | 15 / 21 / 29 s |
 | `ix_ch_kit_counter` | Counter Run | 2, kitchen (after `c2_hall`) | racer | race | 19 / 26 / 37 s |
 | `ix_ch_kit_launch` | Toast Trajectory | 2, kitchen (after `c2_seven`) | robot | race | 14 / 19 / 27 s |
 | `ix_ch_liv_lowpass` | Low Pass | 4, living_room (after `c4_skylark`) | plane | race | 30 / 41 / 57 s |
-| `ix_ch_liv_scale` | Scale Hop | 4, living_room (after `c4_tune`) | monkey | sequence | 10 / 15 / 25 s |
+| `ix_ch_liv_scale` | Scale Hop | 4, living_room (after `c4_summit`) | monkey | sequence | 10 / 15 / 25 s |
 | `ix_ch_liv_targets` | Target Practice | 6, living_room | tank | defeat x3 | 25 / 34 / 50 s |
 
 Course start screenshots: `shot.ps1 -Scenario ixcourses` (every course drawn as hoops in the apartment;

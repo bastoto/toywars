@@ -5,7 +5,7 @@
 	"auto": "chapter",
 	"title": "Low Tide",
 	"title_fr": "Marée basse",
-	"desc": "Something small and dark has been sitting at the bottom of the bath since chapter three. Corkbeard won't talk about it.",
+	"desc": "Something small and dark has been sitting at the bottom of the bath for days. Corkbeard won't talk about it.",
 	"desc_fr": "Quelque chose de petit et sombre traîne au fond de la baignoire depuis des jours. Barbe-Bouchon refuse d'en parler.",
 	"objectives": [
 		{
@@ -62,19 +62,19 @@
 					"fr": "Un minuscule tricorne. Trempé, avec une plume en poil de brosse à dents. C'est celui de Barbe-Bouchon !"
 				},
 				{
-					"who": "bramble",
-					"en": "Bramble to Pip. He told the toys a sea monster stole it. Off the coast of the soap dish. Over.",
-					"fr": "Bramble à Pip. Il a raconté aux jouets qu'un monstre marin le lui avait volé. Au large du porte-savon. Terminé."
+					"who": "pip",
+					"en": "He told everyone a sea monster stole it. Off the coast of the soap dish.",
+					"fr": "Il a raconté à tout le monde qu'un monstre marin le lui avait volé. Au large du porte-savon."
 				},
 				{
 					"who": "pip",
-					"en": "The sea monster was a plughole, Bramble.",
-					"fr": "Le monstre marin, c'était une bonde, Bramble."
+					"en": "The sea monster was a plughole.",
+					"fr": "Le monstre marin, c'était une bonde."
 				},
 				{
-					"who": "bramble",
-					"en": "Mmm. Don't tell him that part. Tell him you fought it. He'll pretend it's nothing, and then he'll cry a bit. Captains do. Over.",
-					"fr": "Mmm. Ne lui dis pas ça. Dis-lui que tu l'as combattu. Il fera comme si de rien n'était, et puis il pleurera un peu. Les capitaines font ça. Terminé."
+					"who": "pip",
+					"en": "I won't tell him that part. I'll tell him I fought it. He'll pretend it's nothing, and then he'll cry a bit. Captains do.",
+					"fr": "Je ne lui dirai pas ça. Je lui dirai que je l'ai combattu. Il fera comme si de rien n'était, et puis il pleurera un peu. Les capitaines font ça."
 				},
 				{
 					"who": "pip",

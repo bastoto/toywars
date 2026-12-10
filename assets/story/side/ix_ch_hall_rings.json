@@ -12,8 +12,8 @@
 	},
 	"title": "Night Flight",
 	"title_fr": "Vol de nuit",
-	"desc": "The last night before the battle. Skylark wants one lap of the hall: coat stand, phone, radiator, cabinet top.",
-	"desc_fr": "La dernière nuit avant la bataille. Alouette veut un tour du couloir : portemanteau, téléphone, radiateur, haut du buffet.",
+	"desc": "The last hour before the climb. Skylark wants one lap of the hall: coat stand, phone, radiator, cabinet top.",
+	"desc_fr": "La dernière heure avant l'escalade. Alouette veut un tour du couloir : portemanteau, téléphone, radiateur, haut du buffet.",
 	"start": "hallway.runner_rug",
 	"objectives": [
 		{
@@ -78,8 +78,8 @@
 			"lines": [
 				{
 					"who": "skylark",
-					"en": "Clear skies all the way to the cabinet. Whatever happens tomorrow: I flew tonight.",
-					"fr": "Grand beau jusqu'au buffet. Quoi qu'il arrive demain : ce soir, j'ai volé."
+					"en": "Clear skies all the way to the cabinet. Whatever happens up there: I flew tonight.",
+					"fr": "Grand beau jusqu'au buffet. Quoi qu'il arrive là-haut : ce soir, j'ai volé."
 				}
 			]
 		}

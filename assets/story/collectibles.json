@@ -378,7 +378,7 @@
 				0
 			],
 			"hint": "On the hall cabinet, at the far end from the box.",
-			"hint_fr": "Sur la commode du couloir, à l'autre bout de la boîte."
+			"hint_fr": "Sur le buffet du couloir, à l'autre bout de la boîte."
 		},
 		{
 			"id": "s_hall_rug_end",
@@ -1356,7 +1356,7 @@
 				2
 			],
 			"hint": "Up on the hall cabinet. The drawers make a staircase.",
-			"hint_fr": "En haut de la commode du couloir. Les tiroirs font un escalier.",
+			"hint_fr": "En haut du buffet du couloir. Les tiroirs font un escalier.",
 			"note": "Page 5. First light! It glowed the warm orange of the fire. Inès clapped. Then the spring slipped and it went cold blue. Must fix.",
 			"note_fr": "Page 5. Premier allumage ! Elle a brillé de l'orange chaud du feu. Inès a applaudi. Puis le ressort a glissé et elle est devenue bleu froid. À réparer."
 		},

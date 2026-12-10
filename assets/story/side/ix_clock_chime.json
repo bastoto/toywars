@@ -31,8 +31,8 @@
 		{
 			"type": "interact",
 			"target": "living_room.clock",
-			"text": "Wind the mantel clock",
-			"text_fr": "Remonte la pendule de la cheminée",
+			"text": "Climb the fire irons and wind the mantel clock",
+			"text_fr": "Grimpe par les tisonniers et remonte la pendule de la cheminée",
 			"on_done": [
 				{
 					"do": "dialogue",

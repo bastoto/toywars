@@ -34,7 +34,9 @@ func can_possess(p: Participant, toy: Pawn) -> bool:
 func possess_refused_text(_p: Participant, toy: Pawn) -> String:
 	if toy.has_meta("story_enemy"):
 		return "That toy is Dimmed: calm it down first"
-	return "This toy won't wake for you... yet"
+	# the HUD translates it (GameText.parse_prompt): chapter toys say why ("asleep"), the rest point on
+	var why := director.asleep_text(toy)
+	return why if why != "" else "This toy is still fast asleep. Follow the story: it will wake when it's needed"
 
 
 func tick(delta: float) -> void:

@@ -15,21 +15,27 @@
 			"name": "Bramble",
 			"name_fr": "Bramble",
 			"marker": "bedroom.bed",
-			"rot": 90
+			"rot": 90,
+			"asleep": "Bramble can't move yet. Find his lost button eye first",
+			"asleep_fr": "Bramble ne peut pas encore bouger. Retrouve d'abord son œil-bouton perdu"
 		},
 		{
 			"id": "dash",
 			"type": "racer",
 			"name": "Dash",
 			"name_fr": "Dash",
-			"marker": "bedroom.dash"
+			"marker": "bedroom.dash",
+			"asleep": "Dash is fast asleep. He'll wake when there's a race to run",
+			"asleep_fr": "Dash dort à poings fermés. Il se réveillera quand il y aura une course à faire"
 		},
 		{
 			"id": "clash",
 			"type": "monkey",
 			"name": "Clash",
 			"marker": "bedroom.arena",
-			"after": "c1_camp"
+			"after": "c1_camp",
+			"asleep": "Clash is still dizzy from the cold. Give him a moment",
+			"asleep_fr": "Clash a encore la tête qui tourne à cause du froid. Laisse-lui un moment"
 		}
 	],
 	"setup": [
@@ -49,8 +55,8 @@
 		{
 			"do": "lock",
 			"id": "hallway.door_bedroom",
-			"reason": "Shut tight. The draught from the window keeps it closed.",
-			"reason_fr": "Fermée. Le courant d'air de la fenêtre la garde close."
+			"reason": "Shut tight: the draught from the window keeps it closed. Only a fast toy could slip through when it swings open",
+			"reason_fr": "Fermée : le courant d'air de la fenêtre la garde close. Seul un jouet rapide pourrait passer quand elle s'entrouvre"
 		},
 		{
 			"do": "contents",
@@ -66,10 +72,11 @@
 				"once": true
 			}
 		],
-		"bedroom.book_2": [
+		"bedroom.book_2.item": [
 			{
 				"do": "dialogue",
-				"id": "c1_book_none"
+				"id": "c1_book_map",
+				"once": true
 			}
 		],
 		"bedroom.book_4": [
@@ -87,7 +94,8 @@
 		"bedroom.night_light": [
 			{
 				"do": "dialogue",
-				"id": "c1_nightlight"
+				"id": "c1_nightlight",
+				"once": true
 			}
 		],
 		"bedroom.bed_post": [
@@ -232,13 +240,19 @@
 				{
 					"type": "interact",
 					"target": "bedroom.night_light",
-					"text": "On the way: the night-light socket by the bed is empty. Look",
-					"text_fr": "En chemin : la prise de la veilleuse près du lit est vide. Regarde",
+					"text": "On the way to Bramble: look at the night-light on the wall by the bed",
+					"text_fr": "En allant voir Bramble : regarde la veilleuse au mur, près du lit",
 					"on_done": [
 						{
 							"do": "dialogue",
 							"id": "c1_nightlight_story",
 							"scene": true
+						}
+					],
+					"on_start": [
+						{
+							"do": "dialogue",
+							"id": "c1_hint_nightlight"
 						}
 					]
 				},
@@ -652,8 +666,8 @@
 		{
 			"id": "c1_clock",
 			"main": true,
-			"title": "Before She Wakes",
-			"title_fr": "Avant qu'elle se réveille",
+			"title": "Before She's Home",
+			"title_fr": "Avant son retour",
 			"desc": "Noa will be home tonight. The room should look like nothing happened.",
 			"desc_fr": "Noa rentre ce soir. La chambre doit avoir l'air de rien.",
 			"on_start": [
@@ -782,8 +796,8 @@
 				},
 				{
 					"type": "interact",
-					"text": "Last order: salute the empty night-light socket",
-					"text_fr": "Dernier ordre : salue la prise vide de la veilleuse",
+					"text": "Last order: salute the night-light by the bed, where the brass moon used to stand",
+					"text_fr": "Dernier ordre : salue la veilleuse près du lit, là où se tenait la lune en laiton",
 					"target": "bedroom.night_light",
 					"marker": "bedroom.bed",
 					"on_done": [
@@ -898,8 +912,8 @@
 				},
 				{
 					"type": "possess",
-					"text": "Only Bramble can pull that plug: ride him",
-					"text_fr": "Seul Bramble peut tirer cette prise : prends-le",
+					"text": "Only Bramble is heavy enough to unplug the vacuum: ride him",
+					"text_fr": "Seul Bramble est assez lourd pour débrancher l'aspirateur : prends-le",
 					"kind": "teddy"
 				},
 				{
@@ -919,8 +933,8 @@
 				},
 				{
 					"type": "interact",
-					"text": "Pull the plug!",
-					"text_fr": "Tire la prise !",
+					"text": "Unplug the vacuum: yank its cable out!",
+					"text_fr": "Débranche l'aspirateur : tire sur son câble !",
 					"target": "bedroom.vac_dock",
 					"kind": "teddy",
 					"marker": "bedroom.vac_dock_m",
@@ -954,8 +968,8 @@
 			"main": true,
 			"title": "The Desk Expedition",
 			"title_fr": "L'expédition du bureau",
-			"desc": "Last thing before the door: the sergeant's binoculars are up on the desk. Chest lid, a climber, and a long way up.",
-			"desc_fr": "Dernière chose avant la porte : les jumelles du sergent sont sur le bureau. Le couvercle du coffre, un grimpeur, et une longue montée.",
+			"desc": "One more thing before the door: the sergeant's binoculars are up on the desk. Chest lid, a climber, and a long way up.",
+			"desc_fr": "Encore une chose avant la porte : les jumelles du sergent sont sur le bureau. Le couvercle du coffre, un grimpeur, et une longue montée.",
 			"objectives": [
 				{
 					"type": "talk",
@@ -1157,8 +1171,8 @@
 				44
 			],
 			"verb": "pull",
-			"prompt": "Pull the vacuum's plug",
-			"prompt_fr": "Tirer la prise de l'aspirateur",
+			"prompt": "Unplug the vacuum",
+			"prompt_fr": "Débrancher l'aspirateur",
 			"requires": [
 				"teddy"
 			],

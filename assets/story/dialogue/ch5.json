@@ -74,6 +74,16 @@
 			},
 			{
 				"who": "pip",
+				"en": "First, this. I promised. Your button eye... push, and click.",
+				"fr": "D'abord, ça. J'avais promis. Ton œil-bouton... on pousse, et clic."
+			},
+			{
+				"who": "bramble",
+				"en": "...Two eyes. I can see you properly again. Small and green.",
+				"fr": "... Deux yeux. Je te vois bien, de nouveau. Petit et vert."
+			},
+			{
+				"who": "pip",
 				"en": "Lumen said every time I jump out of a toy, I leave some of myself behind.",
 				"fr": "Lumen a dit que chaque fois que je sors d'un jouet, je laisse un peu de moi derrière."
 			},

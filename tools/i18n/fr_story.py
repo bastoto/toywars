@@ -91,7 +91,7 @@ CODE = {
     "LASER": "LASER", "NITRO": "NITRO", "BOMB": "BOMBE", "SLAM": "ÉCRASEMENT", "DASH": "SPRINT", "BITE": "MORSURE",
     "ROAR": "RUGISSEMENT",
     "That toy is Dimmed: calm it down first": "Ce jouet est assombri : calme-le d'abord",
-    "This toy won't wake for you... yet": "Ce jouet ne se réveillera pas pour toi... pas encore",
+    "This toy is still fast asleep. Follow the story: it will wake when it's needed": "Ce jouet dort encore à poings fermés. Suis l'histoire : il se réveillera quand on aura besoin de lui",
     "Only a trooper fits": "Seul un soldat peut passer",
 }
 

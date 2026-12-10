@@ -1,6 +1,6 @@
 {
 	"id": "ix_ch_hall_climb",
-	"chapter": 2,
+	"chapter": 7,
 	"room": "hallway",
 	"auto": "chapter",
 	"challenge": true,
@@ -12,8 +12,8 @@
 	},
 	"title": "The Cabinet Ascent",
 	"title_fr": "L'ascension du buffet",
-	"desc": "Shoe rack, radiator, the top of the hall cabinet and the STORAGE box. Lumen's shelf, climbed for fun.",
-	"desc_fr": "Le range-chaussures, le radiateur, le haut du buffet de l'entrée et la boîte RANGEMENT. L'étagère de Lumen, escaladée pour le plaisir.",
+	"desc": "Shoe rack, radiator, the top of the hall cabinet and the STORAGE box. Lumen's old shelf, climbed for fun now that she's home.",
+	"desc_fr": "Le range-chaussures, le radiateur, le haut du buffet de l'entrée et la boîte RANGEMENT. L'ancienne étagère de Lumen, escaladée pour le plaisir maintenant qu'elle est rentrée.",
 	"start": "hallway.ixc_hclimb_1",
 	"spots": [
 		{
@@ -119,7 +119,7 @@
 			]
 		}
 	},
-	"after": "c2_hall",
+	"after": "c7_key",
 	"toys": [
 		{
 			"id": "ix_free_hall_climb",
