@@ -1,0 +1,122 @@
+{
+	"id": "ix_gobble_water",
+	"chapter": 3,
+	"room": "bathroom",
+	"auto": "chapter",
+	"after": "c3_tide",
+	"title": "Gobble and the Bath",
+	"title_fr": "Gobble et le bain",
+	"desc": "Gobble is a dinosaur. Dinosaurs, he has heard, lived near swamps. Gobble has never been near anything wetter than a dribble.",
+	"desc_fr": "Gobble est un dinosaure. Les dinosaures, il paraît, vivaient près des marais. Gobble n'a jamais rien approché de plus mouillé qu'une goutte de bave.",
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "gobble",
+			"radius": 10,
+			"text": "Gobble is staring at the bath",
+			"text_fr": "Gobble fixe la baignoire",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_gw_start",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "possess",
+			"kind": "dino",
+			"toy": "gobble",
+			"text": "Ride Gobble",
+			"text_fr": "Prends le contrôle de Gobble"
+		},
+		{
+			"type": "goto",
+			"kind": "dino",
+			"marker": "bathroom.tub_rim",
+			"radius": 10,
+			"text": "Up to the rim of the bath",
+			"text_fr": "Monte sur le bord de la baignoire",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_gw_rim",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"kind": "dino",
+			"marker": "bathroom.bath_water",
+			"radius": 12,
+			"text": "One foot in. Just one",
+			"text_fr": "Un pied dedans. Un seul",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_gw_in",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Let him paddle",
+			"text_fr": "Laisse-le barboter"
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_bath_dino"
+		}
+	],
+	"dialogue": {
+		"ix_gw_start": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "Pip. Swamps. Dinosaurs lived in swamps. It's on the box I came in. I've never been in one. What if I'm the only dinosaur who doesn't like swamps?",
+					"fr": "Pip. Les marais. Les dinosaures vivaient dans les marais. C'est écrit sur ma boîte. Je n'y suis jamais allé. Et si j'étais le seul dinosaure qui n'aime pas les marais ?"
+				},
+				{
+					"who": "corkbeard",
+					"en": "Arr. Only one way to find out, lad. Over the side.",
+					"fr": "Arr. Il n'y a qu'un moyen de savoir, mon gars. Par-dessus bord."
+				}
+			]
+		},
+		"ix_gw_rim": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "It's very big from up here. And very wet. It's wet all the way down.",
+					"fr": "C'est très grand, vu d'ici. Et très mouillé. C'est mouillé jusqu'en bas."
+				}
+			]
+		},
+		"ix_gw_in": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "gobble",
+					"en": "...Oh. Oh! It's warm! Nobody told me swamps were warm!",
+					"fr": "... Oh. Oh ! C'est chaud ! Personne ne m'avait dit que les marais étaient chauds !"
+				},
+				{
+					"who": "corkbeard",
+					"en": "That's a bath, lad, not a swamp. But a dinosaur who likes a bath is still a dinosaur. Arr.",
+					"fr": "C'est un bain, mon gars, pas un marais. Mais un dinosaure qui aime le bain reste un dinosaure. Arr."
+				},
+				{
+					"who": "gobble",
+					"en": "I'm going to tell everyone. I'm a bath dinosaur. The first one. Probably the best one.",
+					"fr": "Je vais le dire à tout le monde. Je suis un dinosaure de bain. Le premier. Sûrement le meilleur."
+				}
+			]
+		}
+	}
+}

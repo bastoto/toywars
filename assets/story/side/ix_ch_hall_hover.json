@@ -1,0 +1,101 @@
+{
+	"id": "ix_ch_hall_hover",
+	"chapter": 2,
+	"room": "hallway",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 34,
+		"silver": 46,
+		"bronze": 65,
+		"unit": "seconds"
+	},
+	"title": "Hover Practice",
+	"title_fr": "Entraînement au vol stationnaire",
+	"desc": "Seven's jets work again. He would like to test them on the highest things in the hall, in order.",
+	"desc_fr": "Les réacteurs de Sept remarchent. Il aimerait les tester sur les choses les plus hautes du couloir, dans l'ordre.",
+	"start": "hallway.ixc_hover_1",
+	"objectives": [
+		{
+			"type": "goto",
+			"marker": "hallway.ixc_hover_1",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
+			"type": "possess",
+			"kind": "robot",
+			"text": "Ride Seven",
+			"text_fr": "Prends le contrôle de Sept",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_hall_hover_intro",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "race",
+			"time": 85,
+			"radius": 9,
+			"checkpoints": [
+				"hallway.ixc_hover_1",
+				"hallway.ixc_hover_2",
+				"hallway.ixc_hover_3",
+				"hallway.ixc_hover_4",
+				"hallway.ixc_hover_5"
+			],
+			"text": "Hover: the phone table, over the rug, the radiator, the top of the cabinet",
+			"text_fr": "Vol stationnaire : la table du téléphone, au-dessus du tapis, le radiateur, le haut du buffet",
+			"fail": "Too slow! Back to the start.",
+			"fail_fr": "Trop lent ! Retour au départ.",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_hall_hover_done",
+					"scene": true
+				}
+			],
+			"kind": "robot"
+		}
+	],
+	"dialogue": {
+		"ix_ch_hall_hover_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Jet test. Five points, rising. If I land on the cabinet I will have been higher than the cat. A first.",
+					"fr": "Test des réacteurs. Cinq points, en montant. Si j'atterris sur le buffet, j'aurai été plus haut que le chat. Une première."
+				}
+			]
+		},
+		"ix_ch_hall_hover_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Higher than the cat. I have noted the date. I would like it noted by others too.",
+					"fr": "Plus haut que le chat. J'ai noté la date. J'aimerais que d'autres la notent aussi."
+				}
+			]
+		}
+	},
+	"after": "c2_seven",
+	"toys": [
+		{
+			"id": "ix_free_hall_hover",
+			"type": "robot",
+			"name": "Seven",
+			"marker": "hallway.ixc_hover_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
+}

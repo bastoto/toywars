@@ -194,10 +194,18 @@ d5["c5_vigil_talk"]["lines"] += [
 ]
 # Lumen is "she" everywhere else in the story (ch.6, ch.7, the bedroom): same here
 mt = d5["c5_moon_talk"]["lines"]
-mt[1]["en"], mt[1]["fr"] = "There. The real moon. Every night Lumen turns her face to this window.", "Là. La vraie lune. Chaque nuit, Lumen tourne son visage vers cette fenêtre."
+mt[1]["who"], mt[1]["en"], mt[1]["fr"] = "pip", "He's pointing at the window. The real moon. Every night, Lumen turns her face to it.", "Il montre la fenêtre. La vraie lune. Chaque nuit, Lumen tourne son visage vers elle."
 mt[2]["en"], mt[2]["fr"] = "She's not angry. She's... homesick? For something she never had.", "Elle n'est pas en colère. Elle a... le mal du pays ? De quelque chose qu'elle n'a jamais eu."
-mt[3]["en"], mt[3]["fr"] = "She was made to be a moon for one little girl. Nobody finished telling her how.", "Elle a été faite pour être la lune d'une petite fille. Personne n'a fini de lui expliquer comment."
+mt[3]["who"], mt[3]["en"], mt[3]["fr"] = "hush", "...", "..."  # Hush keeps silent until the end of the chapter (his line moved to c5_hush_speaks)
 mt[4]["en"], mt[4]["fr"] = "Then maybe we don't fight her. Maybe we finish the job.", "Alors on ne la combat peut-être pas. On finit peut-être le travail."
+
+# Hush stays silent until the end of the chapter: one word ("Cat."), then nods
+ci = d5["c5_cat_intro"]["lines"]
+ci[2]["en"], ci[2]["fr"] = "...", "..."
+ci.append(L("pip", "He nodded. Very slowly. Right: cat is enough.", "Il a hoché la tête. Très lentement. D'accord : chat, ça suffit."))
+cd = d5["c5_cat_done"]["lines"]
+cd[1]["en"], cd[1]["fr"] = "...", "..."
+cd.append(L("pip", "Hush is giving me a thumbs up. Beneath a cat's notice: best place to be.", "Chut me fait un pouce levé. Indignes de l'attention d'un chat : la meilleure place qui soit."))
 
 d5.update({
     "c5_lesson1": {"mode": "scene", "lines": [
@@ -212,7 +220,7 @@ d5.update({
         L("pip", "Kitchen light's on. Sam forgot it. Hush is pointing at the switch, then at me, then at the switch.", "La lumière de la cuisine est allumée. Sam l'a oubliée. Chut montre l'interrupteur, puis moi, puis l'interrupteur."),
         L("pip", "Lesson two: you don't wait for the dark. You make it.", "Deuxième leçon : on n'attend pas le noir. On le fabrique.")]},
     "c5_kdark": {"mode": "radio", "lines": [
-        L("pip", "Click. Just the fridge hum and the blue clock on the oven. And two shapes by the table, glowing cold. They didn't notice the light go. They're looking for light, not for us.", "Clic. Juste le ronron du frigo et l'horloge bleue du four. Et deux formes près de la table, qui brillent froid. Ils n'ont pas remarqué la lumière s'éteindre. Ils cherchent de la lumière, pas nous.")]},
+        L("pip", "Click. Fridge hum. Blue oven clock. Two shapes by the table, glowing cold. They didn't see the light go. They hunt light, not us.", "Clic. Le ronron du frigo. L'horloge bleue du four. Deux formes près de la table, qui brillent froid. Ils n'ont pas vu la lumière s'éteindre. Ils chassent la lumière, pas nous.")]},
     "c5_drum": {"mode": "scene", "lines": [
         L("pip", "The washing machine. Round and round. And in the glass... a paw. A brown ear. A face going past, every turn.", "La machine à laver. Elle tourne et tourne. Et dans le hublot... une patte. Une oreille marron. Un visage qui passe, à chaque tour."),
         L("pip", "Bramble. BRAMBLE! It's me! I'm here!", "Bramble. BRAMBLE ! C'est moi ! Je suis là !"),
@@ -242,11 +250,11 @@ d5.update({
         L("pip", "Hush is pointing at the top cupboard. Then at Bramble. Then at his own heart. That's a lot of pointing.", "Chut montre le placard du haut. Puis Bramble. Puis son propre cœur. Ça fait beaucoup de choses montrées.")]},
     "c5_jar_story": {"mode": "scene", "lines": [
         L("pip", "Behind the flour: an old jam jar. A little torch taped inside, with brown tape. A paper moon glued on the glass.", "Derrière la farine : un vieux pot de confiture. Une petite lampe de poche scotchée dedans, avec du scotch marron. Une lune en papier collée sur le verre."),
-        L("bramble", "Mmm. I know that jar. That's the first moon. Before Lumen. Grandpa made it for Inès the night of the storm, from the pantry, in five minutes, because she was crying.", "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen. Papi l'a faite pour Inès la nuit de l'orage, avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."),
-        L("bramble", "It worked so well he went out the next week and bought a real one. A brass moon with a winding key.", "Ça a si bien marché qu'il est allé en acheter une vraie la semaine d'après. Une lune en laiton avec une clé à remonter."),
+        L("bramble", "Mmm. I know that jar. That's the first moon. Before Lumen. The first night Inès was scared of the dark, Grandpa made it from the pantry in five minutes, because she was crying.", "Mmm. Je connais ce pot. C'est la première lune. Avant Lumen. La première nuit où Inès a eu peur du noir, Papi l'a faite avec ce qu'il y avait dans le placard, en cinq minutes, parce qu'elle pleurait."),
+        L("bramble", "It worked. So that week he sat at his workbench every night and built a real one. Brass, with a winding key. She had it in time for the big storm.", "Ça a marché. Alors, cette semaine-là, il s'est mis à son établi tous les soirs et il en a fabriqué une vraie. En laiton, avec une clé à remonter. Elle l'a eue à temps pour le grand orage."),
         L("pip", "Lumen.", "Lumen."),
         L("hush", "...Kept.", "... Gardé."),
-        L("bramble", "Nobody throws anything away in this family, Pip. Not jars, not lamps, not bears who smell of soap. Mmm. Hush keeps this one safe. I think he's been waiting for someone to show it to.", "Dans cette famille, on ne jette rien, Pip. Ni les pots, ni les lampes, ni les ours qui sentent le savon. Mmm. Chut garde celui-là en sécurité. Je crois qu'il attendait quelqu'un à qui le montrer.")]},
+        L("bramble", "In this family things don't get thrown away, Pip. They get put up high. Jars, lamps, bears who smell of soap. Mmm. Hush keeps this one safe. I think he was waiting for someone to show it to.", "Dans cette famille, on ne jette rien, Pip. On range en hauteur. Les pots, les lampes, les ours qui sentent le savon. Mmm. Chut garde celui-là. Je crois qu'il attendait quelqu'un à qui le montrer.")]},
     "c5_shiver": {"mode": "radio", "lines": [
         L("bramble", "Sorry. My teeth are chattering. I don't have teeth. Something's chattering.", "Pardon. Je claque des dents. Je n'ai pas de dents. Quelque chose claque.")]},
     "c5_oven": {"mode": "scene", "lines": [
@@ -256,7 +264,7 @@ d5.update({
         L("bramble", "Worth it. Go. I'll stay in the warm and pretend to be a tea towel.", "Ça valait le coup. Va. Je reste au chaud et je fais semblant d'être un torchon.")]},
     "c5_lesson3": {"mode": "radio", "lines": [
         L("hush", "...", "..."),
-        L("pip", "He's pointing down. Low. Under the table, along the skirting, to the cat flap. Lesson three: grown-ups look at eye height. Dimmed look at the light. Nobody looks at the floor.", "Il montre le bas. Au ras du sol. Sous la table, le long de la plinthe, jusqu'à la chatière. Troisième leçon : les grands regardent à hauteur d'yeux. Les assombris regardent la lumière. Personne ne regarde par terre.")]},
+        L("pip", "He's pointing down. Under the table, along the skirting, to the cat flap. Lesson three: grown-ups look at eye height. Dimmed look at the light. Nobody looks at the floor.", "Il montre le bas. Sous la table, le long de la plinthe, jusqu'à la chatière. Troisième leçon : les grands regardent à hauteur d'yeux, les assombris regardent la lumière. Personne ne regarde par terre.")]},
     "c5_lesson4": {"mode": "radio", "lines": [
         L("pip", "Bramble's warm. The fire's going. And the big lamp is still on by the sofa, like a lighthouse saying 'toys here'.", "Bramble a chaud. Le feu brûle. Et la grande lampe est encore allumée près du canapé, comme un phare qui dirait « des jouets ici »."),
         L("hush", "...", "..."),
@@ -264,8 +272,7 @@ d5.update({
     "c5_lamp_off": {"mode": "radio", "lines": [
         L("bramble", "There. Just the embers. That's how this room looked when Grandpa sat up with Inès when she had chickenpox. Orange, and quiet. Mmm.", "Voilà. Juste les braises. C'est comme ça qu'était cette pièce quand Papi veillait Inès qui avait la varicelle. Orange, et calme. Mmm.")]},
     "c5_lesson5": {"mode": "scene", "lines": [
-        L("hush", "Cat.", "Chat."),
-        L("pip", "Again. On the rug. Between us and the window.", "Encore. Sur le tapis. Entre nous et la fenêtre."),
+        L("pip", "Biscotte. On the rug again, right between us and the window.", "Biscotte. Encore sur le tapis, pile entre nous et la fenêtre."),
         L("hush", "...", "..."),
         L("pip", "He's miming a fish. Swimming. Then pointing at the TV. Lesson five: don't fight what's bigger. Give it something it loves more than you.", "Il mime un poisson. Qui nage. Puis il montre la télé. Cinquième leçon : on ne combat pas ce qui est plus gros. On lui donne quelque chose qu'il aime plus que toi.")]},
     "c5_fish": {"mode": "radio", "lines": [
@@ -275,9 +282,10 @@ d5.update({
         L("pip", "Hush. Last lesson?", "Chut. Dernière leçon ?")]},
     "c5_hush_speaks": {"mode": "scene", "lines": [
         L("hush", "...Good.", "... Bien."),
-        L("pip", "You talked! Twice in one night!", "Tu as parlé ! Deux fois dans la même nuit !"),
+        L("pip", "Whole sentences! You've been saving those.", "Des phrases entières ! Tu les gardais en réserve."),
         L("hush", "Noa got me from a cracker. A Christmas cracker. She said ninjas don't talk, so I didn't. For four years.", "Noa m'a eu dans une papillote. Une papillote de Noël. Elle a dit que les ninjas ne parlent pas, alors je n'ai pas parlé. Pendant quatre ans."),
         L("hush", "The last lesson is this: the dark is not where you hide. It's where you keep watch. For the ones asleep.", "La dernière leçon, c'est celle-ci : le noir n'est pas l'endroit où on se cache. C'est l'endroit où on veille. Pour ceux qui dorment."),
+        L("hush", "And Lumen... she was made to be a moon for one little girl. Nobody finished telling her how. Finish it, Pip.", "Et Lumen... elle a été faite pour être la lune d'une petite fille. Personne n'a fini de lui expliquer comment. Finis-le, Pip."),
         L("bramble", "Four years and he saved his best line for you, Pip. Mmm.", "Quatre ans, et il a gardé sa meilleure phrase pour toi, Pip. Mmm.")]},
 })
 # the hint now plays once the kitchen patrol is behind you
@@ -287,5 +295,11 @@ d5["c5_vent_hint"]["mode"] = "radio"
 c5["on_interact"] = {k: v for k, v in c5.get("on_interact", {}).items() if k != "kitchen.cupboard_4"}
 c5["quests"] = [Q[q["id"]] for q in c5["quests"]]
 save(os.path.join(CH, "ch5.json"), c5)
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(__file__))
+from dlg_util import keep_splits, split_long
+if os.path.exists(os.path.join(DLG, "ch5.json")):
+    keep_splits(d5, load(os.path.join(DLG, "ch5.json")))
+split_long(d5)
 save(os.path.join(DLG, "ch5.json"), d5)
 print("ch5 objectives", sum(len(q["objectives"]) for q in c5["quests"]))

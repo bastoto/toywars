@@ -1,0 +1,158 @@
+{
+	"id": "ix_bedtime_books",
+	"chapter": 1,
+	"room": "bedroom",
+	"auto": "chapter",
+	"after": "c1_camp",
+	"title": "Three Old Books",
+	"title_fr": "Trois vieux livres",
+	"desc": "Bramble says every book on Noa's bottom shelves was read to her once. Three of them were read a hundred times.",
+	"desc_fr": "Bramble dit que chaque livre des étagères du bas a été lu à Noa au moins une fois. Trois d'entre eux, cent fois.",
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "bedroom.book_7",
+			"patch": {
+				"pulled": false,
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "bedroom.book_9",
+			"patch": {
+				"pulled": false,
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "bedroom.book_10",
+			"patch": {
+				"pulled": false,
+				"open": false
+			}
+		}
+	],
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "bramble",
+			"radius": 10,
+			"text": "Bramble wants to show you Noa's shelf",
+			"text_fr": "Bramble veut te montrer l'étagère de Noa",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_bb_start",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "interact",
+			"target": "bedroom.book_7",
+			"verb": "pull",
+			"text": "The one with the torn spine",
+			"text_fr": "Celui au dos déchiré",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_bb_one",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "interact",
+			"target": "bedroom.book_9",
+			"verb": "pull",
+			"text": "The one that smells of jam",
+			"text_fr": "Celui qui sent la confiture",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_bb_two",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "interact",
+			"target": "bedroom.book_10",
+			"verb": "pull",
+			"text": "The one with her name in it, twice",
+			"text_fr": "Celui avec son nom dedans, deux fois",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_bb_three",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_books"
+		}
+	],
+	"dialogue": {
+		"ix_bb_start": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Mmm. Every night, Pip. I sat on the pillow and listened. Three of these I know by heart. I can't read. I just know them.",
+					"fr": "Mmm. Tous les soirs, Pip. J'étais assis sur l'oreiller et j'écoutais. Trois de ces livres, je les connais par cœur. Je ne sais pas lire. Je les connais, c'est tout."
+				}
+			]
+		},
+		"ix_bb_one": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "'The Hedgehog Who Hated Hats.' Sam does all the voices. The hedgehog sounds like a man with a cold. Noa laughs at the same page every time. Page nine.",
+					"fr": "« Le hérisson qui détestait les chapeaux. » Sam fait toutes les voix. Le hérisson a la voix d'un monsieur enrhumé. Noa rit à la même page chaque fois. Page neuf."
+				}
+			]
+		},
+		"ix_bb_two": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "'Twelve Tiny Trains.' Inès reads that one fast, because Noa counts the trains and gets cross if one is skipped. She was three. She is still cross about train seven.",
+					"fr": "« Douze petits trains. » Inès le lit vite, parce que Noa compte les trains et se fâche si on en saute un. Elle avait trois ans. Elle est encore fâchée pour le train numéro sept."
+				}
+			]
+		},
+		"ix_bb_three": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "This one has 'NOA' on the first page, in crayon. And again on the last page, smaller, in pencil. Neater.",
+					"fr": "Celui-ci a « NOA » sur la première page, au crayon de couleur. Et encore sur la dernière, plus petit, au crayon gris. Plus soigné."
+				},
+				{
+					"who": "bramble",
+					"en": "She wrote the first one at four, the second at seven. Mmm. Same book, same girl, three years apart. That's what books are for, I think. Measuring.",
+					"fr": "Elle a écrit le premier à quatre ans, le deuxième à sept. Mmm. Même livre, même fille, trois ans plus tard. C'est à ça que servent les livres, je crois. À mesurer."
+				},
+				{
+					"who": "pip",
+					"en": "Sir. ...What do toys measure with?",
+					"fr": "Chef. ... Et les jouets, ils mesurent avec quoi ?"
+				},
+				{
+					"who": "bramble",
+					"en": "With her. How tall she's grown since the last time she hugged you. Mmm.",
+					"fr": "Avec elle. De combien elle a grandi depuis la dernière fois qu'elle t'a serré. Mmm."
+				}
+			]
+		}
+	}
+}

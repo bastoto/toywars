@@ -354,8 +354,8 @@
 		"lines": [
 			{
 				"who": "brick",
-				"en": "Tank coming through the west side! I've got it. Nobody touches the cake on my watch.",
-				"fr": "Un char arrive par l'ouest ! Je m'en occupe. Personne ne touche au gâteau quand je monte la garde."
+				"en": "Another one coming through the west side! I've got it. Nobody touches the cake on my watch.",
+				"fr": "Un autre arrive par l'ouest ! Je m'en occupe. Personne ne touche au gâteau quand je monte la garde."
 			}
 		]
 	},
@@ -909,8 +909,8 @@
 			},
 			{
 				"who": "brick",
-				"en": "Jules. Grandpa. He was a night guard at the station for thirty years. He'd tell me: 'Somebody stays up, so everybody else can sleep.' I liked that job.",
-				"fr": "Jules. Papi. Il a été gardien de nuit à la gare pendant trente ans. Il me disait : « Quelqu'un veille, pour que tout le monde puisse dormir. » J'aimais bien ce travail."
+				"en": "Jules. Grandpa. A watchmaker. He worked at night, when the house was quiet and only the clocks were talking. He'd tell me: 'Somebody stays up, so everybody else can sleep.' I liked his job.",
+				"fr": "Jules. Papi. Horloger. Il travaillait la nuit, quand la maison dormait et que seules les horloges parlaient. Il me disait : « Quelqu'un veille, pour que tout le monde puisse dormir. » J'aimais bien son métier."
 			}
 		]
 	},
@@ -919,13 +919,13 @@
 		"lines": [
 			{
 				"who": "skylark",
-				"en": "A knight behind them! It's walking like Wobble, all clanky. Somebody dimmed a knight!",
-				"fr": "Un chevalier derrière eux ! Il marche comme Bancal, tout cliquetant. Quelqu'un a assombri un chevalier !"
+				"en": "Two more behind them! Big ones, slow, all cold fur. Somebody dimmed the bears from the bottom of the toy box!",
+				"fr": "Deux autres derrière eux ! Des gros, lents, tout en fourrure froide. Quelqu'un a assombri les ours du fond du coffre !"
 			},
 			{
 				"who": "wobble",
-				"en": "Then he deserves a proper fight. Hit him on the shield, Brick: he will understand.",
-				"fr": "Alors il mérite un vrai combat. Frappe sur le bouclier, Brique : il comprendra."
+				"en": "Then go gently, Brick. A cold bear is still a bear. Bump them home.",
+				"fr": "Alors doucement, Brique. Un ours froid reste un ours. Ramène-les chez eux d'un petit coup."
 			}
 		]
 	},

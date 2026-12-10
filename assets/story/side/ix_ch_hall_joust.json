@@ -17,6 +17,13 @@
 	"start": "hallway.from_bedroom",
 	"objectives": [
 		{
+			"type": "goto",
+			"marker": "hallway.from_bedroom",
+			"radius": 10,
+			"text": "Go to the start",
+			"text_fr": "Va au départ"
+		},
+		{
 			"type": "possess",
 			"kind": "knight",
 			"text": "Ride Sir Wobblesworth",

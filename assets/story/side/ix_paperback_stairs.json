@@ -1,0 +1,116 @@
+{
+	"id": "ix_paperback_stairs",
+	"chapter": 2,
+	"room": "hallway",
+	"auto": "chapter",
+	"after": "c2_seven",
+	"title": "The Paperback Staircase",
+	"title_fr": "L'escalier de poche",
+	"desc": "The spiral stairs up the hall cabinet are made of detective novels glued together. Seven wants to read the titles. All of them.",
+	"desc_fr": "L'escalier en colimaçon du buffet est fait de romans policiers collés ensemble. Sept veut lire les titres. Tous.",
+	"toys": [
+		{
+			"id": "ix_stairs_seven",
+			"type": "robot",
+			"name": "Seven",
+			"marker": "hallway.stairs_base",
+			"offset": [
+				6,
+				0,
+				6
+			]
+		}
+	],
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "robot",
+			"toy": "ix_stairs_seven",
+			"text": "Seven is waiting at the foot of the stairs. Ride him",
+			"text_fr": "Sept attend au pied de l'escalier. Prends son contrôle"
+		},
+		{
+			"type": "goto",
+			"kind": "robot",
+			"marker": "hallway.stairs_base",
+			"radius": 10,
+			"text": "The bottom step",
+			"text_fr": "La première marche",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ps_start",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"kind": "robot",
+			"marker": "hallway.stairs_top",
+			"radius": 10,
+			"text": "Hover up, step by step, reading",
+			"text_fr": "Monte en vol stationnaire, marche par marche, en lisant",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ps_top",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Hop off Seven",
+			"text_fr": "Descends de Sept"
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_stairs"
+		}
+	],
+	"dialogue": {
+		"ix_ps_start": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Step one: 'Murder at the Lighthouse'. Step two: 'Murder on the Night Ferry'. Step three: 'Murder, Probably'. I see a pattern.",
+					"fr": "Marche un : « Meurtre au phare ». Marche deux : « Meurtre sur le ferry de nuit ». Marche trois : « Meurtre, sans doute ». Je vois un motif."
+				}
+			]
+		},
+		"ix_ps_top": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "seven",
+					"en": "Forty-one steps. Forty-one detective novels. Every one has a pencil tick on the last page and a date. The last date is three years ago.",
+					"fr": "Quarante et une marches. Quarante et un romans policiers. Chacun a une petite coche au crayon sur la dernière page, et une date. La dernière date, c'est il y a trois ans."
+				},
+				{
+					"who": "pip",
+					"en": "Grandpa's?",
+					"fr": "Ceux de Papi ?"
+				},
+				{
+					"who": "seven",
+					"en": "He read them, then he glued them into stairs so Noa could reach the top shelf.",
+					"fr": "Il les a lus, puis il les a collés en escalier pour que Noa puisse atteindre l'étagère du haut."
+				},
+				{
+					"who": "seven",
+					"en": "He turned his favourite things into a way up. I would like to do that one day. I do not know how yet.",
+					"fr": "Il a transformé ce qu'il aimait en un moyen de monter. J'aimerais faire ça un jour. Je ne sais pas encore comment."
+				},
+				{
+					"who": "pip",
+					"en": "You counted the steps for me. That's a start.",
+					"fr": "Tu as compté les marches pour moi. C'est un début."
+				}
+			]
+		}
+	}
+}

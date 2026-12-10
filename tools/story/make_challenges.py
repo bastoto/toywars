@@ -67,8 +67,20 @@ def medals(names, kind, overhead=0.0):
     return {"gold": gold, "silver": silver, "bronze": bronze, "unit": "seconds"}, math.ceil(bronze * 1.3)
 
 
+import sys as _sys
+_sys.path.insert(0, os.path.dirname(__file__))
+from dlg_util import keep_splits, split_long
+
+
 def write(q):
-    with open(os.path.join(SIDE, q["id"] + ".json"), "w", encoding="utf-8", newline="\n") as f:
+    p = os.path.join(SIDE, q["id"] + ".json")
+    if "dialogue" in q:
+        # the story lane's line splits survive a rebuild; lines still too long for the box are split
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                keep_splits(q["dialogue"], json.load(f).get("dialogue", {}))
+        split_long(q["dialogue"])
+    with open(p, "w", encoding="utf-8", newline="\n") as f:
         json.dump(q, f, ensure_ascii=False, indent="\t")
         f.write("\n")
 
@@ -285,6 +297,9 @@ table.append(challenge("ix_ch_hall_joust", 7, "hallway", "", "knight", RIDE["kni
 # (-47, 70, -24.5)). The old StoryMarkers climb_1..4 sat outside the apartment's hallway.
 # where ch.7 sets Lumen down on the cabinet top for the winding (its key faces the player at cabinet_top)
 markers.setdefault("hallway", {})["ixc_lumen_wind"] = [-59.0, 83.0, -24.5, -90.0]   # on the STORAGE box, key facing Pip
+# ch.7's fights on the cabinet top: stand in front of the STORAGE box facing out over the hall (the plain
+# cabinet_top marker faced the box from a step away: the camera saw only cardboard)
+markers["hallway"]["ixc_cab_watch"] = [-44.0, 70.0, -24.5, 90.0]
 # the epilogue: Lumen home again, on the floor by the head of Noa's bed, beside the moon socket
 # (bedroom.night_light, on the wall at (-60, 9, 54.8)), facing into the room
 # ch.6 Skylark's scouting flight: round the living room's high points to the top of the bookcase (living-local)
@@ -296,6 +311,48 @@ markers.setdefault("living_room", {})["ixc_siege"] = [26.0, 0.0, 12.0, -90.0]
 markers.setdefault("bedroom", {})["ixc_lantern_home"] = [-53.0, 19.5, 30.0, 143.0]   # on Noa's bed, by the pillow
 markers["bedroom"]["ixc_pip_desk"] = [30.0, 28.6, -33.0, 180.0]   # Pip on the front of Noa's desk, facing the room
 course("hallway", "c7climb", [(-22, 32, -12), (8, 44, 4), (-20, 56, 12), (-40, 64, -4)])
+
+# --- milestone Q: four more courses (Seven's hover, Brick's rally, Coco's sofa walk, Gobble's stomp) ----------
+cps = course("hallway", "hover", [(40, 0.5, -4), (36, 26, 26), (0, 30, 0), (-8, 24, -29.5), (-46, 70, -24.5)])
+table.append(challenge("ix_ch_hall_hover", 2, "hallway", "c2_seven", "robot", RIDE["robot"],
+    "Hover Practice", "Entraînement au vol stationnaire", "Seven's jets work again. He would like to test them on the highest things in the hall, in order.",
+    "Les réacteurs de Sept remarchent. Il aimerait les tester sur les choses les plus hautes du couloir, dans l'ordre.",
+    cps, "Hover: the phone table, over the rug, the radiator, the top of the cabinet", "Vol stationnaire : la table du téléphone, au-dessus du tapis, le radiateur, le haut du buffet",
+    [L("seven", "Jet test. Five points, rising. If I land on the cabinet I will have been higher than the cat. A first.", "Test des réacteurs. Cinq points, en montant. Si j'atterris sur le buffet, j'aurai été plus haut que le chat. Une première.")],
+    [L("seven", "Higher than the cat. I have noted the date. I would like it noted by others too.", "Plus haut que le chat. J'ai noté la date. J'aimerais que d'autres la notent aussi.")], radius=9, overhead=8))
+cps = course("living_room", "rally", [(50, 0.5, 50), (60, 0.5, 0), (30, 0.5, -40), (-40, 0.5, -40), (-70, 0.5, 10), (0, 0.5, 40), (50, 0.5, 50)])
+table.append(challenge("ix_ch_liv_rally", 4, "living_room", "c4_brick", "tank", RIDE["tank"],
+    "Brick's Rally", "Le rallye de Brique", "Brick has decided tanks can race. Round the rug, past the piano, along the hearth. He has not decided how to turn.",
+    "Brique a décidé que les chars pouvaient faire la course. Autour du tapis, devant le piano, le long de la cheminée. Il n'a pas encore décidé comment tourner.",
+    cps, "Round the living room: rug, piano, hearth, and back", "Le tour du salon : le tapis, le piano, la cheminée, et retour",
+    [L("brick", "A rally. In a tank. Nobody's ever done it because nobody's ever been brave enough. Or silly enough. Engines on.", "Un rallye. En char. Personne ne l'a jamais fait parce que personne n'a jamais été assez courageux. Ou assez bête. Moteurs.")],
+    [L("brick", "Hmph. Corners are overrated. ...Again. I'll take the inside line this time.", "Hmph. Les virages, c'est surfait. ... Encore. Cette fois, je prends la corde.")], radius=11, overhead=6))
+cps = course("living_room", "sofawalk", [(50, 0.5, 50), (-50, 16, -8), (-30, 16, -8), (0, 16.3, -8), (30, 0.5, 20)])
+table.append(challenge("ix_ch_liv_sofa_walk", 4, "living_room", "c4_tv", "doll", RIDE["doll"],
+    "The Cushion Runway", "Le podium des coussins", "Coco's new runway: along the sofa cushions, a leap to the coffee table, and a bow on the rug.",
+    "Le nouveau podium de Coco : le long des coussins du canapé, un saut jusqu'à la table basse, et une révérence sur le tapis.",
+    cps, "Along the sofa, leap to the coffee table, bow on the rug", "Le long du canapé, saut jusqu'à la table basse, révérence sur le tapis",
+    [L("coco", "Cushions are the hardest runway, darling. They sink. You keep walking as if they didn't.", "Les coussins, c'est le podium le plus dur, mon chou. Ils s'enfoncent. Tu marches comme si de rien n'était.")],
+    [L("coco", "And the bow! Perfect. Nobody saw the wobble on the second cushion. I saw it. Nobody else.", "Et la révérence ! Parfait. Personne n'a vu le vacillement sur le deuxième coussin. Moi, je l'ai vu. Personne d'autre.")], radius=8, overhead=6))
+# Gobble's stomp: three practice dummies on the kitchen floor
+st = course("kitchen", "stomp", [(30, 0, -10), (-30, 0, 10), (10, 0, -30), (20, 0.5, 40)])
+smed = {"gold": 22, "silver": 30, "bronze": 44, "unit": "seconds"}
+objs = [{"type": "possess", "kind": "dino", "text": RIDE["dino"][0], "text_fr": RIDE["dino"][1],
+         "on_done": [{"do": "dialogue", "id": "ix_ch_kit_stomp_intro", "scene": True}]}]
+for i, mk in enumerate(st[:3]):
+    objs.append({"type": "defeat", "tag": "ixc_stomp_%d" % (i + 1),
+                 "on_start": [{"do": "spawn_enemy", "kind": "robot", "marker": mk, "tag": "ixc_stomp_%d" % (i + 1), "name": "Practice dummy", "health": 0.35}],
+                 "text": ["Dummy one: by the fridge", "Dummy two: by the bin", "Dummy three: under the window"][i],
+                 "text_fr": ["Mannequin un : près du frigo", "Mannequin deux : près de la poubelle", "Mannequin trois : sous la fenêtre"][i]})
+objs[-1]["on_done"] = [{"do": "dialogue", "id": "ix_ch_kit_stomp_done", "scene": True}]
+write({"id": "ix_ch_kit_stomp", "chapter": 2, "room": "kitchen", "auto": "chapter", "after": "c2_hall", "challenge": True,
+       "medals": smed, "title": "Gobble's Stomp", "title_fr": "Le piétinement de Gobble",
+       "desc": "Gobble wants to know if he's scary. Three practice dummies on the kitchen floor. Roar first, stomp second.",
+       "desc_fr": "Gobble veut savoir s'il fait peur. Trois mannequins d'entraînement sur le carrelage. D'abord rugir, ensuite piétiner.",
+       "start": st[3], "objectives": objs,
+       "dialogue": {"ix_ch_kit_stomp_intro": {"mode": "scene", "lines": [L("gobble", "Okay. I'm scary. I'm very scary. They're only dummies, so if I'm not scary they won't tell anyone.", "Bon. Je fais peur. Je fais très peur. Ce ne sont que des mannequins, alors si je ne fais pas peur, ils ne le diront à personne.")]},
+                    "ix_ch_kit_stomp_done": {"mode": "scene", "lines": [L("gobble", "I stomped them! All three! ...I said sorry to each one afterwards. Is that allowed?", "Je les ai piétinés ! Tous les trois ! ... Je me suis excusé auprès de chacun après. C'est permis ?")]}}})
+table.append(("ix_ch_kit_stomp", smed))
 
 # --- courses.gd ------------------------------------------------------------------------------------------
 lines = ["extends RefCounted", "## Toy challenge checkpoints, room-local [x, y, z] (generated by tools/story/make_challenges.py: edit there).",
@@ -324,6 +381,11 @@ for cid, _med in table:
     kinds = [o["kind"] for o in q["objectives"] if o.get("type") == "possess" and o.get("kind")]
     if not kinds or not q.get("start"):
         continue
+    # a challenge only starts at its start: riding the same kind of toy for the story elsewhere must not
+    # advance it (and start its race in the director's single race slot)
+    if q["objectives"][0].get("type") == "possess":
+        q["objectives"].insert(0, {"type": "goto", "marker": q["start"], "radius": 10,
+                                   "text": "Go to the start", "text_fr": "Va au départ"})
     q["toys"] = [t for t in q.get("toys", []) if not str(t.get("id", "")).startswith("ix_free_")] + [
         {"id": "ix_free_" + cid[6:], "type": kinds[0], "name": FRIEND.get(kinds[0], kinds[0]), "marker": q["start"],
          "offset": [6, 0, 0], "after": "c7_key"}]

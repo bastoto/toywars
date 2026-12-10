@@ -1,0 +1,136 @@
+{
+	"id": "ix_shadow_puppets",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"after": "c4_skylark",
+	"title": "Shadow Puppets",
+	"title_fr": "Ombres chinoises",
+	"desc": "Noa makes shadow animals on the wall with the big lamp. Skylark wants to make one too: a real plane's shadow, as big as a real plane.",
+	"desc_fr": "Noa fait des ombres d'animaux sur le mur avec la grande lampe. Alouette veut en faire une aussi : l'ombre d'un vrai avion, aussi grande qu'un vrai avion.",
+	"markers": {
+		"living_room.ixq_lampshade": [
+			-38,
+			44,
+			-70
+		]
+	},
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "skylark",
+			"radius": 10,
+			"text": "Skylark has an idea about the lamp",
+			"text_fr": "Alouette a une idée avec la lampe",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_sh_start",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "living_room.curtains",
+			"key": "open",
+			"op": "==",
+			"value": false,
+			"marker": "living_room.window_sill",
+			"text": "Close the curtains: shadows need a dark room",
+			"text_fr": "Ferme les rideaux : les ombres ont besoin d'une pièce sombre",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "living_room.curtains",
+					"patch": {
+						"open": true
+					}
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "living_room.lamp",
+			"key": "on",
+			"op": "==",
+			"value": true,
+			"text": "Switch the big lamp on",
+			"text_fr": "Allume la grande lampe",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "living_room.lamp",
+					"patch": {
+						"on": false
+					}
+				}
+			]
+		},
+		{
+			"type": "possess",
+			"kind": "plane",
+			"toy": "skylark",
+			"text": "Ride Skylark",
+			"text_fr": "Prends le contrôle d'Alouette"
+		},
+		{
+			"type": "goto",
+			"kind": "plane",
+			"marker": "living_room.ixq_lampshade",
+			"radius": 9,
+			"text": "Fly between the lamp and the wall",
+			"text_fr": "Vole entre la lampe et le mur",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_sh_done",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Land",
+			"text_fr": "Atterris"
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_shadows"
+		}
+	],
+	"dialogue": {
+		"ix_sh_start": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "skylark",
+					"en": "Every night Noa makes a rabbit, a dog and a very bad swan on that wall. I want to be a shadow. A big one. As big as a real plane.",
+					"fr": "Tous les soirs, Noa fait un lapin, un chien et un très mauvais cygne sur ce mur. Je veux être une ombre. Une grande. Aussi grande qu'un vrai avion."
+				}
+			]
+		},
+		"ix_sh_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Look at the wall. Wingspan from the bookcase to the door.",
+					"fr": "Regarde le mur. Les ailes vont de la bibliothèque à la porte."
+				},
+				{
+					"who": "skylark",
+					"en": "That's me. That's ME! I'm a jumbo jet! I'm an airliner! I'm... I'm exactly the size I always felt.",
+					"fr": "C'est moi. C'est MOI ! Je suis un gros porteur ! Je suis un avion de ligne ! Je suis... exactement de la taille que je me suis toujours sentie."
+				},
+				{
+					"who": "clash",
+					"en": "Keep still, I'm doing a monkey next to you. ...There. A monkey riding an airliner. Noa would love this.",
+					"fr": "Bouge pas, je fais un singe à côté de toi. ... Voilà. Un singe qui pilote un avion de ligne. Noa adorerait."
+				}
+			]
+		}
+	}
+}

@@ -1,0 +1,195 @@
+{
+	"id": "ix_vacuum_day",
+	"chapter": 4,
+	"room": "living_room",
+	"auto": "chapter",
+	"after": "c4_brick",
+	"title": "Vacuum Day",
+	"title_fr": "Jour d'aspirateur",
+	"desc": "Sam is vacuuming the living room. Brick lost his antenna under the sofa years ago. The vacuum is heading straight for it.",
+	"desc_fr": "Sam passe l'aspirateur dans le salon. Brique a perdu son antenne sous le canapé il y a des années. L'aspirateur fonce droit dessus.",
+	"markers": {
+		"living_room.ixq_vac_1": [
+			-34,
+			0,
+			-30
+		],
+		"living_room.ixq_vac_2": [
+			34,
+			0,
+			-30
+		],
+		"living_room.ixq_vac_3": [
+			34,
+			0,
+			24
+		],
+		"living_room.ixq_vac_4": [
+			-34,
+			0,
+			24
+		],
+		"living_room.ixq_vhide_sofa": [
+			-50,
+			0,
+			-10
+		],
+		"living_room.ixq_vhide_chair": [
+			50,
+			0,
+			10
+		],
+		"living_room.ixq_vhide_piano": [
+			54,
+			0,
+			-58
+		],
+		"living_room.ixq_antenna": [
+			-46,
+			0.5,
+			-4
+		]
+	},
+	"objectives": [
+		{
+			"type": "goto",
+			"toy": "brick",
+			"radius": 10,
+			"text": "Brick is shouting at the vacuum",
+			"text_fr": "Brique crie sur l'aspirateur",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_vd_start",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "evade",
+			"hazard": "ixq_vac",
+			"marker": "living_room.ixq_antenna",
+			"radius": 8,
+			"hides": [
+				"living_room.ixq_vhide_sofa",
+				"living_room.ixq_vhide_chair",
+				"living_room.ixq_vhide_piano"
+			],
+			"hide_radius": 9,
+			"checkpoint": "living_room.door",
+			"text": "Under the sofa before the vacuum gets there: freeze by the sofa, the armchair or the piano when it swings round",
+			"text_fr": "Sous le canapé avant l'aspirateur : fige-toi près du canapé, du fauteuil ou du piano quand il fait demi-tour",
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "ixq_vac",
+					"look": "vacuum",
+					"path": [
+						"living_room.ixq_vac_1",
+						"living_room.ixq_vac_2",
+						"living_room.ixq_vac_3",
+						"living_room.ixq_vac_4"
+					],
+					"speed": 11,
+					"radius": 12,
+					"pause": 2.0
+				}
+			],
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_vd_found",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "evade",
+			"hazard": "ixq_vac",
+			"marker": "living_room.door",
+			"radius": 10,
+			"hides": [
+				"living_room.ixq_vhide_sofa",
+				"living_room.ixq_vhide_chair",
+				"living_room.ixq_vhide_piano"
+			],
+			"hide_radius": 9,
+			"checkpoint": "living_room.ixq_antenna",
+			"text": "Back to Brick with the antenna",
+			"text_fr": "Retour vers Brique avec l'antenne",
+			"on_done": [
+				{
+					"do": "hazard_stop",
+					"id": "ixq_vac"
+				}
+			]
+		},
+		{
+			"type": "goto",
+			"toy": "brick",
+			"radius": 10,
+			"text": "Give Brick his antenna",
+			"text_fr": "Rends son antenne à Brique",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_vd_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_antenna"
+		}
+	],
+	"dialogue": {
+		"ix_vd_start": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "That machine ate my antenna. I heard it go up the tube. I've hated it ever since. It's coming for the sofa, Private. My antenna's still under there. Half of it.",
+					"fr": "Cette machine a mangé mon antenne. Je l'ai entendue monter dans le tuyau. Je la déteste depuis. Elle arrive vers le canapé, soldat. Mon antenne est encore là-dessous. La moitié."
+				},
+				{
+					"who": "pip",
+					"en": "Then I go under first. Hold my helmet.",
+					"fr": "Alors j'y vais en premier. Tiens mon casque."
+				}
+			]
+		},
+		"ix_vd_found": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Got it! Bent, dusty, a hair clip stuck to it. The vacuum's turning... freeze, freeze, freeze.",
+					"fr": "Je l'ai ! Tordue, poussiéreuse, une barrette collée dessus. L'aspirateur fait demi-tour... on se fige, on se fige."
+				}
+			]
+		},
+		"ix_vd_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "brick",
+					"en": "My antenna. ...Bent. Doesn't matter. It points up. A tank with an antenna that points up is a tank that's still listening.",
+					"fr": "Mon antenne. ... Tordue. Ça ne fait rien. Elle pointe vers le haut. Un char avec une antenne qui pointe vers le haut, c'est un char qui écoute encore."
+				},
+				{
+					"who": "brick",
+					"en": "Listening for what, you ask? Her. Coming back to play. Two years I've been listening. Today I heard the vacuum and I thought it was her. Hmph.",
+					"fr": "Écoute quoi, tu demandes ? Elle. Qu'elle revienne jouer. Deux ans que j'écoute. Aujourd'hui, j'ai entendu l'aspirateur et j'ai cru que c'était elle. Hmph."
+				},
+				{
+					"who": "pip",
+					"en": "She'll come, Brick. We'll make sure.",
+					"fr": "Elle viendra, Brique. On s'en occupera."
+				}
+			]
+		}
+	}
+}
