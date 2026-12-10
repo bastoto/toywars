@@ -1216,6 +1216,7 @@ func _run_action(a: Dictionary) -> void:
 			_seen_dialogue[id] = true
 			var blocking := bool(a.get("scene", str(def.get("mode", "scene")) == "scene"))
 			if dialogue:
+				dialogue.set_meta("dialogue_id", id) # tests and tools: which dialogue is on screen
 				dialogue.play(def, blocking)
 				if blocking:
 					busy_begin()
@@ -1376,6 +1377,20 @@ func _run_action(a: Dictionary) -> void:
 			hazard_stop(str(a.get("id", "")))
 		"props":
 			_spawn_props(a)
+		"time_of_day":
+			# light changes mid-chapter (House.set_time_of_day: morning / afternoon / golden / night)
+			var hh := house()
+			if hh and hh.has_method("set_time_of_day"):
+				hh.call("set_time_of_day", str(a.get("value", "afternoon")), str(a.get("room", "")))
+		"fx_burst":
+			var fpos := Vector3.ZERO
+			if a.has("toy") and named_toy(str(a.toy)):
+				fpos = named_toy(str(a.toy)).global_position
+			elif a.has("marker"):
+				fpos = marker_pos(str(a.marker))
+			elif hero_pawn():
+				fpos = hero_pawn().global_position
+			Fx.burst(fpos + Vector3.UP * float(a.get("up", 2.0)), Color(str(a.get("color", "#8ab4ff"))), float(a.get("size", 2.0)))
 		"props_clear":
 			var pr: Variant = _props.get(str(a.get("id", "")))
 			if pr != null and is_instance_valid(pr):

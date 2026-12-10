@@ -231,11 +231,6 @@
 				"who": "lumen_named",
 				"en": "I am sorry, bear. You have so much warmth. I need it more.",
 				"fr": "Je suis désolée, l'ours. Tu as tant de chaleur. J'en ai plus besoin que toi."
-			},
-			{
-				"who": "bramble",
-				"en": "Pip...? It's cold... Pip...",
-				"fr": "Pip... ? Il fait froid... Pip..."
 			}
 		]
 	},
@@ -796,6 +791,16 @@
 				"who": "skylark",
 				"en": "Somebody turned it over. Too sad to look at, maybe. I'll stand it up again.",
 				"fr": "Quelqu'un l'a retournée. Trop triste à regarder, peut-être. Je vais la remettre debout."
+			}
+		]
+	},
+	"c4_lumen_cold": {
+		"mode": "scene",
+		"lines": [
+			{
+				"who": "bramble",
+				"en": "Pip...? It's cold... Pip...",
+				"fr": "Pip... ? Il fait froid... Pip..."
 			}
 		]
 	}
