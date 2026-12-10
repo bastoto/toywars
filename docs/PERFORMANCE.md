@@ -483,3 +483,22 @@ at once; a pawn missing from a snapshot is only removed once every part of that 
 lost part never deletes anybody. The server prints `[net] snapshot N: pawns, bytes in parts` every 10 s.
 nettest, 10 bots: 32 pawns = 2432 B in 3 parts (one 2140-byte packet before); two clients on one server
 both joined and moved.
+
+## Apartment memory while rooms stream (run 7, `house_cycle`)
+
+Private bytes from the watchdog's `ram_curve.txt`; a lap = hallway -> each room -> hallway (teleports,
+blocking builds), editor binary, gated seed. With baked merges (run 6) a room build adds no lasting
+memory and almost no peak:
+
+| Profile | lap 0 (cold) | lap 1 | lap 2 | lap 3 | build peak over the lap end |
+|---|---|---|---|---|---|
+| High | 2377 | 2674 | 2665 | — | 0-60 MB (run 5: +250-500) |
+| Low | 1298 | 1386 | 1400 | 1401 | <= 7 MB |
+
+There is no creep: run 6's "~40 MB per lap" on Low was the first lap filling (every room loaded once:
+shaders, caches, nav regions). What the High plateau (~2.65 GB) is made of, one knob at a time (±100 MB
+run to run): toys off (`house_cycle --notoys`) 2.28 GB (-400 MB: toy rigs and their skinned buffers),
+contact shadows off (`--light_off=contact`) 2.32 GB (-350 MB), WorldBatch off 2.56, nav off
+(`--house_nonav`) 2.54, contact maps static only (`--contact_nodyn`) 2.59. The source meshes the room
+builders create are not a factor on High (the MeshGen cache keeps them across builds), so skipping them
+for baked rooms was not done (risky, small gain: Low's 300-900 ms "props" step only).
