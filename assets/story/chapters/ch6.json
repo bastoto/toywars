@@ -233,6 +233,7 @@
 					"target": "living_room.toy_chest",
 					"verb": "open",
 					"kind": "teddy",
+					"marker": "living_room.toy_chest",
 					"text": "Lift the toy box lid",
 					"text_fr": "Soulève le couvercle du coffre",
 					"on_done": [

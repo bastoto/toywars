@@ -1,0 +1,98 @@
+{
+	"id": "ix_ch_gold_kit_counter",
+	"chapter": 7,
+	"room": "kitchen",
+	"auto": "chapter",
+	"challenge": true,
+	"medals": {
+		"gold": 16,
+		"silver": 16,
+		"bronze": 16,
+		"unit": "seconds"
+	},
+	"title": "Countertop Record",
+	"title_fr": "Le record du plan de travail",
+	"desc": "The countertop run, at Dash's pace. He did it with a crumb stuck in his wheel.",
+	"desc_fr": "Le parcours du plan de travail, au rythme de Dash. Il l'a fait avec une miette coincée dans la roue.",
+	"start": "kitchen.ixc_counter_1",
+	"objectives": [
+		{
+			"type": "possess",
+			"kind": "racer",
+			"text": "Ride Dash",
+			"text_fr": "Prends le contrôle de Dash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_gold_kit_counter_intro",
+					"scene": true
+				}
+			],
+			"toy": "ix_gold_dash"
+		},
+		{
+			"type": "race",
+			"time": 20,
+			"radius": 8,
+			"checkpoints": [
+				"kitchen.ixc_counter_1",
+				"kitchen.ixc_counter_2",
+				"kitchen.ixc_counter_3",
+				"kitchen.ixc_counter_4",
+				"kitchen.ixc_counter_5",
+				"kitchen.ixc_counter_6",
+				"kitchen.ixc_counter_7",
+				"kitchen.ixc_counter_8"
+			],
+			"text": "Up the ramp, along the counter, down the track, under the table",
+			"text_fr": "La rampe, le plan de travail, la piste, sous la table",
+			"fail": "Not a record. Again!",
+			"fail_fr": "Pas un record. Encore !",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ch_gold_kit_counter_done",
+					"scene": true
+				}
+			],
+			"kind": "racer"
+		}
+	],
+	"dialogue": {
+		"ix_ch_gold_kit_counter_intro": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Counter run! Seventeen seconds is my record. Sixteen if Sam isn't cooking. Fifteen if the toaster is off. GO!",
+					"fr": "La course du plan de travail ! Dix-sept secondes, c'est mon record. Seize si Sam ne cuisine pas. Quinze si le grille-pain est éteint. PARTEZ !"
+				}
+			]
+		},
+		"ix_ch_gold_kit_counter_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Did you see that? Did you SEE that? Again. Again! Okay, after a little cooling down.",
+					"fr": "T'as vu ça ? T'as VU ça ? Encore. Encore ! Bon, après une petite pause pour refroidir."
+				}
+			]
+		}
+	},
+	"after": "c7_key",
+	"toys": [
+		{
+			"id": "ix_gold_dash",
+			"type": "racer",
+			"name": "Dash",
+			"marker": "kitchen.ixc_counter_1",
+			"offset": [
+				6,
+				0,
+				0
+			]
+		}
+	],
+	"postgame": true
+}

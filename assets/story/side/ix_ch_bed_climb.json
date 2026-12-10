@@ -75,5 +75,19 @@
 			]
 		}
 	},
-	"after": "c2_hall"
+	"after": "c2_hall",
+	"toys": [
+		{
+			"id": "ix_free_bed_climb",
+			"type": "monkey",
+			"name": "Clash",
+			"marker": "bedroom.ixc_climb_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

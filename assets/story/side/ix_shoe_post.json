@@ -1,0 +1,198 @@
+{
+	"id": "ix_shoe_post",
+	"chapter": 2,
+	"room": "hallway",
+	"auto": "chapter",
+	"after": "c2_hall",
+	"title": "Shoe Post",
+	"title_fr": "La poste des chaussures",
+	"desc": "Noa leaves notes in the family's shoes. Dash has been the postman since she was four. Today the post is late.",
+	"desc_fr": "Noa laisse des mots dans les chaussures de la famille. Dash est le facteur depuis qu'elle a quatre ans. Aujourd'hui, le courrier est en retard.",
+	"markers": {
+		"hallway.ixq_post_1": [
+			-62,
+			0.5,
+			-4
+		],
+		"hallway.ixq_post_2": [
+			-20,
+			0.5,
+			14
+		],
+		"hallway.ixq_post_3": [
+			30,
+			0.5,
+			-16
+		],
+		"hallway.ixq_post_4": [
+			62,
+			0.5,
+			-4
+		]
+	},
+	"toys": [
+		{
+			"id": "ix_post_dash",
+			"type": "racer",
+			"name": "Dash",
+			"marker": "hallway.from_kitchen",
+			"offset": [
+				-6,
+				0,
+				0
+			]
+		}
+	],
+	"on_start": [
+		{
+			"do": "set_state",
+			"id": "hallway.shoe_rack",
+			"patch": {
+				"open": false
+			}
+		},
+		{
+			"do": "set_state",
+			"id": "hallway.coat_pocket",
+			"patch": {
+				"open": false
+			}
+		}
+	],
+	"objectives": [
+		{
+			"type": "interact",
+			"target": "hallway.shoe_rack",
+			"verb": "open",
+			"text": "Look in the red trainer on the shoe rack",
+			"text_fr": "Regarde dans la basket rouge du range-chaussures",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_sp_shoe",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "interact",
+			"target": "hallway.coat_pocket",
+			"verb": "open",
+			"text": "The second note: the yellow raincoat's pocket",
+			"text_fr": "Le deuxième mot : la poche de l'imperméable jaune",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_sp_pocket",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "possess",
+			"kind": "racer",
+			"toy": "ix_post_dash",
+			"text": "Dash is waiting by the kitchen door. Ride him",
+			"text_fr": "Dash attend près de la porte de la cuisine. Prends son contrôle"
+		},
+		{
+			"type": "race",
+			"kind": "racer",
+			"time": 40,
+			"bonus": 5,
+			"radius": 8,
+			"checkpoints": [
+				"hallway.ixq_post_1",
+				"hallway.ixq_post_2",
+				"hallway.ixq_post_3",
+				"hallway.ixq_post_4"
+			],
+			"text": "Deliver before anyone comes home: bedroom door, rug, bathroom door, kitchen door",
+			"text_fr": "Livre avant que quelqu'un rentre : porte de la chambre, tapis, porte de la salle de bain, porte de la cuisine",
+			"fail": "Too late, the post is late! Again.",
+			"fail_fr": "Trop tard, le courrier est en retard ! Encore.",
+			"on_start": [
+				{
+					"do": "dialogue",
+					"id": "ix_sp_go",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "unpossess",
+			"text": "Hop out of Dash",
+			"text_fr": "Descends de Dash",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_sp_done",
+					"scene": true
+				}
+			]
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_shoe_post"
+		}
+	],
+	"dialogue": {
+		"ix_sp_shoe": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "A folded note in Dad's trainer. In crayon: 'DAD. YOU ARE THE BEST AT PANCAKES AND THE WORST AT SINGING. LOVE NOA.'",
+					"fr": "Un mot plié dans la basket de Papa. Au crayon : « PAPA. TU ES LE MEILLEUR POUR LES CRÊPES ET LE PIRE POUR CHANTER. BISOUS NOA. »"
+				}
+			]
+		},
+		"ix_sp_pocket": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "Another one, in her own raincoat: 'TO ME. DON'T BE SCARED OF THE DENTIST. HE IS JUST A MAN.'",
+					"fr": "Un autre, dans son propre imperméable : « À MOI. N'AIE PAS PEUR DU DENTISTE. C'EST JUSTE UN MONSIEUR. »"
+				},
+				{
+					"who": "dash",
+					"en": "That one's a classic. She writes to herself before the scary days. I deliver those first. Hop in, rookie!",
+					"fr": "Celui-là, c'est un classique. Elle s'écrit à elle-même avant les jours qui font peur. Je livre ceux-là en premier. Monte, le bleu !"
+				}
+			]
+		},
+		"ix_sp_go": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Bedroom door, rug, bathroom, kitchen. Same round since she was four. My best is under thirty seconds. My second best is also under thirty seconds. Go go go!",
+					"fr": "Porte de la chambre, tapis, salle de bain, cuisine. La même tournée depuis ses quatre ans. Mon record est sous les trente secondes. Mon deuxième record aussi. Fonce !"
+				}
+			]
+		},
+		"ix_sp_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "dash",
+					"en": "Post delivered! You know why I do it? Because one day she'll stop writing them. And on that day I want to have delivered every single one.",
+					"fr": "Courrier livré ! Tu sais pourquoi je fais ça ? Parce qu'un jour, elle arrêtera de les écrire. Et ce jour-là, je veux les avoir tous livrés."
+				},
+				{
+					"who": "pip",
+					"en": "Dash... that's the least fast thing you've ever said.",
+					"fr": "Dash... c'est la chose la moins rapide que tu aies jamais dite."
+				},
+				{
+					"who": "dash",
+					"en": "Don't tell anyone. Bad for the brand.",
+					"fr": "Le dis à personne. Mauvais pour l'image."
+				}
+			]
+		}
+	}
+}

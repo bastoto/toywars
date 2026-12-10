@@ -1,0 +1,186 @@
+{
+	"id": "ix_midnight_snack",
+	"chapter": 5,
+	"room": "kitchen",
+	"auto": "chapter",
+	"after": "c5_cat",
+	"title": "The Midnight Snack",
+	"title_fr": "Le goûter de minuit",
+	"desc": "Sam is up. Sam is in slippers. Sam is heading for the fridge, and in the fridge is a birthday cake.",
+	"desc_fr": "Sam est levé. Sam est en chaussons. Sam se dirige vers le frigo, et dans le frigo, il y a un gâteau d'anniversaire.",
+	"markers": {
+		"kitchen.ixq_sam_1": [
+			44,
+			0,
+			40
+		],
+		"kitchen.ixq_sam_2": [
+			44,
+			0,
+			-18
+		],
+		"kitchen.ixq_sam_3": [
+			14,
+			0,
+			-30
+		],
+		"kitchen.ixq_sam_4": [
+			26,
+			0,
+			6
+		],
+		"kitchen.ixq_hide_table": [
+			0,
+			0,
+			16
+		],
+		"kitchen.ixq_hide_bin": [
+			-30,
+			0,
+			8
+		],
+		"kitchen.ixq_hide_bowls": [
+			-34,
+			0,
+			26
+		],
+		"kitchen.ixq_fridge": [
+			40,
+			0.5,
+			-26
+		]
+	},
+	"objectives": [
+		{
+			"type": "goto",
+			"marker": "kitchen.door",
+			"radius": 12,
+			"text": "Bramble heard slippers heading for the kitchen",
+			"text_fr": "Bramble a entendu des chaussons aller vers la cuisine",
+			"on_done": [
+				{
+					"do": "dialogue",
+					"id": "ix_ms_start",
+					"scene": false
+				}
+			]
+		},
+		{
+			"type": "state",
+			"target": "kitchen.light_switch",
+			"key": "on",
+			"op": "==",
+			"value": false,
+			"text": "Kitchen light off: he won't see you in the dark",
+			"text_fr": "Lumière de la cuisine éteinte : il ne te verra pas dans le noir",
+			"on_start": [
+				{
+					"do": "set_state",
+					"id": "kitchen.light_switch",
+					"patch": {
+						"on": true
+					}
+				}
+			]
+		},
+		{
+			"type": "evade",
+			"hazard": "ixq_sam",
+			"marker": "kitchen.ixq_fridge",
+			"radius": 9,
+			"hides": [
+				"kitchen.ixq_hide_table",
+				"kitchen.ixq_hide_bin",
+				"kitchen.ixq_hide_bowls"
+			],
+			"hide_radius": 8,
+			"checkpoint": "kitchen.door",
+			"text": "Beat him to the fridge: freeze under the table, by the bin or by the bowls when he shuffles past",
+			"text_fr": "Arrive au frigo avant lui : fige-toi sous la table, près de la poubelle ou des gamelles quand il passe",
+			"on_start": [
+				{
+					"do": "hazard",
+					"id": "ixq_sam",
+					"look": "slippers",
+					"path": [
+						"kitchen.ixq_sam_1",
+						"kitchen.ixq_sam_2",
+						"kitchen.ixq_sam_3",
+						"kitchen.ixq_sam_4"
+					],
+					"speed": 8,
+					"radius": 10,
+					"pause": 3.5
+				}
+			],
+			"on_done": [
+				{
+					"do": "hazard_stop",
+					"id": "ixq_sam"
+				},
+				{
+					"do": "dialogue",
+					"id": "ix_ms_note",
+					"scene": true
+				}
+			]
+		},
+		{
+			"type": "talk",
+			"dialogue": "ix_ms_done"
+		}
+	],
+	"on_done": [
+		{
+			"do": "give_item",
+			"item": "sticker:k_ix_snack"
+		}
+	],
+	"dialogue": {
+		"ix_ms_start": {
+			"mode": "radio",
+			"lines": [
+				{
+					"who": "bramble",
+					"en": "Bramble to Pip. Sam's in the kitchen. In his slippers, with a fork. I repeat: with a fork. Inès's note is on the cake. He's going to read it and eat a candle anyway. Over.",
+					"fr": "Bramble à Pip. Sam est dans la cuisine. En chaussons, avec une fourchette. Je répète : avec une fourchette. Le mot d'Inès est sur le gâteau. Il va le lire et manger une bougie quand même. Terminé."
+				}
+			]
+		},
+		"ix_ms_note": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "The note on the foil: 'SAM: this is NOT a snack. Love, Inès.' And under it, in Sam's writing, still wet: 'Just one candle? - S.'",
+					"fr": "Le mot sur l'alu : « SAM : ce n'est PAS un goûter. Bisous, Inès. » Et dessous, de l'écriture de Sam, encore fraîche : « Juste une bougie ? - S. »"
+				},
+				{
+					"who": "pip",
+					"en": "There's a pencil on the shelf. It's taller than me. ...Right.",
+					"fr": "Il y a un crayon sur l'étagère. Il est plus grand que moi. ... Bon."
+				}
+			]
+		},
+		"ix_ms_done": {
+			"mode": "scene",
+			"lines": [
+				{
+					"who": "pip",
+					"en": "N. O. Full stop. In capitals, as big as a soldier can write.",
+					"fr": "N. O. N. Point. En majuscules, aussi gros qu'un soldat peut écrire."
+				},
+				{
+					"who": "bramble",
+					"en": "He's reading it. He's... laughing. Quietly. He's putting the fork back. He said 'fair enough' to the fridge. Over.",
+					"fr": "Il le lit. Il... rit. Tout doucement. Il remet la fourchette. Il a dit « d'accord, d'accord » au frigo. Terminé."
+				},
+				{
+					"who": "bramble",
+					"en": "Tomorrow they'll all think the other one wrote it. Best kind of mystery. Mmm.",
+					"fr": "Demain, chacun croira que c'est l'autre qui l'a écrit. Le meilleur genre de mystère. Mmm."
+				}
+			]
+		}
+	}
+}

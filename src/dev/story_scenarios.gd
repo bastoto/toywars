@@ -743,6 +743,13 @@ func side(the_dev: Node) -> void:
 		# the chapter's main quests count as done (no scenes in the way), except the side quest's
 		for q in c.get("quests", []):
 			st.quests[str(q.id)] = {"status": "done", "obj": 99}
+		if bool(sq.get("postgame", false)) or str(dev.args.get("free", "")) == "1": # interact lane: free play (after THE END)
+			st.flags["story_done"] = true
+			for n in range(1, StoryData.chapter_count() + 1): # the whole story is behind you
+				for q2 in StoryData.chapter(n).get("quests", []):
+					st.quests[str(q2.id)] = {"status": "done", "obj": 99}
+			st.room = str(StoryData.chapter_for(st).get("start", "hallway.mid")).get_slice(".", 0)
+			st.marker = str(StoryData.chapter_for(st).get("start", "hallway.mid"))
 		st.save()
 		StoryState.set_current(null)
 		if d != null and is_instance_valid(d):
@@ -761,8 +768,10 @@ func side(the_dev: Node) -> void:
 		var key := ""
 		var started := Time.get_ticks_msec()
 		var ok := false
+		var peak := 0.0 # interact lane: static memory peak while the quest runs (reported with its result)
 		while Time.get_ticks_msec() - started < 45000: # wall clock: a slow solve step must not stretch it
 			await dev.wait(0.3)
+			peak = maxf(peak, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0)
 			if d.dialogue.is_blocking():
 				d.dialogue.dev_advance()
 				continue
@@ -778,9 +787,9 @@ func side(the_dev: Node) -> void:
 			var o := d.current_objective(q)
 			if "%d" % q.i != key:
 				key = "%d" % q.i
-				dev.log_line("  %s #%s %s" % [sq.id, key, o.get("type", "")])
+				dev.log_line("  %s #%s %s  (static %.1f MB, peak so far %.1f)" % [sq.id, key, o.get("type", ""), Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, peak])
 			await _solve(q, o)
-		dev.log_line("SIDE %s %s" % [sq.id, "DONE" if ok else "STUCK"])
+		dev.log_line("SIDE %s %s (static peak %.1f MB)" % [sq.id, "DONE" if ok else "STUCK", peak])
 		if ok:
 			done += 1
 	dev.log_line("SIDE RESULT %d / %d" % [done, all.size()])

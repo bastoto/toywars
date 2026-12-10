@@ -77,5 +77,19 @@
 			]
 		}
 	},
-	"after": "c1_eye"
+	"after": "c1_eye",
+	"toys": [
+		{
+			"id": "ix_free_bed_bounce",
+			"type": "teddy",
+			"name": "Bramble",
+			"marker": "bedroom.ixc_bounce_1",
+			"offset": [
+				6,
+				0,
+				0
+			],
+			"after": "c7_key"
+		}
+	]
 }

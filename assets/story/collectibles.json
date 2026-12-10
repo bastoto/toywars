@@ -960,6 +960,61 @@
 			"hint": "On the radiator: the drawing Noa made of all of you.",
 			"hint_fr": "Sur le radiateur : le dessin que Noa a fait de vous tous.",
 			"postgame": true
+		},
+		{
+			"id": "k_ix_jules_photo",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_visor",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_shoe_post",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_radiator",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_garage",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_ribbon",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_window",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_snack",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_lighthouse",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_last_page",
+			"room": "",
+			"reward": true
+		},
+		{
+			"id": "k_ix_reunion",
+			"room": "",
+			"reward": true
 		}
 	],
 	"page": [

@@ -1123,5 +1123,31 @@
 				"marker": "hallway.radiator_top"
 			}
 		]
+	},
+	"post_game": {
+		"setup": [
+			{
+				"do": "lantern",
+				"marker": "bedroom.ixc_lantern_home",
+				"glow": "warm"
+			},
+			{
+				"do": "unlock",
+				"id": "hallway.door_living_room"
+			},
+			{
+				"do": "set_state",
+				"id": "hallway.door_living_room",
+				"patch": {
+					"open": true
+				}
+			},
+			{
+				"do": "unlock",
+				"id": "hallway.lantern"
+			}
+		],
+		"time_of_day": "morning",
+		"start": "bedroom.ixc_pip_desk"
 	}
 }
