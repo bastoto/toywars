@@ -137,7 +137,7 @@
 			{
 				"who": "bramble",
 				"en": "Then Noa found you on the shelf, Pip. The marker on your base had faded. So she took her pen and wrote it again.",
-				"fr": "Ensuite, Noa t'a trouvé sur l'étagère, Pip. Le feutre sur ton socle s'était effacé. Alors elle a pris son stylo et l'a écrit de nouveau."
+				"fr": "Ensuite, Noa t'a trouvé sur l'étagère, Pip. Le feutre sur ton socle s'était effacé. Alors elle a pris son stylo et l'a réécrit."
 			},
 			{
 				"who": "bramble",
@@ -627,8 +627,8 @@
 			},
 			{
 				"who": "pip",
-				"en": "I'm going to get your moon. She's scared. That's all. Being scared isn't the same as being bad. You taught me that, when you checked under the bed and then said hello to whatever was there.",
-				"fr": "Je vais chercher ta lune. Elle a peur. C'est tout. Avoir peur, ce n'est pas être méchant. C'est toi qui me l'as appris, quand tu regardais sous le lit et que tu disais bonjour à ce qu'il y avait dessous."
+				"en": "I'm going to get your moon. She's scared, that's all. Scared isn't bad. You taught me that: you look under the bed, then you say hello.",
+				"fr": "Je vais chercher ta lune. Elle a peur, c'est tout. Avoir peur, ce n'est pas être méchant. C'est toi qui me l'as appris : tu regardes sous le lit, et puis tu dis bonjour."
 			},
 			{
 				"who": "skylark",
@@ -697,8 +697,8 @@
 		"lines": [
 			{
 				"who": "lumen_named",
-				"en": "The hall. I haven't seen it in... I don't know. Up here, time is just dust. Is it still the same green rug?",
-				"fr": "Le couloir. Je ne l'ai pas vu depuis... je ne sais pas. Ici, le temps, c'est juste de la poussière. C'est toujours le même tapis vert ?"
+				"en": "The hall. I haven't seen it in... I don't know. Up here, time is just dust. Is it still the same red rug?",
+				"fr": "Le couloir. Je ne l'ai pas vu depuis... je ne sais pas. Ici, le temps, c'est juste de la poussière. C'est toujours le même tapis rouge ?"
 			},
 			{
 				"who": "skylark",

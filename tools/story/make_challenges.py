@@ -285,6 +285,9 @@ table.append(challenge("ix_ch_hall_joust", 7, "hallway", "", "knight", RIDE["kni
 # (-47, 70, -24.5)). The old StoryMarkers climb_1..4 sat outside the apartment's hallway.
 # where ch.7 sets Lumen down on the cabinet top for the winding (its key faces the player at cabinet_top)
 markers.setdefault("hallway", {})["ixc_lumen_wind"] = [-59.0, 83.0, -24.5, -90.0]   # on the STORAGE box, key facing Pip
+# ch.7's fights on the cabinet top: stand in front of the STORAGE box facing out over the hall (the plain
+# cabinet_top marker faced the box from a step away: the camera saw only cardboard)
+markers["hallway"]["ixc_cab_watch"] = [-44.0, 70.0, -24.5, 90.0]
 # the epilogue: Lumen home again, on the floor by the head of Noa's bed, beside the moon socket
 # (bedroom.night_light, on the wall at (-60, 9, 54.8)), facing into the room
 # ch.6 Skylark's scouting flight: round the living room's high points to the top of the bookcase (living-local)

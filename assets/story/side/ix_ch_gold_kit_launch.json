@@ -58,8 +58,8 @@
 			"lines": [
 				{
 					"who": "seven",
-					"en": "Launch angle: nearly vertical. Steering in the air: required. Probability of landing on the fridge: high. Probability of landing in the sink: also high.",
-					"fr": "Angle de lancement : presque vertical. Pilotage en vol : obligatoire. Probabilité d'atterrir sur le frigo : élevée. Probabilité d'atterrir dans l'évier : élevée aussi."
+					"en": "New calculation. Margin for error: zero. Probability of the sink: unchanged, and rude. Please land exactly where I say.",
+					"fr": "Nouveau calcul. Marge d'erreur : zéro. Probabilité de l'évier : inchangée, et impolie. Atterris exactement là où je dis."
 				}
 			]
 		},
@@ -68,8 +68,8 @@
 			"lines": [
 				{
 					"who": "seven",
-					"en": "Landed. I will now update the probability of the sink to 'lower'. Thank you for your service to science.",
-					"fr": "Atterri. Je mets à jour la probabilité de l'évier : « plus basse ». Merci pour ton service rendu à la science."
+					"en": "Exact. I have nothing to correct. That has happened twice in my life. The other time was Grandpa's oil.",
+					"fr": "Exact. Je n'ai rien à corriger. C'est arrivé deux fois dans ma vie. L'autre fois, c'était l'huile de Papi."
 				}
 			]
 		}

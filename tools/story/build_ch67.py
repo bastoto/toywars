@@ -542,7 +542,21 @@ key = {"id": "c7_key", "main": True, "title": "The Winding Key", "title_fr": "La
          on_done=[]),
     {"type": "chapter_end", "on_done": [{"do": "chapter_end", "title": "THE END", "title_fr": "FIN", "subtitle": "Thank you for playing", "subtitle_fr": "Merci d'avoir joué"}]},
 ]}
+# readability (milestone P): the cabinet-top fights face out over the hall; the climb restarts on the floor
+# in front of the shoe rack, not inside it
+for o in key["objectives"]:
+    if o.get("checkpoint") == "hallway.cabinet_top":
+        o["checkpoint"] = "hallway.ixc_cab_watch"
+    if o.get("checkpoint") == "hallway.shoe_rack":
+        o["checkpoint"] = "hallway.ixc_hclimb_1"
+    for a in o.get("on_done", []):
+        if a.get("do") == "teleport" and a.get("marker") == "hallway.cabinet_top":
+            a["marker"] = "hallway.ixc_cab_watch"
 c7["quests"] = [key]
+# French polish on a kept line (milestone P)
+for _dk in d7:
+    for ln in d7[_dk].get("lines", []):
+        ln["fr"] = ln["fr"].replace("l'a écrit de nouveau", "l'a réécrit")
 # free play after THE END (story engine S11, chapters/postgame.json first, then this on top, every load):
 # the morning after, Lumen at home by Noa's bed, Pip at Noa's desk
 c7["post_game"] = {"setup": [{"do": "lantern", "marker": "bedroom.ixc_lantern_home", "glow": "warm"},
@@ -594,7 +608,7 @@ d7.update({
         L("bramble", "The last page is torn out. Noa tore it when she was two. Nobody's sure any more. Mmm. Maybe that's tonight's job.", "La dernière page est déchirée. Noa l'a arrachée à deux ans. Plus personne n'est sûr. Mmm. C'est peut-être le travail de ce soir.")]},
     "c7_goodnight": {"mode": "scene", "lines": [
         L("pip", "Goodnight, Noa. You were eight all day. You did it very well.", "Bonne nuit, Noa. Tu as eu huit ans toute la journée. Tu l'as très bien fait."),
-        L("pip", "I'm going to get your moon. She's scared. That's all. Being scared isn't the same as being bad. You taught me that, when you checked under the bed and then said hello to whatever was there.", "Je vais chercher ta lune. Elle a peur. C'est tout. Avoir peur, ce n'est pas être méchant. C'est toi qui me l'as appris, quand tu regardais sous le lit et que tu disais bonjour à ce qu'il y avait dessous."),
+        L("pip", "I'm going to get your moon. She's scared, that's all. Scared isn't bad. You taught me that: you look under the bed, then you say hello.", "Je vais chercher ta lune. Elle a peur, c'est tout. Avoir peur, ce n'est pas être méchant. C'est toi qui me l'as appris : tu regardes sous le lit, et puis tu dis bonjour."),
         L("skylark", "She's smiling in her sleep. That counts as permission. Let's go.", "Elle sourit en dormant. Ça compte comme une permission. On y va.")]},
     "c7_search": {"mode": "radio", "lines": [
         L("bramble", "Bramble to Pip. Before you cross, the hall has things in it the Dimmed don't know about. Grown-up things. Warm things. Over.", "Bramble à Pip. Avant de traverser, le couloir cache des choses que les assombris ne connaissent pas. Des choses de grands. Des choses chaudes. Terminé.")]},
@@ -608,7 +622,7 @@ d7.update({
         L("pip", "Screwdrivers. String. And a yellow card, folded in four: 'Moon lamp. Repaired, 1987. Repaired, 1995. Repaired, 2009. Not for the bin. J.'", "Des tournevis. De la ficelle. Et une carte jaune, pliée en quatre : « Lampe lune. Réparée, 1987. Réparée, 1995. Réparée, 2009. Pas pour la poubelle. J. »"),
         L("wobble", "Three times mended. Like my shield. A thing that's been mended three times is not old, Private. It's loved on purpose.", "Réparée trois fois. Comme mon bouclier. Une chose réparée trois fois n'est pas vieille, soldat. Elle est aimée exprès.")]},
     "c7_tour": {"mode": "scene", "lines": [
-        L("lumen_named", "The hall. I haven't seen it in... I don't know. Up here, time is just dust. Is it still the same green rug?", "Le couloir. Je ne l'ai pas vu depuis... je ne sais pas. Ici, le temps, c'est juste de la poussière. C'est toujours le même tapis vert ?"),
+        L("lumen_named", "The hall. I haven't seen it in... I don't know. Up here, time is just dust. Is it still the same red rug?", "Le couloir. Je ne l'ai pas vu depuis... je ne sais pas. Ici, le temps, c'est juste de la poussière. C'est toujours le même tapis rouge ?"),
         L("skylark", "Climb aboard, Pip. Let's show her. Slowly. A moon should see everything, slowly.", "Monte, Pip. On lui montre. Doucement. Une lune doit tout voir, doucement.")]},
     "c7_tour_done": {"mode": "scene", "lines": [
         L("lumen_named", "The rug is the same. The coats are new. And the toys on the floor, waking up. They are all looking at me, and none of them are afraid.", "Le tapis est le même. Les manteaux sont nouveaux. Et les jouets par terre, qui se réveillent. Ils me regardent tous, et aucun n'a peur."),

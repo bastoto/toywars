@@ -392,6 +392,20 @@ GOLD = [("ix_ch_bed_tunnel", "dash", "racer", "Dash", "Dash's Record", "Le recor
          "Seven has recalculated the toaster launch. The margin for error is now zero. He finds this relaxing.", "Sept a recalculé le lancer du grille-pain. La marge d'erreur est maintenant nulle. Il trouve ça reposant."),
         ("ix_ch_bath_catwalk", "coco", "doll", "Coco", "Coco's Encore", "Le rappel de Coco",
          "The bath-rim catwalk, at the pace Coco walked it in her ribbon. Darling, she didn't even look down.", "Le défilé sur le bord de la baignoire, au rythme de Coco avec son ruban. Mon chou, elle n'a même pas regardé en bas.")]
+GOLD_LINES = {
+    "ix_ch_gold_bed_tunnel": {
+        "intro": [L("dash", "My record. Set the morning after the key, with nobody watching. Beat it and I'll tell everyone. Lose and I'll tell everyone louder.", "Mon record. Établi le matin après la clé, sans personne pour regarder. Bats-le et je le dirai à tout le monde. Perds et je le dirai encore plus fort.")],
+        "done": [L("dash", "...Okay. Okay okay okay. You're faster than me under a bed. I'm putting that on a sticker. A small one.", "... D'accord. D'accord d'accord d'accord. T'es plus rapide que moi sous un lit. Je vais mettre ça sur un autocollant. Un petit.")]},
+    "ix_ch_gold_kit_counter": {
+        "intro": [L("dash", "Countertop, full send. I did it with a crumb in my wheel. No excuses today: the crumbs are all gone. Seven counted.", "Le plan de travail, à fond. Je l'ai fait avec une miette dans la roue. Pas d'excuse aujourd'hui : il n'y a plus de miettes. Sept les a comptées.")],
+        "done": [L("dash", "Gold! Proper gold! Don't tell the toaster. It thinks it's the fastest thing in this kitchen.", "De l'or ! Du vrai ! Le dis pas au grille-pain. Il se croit le plus rapide de la cuisine.")]},
+    "ix_ch_gold_kit_launch": {
+        "intro": [L("seven", "New calculation. Margin for error: zero. Probability of the sink: unchanged, and rude. Please land exactly where I say.", "Nouveau calcul. Marge d'erreur : zéro. Probabilité de l'évier : inchangée, et impolie. Atterris exactement là où je dis.")],
+        "done": [L("seven", "Exact. I have nothing to correct. That has happened twice in my life. The other time was Grandpa's oil.", "Exact. Je n'ai rien à corriger. C'est arrivé deux fois dans ma vie. L'autre fois, c'était l'huile de Papi.")]},
+    "ix_ch_gold_bath_catwalk": {
+        "intro": [L("coco", "The encore, darling. Same rim, my pace, ribbon on. Nobody looks down at an encore. Especially not the performer.", "Le rappel, mon chou. Même rebord, mon rythme, ruban attaché. Personne ne regarde en bas pendant un rappel. Surtout pas l'artiste.")],
+        "done": [L("coco", "Bravo. Bravo! Almost as good as me, darling. Almost.", "Bravo. Bravo ! Presque aussi bien que moi, mon chou. Presque.")]},
+}
 for src, tid, kind, name, title, title_fr, desc, desc_fr in GOLD:
     with open(os.path.join(SIDE, src + ".json"), encoding="utf-8") as f:
         b = json.load(f)
@@ -408,9 +422,12 @@ for src, tid, kind, name, title, title_fr, desc, desc_fr in GOLD:
             o["toy"] = "ix_gold_" + tid
     room = b["start"].split(".")[0]
     g["toys"] = [{"id": "ix_gold_" + tid, "type": kind, "name": name, "marker": b["start"], "offset": [6, 0, 0]}]
-    # the dialogue ids must be the variant's own
+    # the dialogue ids must be the variant's own, and so must the lines (no repeat of the original course's)
     ren = {k: k.replace(src, gid) for k in g.get("dialogue", {})}
     g["dialogue"] = {ren[k]: v for k, v in g.get("dialogue", {}).items()}
+    for k in g["dialogue"]:
+        part = "intro" if k.endswith("_intro") else "done"
+        g["dialogue"][k] = {"mode": "scene", "lines": GOLD_LINES[gid][part]}
     s = json.dumps(g, ensure_ascii=False)
     for k, v in ren.items():
         s = s.replace('"%s"' % k, '"%s"' % v)
