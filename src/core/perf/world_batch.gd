@@ -323,7 +323,11 @@ func _build(root: Node3D) -> void:
 	var emptied := {}
 	for key: String in groups:
 		await _maybe_yield()
-		var list: Array = groups[key]
+		# (a prop can break or be freed while the pass yields: drop its items, never cast a freed object)
+		var list: Array = (groups[key] as Array).filter(func(it: Dictionary) -> bool:
+			return is_instance_valid(it.mi) and (it.body == null or is_instance_valid(it.body)))
+		if list.is_empty():
+			continue
 		var first: Dictionary = list[0]
 		var is_dyn := first.body != null
 		if list.size() < 2:
@@ -337,18 +341,28 @@ func _build(root: Node3D) -> void:
 		if first.obj:
 			space_xf = first.xf # object-space material: the chunk keeps that space
 		var inv := space_xf.affine_inverse()
-		var res := _merge(list, inv, false, is_dyn)
-		if res.is_empty():
-			continue
-		var mesh: ArrayMesh = res.mesh
+		# a static chunk of a room build: its merged + LOD mesh may be baked (MeshBake, no read-backs).
+		# Dynamic chunks keep their per-prop vertex ranges on the CPU: always merged live.
+		var bk := MeshBake.next_call("batch") if not is_dyn else {}
+		var bsig := MeshBake.sig_items(list, inv, "c") if not bk.is_empty() else ""
+		var baked: ArrayMesh = MeshBake.lookup(bk, 0, bsig) if not bk.is_empty() else null
+		var res := {}
+		var mesh: ArrayMesh = baked
+		if baked == null:
+			res = _merge(list, inv, false, is_dyn)
+			if res.is_empty():
+				continue
+			mesh = res.mesh
 		var cast: int = first.cast
 		var proxied := false
 		if not is_dyn and cast == GeometryInstance3D.SHADOW_CASTING_SETTING_ON and _plain_caster(first.mat):
 			proxied = proxies_on
 			for it: Dictionary in list:
 				_add_shadow_src(shadow_src, it)
-		if not is_dyn:
+		if not is_dyn and baked == null:
 			mesh = MeshLod.with_lods(mesh)
+		if not bk.is_empty():
+			MeshBake.record(bk, 0, bsig, mesh, baked != null)
 		var mi := MeshInstance3D.new()
 		mi.name = ("Dyn%d" if is_dyn else "Chunk%d") % (made_dyn if is_dyn else made_static)
 		mi.mesh = mesh
@@ -384,13 +398,17 @@ func _build(root: Node3D) -> void:
 			static_items += list.size()
 			made_static += 1
 	# static sources: drop their meshes (the node stays: it may parent other things)
-	for mi: MeshInstance3D in emptied:
-		mi.mesh = null
+	for m in emptied:
+		if is_instance_valid(m):
+			(m as MeshInstance3D).mesh = null
 	# dynamic sources: hidden while batched (render layers 0: no camera, no shadow, no probe)
-	for bid: int in _bodies:
+	for bid: int in _bodies.keys():
 		var e: Dictionary = _bodies[bid]
+		if not is_instance_valid(e.body):
+			_bodies.erase(bid)   # (broke while the pass yielded)
+			continue
 		var keep: Array = []
-		for mi: MeshInstance3D in e.sources:
+		for mi in (e.sources as Array).filter(func(x: Variant) -> bool: return is_instance_valid(x)):
 			keep.append([mi, mi.layers])
 			mi.layers = 0
 		e.sources = keep
@@ -432,13 +450,21 @@ func _build_cells(shadow_src: Dictionary, proxies_on: bool, occluders_on: bool) 
 	for k: String in shadow_src:
 		await _maybe_yield()
 		var list: Array = shadow_src[k]
-		var res := _merge(list, Transform3D.IDENTITY, true)
-		if res.is_empty():
-			continue
+		# a baked shadow proxy (MeshBake) when no occluder needs this cell's triangles on the CPU
+		var bk := MeshBake.next_call("batch") if proxies_on and not occluders_on else {}
+		var bsig := MeshBake.sig_items(list, Transform3D.IDENTITY, "p") if not bk.is_empty() else ""
+		var baked: ArrayMesh = MeshBake.lookup(bk, 0, bsig) if not bk.is_empty() else null
+		var res := {}
+		if baked == null:
+			res = _merge(list, Transform3D.IDENTITY, true)
+			if res.is_empty():
+				continue
 		if proxies_on:
 			var mi := MeshInstance3D.new()
 			mi.name = "Shadow%d" % n.x
-			mi.mesh = MeshLod.with_lods(res.mesh)
+			mi.mesh = baked if baked else MeshLod.with_lods(res.mesh)
+			if not bk.is_empty():
+				MeshBake.record(bk, 0, bsig, mi.mesh, baked != null)
 			mi.material_override = mat
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
 			mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED # (SDFGI: the visible chunks carry the albedo)

@@ -10,7 +10,10 @@
 2. **Export**: `powershell -File tools/export.ps1` (headless, under the same RAM watchdog as `shot.ps1`)
    builds `build/ToyboxTakeover.exe`, `build/ToyboxTakeover.pck`, the console wrapper
    `build/ToyboxTakeover.console.exe`, and zips them to `build/ToyboxTakeover-win64.zip`. `build/` is
-   gitignored. `-Debug` exports with the debug template.
+   gitignored. `-Debug` exports with the debug template. Before exporting it runs the `house_bake`
+   scenario windowed on High and on Low (baked room merges, `assets/baked/`, git-ignored, ~80 MB,
+   +56 MB in the zip: 219 MB); `-NoBake` skips that (rooms then bake on the player's first visit, in
+   `user://bake/`). See docs/HOUSE.md, "Baked merges".
 3. **Run it only through the watchdog**: `powershell -File tools/shot.ps1 -Scenario <name> -Exe
    build/ToyboxTakeover.console.exe [-Low] [-Extra ...]` (same RAM limit and game-slot limiter; the dev
    scenarios are part of the build).

@@ -3,7 +3,7 @@
 #   powershell -File tools/export.ps1 [-Preset "Windows Desktop"] [-Debug] [-MaxMemMB 3000] [-Timeout 900]
 # Needs the official export templates in %APPDATA%\Godot\export_templates\4.7.2.stable\ (docs/RELEASE.md).
 # Run the result only through tools/shot.ps1 -Exe build/ToyboxTakeover.console.exe (watchdog + game slot).
-param([string]$Preset = "Windows Desktop", [switch]$Debug, [int]$MaxMemMB = 3000, [int]$Timeout = 900, [switch]$NoZip)
+param([string]$Preset = "Windows Desktop", [switch]$Debug, [int]$MaxMemMB = 3000, [int]$Timeout = 900, [switch]$NoZip, [switch]$NoBake)
 $godot = Join-Path $env:LOCALAPPDATA "Microsoft\WinGet\Packages\GodotEngine.GodotEngine_Microsoft.Winget.Source_8wekyb3d8bbwe\Godot_v4.7.2-stable_win64_console.exe"
 $root = Split-Path -Parent $PSScriptRoot
 $build = Join-Path $root "build"
@@ -15,6 +15,16 @@ $log = Join-Path $build "export_log.txt"
 $err = Join-Path $build "export_err.txt"
 # fresh imports first (the export packs the imported resources)
 & $godot --path $root --headless --import 2>&1 | ForEach-Object { "$_" } | Where-Object { $_ -match 'ERROR' } | Select-Object -First 20
+# baked room merges (MeshBake, docs/HOUSE.md): every room on High and Low into assets/baked/ (windowed:
+# the meshes need the real renderer), so the export streams rooms without runtime merges
+if (-not $NoBake) {
+    Remove-Item (Join-Path $root "assetsaked") -Recurse -Force -ErrorAction SilentlyContinue
+    foreach ($q in @("", "-Low")) {
+        $bargs = @{ Scenario = "house_bake"; Timeout = 400; OutName = "house_bake$q" }
+        if ($q) { $bargs.Low = $true }
+        & (Join-Path $PSScriptRoot "shot.ps1") @bargs | Where-Object { $_ -match 'HOUSE BAKE|EXIT|SCRIPT ERROR' }
+    }
+}
 $mode = if ($Debug) { "--export-debug" } else { "--export-release" }
 $argList = @("--path", "`"$root`"", "--headless", $mode, "`"$Preset`"", "`"$exe`"")
 $proc = Start-Process -FilePath $godot -ArgumentList $argList -PassThru -NoNewWindow -RedirectStandardOutput $log -RedirectStandardError $err
