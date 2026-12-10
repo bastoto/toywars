@@ -55,6 +55,23 @@ static func walls(theme: String, room: Dictionary) -> ShaderMaterial:
 	return wp
 
 
+## Low profile: the wallpaper shader's analytic room occlusion (floor, ceiling and corner darkening; the
+## Mobile renderer has no SSAO) needs the room box in world space. `shell` is the room's "Room" node: its
+## parent carries the room's place in the apartment (offset / quarter turn), identity on single-room maps.
+static func wall_ao(wp: ShaderMaterial, size: Vector3, shell: Node3D) -> void:
+	if Settings.quality != 0 or Lighting.off("ao"):
+		return
+	var xf := Transform3D.IDENTITY
+	var n: Node = shell
+	while n is Node3D:   # (rooms are built outside the tree: no global_transform yet)
+		xf = (n as Node3D).transform * xf
+		n = n.get_parent()
+	var a := xf * Vector3(-size.x * 0.5, 0, -size.z * 0.5)
+	var b := xf * Vector3(size.x * 0.5, 0, size.z * 0.5)
+	wp.set_shader_parameter("ao_rect", Vector4(minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z)))
+	wp.set_shader_parameter("ao_height", size.y)
+
+
 ## Glazed tiles up to the chair rail (bathroom wainscot panels), world-mapped so the grid runs on.
 static func wall_tiles(theme: String) -> Material:
 	return Mats.surface("tile_mint", Color.WHITE, {"tint": Color("#3b8a8e"), "tint3": Color("#8aa3a0"), "pattern_size": Vector2(4.4, 4.4),

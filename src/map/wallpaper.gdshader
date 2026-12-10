@@ -21,6 +21,10 @@ uniform int pattern = 0;
 uniform bool wainscot = true;
 uniform float scuff_amount : hint_range(0.0, 1.0) = 1.0;
 uniform float grime_amount : hint_range(0.0, 1.0) = 1.0;
+// LOW: analytic ambient occlusion of the room box (no SSAO on the Mobile renderer): the wall darkens towards
+// the floor, the ceiling and the room's vertical corners. World xmin, zmin, xmax, zmax (0 = off) + room height.
+uniform vec4 ao_rect = vec4(0.0);
+uniform float ao_height = 92.0;
 
 varying vec3 wpos;
 varying vec3 wnrm;
@@ -145,6 +149,18 @@ void fragment() {
 		float rail = smoothstep(1.2, 0.8, abs(v - rail_height));
 		col = mix(col, vec3(1.0, 0.98, 0.94), rail);
 	}
+#ifdef LOW
+	if (ao_rect.z > ao_rect.x) {
+		float adx = min(wpos.x - ao_rect.x, ao_rect.z - wpos.x);
+		float adz = min(wpos.z - ao_rect.y, ao_rect.w - wpos.z);
+		bool xf = abs(wnrm.x) > 0.5;
+		// the corner term only on the room's own wall planes (not on the jambs of doorways and windows)
+		float corner = (1.0 - smoothstep(0.0, 14.0, xf ? adz : adx)) * (1.0 - step(1.0, xf ? adx : adz));
+		float lowf = 1.0 - smoothstep(0.0, 16.0, v);
+		float topf = 1.0 - smoothstep(0.0, 12.0, ao_height - v);
+		col *= (1.0 - 0.36 * lowf) * (1.0 - 0.26 * topf) * (1.0 - 0.3 * corner * corner);
+	}
+#endif
 	ALBEDO = col;
 	ROUGHNESS = mix(mix(0.85, 0.62, ink), 0.55, paint * in_wains);
 	SPECULAR = 0.3;

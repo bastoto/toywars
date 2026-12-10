@@ -230,6 +230,22 @@ two multiplies, and floors reflect less. If a real Switch turns out fill-rate bo
 value back to 0: everything else in the pass stays (FXAA alone leaves the stair-steps of the 0.75 scale).
 High: the room-sized shadow pancake and the hallway fill cost nothing measurable (draws 1967 -> 1952).
 
+## Graphics pass 2 (gfx lane, 2026-12-10)
+
+What changed is in docs/LIGHTING.md ("Graphics pass 2"): a Low ambient-occlusion stand-in (terms inside the
+existing LOW shader variants + one more layer in the contact occlusion maps) and, on High, a fill light in
+rooms whose curtains are shut. No new shader variant, texture, draw call or node on Low; on High one omni
+per shut room. Before = main ea903b6 (pass 1), after = gfx, gated runs (seed 1234, fixed 60 fps).
+
+| Run | before: static / VRAM / nodes / draws / shaders | after | limit |
+|---|---|---|---|
+| `budget` High | 182.0 / 760.8 / 3089 / 1947 / 16 | 181.2 / 755.0 / 3048 / 1916 / 14 PASS | 195 / 830 / 3500 / 2350 / 22 |
+| `budget -Low` | 166.0 / 241.6 / 2812 / 546 / 17 | 164.5 / 241.0 / 2812 / 551 / 16 PASS | 170 / 265 / 3200 / 800 / 20 |
+
+Not measured yet when this was written (the PC was in use): `story_budget -Low`, `switchbench`. Expected
+cost on Low: the wide occlusion layer is baked at room build (more polygons filled and one more blur per
+surface, CPU, once); the shader terms are two smoothsteps on walls and two on surfaces, no texture fetch.
+
 ## Results (perf branch, 2026-12-08)
 
 Same content on both sides: the graphics + animation build of `main` (8213e49: skinned toys, hinged

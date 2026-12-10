@@ -93,6 +93,7 @@ func _params_of(id: String) -> Dictionary:
 		"grade": grade,
 		"reverb": m.get("reverb", [0.3, 0.7, 0.1]),
 		"gi": 1.0,
+		"shut_fill": float(m.get("shut_fill", SHUT_FILL)),
 	}
 
 
@@ -192,6 +193,7 @@ func _dark(id: String, p: Dictionary) -> Dictionary:
 	var dark := not curtains_open and not lamp_on
 	_dark_fill(id, dark)
 	_probe_shut(id, windowed and not curtains_open)
+	_shut_fill(id, windowed and not curtains_open, p, 1.0 if lamp_on else 0.7)
 	if curtains_open:
 		return p
 	var q := p.duplicate()
@@ -227,6 +229,40 @@ func _dark_fill(id: String, on: bool) -> void:
 		fill.visible = on
 		fill.light_color = Color(0.62, 0.7, 1.0).lerp(COLD_FILL, cold)
 		fill.light_energy = 0.55 * (1.0 + 0.3 * cold)
+
+
+## High (SDFGI): a room with its curtains shut. SDFGI replaces the ambient light and the probe's, the sun is
+## cut and the probe hidden, so the room kept only its lamps: ch.4's living room was 75 % near black at golden
+## hour and half black in the night beat, where Medium and Low (which keep their ambient) read as a dim room.
+## A soft unshadowed fill in the room's ambient colour stands in for that ambient (blue in the cold beat):
+## floor, furniture and the way through are visible, lamps and the fire still carry the picture.
+const SHUT_FILL := 2.2       ## fill energy per unit of the room's ambient energy (mood key `shut_fill`)
+
+func _shut_fill(id: String, shut: bool, p: Dictionary, amb: float) -> void:
+	var root: Node3D = house.rooms_loaded.get(id)
+	if root == null:
+		return
+	var fill := root.get_node_or_null("HouseShutFill") as OmniLight3D
+	var on := shut and Settings.quality >= 2 and Settings.sdfgi and not Settings.is_mobile_renderer() and not Lighting.off("fill")
+	if on and fill == null:
+		var size: Vector3 = house.recs[id].size
+		fill = OmniLight3D.new()
+		fill.name = "HouseShutFill"
+		fill.omni_range = maxf(size.x, size.z) * 1.3
+		fill.omni_attenuation = 0.2
+		fill.light_energy = 0.0
+		fill.light_specular = 0.0
+		fill.light_volumetric_fog_energy = 0.0
+		fill.shadow_enabled = false
+		fill.light_cull_mask = int(house.recs[id].bit) | House.LIGHT_MASK_EXTRA
+		fill.position = Vector3(0, size.y * 0.7, 0)
+		root.add_child(fill)
+	if fill == null:
+		return
+	var target := float(p.amb_e) * amb * float(p.get("shut_fill", SHUT_FILL)) * (1.0 + 0.3 * cold) if on else 0.0
+	fill.light_energy = lerpf(fill.light_energy, target, 0.12)   # (eases in as the curtains close)
+	fill.light_color = (p.amb_col as Color).lerp(COLD_AMB, cold)
+	fill.visible = fill.light_energy > 0.004
 
 
 ## A windowed room's reflection probe was captured in daylight and carries most of its sunny look: hidden

@@ -151,7 +151,8 @@ void fragment() {
 		NORMAL = th_perturb(NORMAL, grad, mat3(VIEW_MATRIX) * MODEL_NORMAL_MATRIX);
 	}
 #else
-	base *= 1.0 - ground * 0.25;
+	// (+ faces that look down sit in their own shade: the Mobile renderer has no SSAO)
+	base *= (1.0 - ground * 0.25) * (1.0 - 0.28 * (1.0 - smoothstep(-0.9, -0.25, wn.y)));
 	rough = mix(rough, 0.8, ground * 0.5);
 #endif
 	float spec = specular_amount;
