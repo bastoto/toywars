@@ -500,7 +500,7 @@ func _tab_audio() -> void:
 	_slider("master_volume", "Master volume", 0.0, 1.0, 0.05, "Volume of everything.", _pct)
 	_slider("music_volume", "Music", 0.0, 1.0, 0.05, "Menu and battle music.", _pct)
 	_slider("sfx_volume", "Sound effects", 0.0, 1.0, 0.05, "Weapons, engines, explosions, footsteps and menu clicks.", _pct)
-	_slider("voice_volume", "Announcer", 0.0, 1.0, 0.05, "The announcer's voice (\"Fight!\", \"You win!\").", _pct)
+	_slider("voice_volume", "Voices", 0.0, 1.0, 0.05, "Story dialogue and the announcer (\"Fight!\", \"You win!\").", _pct)
 	_slider("ambience_volume", "Ambience", 0.0, 1.0, 0.05, "Room sounds: birds outside, ticking clocks, humming fridges, crackling fires.", _pct)
 	var devs: Array = AudioServer.get_output_device_list() if DisplayServer.get_name() != "headless" else ["Default"]
 	if not "Default" in devs:

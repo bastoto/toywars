@@ -1,0 +1,12 @@
+{
+ "c6a9b1cf0fc1": {
+  "voice": "jules",
+  "radio_fx": true,
+  "say_en": "Hello, you've reached Jules. I'm in the workshop, probably elbow-deep in a clock.",
+  "say_fr": "Bonjour, vous êtes bien chez Jules. Je suis à l'atelier, sans doute plongé dans une horloge jusqu'aux coudes."
+ },
+ "67a4185629dd": {
+  "voice": "jules",
+  "radio_fx": true
+ }
+}

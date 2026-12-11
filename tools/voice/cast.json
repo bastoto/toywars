@@ -1,0 +1,146 @@
+{
+ "_doc": "Voice cast for tools/voice/generate.py. Every voice is DESIGNED from a text description by Qwen3-TTS VoiceDesign (no recording of any real person is used). For each voice and delivery (neutral / loud / soft) the generator designs one reference take from 'design' + the delivery's 'how', saying that delivery's 'ref' line; every story line is then spoken by the Qwen3-TTS Base model cloning that reference take, in English and French, so a character keeps one timbre across all lines and both languages. 'seed' fixes the designed take; change it (or the text) to re-roll a voice. 'speed' is a post-process time-stretch (1.0 = as generated). 'radio': true adds the walkie-talkie / phone band-pass.",
+ "deliveries": {
+  "neutral": "Natural, conversational and expressive, like a voice actor in an animated family film.",
+  "loud": "Excited and loud, full of energy, almost shouting with enthusiasm, big expressive emotion.",
+  "soft": "Quiet, soft and gentle, a little sad and tender, slower, close to the microphone."
+ },
+ "voices": {
+  "pip": {
+   "who": "Private Pip, the little green plastic toy soldier, hero of the story. Small, eager rookie who salutes everything; brave, earnest, a bit naive, becomes a leader. Talks in short keen military-cartoon phrases.",
+   "design": "A young boy of about eleven with a bright, clear, slightly high voice. Earnest, eager and brave, crisp military-cartoon delivery, quick pace, warm and likeable, animated film hero.",
+   "ref": {"neutral": "Private Pip, reporting for duty. I don't know where the others went, but I'm going to find every single one of them.",
+           "loud": "Platoon, fall in! Nobody gets left behind, not tonight, not ever! Move, move, move!",
+           "soft": "Hey... it's okay. I'm here now. I'm not going anywhere. We'll find the way home together."},
+   "seed": 1101, "speed": 1.0
+  },
+  "bramble": {
+   "who": "Bramble, the big soft teddy bear on the bed. Gentle worrier, loves naps and honey, slow and sleepy, anxious but brave in his own way. Talks to Pip by walkie-talkie.",
+   "design": "A big, gentle, low and warm male voice, soft and a little husky, slow unhurried pace, cosy and sleepy, a kind worrier with long comforting pauses. A cuddly teddy bear in an animated film.",
+   "ref": {"neutral": "Mmm... I was having such a nice nap. But it's fine. I'm awake now. Mostly. What do you need, Pip?",
+           "loud": "Pip! Pip, look out! Oh no, oh no, oh no... Run! I mean it, run!",
+           "soft": "I'm a little scared, to be honest. But if you're there, I think I can be brave too. Just a little."},
+   "seed": 1202, "speed": 1.0, "radio": false
+  },
+  "lumen": {
+   "who": "Lumen, the old brass moon-lantern night-light, the antagonist. Forty years watching over children, afraid of being put away in a box and forgotten. Not evil: lonely, melancholic, eerie and calm.",
+   "design": "A mature woman's voice, low and silky, calm and ethereal, slightly eerie and melancholic, slow and hypnotic like a lullaby sung without music, breathy and resonant.",
+   "ref": {"neutral": "For forty years I kept the dark away from this family. I only need a little glow. From everyone. Just enough.",
+           "loud": "No! I will not go into the box! Do you hear me? I will shine so bright they can never put me away!",
+           "soft": "Little one... I was so afraid of the dark. Isn't that funny? A moon, afraid of the dark."},
+   "seed": 1303, "speed": 1.0
+  },
+  "clash": {
+   "who": "Clash, the wind-up cymbal monkey. Lumen's first victim, then a friend. Jittery, can't stop clashing, excitable and apologetic.",
+   "design": "A jittery, excitable young man's voice, quick and bouncy, slightly nasal and squeaky, giggly and nervous, words tumbling out fast. A hyperactive cartoon monkey.",
+   "ref": {"neutral": "Sorry, sorry, that was me again. I can't help it, the cymbals just go. Clash! See? There it goes.",
+           "loud": "Clash! Clash clash! Ha ha, that was the best one yet! Did you hear it? Everybody heard it!",
+           "soft": "I scared everyone on Monday. I didn't mean to. I just... I wanted somebody to hear me."},
+   "seed": 1404, "speed": 1.0
+  },
+  "dash": {
+   "who": "Dash, the monster-truck racer. Hyper, competitive, counts everything in seconds.",
+   "design": "A hyperactive teenage boy, fast-talking and breathless, raspy and cocky, high energy like a sports commentator, rapid pace.",
+   "ref": {"neutral": "Four point two seconds, door to rug. That's my record. Nobody beats my record. Wanna try?",
+           "loud": "Go, go, go! Three, two, one, boost! Yes! New record! Did you see that?",
+           "soft": "Nobody's raced me in years. The track's all dusty now. I kind of miss it, you know?"},
+   "seed": 1505, "speed": 1.0
+  },
+  "seven": {
+   "who": "Seven, the polite wind-up tin robot found frozen in the fridge. Literal, very honest, formal, kind.",
+   "design": "A polite, precise man's voice with careful, slightly formal enunciation, even measured pacing and gentle warmth, a little crisp and metallic in attitude but natural and human, never monotone. A kind tin robot in an animated film.",
+   "ref": {"neutral": "Good evening. I am Seven. I was frozen for eleven days, four hours and a quantity of minutes. Thank you for defrosting me.",
+           "loud": "Alert! Alert! This is not a drill! I mean it literally: I do not possess a drill!",
+           "soft": "I do not understand sadness very well. But I believe this is what it feels like. It is quiet, and heavy."},
+   "seed": 1606, "speed": 1.0
+  },
+  "gobble": {
+   "who": "Gobble, the wind-up dinosaur. Big for a toy, always hungry, secretly very shy. Ch. 2 boss, then an ally.",
+   "design": "A deep, rumbly but childlike male voice, big and round, shy and hesitant, a bit mumbly, sweet and goofy, slow. A big shy cartoon dinosaur who is always hungry.",
+   "ref": {"neutral": "Um... is that a biscuit? I'm not going to eat it. Probably. Maybe just a little corner of it.",
+           "loud": "Rawr! I'm a big scary dinosaur! Rawr! ...Was that scary? Please say it was scary!",
+           "soft": "I don't really like being big. Everyone runs away. I just wanted someone to share snacks with."},
+   "seed": 1707, "speed": 1.0
+  },
+  "corkbeard": {
+   "who": "Captain Corkbeard, the toy pirate captain of the bathtub. Grand, theatrical, booming, terrified of the plughole.",
+   "design": "A booming, theatrical middle-aged man's voice, gravelly and hearty, grand dramatic flourishes, rolling and swaggering, a larger-than-life cartoon pirate captain.",
+   "ref": {"neutral": "Ahoy there, little landlubber! Captain Corkbeard, terror of the seven bathtubs, at your service.",
+           "loud": "All hands on deck! Hoist the sponge! We sail for glory, or at least for the soap dish!",
+           "soft": "Between you and me, matey... it's the plughole. The deep, dark plughole. I never told a soul."},
+   "seed": 1808, "speed": 1.0
+  },
+  "coco": {
+   "who": "Coco, the glam fashion doll. Performer, sharp tongue, warm heart; runs the stage show.",
+   "design": "A confident, sassy young woman's voice, bright and theatrical, witty and sharp with a playful diva attitude, very expressive, a glamorous show-business doll in an animated film.",
+   "ref": {"neutral": "Darling, please. If we're going to save the house, we're doing it with a little style. Spotlight, please.",
+           "loud": "And that's a show! Thank you, thank you! Encore? Oh, you shouldn't have! Encore!",
+           "soft": "Everyone loves the sparkle. Nobody asks what's underneath. Thanks for asking, soldier."},
+   "seed": 1909, "speed": 1.0
+  },
+  "skylark": {
+   "who": "Skylark, the little propeller plane. A dreamer who has never flown outdoors; gentle, wistful, hopeful.",
+   "design": "A light, airy young woman's voice, dreamy and wistful, gentle and hopeful, soft and musical, a little breathless with wonder.",
+   "ref": {"neutral": "Have you ever looked out of the window and wondered how far the sky goes? I do it every single day.",
+           "loud": "I'm flying! I'm really flying! Look at me, Pip! I can see the whole room from up here!",
+           "soft": "Maybe planes like me aren't meant for the real sky. Maybe the ceiling is enough. Maybe."},
+   "seed": 2010, "speed": 1.0
+  },
+  "brick": {
+   "who": "Brick, the remote-control tank. Grumpy old veteran who lost his remote years ago. Gruff, terse, secretly loyal.",
+   "design": "A gruff, low, gravelly older man's voice, grumpy and terse, dry humour, clipped sentences, a tired old army veteran with a heart he won't admit to.",
+   "ref": {"neutral": "Lost my remote in nineteen ninety-something. Been parked under this sofa ever since. Don't touch the treads.",
+           "loud": "Get down! Incoming! Hah! Still got it! Nobody counts out old Brick!",
+           "soft": "The kid who drove me... he grew up. They all grow up. Doesn't mean we stop keeping watch."},
+   "seed": 2111, "speed": 1.0
+  },
+  "wobble": {
+   "who": "Sir Wobblesworth, the toy knight. Pompous, honourable, wobbly on his stand; grandiloquent old-fashioned speech.",
+   "design": "A pompous, plummy, very posh older English gentleman, grandiloquent and theatrical, slightly quavering, noble and a bit ridiculous, an old-fashioned cartoon knight.",
+   "ref": {"neutral": "Sir Wobblesworth of the Bookshelf, at thy service. I shall not fall over. Probably. I am merely leaning heroically.",
+           "loud": "Have at thee, foul shadow! For honour, for the bookshelf, and for the little ones! Charge!",
+           "soft": "A knight is only as brave as the one he protects is small. Rest now, little soldier. I shall keep watch."},
+   "seed": 2212, "speed": 1.0
+  },
+  "hush": {
+   "who": "Hush, the ninja figure from a Christmas cracker. Says almost nothing; when he does, it is quiet, calm and wise.",
+   "design": "A quiet, calm, low man's voice, almost whispering, breathy and very controlled, slow and wise, few words, a mysterious ninja master.",
+   "ref": {"neutral": "You found me. Nobody finds me. Good. The dark is not where you hide. It is where you wait.",
+           "loud": "Now. Move. Quietly, but move. Go!",
+           "soft": "Shh. Listen. The house breathes at night. Keep watch with me a minute."},
+   "seed": 2313, "speed": 1.0
+  },
+  "sarge": {
+   "who": "The Sergeant, the veteran green plastic sergeant who stayed three years on night watch by Noa's bed. Gruff, commanding, dry, deeply loyal.",
+   "design": "A gruff middle-aged male drill sergeant, commanding and crisp, deep and authoritative, clipped military delivery with dry deadpan humour.",
+   "ref": {"neutral": "Private. Three years of night watch. I'd like to sit down now. Take me to the camp.",
+           "loud": "Nobody leaves this room untrained! Lights, line-up, a runner, a salute! Ten minutes! Move!",
+           "soft": "Whatever she became, she was one of us once. We salute her."},
+   "seed": 2414, "speed": 1.0
+  },
+  "grandma": {
+   "who": "Grandma (Mamie), Jules's widow and Inès's mother, heard only on the answering machine. Warm, chatty, loving.",
+   "design": "A warm, kind elderly woman's voice, chatty and loving, a little breathless, leaving a cheerful message on an answering machine.",
+   "ref": {"neutral": "Hello, darlings, it's Mum. I'll come early on Saturday to help with the cake. Give the little ones a kiss from me.",
+           "loud": "Happy birthday, my darling! Eight years old! Oh, I can't believe it!",
+           "soft": "He'd want her to have it, you know. Finished or not. Bye, darlings."},
+   "seed": 2515, "speed": 1.0, "radio": true
+  },
+  "jules": {
+   "who": "Grandpa Jules, the watchmaker who built Lumen, now gone. Heard through his letter, his notebook notes and an old answering-machine tape. Gentle, wise, warm, patient.",
+   "design": "A gentle, warm, elderly man's voice, slow and patient, soft-spoken and wise, a kind old watchmaker grandfather reading a letter to his granddaughter.",
+   "ref": {"neutral": "My dear Noa. I made this lantern for your mother when she was scared of the dark, and now it is yours.",
+           "loud": "Ha! There it goes, ticking again! Listen to that, little one. That is the sound of a happy clock!",
+           "soft": "Wind its key gently. A good spring is patient. And it will keep you company long after I am gone."},
+   "seed": 2616, "speed": 1.0
+  },
+  "radio": {
+   "who": "The radio: a cheerful weather announcer on the kitchen radio (Grandpa's old answering-machine tape lines are re-cast to 'jules' in overrides.json).",
+   "design": "A smooth, cheerful middle-aged male radio presenter, bright and professional, upbeat broadcast voice.",
+   "ref": {"neutral": "And now, the weather. Sunny this afternoon, with a light breeze and a small chance of showers later.",
+           "loud": "Good morning, everybody! It's a beautiful day out there!",
+           "soft": "And that was the weather. Stay warm out there tonight."},
+   "seed": 2717, "speed": 1.0, "radio": true
+  }
+ }
+}

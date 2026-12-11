@@ -297,6 +297,8 @@ FR = {
     "Sound effects": "Effets sonores",
     "Weapons, engines, explosions, footsteps and menu clicks.": "Armes, moteurs, explosions, pas et clics des menus.",
     "Announcer": "Annonceur",
+    "Voices": "Voix",
+    "Story dialogue and the announcer (\"Fight!\", \"You win!\").": "Les dialogues de l'histoire et l'annonceur (« Fight! », « You win! »).",
     "The announcer's voice (\"Fight!\", \"You win!\").": "La voix de l'annonceur (« Fight! », « You win! »).",
     "Output device": "Sortie audio",
     "System default": "Par défaut du système",
