@@ -56,6 +56,8 @@ var _building := ""
 var _pins := {}
 var _phys := {}                ## id -> Array[PhysicsProp] of the loaded room, in build order
 var _props_saved := {}         ## id -> Array: room-local Transform3D per prop, or null (broken / gone)
+var _props_moving := {}        ## id -> {index: true}: props that were not at rest when the room left memory
+var _props_total := {}         ## id -> how many props the room is built with (the size of its saved list)
 var _spawners := {}            ## id -> Array of toy spawners {type, xform, toy, timer}
 var _where := {}               ## participant id -> room id
 var _gates: Array = []         ## per door: {body, cs, veil, closed}
@@ -356,9 +358,13 @@ func teleport_async(pawn: Node3D, marker_name: String) -> void:
 
 func _place(pawn: Node3D, xf: Transform3D) -> void:
 	if pawn != null and is_instance_valid(pawn):
-		pawn.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin + Vector3.UP * 0.2)
+		var to := Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin + Vector3.UP * 0.2)
+		if pawn.has_method("teleport_to"):
+			pawn.call("teleport_to", to)   # a pawn jumps (a kinematic body moved plainly sweeps through the props around it)
+		else:
+			pawn.global_transform = to   # physics-ok: not a pawn (a camera target, a plain node)
 		if pawn is RigidBody3D:
-			(pawn as RigidBody3D).linear_velocity = Vector3.ZERO
+			(pawn as RigidBody3D).linear_velocity = Vector3.ZERO   # physics-ok: a foreign rigid body put on a marker
 		elif pawn is CharacterBody3D:
 			(pawn as CharacterBody3D).velocity = Vector3.ZERO
 		pawn.reset_physics_interpolation()
@@ -754,6 +760,8 @@ func _build(id: String, sliced: bool) -> void:
 		await _slice(sl, true)
 		if _gone(root):
 			return
+	if not _props_saved.has(id):
+		PhysicsProp.seat_all(phys)   # first build: nothing sunk into a rug or the prop under it (restored rooms are as they lay)
 	_register_props(id, phys)
 	if rooms_loaded.has(id) and rooms_loaded[id] != root:
 		# another build of this room finished first (should not happen any more: teleports cancel the
@@ -1043,30 +1051,42 @@ func _register_props(id: String, phys: Array) -> void:
 	_phys[id] = phys
 	var m := Game.match_node
 	var base := (int(recs[id].index) + 1) * 1000
+	if not _props_total.has(id):
+		_props_total[id] = phys.size()   # (first build: every prop of the room, in build order)
 	for i in phys.size():
 		var v: Variant = phys[i]
 		if v == null or not is_instance_valid(v) or (v as Node).is_queued_for_deletion():
 			continue   # (broken / freed between the build's sliced steps: never cast a freed object)
 		var p := v as PhysicsProp
-		p.prop_id = base + i
+		if not p.has_meta(&"tt_slot"):
+			p.set_meta(&"tt_slot", i)   # its place in the room's build order: what its saved transform is filed under
+		p.prop_id = base + int(p.get_meta(&"tt_slot"))
 		if m != null:
 			m.props_by_id[p.prop_id] = p
 
 
 ## Before freeing a room: where each of its props lies (room-local), or null when it broke.
 func _save_props(id: String) -> void:
+	# one entry per prop of the room in build order (null = broken / gone), whatever is left of them now:
+	# filed by build slot, so a room that lost props still gets its mess back the next times it reloads
 	var saved: Array = []
+	saved.resize(int(_props_total.get(id, (_phys.get(id, []) as Array).size())))
+	var moving := {}
 	var root: Node3D = rooms_loaded[id]
 	var inv := root.global_transform.affine_inverse()
 	var m := Game.match_node
 	for p in _phys.get(id, []):
-		if p == null or not is_instance_valid(p) or (p as PhysicsProp).broken or (p as Node).is_queued_for_deletion():
-			saved.append(null)
-		else:
-			saved.append(inv * (p as Node3D).global_transform)
-		if m != null and is_instance_valid(p):
+		if p == null or not is_instance_valid(p):
+			continue
+		var slot := int((p as Node).get_meta(&"tt_slot", -1))
+		if slot >= 0 and slot < saved.size() and not (p as PhysicsProp).broken and not (p as Node).is_queued_for_deletion():
+			saved[slot] = inv * (p as Node3D).global_transform
+			if not (p as PhysicsProp).sleeping and not (p as PhysicsProp).freeze:
+				moving[slot] = true   # still falling / rolling: it must not come back hanging in the air
+		if m != null:
 			m.unregister_prop(p)
 	_props_saved[id] = saved
+	_props_moving[id] = moving
 	_phys.erase(id)
 
 
@@ -1081,6 +1101,7 @@ func _restore_props(id: String, phys: Array, root: Node3D) -> void:
 			phys[i] = null
 			continue
 		var p := v as PhysicsProp
+		p.set_meta(&"tt_slot", i)
 		if saved[i] == null:
 			p.get_parent().remove_child(p)
 			p.free()
@@ -1093,6 +1114,8 @@ func _restore_props(id: String, phys: Array, root: Node3D) -> void:
 			n = n.get_parent()
 		p.transform = chain.affine_inverse() * (saved[i] as Transform3D)
 		p.sleeping = true
+		if (_props_moving.get(id, {}) as Dictionary).has(i):
+			p.set_meta(&"tt_wake", true)   # it was moving when the room left: awake again, it finishes its fall (PhysicsProp._ready)
 	var kept: Array = []
 	for p in phys:
 		if p != null:
@@ -1135,11 +1158,12 @@ func _spawn_toys(id: String, sliced := false) -> void:
 				continue
 			toy.net_id = m._alloc_net_id()
 			toy.spawner = null
+			toy.transform = sp.xform   # placed before it enters the world (a body moved after it was added sweeps: Pawn.teleport_to)
 			m.pawns_root.add_child(toy)
 			var tms := (Time.get_ticks_usec() - tt) / 1000.0
 			if tms > 40.0:   # (a toy kind's first spawn bakes its rig + LODs on the main thread)
 				events.append("%.2f toy %s spawned in %.0f ms (main thread)" % [_now(), str(sp.type), tms])
-			toy.global_transform = sp.xform
+			toy.global_transform = sp.xform   # physics-ok: the same place it was given before entering the tree
 			toy.reset_physics_interpolation()
 			toy.destroyed.connect(m._on_pawn_destroyed)
 			sp.toy = toy

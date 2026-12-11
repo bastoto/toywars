@@ -6693,3 +6693,14 @@ func sc_monprobe(dev: Node) -> void:
 
 func sc_house_quitbuild(dev: Node) -> void:
 	await _house().sc_house_quitbuild(dev)
+
+
+# --- physics lane (docs/PHYSICS.md): collider audit + prop stress test, one batched headless run ---
+#   shot.ps1 -Scenario propstress -Headless -Timeout 1800 -Engine "--fixed-fps 60" -Extra "--quality=2"
+
+func sc_propstress(dev: Node) -> void:
+	var n: Node = load("res://src/dev/physics_scenarios.gd").new()
+	n.name = "PhysicsScenarios"
+	n.set("sc", self)
+	add_child(n)
+	await n.sc_propstress(dev)

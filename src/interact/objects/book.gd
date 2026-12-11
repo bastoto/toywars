@@ -1,13 +1,25 @@
 class_name BookInteract
 extends Interactable
-## A book on a shelf (living_room.book_<n>; later bedroom.book_<n>): pull it and it tips out of the shelf
-## and falls (it is a real physics book); open it where it lies and it is laid open on its spine, the covers
-## fall out flat and the pages flip through, showing what was hidden inside (a container).
+## A book on a shelf (living_room.book_<n>; later bedroom.book_<n>): pull it and it slides out of the shelf,
+## tips forward and drops in front of it (it is a real physics book); open it where it lies and it is laid open
+## on its spine, the covers fall out flat and the pages flip through, showing what was hidden inside (a container).
 ## Funny: an empty book puffs a cloud of old dust, and a paper moth flutters out.
-## State: {pulled: bool, open: bool, xf: [12 floats] while open (the laid-open pose, for clients)}.
+## State: {pulled: bool, open: bool, xf: [12 floats] while open (the laid-open pose, for clients),
+##         lx: [12 floats] where the pulled book last came to rest (rebuilt rooms and saves put it back there)}.
+##
+## Physics (docs/PHYSICS.md): the slide out is a scripted move through PhysicsProp.begin_scripted (the book
+## touches nothing: its neighbours and the shelf stay put), it is let go only once it is clear of everything
+## solid, with a small tip-over speed, and from there the solver does the rest. Never move the book as a
+## frozen KINEMATIC body: that swept through its neighbours and fired them across the room.
+
+const SLIDE_TIME := 0.4            ## seconds to draw the book out of the shelf
+const TIP_OUT := 2.0               ## units/s outward when it is let go (it lands within a book's height of the shelf)
+const TIP_SPIN := 1.3              ## rad/s, top first
 
 var book: BookProp
 var _moth_tween: Tween
+var _home := Transform3D()         ## the book's place in the shelf (in its parent's space)
+var _thud := false                 ## a pulled book is falling: its first landing makes the thud
 
 
 static func build(b: BookProp, lid: String) -> BookInteract:
@@ -57,8 +69,12 @@ func distance_to_actor(actor: Pawn) -> float:
 func perform(verb: String, actor: Pawn) -> bool:
 	match verb:
 		"pull":
-			var land := _pull_out(actor)
-			Interact.set_state(id, {"pulled": true, "lx": _pack(land)})
+			if _in_shelf():
+				_pull_out(actor)
+				Interact.set_state(id, {"pulled": true, "lx": []})   # (lx: set when it comes to rest)
+			else:
+				# already out (knocked off the shelf, or the story reset it where it lay): it is pulled, as it lies
+				Interact.set_state(id, {"pulled": true, "lx": _pack(book.global_transform)})
 		"open":
 			var xf := _laid_open(actor)
 			Interact.set_state(id, {"pulled": true, "open": true, "xf": _pack(xf)})
@@ -69,61 +85,107 @@ func perform(verb: String, actor: Pawn) -> bool:
 	return true
 
 
-## Server: slide the book out of the shelf, then it topples out and lands flat on its back cover in front
-## of the shelf (scripted: neighbours, shelf lips and the puller can't wedge it). Returns where it lands.
-func _pull_out(actor: Pawn = null) -> Transform3D:
+## Whether the book still stands in its place on the shelf.
+func _in_shelf() -> bool:
+	var xf := book.transform
+	return xf.origin.distance_to(_home.origin) < 0.4 and xf.basis.y.dot(_home.basis.y) > 0.98 and xf.basis.x.dot(_home.basis.x) > 0.98
+
+
+## Server: draws the book straight out of the shelf between its neighbours (a scripted move: it touches
+## nothing), and lets it go as soon as it is clear of everything solid. It tips forward, top first, and drops
+## in front of the shelf as a real body: onto the floor, the books already lying there, or the puller's head.
+func _pull_out(_actor: Pawn = null) -> void:
 	var fb := book.global_basis * book.frame.basis
 	var out := -fb.x
 	out.y = 0.0
 	out = out.normalized()
 	var start := book.global_transform
 	var slid := start
-	slid.origin += out * (book.book_w * 0.9) + Vector3.UP * 0.05
-	# landing: front cover up, top of the book pointing out, a little further out than its height
+	slid.origin += out * _clear_distance(start, out)
+	Sfx.play_at("book_slide", start * (book.frame * Vector3(0, book.book_h * 0.42, 0)), 0.0)
+	book.set("_crush_cd", 3.0) # a book pulled onto yourself is a gag, not damage
+	book.begin_scripted()
+	_thud = true
+	var t := book.create_tween()
+	t.tween_property(book, "global_transform", slid, SLIDE_TIME).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	t.tween_callback(func() -> void:
+		book.end_scripted(out * TIP_OUT, Vector3.UP.cross(out).normalized() * TIP_SPIN))
+
+
+## How far the book must slide along `out` before it touches nothing solid any more: the shelf's boards and
+## sides, its neighbours, whatever stands in front. (Pawns do not count: the book lands on them.)
+func _clear_distance(start: Transform3D, out: Vector3) -> float:
+	var cs: CollisionShape3D = null
+	for c in book.get_children():
+		if c is CollisionShape3D and not (c as CollisionShape3D).disabled and (c as CollisionShape3D).shape is BoxShape3D:
+			cs = c
+			break
+	if cs == null or not book.is_inside_tree():
+		return book.book_w + 1.5
+	var box := BoxShape3D.new()
+	# a hair smaller than the book (brushing a neighbour is not "blocked") and tested a little lower than it
+	# stands: the board it rests on counts, so "clear" means its back end has left the shelf
+	box.size = ((cs.shape as BoxShape3D).size - Vector3.ONE * 0.12).max(Vector3.ONE * 0.1)
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.collision_mask = Layers.WORLD | Layers.PROPS
+	q.exclude = [book.get_rid()]
+	var space := book.get_world_3d().direct_space_state
+	var d := book.book_w * 0.6
+	while d <= book.book_w + 10.0:
+		q.transform = Transform3D(start.basis, start.origin + out * d + Vector3.DOWN * 0.25) * cs.transform
+		if space.intersect_shape(q, 1).is_empty():
+			return d + 0.25
+		d += 0.5
+	return book.book_w + 1.5   # walled in: let it go just outside the shelf, the solver sorts it out
+
+
+## Where a pulled book lies when nobody saw it land (the room left memory while it fell): flat on its back
+## cover on the floor in front of its place in the shelf.
+func _fallback_rest() -> Transform3D:
+	var fb := book.global_basis * book.frame.basis
+	var out := -fb.x
+	out.y = 0.0
+	out = out.normalized()
 	var wy := out
 	var wz := Vector3.UP
-	var w := Basis(wy.cross(wz), wy, wz)
-	var g := w * book.frame.basis.inverse()
-	var spine_now := slid * book.frame.origin
-	var c := spine_now + out * (book.book_h * 0.5 + 0.6)
-	# never onto the puller (or anyone): slide the landing spot along the shelf, away from them
-	var side := wy.cross(wz).normalized()
-	var clear := book.book_h * 0.5 + book.book_w * 0.5 + 1.5
-	for pw in get_tree().get_nodes_in_group("pawns"):
-		var p := pw as Pawn
-		if p == null or not p.alive or not p.visible:
-			continue
-		var rel := Vector3(p.global_position.x - c.x, 0, p.global_position.z - c.z)
-		if rel.length() < clear:
-			var away := -1.0 if rel.dot(side) > 0.0 else 1.0
-			c += side * away * (clear - absf(rel.dot(side)) + 1.0)
-			break
+	var g := Basis(wy.cross(wz), wy, wz) * book.frame.basis.inverse()
+	var c := book.global_transform * book.frame.origin + out * (book.book_w + book.book_h * 0.5 + 0.6)
 	var floor_y := 0.0
-	var q := PhysicsRayQueryParameters3D.create(c + Vector3.UP * 2.0, c + Vector3.DOWN * 60.0, Layers.WORLD)
-	var hit := book.get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty():
-		floor_y = (hit.position as Vector3).y
-	# frame centre (spine + half the width) sits over c at half the thickness
-	var centre_local := book.frame * Vector3(book.book_w * 0.5, 0, 0)
+	if book.is_inside_tree():
+		var q := PhysicsRayQueryParameters3D.create(c + Vector3.UP * 2.0, c + Vector3.DOWN * 80.0, Layers.WORLD)
+		var hit := book.get_world_3d().direct_space_state.intersect_ray(q)
+		if not hit.is_empty():
+			floor_y = (hit.position as Vector3).y
 	var land := Transform3D(g, Vector3.ZERO)
-	var cw := land * centre_local
+	var cw := land * (book.frame * Vector3(book.book_w * 0.5, 0, 0))
 	land.origin = Vector3(c.x, floor_y + book.book_t * 0.5 + 0.02, c.z) - cw
-	var top := start * (book.frame * Vector3(0, book.book_h * 0.42, 0))
-	Sfx.play_at("book_slide", top, 0.0)
-	book.set("_crush_cd", 2.5) # a book pulled onto yourself is a gag, not damage
-	book.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-	book.freeze = true
-	if book.has_meta(&"tt_batch"):
-		WorldBatch.prop_moved(book)
-	var t := book.create_tween()
-	t.tween_property(book, "global_transform", slid, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	t.tween_method(func(k: float) -> void: book.global_transform = slid.interpolate_with(land, k), 0.0, 1.0, 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	t.tween_callback(func() -> void:
-		Sfx.play_at("book_thud", land.origin, 0.0)
-		InteractFx.dust(land * centre_local, Color(0.8, 0.74, 0.62), 6, 0.8)
-		book.freeze = false
-		book.sleeping = false)
 	return land
+
+
+## Server: the falling book hits something for the first time: the thud.
+func _on_book_hit(body: Node) -> void:
+	if not _thud or body is Pawn:
+		return
+	_thud = false
+	Sfx.play_at("book_thud", book.global_position, 0.0)
+	InteractFx.dust(book.global_position, Color(0.8, 0.74, 0.62), 6, 0.8)
+
+
+## Server: a pulled book came to rest: remember where (rebuilt rooms and saves put it back there).
+func _on_book_sleep() -> void:
+	if not Game.is_authority() or not is_instance_valid(book) or not book.is_inside_tree() or not book.sleeping or book.freeze:
+		return
+	if not bool(state.get("pulled", false)) or bool(state.get("open", false)):
+		return
+	_thud = false
+	var xf := book.global_transform
+	var lxa: Array = state.get("lx", [])
+	if lxa.size() == 12:
+		var was := _unpack(lxa)
+		if was.origin.distance_to(xf.origin) < 0.05 and was.basis.y.dot(xf.basis.y) > 0.999 and was.basis.x.dot(xf.basis.x) > 0.999:
+			return
+	Interact.set_state.call_deferred(id, {"lx": _pack(xf)})   # (deferred: this runs while the physics server reports)
 
 
 ## The open pose: spine down on the floor under the book, fore-edges up, the spine across the actor's view
@@ -146,8 +208,40 @@ func _laid_open(actor: Pawn) -> Transform3D:
 	var wz := wx.cross(wy).normalized()
 	var w := Basis(wx, wy, wz)
 	var g := w * book.frame.basis.inverse()
+	c = _free_spot(c, floor_y, side, wz)
 	var spine := Vector3(c.x, floor_y + BookProp.COVER_T * 0.5 + 0.02, c.z)
 	return Transform3D(g, spine - g * book.frame.origin)
+
+
+## Where the open book fits on the floor: under where it lies if nothing is there, else the nearest clear
+## spot around (a toy drags it clear of the pile to open it). Laid open inside other things, it pushed them.
+func _free_spot(c: Vector3, floor_y: float, side: Vector3, across: Vector3) -> Vector3:
+	if not book.is_inside_tree():
+		return c
+	var box := BoxShape3D.new()
+	box.size = Vector3(book.book_h, maxf(book.book_t * 0.5, 0.4), book.book_w * 2.0)   # x along the spine, z across the open covers
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = box
+	q.collision_mask = Layers.WORLD | Layers.PROPS   # (not pawns: a toy standing there is lifted onto the pages)
+	q.exclude = [book.get_rid()]
+	var basis := Basis(side, Vector3.UP, across)
+	var space := book.get_world_3d().direct_space_state
+	var fq := PhysicsRayQueryParameters3D.new()
+	fq.collision_mask = Layers.WORLD
+	for ring: float in [0.0, 5.0, 10.0, 15.0]:
+		for k in (1 if ring == 0.0 else 8):
+			var a := TAU * float(k) / 8.0
+			var at := c + Vector3(cos(a), 0, sin(a)) * ring
+			# the same floor there (not across a ledge, not through a wall)
+			fq.from = Vector3(at.x, floor_y + 1.5, at.z)
+			fq.to = Vector3(at.x, floor_y - 0.5, at.z)
+			var fh := space.intersect_ray(fq)
+			if fh.is_empty() or absf((fh.position as Vector3).y - floor_y) > 0.3:
+				continue
+			q.transform = Transform3D(basis, Vector3(at.x, floor_y + 0.35 + box.size.y * 0.5, at.z))
+			if space.intersect_shape(q, 1).is_empty():
+				return at
+	return c
 
 
 static func _pack(xf: Transform3D) -> Array:
@@ -166,26 +260,22 @@ func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:
 	var was := bool(old.get("open", false))
 	var xfa: Array = s.get("xf", [])
 	var lxa: Array = s.get("lx", [])
-	if bool(s.get("pulled", false)) and not bool(old.get("pulled", false)) and lxa.size() == 12:
-		if not Game.is_authority():
-			book.net_set(_unpack(lxa))  # clients glide to where the server's book lands
-		elif instant:
-			book.global_transform = _unpack(lxa)  # rebuilt room: the book is where it fell
+	if bool(s.get("pulled", false)) and not bool(old.get("pulled", false)):
+		if lxa.size() == 12:
+			if not Game.is_authority():
+				book.net_set(_unpack(lxa))  # clients: where the server's book lies
+			elif instant:
+				book.place_at_rest(_unpack(lxa))  # rebuilt room / loaded save: the book is where it came to rest
+		elif instant and Game.is_authority() and not open and _in_shelf():
+			book.place_at_rest(_fallback_rest())  # (saved while it was still falling)
 	if open and xfa.size() == 12:
 		var xf := _unpack(xfa)
 		if Game.is_authority():
-			book.freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
-			book.freeze = true
-			book.global_transform = xf
-			book.linear_velocity = Vector3.ZERO
-			book.angular_velocity = Vector3.ZERO
-			if book.has_meta(&"tt_batch"):
-				WorldBatch.prop_moved(book)
+			book.hold_at(xf)   # frozen in the pose, still solid (a STATIC freeze: it jumps there, it does not sweep)
 		else:
 			book.net_set(xf)
 	elif not open and was and Game.is_authority():
-		book.freeze = false
-		book.sleeping = false
+		book.release_hold()
 	if instant or not is_inside_tree():
 		if open:
 			book.drive_open(true, true)
@@ -251,3 +341,7 @@ func _setup() -> void:
 	for c in book.get_children():
 		if c is MeshInstance3D:
 			highlight_meshes.append(c)
+	_home = book.transform
+	if not book.sleeping_state_changed.is_connected(_on_book_sleep):
+		book.sleeping_state_changed.connect(_on_book_sleep)
+		book.body_entered.connect(_on_book_hit)

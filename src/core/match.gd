@@ -228,8 +228,9 @@ func _spawn_toy(sp: Dictionary) -> void:
 		return
 	toy.net_id = _alloc_net_id()
 	toy.spawner = null
+	toy.transform = sp.xform   # placed before it enters the world: a body added at the origin and then moved sweeps there (Pawn.teleport_to)
 	pawns_root.add_child(toy)
-	toy.global_transform = sp.xform
+	toy.global_transform = sp.xform   # physics-ok: the same place it was given before entering the tree
 	toy.reset_physics_interpolation()
 	toy.destroyed.connect(_on_pawn_destroyed)
 	sp.toy = toy
@@ -473,7 +474,7 @@ func eject(toy: Pawn, violent := false) -> void:
 	trooper.collision_layer = Layers.PAWNS
 	trooper.collision_mask = Layers.WORLD | Layers.PAWNS | Layers.PROPS
 	var pos: Vector3 = toy.call("eject_position") if toy.has_method("eject_position") else toy.global_position + Vector3.UP * 3.0
-	trooper.global_position = pos
+	trooper.teleport_to(Transform3D(trooper.global_basis, pos))
 	trooper.reset_physics_interpolation()
 	if toy.kind == "plane" and not toy.grounded():
 		# ejection seat: pop up and clear of the plane, keep some of its momentum
@@ -956,7 +957,7 @@ func client_pawn_died(a: PackedFloat32Array) -> void:
 	pw.hit_impulse = Vector3(a[1], a[2], a[3])
 	pw.hit_dir = Vector3(a[4], a[5], a[6])
 	pw.velocity = Vector3(a[7], a[8], a[9])
-	pw.global_position = Vector3(a[10], a[11], a[12])
+	pw.global_position = Vector3(a[10], a[11], a[12])   # physics-ok: network client, the server owns the physics
 	pw.destroy(-1)
 
 
@@ -1017,7 +1018,7 @@ func net_props_rows(full: bool) -> PackedFloat32Array:
 		if not is_instance_valid(v):
 			continue
 		var p := v as PhysicsProp
-		var awake := not p.sleeping
+		var awake := not p.sleeping or p.scripted   # (a scripted move is frozen, so "asleep": clients still follow it)
 		if full or awake or _prop_was_awake.get(id, false):
 			var q := p.global_basis.get_rotation_quaternion()
 			var o := p.global_position

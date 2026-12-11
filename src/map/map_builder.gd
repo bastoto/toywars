@@ -58,6 +58,9 @@ static func build(map: Dictionary, parent: Node3D) -> Dictionary:
 	if not hill.is_empty():
 		info.hill = {"pos": v3(hill.get("pos")), "radius": float(hill.get("radius", 10.0))}
 	WorldBatch.apply(parent) # perf (Switch): chunked static batching, sleeping-prop batching, shadow proxies, LODs
+	if parent.is_inside_tree() and Game.match_node != null and not phys.is_empty():
+		# once the room is in the physics world: nothing sunk into a rug or the prop under it (PhysicsProp.seat_all)
+		parent.get_tree().create_timer(0.15).timeout.connect(func() -> void: PhysicsProp.seat_all(phys))
 	return info
 
 

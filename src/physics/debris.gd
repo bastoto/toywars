@@ -63,7 +63,8 @@ static func shatter(center: Vector3, basis: Basis, size: Vector3, color: Color, 
 	for i in n:
 		var off := Vector3(randf_range(-0.5, 0.5) * size.x, randf_range(-0.5, 0.5) * size.y, randf_range(-0.5, 0.5) * size.z) * 0.6
 		var s := piece * Vector3(randf_range(0.5, 1.0), randf_range(0.5, 1.0), randf_range(0.5, 1.0))
-		chunk(center + basis * off, basis, s, color, (off.normalized() + Vector3.UP * 0.8).normalized() * randf_range(3.0, 8.0) + inherit_vel * 0.5)
+		# (speeds for gravity 26: the same hop as 3..8 units/s gave at 9.8)
+		chunk(center + basis * off, basis, s, color, (off.normalized() + Vector3.UP * 0.8).normalized() * randf_range(4.8, 12.8) + inherit_vel * 0.5)
 
 
 ## One physical chunk (a box). Returns it (or null when effects are off).

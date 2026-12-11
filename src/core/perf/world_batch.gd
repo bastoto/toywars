@@ -623,25 +623,46 @@ func _on_sleep_changed(bid: int) -> void:
 	var body: PhysicsProp = e.body
 	if not body.sleeping:
 		_watch[bid] = true
+		_pending.erase(bid)
 		set_physics_process(true)
 		return
 	_watch.erase(bid)
-	if e.batched:
-		if _moved(e):
-			_detach(bid)
-			_rejoin(bid)
-	else:
-		_rejoin(bid)
+	if e.batched and _moved(e):
+		_detach(bid)
+	if not e.batched:
+		# re-joining rewrites the prop's vertices (a script loop per vertex): a pile that falls asleep on the
+		# same frame cost 60-90 ms in one go. Queued, a couple per tick; until its turn the prop draws itself.
+		_pending[bid] = true
+		set_physics_process(true)
+
+
+const REJOIN_PER_TICK := 2
+const DETACH_PER_TICK := 32
+var _pending := {}                   ## body id -> true: asleep, waiting to re-join its chunk
 
 
 func _physics_process(_delta: float) -> void:
+	var out := 0
 	for bid: int in _watch.keys():
 		var e: Dictionary = _bodies.get(bid, {})
 		if e.is_empty() or not is_instance_valid(e.body):
 			_watch.erase(bid)
 		elif e.batched and _moved(e):
 			_detach(bid)
-	if _watch.is_empty():
+			out += 1
+			if out >= DETACH_PER_TICK:
+				break   # (a blast that wakes a whole room: the rest leave their chunk on the next ticks)
+	var done := 0
+	for bid: int in _pending.keys():
+		if done >= REJOIN_PER_TICK:
+			break
+		_pending.erase(bid)
+		var e: Dictionary = _bodies.get(bid, {})
+		if e.is_empty() or not is_instance_valid(e.body) or not (e.body as PhysicsProp).sleeping:
+			continue   # gone, or awake again: it will ask again when it sleeps
+		_rejoin(bid)
+		done += 1
+	if _watch.is_empty() and _pending.is_empty():
 		set_physics_process(false)
 
 
