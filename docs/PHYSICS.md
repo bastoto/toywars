@@ -59,9 +59,10 @@ Solver iterations and the 60 Hz tick are unchanged.
     with unlimited force (a utensil crock left at the engine limit).
 15. **Piles that can never sleep.** A pawn's step sets its body's transform every tick, even unchanged, and
     the engine counts that as activity. A resting toy (stepped every 4th tick) therefore never slept, and
-    neither did any prop touching it, nor the pile behind that prop: 170 books stayed awake around two
-    sleeping toys, motionless, for good. The same for a prop squeezed between a wall and furniture (the
-    living-room chest), which is pushed for ever.
+    neither did any prop touching it, nor the pile behind that prop: 170 books stayed awake, motionless,
+    for good (inferred from the engine's sleep rules; with resting toys no longer stepping, the same piles
+    are asleep 4 to 6 s after the last book lands). The same for a prop squeezed between a wall and
+    furniture (the living-room chest), which is pushed for ever.
 
 ## 3. Materials
 

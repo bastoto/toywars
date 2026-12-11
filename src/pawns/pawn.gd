@@ -289,8 +289,8 @@ func _resting() -> bool:
 		return true
 	# the check tick: still standing on something that holds still? Then there is nothing to simulate.
 	# (A full step sets the body's transform again, unchanged, and the physics engine takes that as activity:
-	# a prop touching a resting toy, and the whole pile behind that prop, could never fall asleep. Measured:
-	# 170 books awake for good around two sleeping toys.)
+	# a prop touching a resting toy, and the whole pile behind that prop, could never fall asleep: piles of
+	# 170 books stayed awake for good.)
 	if _rest_floor == null:
 		_rest_floor = KinematicCollision3D.new()
 	if test_move(global_transform, Vector3(0, -0.08, 0), _rest_floor):
