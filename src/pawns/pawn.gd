@@ -77,6 +77,10 @@ func _ready() -> void:
 		add_to_group("toys")
 	floor_max_angle = deg_to_rad(50)
 	floor_snap_length = 0.4
+	# a pawn is carried by what it stands on only when that is the house or another pawn (a drawer, the rising
+	# bath water, a tank's deck), never by a physics prop: carried by a prop it pushes, a pawn feeds its own
+	# motion back into the prop, and a toy landing on the rim of a crock shot it away at the speed limit
+	platform_floor_layers = Layers.WORLD | Layers.PAWNS
 	model = Node3D.new()
 	model.name = "Model"
 	add_child(model)
@@ -275,12 +279,27 @@ func _physics_process(delta: float) -> void:
 const REST_AFTER := 30                  ## ticks at rest before throttling (0.5 s)
 const REST_EVERY := 4                   ## then simulate one tick in 4 (15 Hz), staggered
 var _rest_n := 0
+var _rest_floor: KinematicCollision3D
 
 
 func _resting() -> bool:
 	if _rest_n < REST_AFTER or participant != null or not is_toy:
 		return false
-	return (Engine.get_physics_frames() + net_id) % REST_EVERY != 0
+	if (Engine.get_physics_frames() + net_id) % REST_EVERY != 0:
+		return true
+	# the check tick: still standing on something that holds still? Then there is nothing to simulate.
+	# (A full step sets the body's transform again, unchanged, and the physics engine takes that as activity:
+	# a prop touching a resting toy, and the whole pile behind that prop, could never fall asleep. Measured:
+	# 170 books awake for good around two sleeping toys.)
+	if _rest_floor == null:
+		_rest_floor = KinematicCollision3D.new()
+	if test_move(global_transform, Vector3(0, -0.08, 0), _rest_floor):
+		if _rest_floor.get_collider() is AnimatableBody3D:
+			return false   # on a moving part (a drawer, a lid, the bath water): one real step, it may carry us
+		if _rest_floor.get_collider_velocity().length_squared() < 0.0004:
+			return true
+	_rest_n = 0   # the floor left, or it moves: simulate again
+	return false
 
 
 func _track_rest(was: Vector3) -> void:
@@ -620,8 +639,14 @@ func _net_smooth(delta: float) -> void:
 
 # --- movement helpers ---------------------------------------------------------
 
-## Call after move_and_slide(): shove physics props we drove into, by momentum transfer.
-## A 4 kg tank pushes a 2.6 kg block along; a 20 g soldier can't budge a 2 kg book.
+const PUSH_GAIN := 1.3             ## a shoved prop leaves a little faster than its momentum share: it gets ahead of us
+const PUSH_TRACTION := 2.0         ## we can move what resists less than this x our own weight (PhysicsProp.push_resist)
+const PUSH_MIN := 0.4              ## units/s: a push weaker than this does nothing (and does not wake the prop)
+
+
+## Call after move_and_slide(): shove physics props we ran into, by momentum transfer (docs/PHYSICS.md).
+## A 4 kg tank pushes a 2.6 kg block along and cannot move the 14 kg toy chest; a 20 g soldier rolls a beach
+## ball slowly and cannot budge a book. Only from the side: what we stand on is not pushed into the floor.
 func push_props() -> void:
 	for i in get_slide_collision_count():
 		var c := get_slide_collision(i)
@@ -629,14 +654,28 @@ func push_props() -> void:
 		if prop == null or prop.freeze:
 			continue
 		var n := -c.get_normal()
+		if absf(n.y) > 0.6:
+			continue   # standing on it, or it lies on our head
 		var v_in := velocity.dot(n)
-		if v_in < 0.3:
+		if v_in < 0.3 or prop.push_resist > body_mass * PUSH_TRACTION:
 			continue
-		var target := v_in * body_mass / (body_mass + prop.mass) * 1.6
-		var dv := target - prop.linear_velocity.dot(n)
-		if dv > 0.0:
-			prop.sleeping = false
-			prop.apply_impulse(n * dv * prop.mass, c.get_position() - prop.global_position)
+		var target := v_in * body_mass / (body_mass + prop.mass) * PUSH_GAIN
+		if target >= PUSH_MIN:
+			prop.shove(n, target, c.get_position())
+
+
+## Jumps the pawn to a new place (spawns, respawns, checkpoints, steps up a ledge). A pawn is a kinematic
+## body: the physics engine turns a plain transform change into ONE tick of travel at distance / tick, and
+## every prop it touches as it leaves is hit at that speed (props fired across the room at the engine's
+## speed limit by a respawn). For the jump the body is static: it is simply somewhere else.
+func teleport_to(xf: Transform3D) -> void:
+	if is_inside_tree():
+		var rid := get_rid()
+		PhysicsServer3D.body_set_mode(rid, PhysicsServer3D.BODY_MODE_STATIC)
+		PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_TRANSFORM, xf)
+		PhysicsServer3D.body_set_mode(rid, PhysicsServer3D.BODY_MODE_KINEMATIC)
+	global_transform = xf
+	_rest_n = 0   # (a resting toy simulates again: it has to land where it was put)
 
 
 ## Call right after move_and_slide(): climbs small ledges (rug edges, thin books, door sills)
@@ -658,7 +697,7 @@ func try_step_up(wish_h: Vector3, delta: float, step_height := 0.75) -> bool:
 		return false
 	if col.get_normal().y < cos(floor_max_angle):
 		return false
-	global_position = xf_fwd.origin + col.get_travel()
+	teleport_to(Transform3D(global_basis, xf_fwd.origin + col.get_travel()))   # (a jump, not a sweep: see teleport_to)
 	velocity.y = 0.0
 	return true
 

@@ -186,8 +186,22 @@ func _set_enabled(on: bool) -> void:
 func _apply(s: Dictionary, old: Dictionary, instant: bool) -> void:
 	state = s.duplicate(true)
 	apply_state(s, old, instant)
+	if instant:
+		_snap_bodies()
 	if container:
 		_refresh_item()
+
+
+## After an instant state change (a rebuilt room, a loaded save): the moving colliders jump to their place.
+## Moved plainly, a kinematic body sweeps there in one physics tick and bats away every prop on its way
+## (docs/PHYSICS.md). For the jump the body is static: it is simply somewhere else.
+func _snap_bodies() -> void:
+	for b in bodies:
+		if b is AnimatableBody3D and is_instance_valid(b) and b.is_inside_tree():
+			var rid := b.get_rid()
+			PhysicsServer3D.body_set_mode(rid, PhysicsServer3D.BODY_MODE_STATIC)
+			PhysicsServer3D.body_set_state(rid, PhysicsServer3D.BODY_STATE_TRANSFORM, b.global_transform)
+			PhysicsServer3D.body_set_mode(rid, PhysicsServer3D.BODY_MODE_KINEMATIC)
 
 
 ## Server: a request was refused (locked / wrong toy). Cosmetic only.
@@ -258,6 +272,14 @@ static func moving_body(parent: Node3D, size: Vector3, pos: Vector3, layer := La
 	b.collision_mask = 0
 	b.sync_to_physics = false
 	parent.add_child(b)
+	# a lid / door / drawer that rides on a physics prop (the toy chest) never collides with that prop: the two
+	# touch all the time, and a kinematic part pushing the body it is attached to kept the chest creeping, awake
+	var host: Node = parent
+	while host != null and not (host is PhysicsBody3D):
+		host = host.get_parent()
+	if host is PhysicsBody3D:
+		b.add_collision_exception_with(host)
+		(host as PhysicsBody3D).add_collision_exception_with(b)
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = size

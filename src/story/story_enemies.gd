@@ -36,7 +36,7 @@ static func spawn(d: StoryDirector, a: Dictionary) -> void:
 		toy.set_meta("story_enemy", tag)
 		m.pawns_root.add_child(toy)
 		var off := MapBuilder.v3(a.get("offset"), Vector3.ZERO) + Vector3(cos(i * 2.4) * 4.0 * mini(i, 1), 0, sin(i * 2.4) * 4.0 * mini(i, 1))
-		toy.global_transform = Transform3D(base.basis, base.origin + base.basis * off + Vector3.UP * 0.3)
+		toy.teleport_to(Transform3D(base.basis, base.origin + base.basis * off + Vector3.UP * 0.3))   # (a jump, not a sweep: Pawn.teleport_to)
 		toy.reset_physics_interpolation()
 		toy.destroyed.connect(m._on_pawn_destroyed)
 		var hp: float = float(a.get("health", 1.0)) * (BOSS_HP[clampi(d.state.difficulty, 0, 2)] if a.has("boss") else 1.0)
@@ -49,7 +49,7 @@ static func spawn(d: StoryDirector, a: Dictionary) -> void:
 		tr.tint_color = DIMMED
 		tr.net_id = m._alloc_net_id()
 		m.pawns_root.add_child(tr)
-		tr.global_position = toy.global_position + Vector3.UP * 3.0
+		tr.teleport_to(Transform3D(Basis.IDENTITY, toy.global_position + Vector3.UP * 3.0))
 		tr.set_participant(p)
 		p.trooper = tr
 		tr.host_toy = toy

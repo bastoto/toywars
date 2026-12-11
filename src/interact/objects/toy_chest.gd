@@ -29,6 +29,8 @@ static func make(b: Node3D) -> bool:
 		var blk := InteractFx.box(Vector3(4.2, 4.2, 4.2), 0.5, Mats.toy(cols[k % 2], 0.35, "gloss"), Vector3(-12.0 + k * 6.0, 3.8 + (k % 2) * 2.0, -3.0 + (k % 3) * 3.0), b)
 		blk.rotation = Vector3(0.2 * k, 0.5 * k, 0.1 * k)
 	MeshGen.sphere(4.0, Mats.toy(Color(0.95, 0.3, 0.3), 0.4, "gloss"), Vector3(10.0, 6.0, 2.0), b, 16)
+	# the heap is solid: a toy that gets in under the lid stands on the toys, not inside them
+	PropCatalog.box_col(b, Vector3(30.0, 6.4, 13.0), Vector3(0, 4.8, 0))
 	# brackets (static), side handles, front letters, as before
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:

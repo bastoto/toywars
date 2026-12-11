@@ -191,7 +191,7 @@ static func kitchen() -> Dictionary:
 			{"type": "toaster", "pos": [-39.5, 33, -56], "rot": 0},
 			{"type": "microwave", "pos": [4, 33, -54], "rot": 0}, # kitchen.microwave (the book stack moved to the floor)
 			{"type": "radio", "pos": [-74, 33, -46], "rot": 0}, # kitchen.radio
-			{"type": "book_stack", "pos": [-64, 0, -34], "rot": 8, "params": {"count": 3}},
+			{"type": "book_stack", "pos": [-70, 0, 22], "rot": 8, "params": {"count": 3}},   # (was under the race track, inside one of its pillars: two books ended in the floor)
 			{"type": "kettle", "pos": [19, 33.45, -56], "rot": -30},
 			{"type": "pot", "pos": [29, 33.45, -47], "rot": 0},
 			{"type": "mug", "pos": [-6, 33, -45], "rot": 40},
@@ -366,15 +366,15 @@ static func living_room() -> Dictionary:
 			{"type": "board_ramp", "pos": [103, 0, -50], "rot": -90, "params": {"length": 20.0, "height": 17.6, "width": 9.0, "style": "book", "color": "#2f6fc0"}},
 			{"type": "board_ramp", "pos": [68, 17.4, -46], "rot": 180, "params": {"length": 11.0, "height": 9.6, "width": 10.0, "style": "book", "color": "#7a3fa0"}},
 			{"type": "bookcase", "pos": [-71, 0, 78.5], "rot": 180},
-			{"type": "armchair", "pos": [22, 0, 54], "rot": 180},
+			{"type": "armchair", "pos": [22, 0, 49.5], "rot": 180},   # (4.5 further from the wall: its back stood inside the toy chest)
 			{"type": "floor_lamp", "pos": [-44, 0, -60], "rot": 0},
 			{"type": "radio", "pos": [-84, 0, -44], "rot": 70}, # living_room.radio
 			{"type": "big_plant", "pos": [-100, 0, -75], "rot": 0},
 			{"type": "big_plant", "pos": [100, 0, 75], "rot": 40},
 			{"type": "radiator", "pos": [-10, 0, -82], "rot": 0, "params": {"width": 44.0}},
-			{"type": "toy_chest", "pos": [26, 0, 76], "rot": 180},
+			{"type": "toy_chest", "pos": [26, 0, 75], "rot": 180},   # (1 off the wall: its lid's back edge was 0.75 inside it, and the chest never slept)
 			{"type": "game_stack", "pos": [-28, 0, 62], "rot": 15, "params": {"count": 3}},
-			{"type": "game_stack", "pos": [44, 0, 30], "rot": -25, "params": {"count": 2, "kind": 1}},
+			{"type": "game_stack", "pos": [44, 0, 27.5], "rot": -25, "params": {"count": 2, "kind": 1}},   # (clear of the armchair's new place)
 			{"type": "brick_tower", "pos": [56, 0, 46], "rot": 10, "params": {"levels": 5}},
 			{"type": "brick_tower", "pos": [-30, 0, -70], "rot": -20, "params": {"levels": 4}},
 			{"type": "brick", "pos": [64, 0, 58], "rot": 30, "params": {"color": 1}},

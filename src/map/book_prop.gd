@@ -17,6 +17,12 @@ extends PhysicsProp
 ## Interaction (src/interact/objects/book.gd): drive_open() poses the leaves (covers flat, pages
 ## fanned, flipping through) and holds them while the book is open; the hinge simulation resumes when
 ## it is closed again.
+##
+## Collision follows what is drawn (docs/PHYSICS.md): one box while the book is shut or tumbling, and a slab
+## per cover (with its half of the pages) while it lies open, laid open by a toy or fallen open and at
+## rest. A toy stands on the open pages; it does not wade through them. A book that comes to rest open
+## against anything else (in a pile, against furniture) shuts instead: its covers would lie inside its
+## neighbours, and slabs appearing there kept a whole pile awake and pushing.
 
 var book_w := 10.0
 var book_h := 10.0
@@ -49,6 +55,10 @@ var _t := 0.0
 var _seed := 0.0
 var _driven := false                   ## leaves posed by drive_open (no hinge simulation)
 var _drive_tween: Tween
+var _swap_t := 0.0                     ## time left before a collider swap may be followed by a new tumble
+var _box: CollisionShape3D             ## the closed book: the only collider while it is shut
+var _slabs: Array[CollisionShape3D] = []   ## open: one slab per cover (made the first time a book lies open)
+var _open_col := false
 
 
 ## Called by the prop catalogue after the static meshes are added.
@@ -67,6 +77,8 @@ func _ready() -> void:
 	for c in get_children():
 		if c is MeshInstance3D:
 			_static.append(c)
+		elif c is CollisionShape3D and _box == null:
+			_box = c
 	if cover_mat == null and _static.size() > 0:
 		cover_mat = _static[0].material_override
 	if page_mat == null and _static.size() > 1:
@@ -107,15 +119,17 @@ func _physics_process(delta: float) -> void:
 	_v = v
 	_w = w
 	var moving := v.length() > 1.2 or w.length() > 1.2
+	_swap_t = maxf(_swap_t - delta, 0.0)
 	if not _active:
-		if not moving:
-			return
+		if not moving or _swap_t > 0.0:
+			return   # (just after a collider swap: a nudge from the solver is not a new tumble)
 		_activate()
 	_t += delta
 	_rest_t = 0.0 if moving else _rest_t + delta
 	_simulate(delta)
-	# settle: freeze when the body is at rest and every leaf has stopped
-	if _rest_t > 1.0:
+	# settle: freeze when the body is at rest and every leaf has stopped (staggered by prop id: a whole shelf
+	# blasted at once comes to rest at once, and every book deciding on the same tick cost 60-80 ms)
+	if _rest_t > 1.0 and (Engine.get_physics_frames() + prop_id) % 6 == 0:
 		var still := true
 		for i in _vel.size():
 			if absf(_vel[i]) > 0.06:
@@ -132,6 +146,13 @@ func _physics_process(delta: float) -> void:
 					break
 			if shut:
 				_show_rig(false)
+				_set_open_collider(false)
+			elif not _open_col:
+				_fit_slabs(_ang)
+				if _leaves_fit():
+					_set_open_collider(true)   # it came to rest open, on its own: solid where the covers lie
+				else:
+					drive_open(false)          # in a pile or against something: it shuts (drawn = simulated)
 
 
 ## Shot to pieces while it still holds an item (story key item, collectible): the item drops out where
@@ -184,6 +205,8 @@ func drive_open(open: bool, instant := false) -> void:
 		for i in range(2, n):
 			var k := i - 2
 			target[i] = (1.0 if k % 2 == 1 else -1.0) * (PI * 0.5 - 0.16 - 0.1 * (k / 2))
+		_fit_slabs(target)   # solid where the covers will lie, from the start
+	_set_open_collider(open)
 	if instant:
 		_ang = target
 		_vel.fill(0.0)
@@ -226,6 +249,82 @@ func _activate() -> void:
 	if _rig == null:
 		_build_rig()
 	_show_rig(true)
+	_set_open_collider(false)   # tumbling: one box (the covers flap, the body is the shut book)
+
+
+## Places the two cover slabs for the given leaf angles (prop space, through the book frame).
+func _fit_slabs(angles: PackedFloat32Array) -> void:
+	if angles.size() < 2:
+		return
+	if _slabs.is_empty():
+		for i in 2:
+			var cs := CollisionShape3D.new()
+			var sh := BoxShape3D.new()
+			sh.size = Vector3(book_w, book_h, maxf(book_t * 0.5, 0.2))
+			cs.shape = sh
+			cs.disabled = true
+			if is_inside_tree() and not is_node_ready():
+				add_child.call_deferred(cs)   # (a rebuilt room restores an open book while its nodes get ready)
+			else:
+				add_child(cs)
+			_slabs.append(cs)
+	var page_t := maxf(book_t * 0.5 - COVER_T, 0.05)
+	for i in 2:
+		var side := -1.0 if i == 0 else 1.0
+		# the leaf: hinged on the spine at +-(half thickness), turned by its angle; the slab is the cover
+		# plus its half of the page block, which sits on the inner side of the cover
+		var leaf := Transform3D(Basis(Vector3.UP, -angles[i]), Vector3(0.0, 0.0, side * (book_t * 0.5 - COVER_T * 0.5)))
+		_slabs[i].transform = frame * leaf * Transform3D(Basis.IDENTITY, Vector3(book_w * 0.5, 0.0, -side * page_t * 0.5))
+
+
+## Whether the open covers can become solid where they lie (after _fit_slabs): nothing else is there, and
+## nothing rests on the shut book. Tested a little above the ground it lies on, a hair smaller.
+func _leaves_fit() -> bool:
+	if not is_inside_tree() or _slabs.is_empty():
+		return false
+	var cb := _closed_box()
+	if cb == null:
+		return false
+	var space := get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.exclude = [get_rid()]
+	q.collision_mask = Layers.WORLD | Layers.PROPS
+	for cs in _slabs:
+		q.shape = cs.shape
+		var xf := global_transform * cs.transform
+		xf.origin += Vector3.UP * 0.2
+		q.transform = xf.scaled_local(Vector3.ONE * 0.94)
+		if not space.intersect_shape(q, 1).is_empty():
+			return false
+	# something lying on the shut book (the cover could not really have swung open under it)
+	q.collision_mask = Layers.PROPS
+	q.shape = cb.shape
+	var bxf := global_transform * cb.transform
+	bxf.origin += Vector3.UP * 0.25
+	q.transform = bxf
+	return space.intersect_shape(q, 1).is_empty()
+
+
+func _closed_box() -> CollisionShape3D:
+	if _box == null:
+		for c in get_children():
+			if c is CollisionShape3D and not _slabs.has(c):
+				_box = c
+				break
+	return _box
+
+
+## One box (shut) or the two cover slabs (open). Deferred: this may run while the physics server reports.
+func _set_open_collider(on: bool) -> void:
+	if on == _open_col or _closed_box() == null or (on and _slabs.is_empty()):
+		return
+	_open_col = on
+	_swap_t = 0.5
+	if not on and Game.is_authority() and is_inside_tree() and is_node_ready() and not freeze:
+		wake_overlapping(_slabs)   # what lay on the open pages must not stay hanging in the air
+	_box.set_deferred("disabled", on)
+	for cs in _slabs:
+		cs.set_deferred("disabled", not on)
 
 
 func _show_rig(on: bool) -> void:

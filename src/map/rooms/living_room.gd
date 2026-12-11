@@ -101,6 +101,7 @@ static func _sofa(b: Node3D, params: Dictionary) -> void:
 		var s := -1.0 if i == 0 else 1.0
 		var p := MeshGen.inst(MeshGen.blob(Vector3(11.0, 11.0, 3.6), 3.2, 0.45, 18), RoomMats.cushion(pc[i]), Vector3(s * (L * 0.5 - 13.0), 21.5, -6.0), b)
 		p.rotation = Vector3(-0.25, s * 0.3, s * 0.12)
+		PropCatalog.box_col(b, Vector3(9.6, 9.6, 3.0), p.position, p.rotation)   # solid like everything a toy can see (docs/PHYSICS.md)
 	if bool(params.get("blanket", true)):
 		var blanket := RoomMats.throw_blanket()
 		var top := Vector3(-L * 0.5 + 8.0, 30.4, -D * 0.5 + 6.0)
@@ -161,6 +162,7 @@ static func _armchair(b: Node3D) -> void:
 		PropCatalog.box_col(b, Vector3(6.0, 23.0, D), Vector3(s * (L * 0.5 - 3.0), 11.5, 0))
 	var p := MeshGen.inst(MeshGen.blob(Vector3(11.0, 11.0, 3.6), 3.2, 0.45, 18), RoomMats.cushion(Color(0.35, 0.62, 0.6)), Vector3(4.0, 21.5, -5.6), b)
 	p.rotation = Vector3(-0.25, 0.25, 0.1)
+	PropCatalog.box_col(b, Vector3(9.6, 9.6, 3.0), p.position, p.rotation)
 
 
 ## Oak coffee table (top at 16) with a jigsaw in progress and magazines on the lower shelf.
@@ -248,6 +250,7 @@ static func _fireplace(b: Node3D) -> void:
 	for i in 3:
 		var lg := MeshGen.rcyl(1.5, 14.0, 0.5, log, Vector3(-3.0 + i * 3.0, 2.2 + (1.6 if i == 1 else 0.0), -1.0 + i * 0.6), b, 12)
 		lg.rotation = Vector3(0, 0.5 - i * 0.5, PI * 0.5)
+	PropCatalog.box_col(b, Vector3(16.0, 3.6, 6.4), Vector3(0, 2.5, 0.0))   # the logs are solid: a toy climbs over them
 	var ember := Mats.emissive(Color(1.0, 0.45, 0.12), 2.6)
 	var fire_parent: Node3D = b
 	var fire: Node3D = null
@@ -322,6 +325,7 @@ static func _bookcase(b: Node3D, rng: RandomNumberGenerator) -> void:
 		var shelf_y: float = shelves[si] + 0.8
 		var x := -W * 0.5 + 2.2
 		var gap_at := rng.randf_range(-8.0, 8.0) if si > 0 else 999.0
+		var still: Array = []   # [x, width, height, depth] of the books of this shelf that are only drawn
 		while x < W * 0.5 - 4.6:
 			if absf(x - gap_at) < 5.0:
 				# a little ornament instead of books
@@ -356,7 +360,10 @@ static func _bookcase(b: Node3D, rng: RandomNumberGenerator) -> void:
 						bi.default_contents = "photo"
 			else:
 				PropCatalog.book_mesh(b, bd, bh, bw, design, fr.call(x + bw * 0.5, shelf_y + bh * 0.5, bw, bd))
+				still.append([x, bw, bh, bd])
 			x += bw + 0.2
+		# the books that are only drawn are solid too (a few boxes per shelf: PropCatalog.book_row_colliders)
+		PropCatalog.book_row_colliders(b, still, shelf_y, -D * 0.5 + 1.0)
 	# a plant trailing over the top
 	HouseProps.lathe(b, [Vector2(0, 0), Vector2(2.4, 0), Vector2(3.0, 4.0), Vector2(0, 4.0)], Mats.toy(Color(0.95, 0.94, 0.9), 0.3, "gloss"), Vector3(W * 0.5 - 7.0, H + 2.4, 0), "bookcase_pot")
 	for j in 7:
@@ -379,6 +386,7 @@ static func _piano(b: Node3D) -> void:
 		PropCatalog.solid(b, Vector3(3.0, 5.0, 18.6), Vector3(s * (W * 0.5 - 1.5), 25.5, 8.0), black, 0.8)
 		MeshGen.rbox(Vector3(2.4, 2.0, 2.4), 0.6, black, Vector3(s * (W * 0.5 - 2.0), 1.0, 15.0), b)
 		MeshGen.rcyl(1.0, 21.0, 0.4, black, Vector3(s * (W * 0.5 - 2.0), 12.5, 15.0), b, 12)
+		PropCatalog.box_col(b, Vector3(2.0, 23.0, 2.0), Vector3(s * (W * 0.5 - 2.0), 11.5, 15.0))   # the front legs are solid
 	PropCatalog.solid(b, Vector3(W + 1.0, 1.2, 11.0), Vector3(0, H + 0.6, -6.0), black, 0.5)
 	# keys: one white bed with dark seams, black keys
 	var kw := W - 10.0
@@ -414,6 +422,7 @@ static func _piano(b: Node3D) -> void:
 	# music stand with sheet music, brass badge, candle sconces
 	var stand := MeshGen.rbox(Vector3(W * 0.55, 9.0, 0.6), 0.3, black, Vector3(0, 32.5, -0.4), b)
 	stand.rotation.x = -0.2
+	PropCatalog.box_col(b, Vector3(W * 0.55, 9.0, 0.8), Vector3(0, 32.5, -0.4), Vector3(-0.2, 0, 0))   # the music stand is solid
 	var sheet := HouseProps.label_quad(b, "sheet_music", 13.0, Vector3(-6.5, 33.0, 0.05), Vector3(-0.2, 0.04, 0), 0.7, false)
 	sheet.position.z = 0.0
 	HouseProps.label_quad(b, "sheet_music", 13.0, Vector3(6.6, 32.9, 0.05), Vector3(-0.2, -0.04, 0), 0.7, false)
@@ -484,6 +493,7 @@ static func _floor_lamp(b: Node3D) -> void:
 	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	PropCatalog.cyl_collider(b, 4.4, 1.6, Vector3(0, 0.8, 0))
 	PropCatalog.box_col(b, Vector3(1.2, 52.0, 1.2), Vector3(0, 27.0, 0))
+	PropCatalog.cyl_collider(b, 5.2, 9.0, Vector3(0, 56.5, 0))   # the shade (planes fly up there)
 	# its light comes from Lighting.practicals (prop type "floor_lamp"), scaled by the time of day
 	if Interact.build_objects():
 		# living_room.lamp: a foot switch on the base turns the bulb and the room's lamp light on and off

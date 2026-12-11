@@ -172,19 +172,19 @@ static var _editor := false
 static func _prop_body(type: String, params: Dictionary, rng: RandomNumberGenerator) -> PhysicsProp:
 	match type:
 		"chair": return make_prop("plastic", 260.0, Color(0.35, 0.7, 0.95))
-		"toy_chest": return make_prop("wood_hollow", 700.0, Color(0.9, 0.28, 0.25))
+		"toy_chest": return make_prop("wood_hollow", 700.0, Color(0.9, 0.28, 0.25), {"mass": 14.0})   # a real chest: a 4 kg tank cannot shove it
 		"block":
 			var sz: float = params.get("size", 6.0)
 			return make_prop("wood", 320.0 * pow(sz / 6.0, 2.0), Color(0.8, 0.6, 0.4))
 		"book": return make_book(60.0, Color(0.9, 0.3, 0.3))
 		"ball": return make_prop("rubber", 55.0, Color(0.95, 0.3, 0.3))
-		"pencil": return make_prop("wood", 45.0, Color(1.0, 0.8, 0.2))
-		"lamp": return make_prop("plastic", 120.0, Color(0.25, 0.6, 0.95))
+		"pencil": return make_prop("wood", 45.0, Color(1.0, 0.8, 0.2), {"mass": 0.3})
+		"lamp": return make_prop("plastic", 120.0, Color(0.25, 0.6, 0.95), {"mass": 1.6})   # weighted base
 		"cup": return make_prop("plastic", 60.0, Color(0.95, 0.45, 0.6))
-		"crayon": return make_prop("plastic", 20.0, Color(0.9, 0.3, 0.3))
-		"crayon_box": return make_prop("paper", 40.0, Color(0.3, 0.7, 0.35))
+		"crayon": return make_prop("plastic", 20.0, Color(0.9, 0.3, 0.3), {"phys": "dense"})   # solid wax
+		"crayon_box": return make_prop("paper", 40.0, Color(0.3, 0.7, 0.35), {"phys": "wood_hollow"})   # a card box, not a book
 		"piggy": return make_prop("plastic", 70.0, Color(1.0, 0.62, 0.72))
-		"trophy": return make_prop("metal", 220.0, Color(1.0, 0.8, 0.3))
+		"trophy": return make_prop("metal", 220.0, Color(1.0, 0.8, 0.3), {"mass": 2.5})   # a hollow cup on a wooden base
 		"plant": return make_prop("plastic", 50.0, Color(0.85, 0.45, 0.3))
 	return make_prop("wood", 100.0, Color(0.8, 0.6, 0.4))
 
@@ -219,9 +219,11 @@ static func book_mesh(b: Node3D, w: float, h: float, t: float, design: int, fram
 	return mi
 
 
-static func make_prop(kind: String, hp: float, color: Color) -> PhysicsProp:
+## opts: {"mass": kg, "phys": physical material} when volume x the kind's density is not the truth
+## (PhysicsProp.setup, docs/PHYSICS.md "How to add a prop").
+static func make_prop(kind: String, hp: float, color: Color, opts := {}) -> PhysicsProp:
 	var p := PhysicsProp.new()
-	p.setup(kind, hp, color)
+	p.setup(kind, hp, color, opts)
 	p.editor_mode = _editor
 	return p
 
@@ -285,7 +287,8 @@ static func _bed(b: Node3D) -> void:
 	var mid := (top + foot) * 0.5
 	var len := top.distance_to(foot)
 	var ang := atan2(top.y - foot.y, foot.x - top.x)
-	solid(b, Vector3(len, 1.4, 44), mid + Vector3(0, 0, 9), duvet, 0.6, Vector3(0, 0, -ang))
+	# (38 wide, not 44: its foot end reached into the toy chest, which was pushed out of it at every start)
+	solid(b, Vector3(len, 1.4, 38), mid + Vector3(0, 0, 6), duvet, 0.6, Vector3(0, 0, -ang))
 	# puffy pillow with a striped case
 	var pillow := Mats.fabric(Color(1, 1, 1), ART + "pillow.png", 1, 1.0 / 16.0, Vector2.ONE, "fabric_pattern_05", 0.2, 0.4)
 	mesh(b, MeshGen.blob(Vector3(26, 7.0, 13.5), 4.0, 0.55, 28), pillow, Vector3(0, 19.6, -26))
@@ -296,7 +299,7 @@ static func _bed(b: Node3D) -> void:
 		var h: float = end[1]
 		var facing: float = end[2]
 		mesh(b, MeshGen.extrude(rrect_poly(36, h, 8.0), 3.0, 0.7, "bedboard_%d" % int(h)), white, Vector3(0, 0, z))
-		box_col(b, Vector3(38, h, 3), Vector3(0, h * 0.5, z))
+		box_col(b, Vector3(40.2, h + 2.0, 3), Vector3(0, (h + 2.0) * 0.5, z))   # as wide and tall as its posts
 		mesh(b, MeshGen.extrude(rrect_poly(27, h - 10.0, 5.5, 2.0), 0.7, 0.3, "bedinset_%d" % int(h)), accent, Vector3(0, 5.0, z + facing * 1.6))
 		for x in [-18.6, 18.6]:
 			MeshGen.rcyl(1.5, h + 2.0, 0.5, white, Vector3(x, (h + 2.0) * 0.5, z), b, 16)
@@ -398,13 +401,36 @@ static func _bookshelf(b: Node3D, rng: RandomNumberGenerator) -> void:
 
 static func _static_books(b: Node3D, shelf_y: float, rng: RandomNumberGenerator) -> void:
 	var x := -18.6
+	var still: Array = []
 	while x < 17.0:
 		var bw := rng.randf_range(1.5, 2.6)
 		var bh := rng.randf_range(8.5, 12.5)
 		var bd := rng.randf_range(7.5, 9.5)
 		var design := rng.randi() % ArtRegions.BOOK_COUNT
 		book_mesh(b, bd, bh, bw, design, Transform3D(Basis(Vector3(0, 0, -1), Vector3(0, 1, 0), Vector3(1, 0, 0)), Vector3(x + bw * 0.5, shelf_y + bh * 0.5, 0.5 + bd * 0.5)))
+		still.append([x, bw, bh, bd])
 		x += bw + 0.18
+	book_row_colliders(b, still, shelf_y, 0.5, true)
+
+
+## Colliders for a row of books that are only drawn (the upper shelves on the Low profile, the bookcase
+## without working objects): every solid thing blocks a toy, but a box per book would cost ~17 nodes a shelf.
+## The row is cut into runs of 5 books; each run is one box as tall as its shortest book and as deep as its
+## shallowest one (never bigger than what is drawn). books: [x, width, height, depth]; z: where their backs
+## stand, or their middle when z_is_centre (the bedroom shelf centres its books).
+static func book_row_colliders(b: Node3D, books: Array, shelf_y: float, z: float, z_is_centre := false) -> void:
+	var i := 0
+	while i < books.size():
+		var j := mini(i + 5, books.size())
+		var x0: float = books[i][0]
+		var x1: float = float(books[j - 1][0]) + float(books[j - 1][1])
+		var h := 1.0e9
+		var d := 1.0e9
+		for k in range(i, j):
+			h = minf(h, float(books[k][2]))
+			d = minf(d, float(books[k][3]))
+		box_col(b, Vector3(x1 - x0, h, d), Vector3((x0 + x1) * 0.5, shelf_y + h * 0.5, z if z_is_centre else z + d * 0.5))
+		i = j
 
 static func _toy_chest(b: Node3D) -> void:
 	if _ix("toy_chest", [b]): # interact lane: hollow chest with a heavy hinged lid
@@ -688,6 +714,7 @@ static func _lamp(b: Node3D) -> void:
 		var q: Vector3 = seg[1]
 		var arm := MeshGen.rcyl(0.55, p.distance_to(q), 0.2, m, (p + q) * 0.5, b, 10)
 		arm.basis = Basis(Quaternion(Vector3.UP, (q - p).normalized()))
+		box_col(b, Vector3(1.3, p.distance_to(q), 1.3), (p + q) * 0.5, arm.basis.get_euler())   # the arms are solid
 		spring(b, p.lerp(q, 0.18), p.lerp(q, 0.62), Vector3(1, 0, 0), 9, 0.55, metal)
 	for j in [a0, a1, a2]:
 		var knob := MeshGen.rcyl(1.05, 1.9, 0.35, metal, j, b, 14)
@@ -695,6 +722,12 @@ static func _lamp(b: Node3D) -> void:
 	# shade (outer + inner wall) aiming down-forward, warm bulb inside
 	var shade := mesh(b, MeshGen.lathe(PackedVector2Array([Vector2(0, -0.6), Vector2(1.3, -0.6), Vector2(1.7, 0.2), Vector2(4.0, 5.2), Vector2(4.55, 5.9), Vector2(4.25, 6.0), Vector2(3.6, 5.2), Vector2(1.4, 0.6), Vector2(0, 0.6)]), 28, "lamp_shade"), m, a2)
 	shade.rotation.x = LAMP_TILT
+	cyl_collider(b, 3.6, 6.4, a2 + Basis(Vector3.RIGHT, LAMP_TILT) * Vector3(0, 2.7, 0), Vector3(LAMP_TILT, 0, 0))   # and so is the shade
+	if b is RigidBody3D:
+		# a weighted base: the centre of mass sits low in it (from the shapes alone it would be up in the shade,
+		# and the lamp would stand on the edge of falling over)
+		(b as RigidBody3D).center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+		(b as RigidBody3D).center_of_mass = Vector3(0, 1.6, 0.4)
 	var bulb := MeshGen.sphere(1.7, Mats.emissive(Color(1.0, 0.92, 0.7), 4.0), a2 + Basis(Vector3.RIGHT, LAMP_TILT) * Vector3(0, 3.0, 0), b, 12)
 	bulb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var light := SpotLight3D.new()
