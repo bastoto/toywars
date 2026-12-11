@@ -6693,3 +6693,87 @@ func sc_monprobe(dev: Node) -> void:
 
 func sc_house_quitbuild(dev: Node) -> void:
 	await _house().sc_house_quitbuild(dev)
+
+
+## Spoken story lines (docs/VOICE.md), headless-safe: how many dialogue lines have a clip per language,
+## that clips load on demand and are freed (static memory back to where it was), and that the dialogue
+## box plays a clip instead of the mumble and drops it when the conversation ends.
+##   shot.ps1 -Scenario voice_lines -Headless
+func sc_voice_lines(dev: Node) -> void:
+	var vl: Variant = load("res://src/story/ui/voice_lines.gd")
+	var data: Variant = load("res://src/story/story_data.gd")
+	var lines: Array = []
+	for n in range(1, 8):
+		var all: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://assets/story/dialogue/ch%d.json" % n))
+		for id in (all as Dictionary):
+			lines.append_array((all as Dictionary)[id].get("lines", []))
+	for q in data.call("side_quests"):
+		for id in (q as Dictionary).get("dialogue", {}):
+			lines.append_array(q.dialogue[id].get("lines", []))
+	var ok := true
+	var prev_locale := TranslationServer.get_locale()
+	for lang in ["en", "fr"]:
+		TranslationServer.set_locale(lang)
+		var found := 0
+		var spoken := 0
+		for ln in lines:
+			var en := str(ln.get("en", ""))
+			if en.to_lower() == en.to_upper():
+				continue # "..." lines are silent
+			spoken += 1
+			if ResourceLoader.exists(vl.call("path", str(ln.get("who", "pip")), en)):
+				found += 1
+		dev.log_line("VOICE %s: %d / %d spoken dialogue lines have a clip" % [lang, found, spoken])
+	# memory: load and drop 40 clips one after another
+	TranslationServer.set_locale("en")
+	var m0 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	var peak := 0.0
+	var loaded := 0
+	for ln in lines.slice(0, 120):
+		var c: AudioStream = vl.call("clip", str(ln.get("who", "pip")), str(ln.get("en", "")))
+		if c == null:
+			continue
+		loaded += 1
+		peak = maxf(peak, Performance.get_monitor(Performance.MEMORY_STATIC) - m0)
+		c = null
+		if loaded >= 40:
+			break
+	await dev.frames(2)
+	var m1 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	dev.log_line("VOICE memory: %d clips loaded one at a time, peak +%.1f KB, after +%.1f KB static" % [loaded, peak / 1024.0, (m1 - m0) / 1024.0])
+	if loaded > 0 and (m1 - m0) > 256 * 1024:
+		dev.log_line("VOICE FAIL: clips are not freed")
+		ok = false
+	# the dialogue box: a voiced line plays its clip, the conversation's end frees it
+	var box: Control = load("res://src/story/ui/dialogue_box.gd").new()
+	add_child(box)
+	await dev.frames(1)
+	var voiced: Dictionary = {}
+	for ln in lines:
+		if ResourceLoader.exists(vl.call("path", str(ln.get("who", "pip")), str(ln.get("en", "")))):
+			voiced = ln
+			break
+	if voiced.is_empty():
+		dev.log_line("VOICE: no clip found, dialogue box check skipped")
+	else:
+		box.call("play", {"mode": "scene", "lines": [voiced, {"who": "pip", "en": "...!"}]}, true)
+		await dev.frames(3)
+		var v: AudioStreamPlayer = box.get("_voice")
+		var has := v.stream != null
+		var cps := float(box.get("_cps"))
+		dev.log_line("VOICE box: clip %s, %.1f s, text pace %.1f chars/s, mumble blips %d" % [has, v.stream.get_length() if has else 0.0, cps, (box.get("_blips") as Array).size()])
+		if not has or not (box.get("_blips") as Array).is_empty():
+			dev.log_line("VOICE FAIL: the box did not play the clip instead of the mumble")
+			ok = false
+		box.call("dev_advance")
+		box.call("dev_advance")
+		await dev.frames(2)
+		box.call("dev_advance")
+		box.call("dev_advance")
+		await dev.frames(2)
+		if box.call("is_playing") or v.stream != null:
+			dev.log_line("VOICE FAIL: the clip outlived the conversation")
+			ok = false
+	box.queue_free()
+	TranslationServer.set_locale(prev_locale)
+	dev.log_line("VOICE CHECK %s" % ("OK" if ok else "FAILED"))
