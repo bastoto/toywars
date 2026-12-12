@@ -98,37 +98,56 @@ var _grounded_tries := 0
 var sound := Callable()         ## (name, db): TeamIntro's local player
 
 
-## Kinds for one lineup: a varied sample of the kinds present on the map (falls back on every kind when the
-## map has fewer than 3), never all the same; slot 0 is the front-centre hero. Kinds in `avoid` (the other
-## team's lineup) come last, so the two teams differ when the map has enough kinds.
+## Kinds for one lineup (slot 0 = the front-centre hero): characters from the kinds on the map (the teddy,
+## the doll, the dino...), shuffled, never all the same. At most one vehicle, and only when the map has fewer
+## than `n` character kinds; it takes the last slot (a back corner). Kinds in `avoid` (the other team's lineup)
+## come last, so the two teams differ when the map has enough kinds. A map with fewer than 3 character kinds is
+## topped up with other characters.
 static func pick_kinds(map_kinds: Array, n: int, avoid: Array[String] = []) -> Array[String]:
-	var pool: Array[String] = []
+	var chars: Array[String] = []
+	var vehicles: Array[String] = []
 	for k in map_kinds:
 		var ks := str(k)
-		if not pool.has(ks) and ToyRegistry.NAMES.has(ks):
-			pool.append(ks)
-	if pool.size() < 3:
+		if not ToyRegistry.NAMES.has(ks) or chars.has(ks) or vehicles.has(ks):
+			continue
+		if is_vehicle(ks):
+			vehicles.append(ks)
+		else:
+			chars.append(ks)
+	var map_chars := chars.size()
+	if chars.size() < 3:
 		var extra := ToyRegistry.available()
 		extra.shuffle()
 		for k in extra:
-			if pool.size() >= 3:
+			if chars.size() >= 3:
 				break
-			if not pool.has(k):
-				pool.append(k)
-	pool.shuffle()
-	var fresh := pool.filter(func(k: String) -> bool: return not avoid.has(k))
-	var seen := pool.filter(func(k: String) -> bool: return avoid.has(k))
-	pool.assign(fresh + seen)
+			if not is_vehicle(k) and not chars.has(k):
+				chars.append(k)
+	chars = _fresh_first(chars, avoid)
+	vehicles = _fresh_first(vehicles, avoid)
+	var use_vehicle := map_chars < n and not vehicles.is_empty()
 	var out: Array[String] = []
-	for i in n:
-		out.append(pool[i % pool.size()])
-	# the hero (front centre, the close-up) is a character with a face to turn, not a vehicle, when there is one
-	for i in out.size():
-		if spec_of(out[i]).get("head") != null:
-			var hero := out[i]
-			out[i] = out[0]
-			out[0] = hero
-			break
+	for i in n - (1 if use_vehicle else 0):
+		out.append(chars[i % chars.size()])
+	if use_vehicle:
+		out.append(vehicles[0])
+	return out
+
+
+static func is_vehicle(kind_name: String) -> bool:
+	return spec_of(kind_name).get("head") == null
+
+
+static func _fresh_first(list: Array[String], avoid: Array[String]) -> Array[String]:
+	var l := list.duplicate()
+	l.shuffle()
+	var out: Array[String] = []
+	for k in l:
+		if not avoid.has(k):
+			out.append(k)
+	for k in l:
+		if avoid.has(k):
+			out.append(k)
 	return out
 
 

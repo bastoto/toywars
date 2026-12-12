@@ -69,6 +69,10 @@ func sc_intro(dev: Node) -> void:
 		ok = false
 	await dev.wait(0.5)
 	await dev.shot("intro_8_fight")
+	if dev.args.has("video"):   # Movie Maker recording: one intro and the first seconds of the fight
+		await dev.wait(3.0)
+		dev.log_line("INTRO CHECK %s" % ("OK" if ok else "FAILED"))
+		return
 	await dev.wait(1.0)
 	_snap(dev, "match+1.5s")
 	if is_instance_valid(it):
@@ -126,6 +130,9 @@ func sc_intro_kinds(dev: Node) -> void:
 			dev.exit_code = 1
 			return
 		for team in 2:
+			await _until(dev, it, TeamIntro.SHOT_LEN * team + 0.7)
+			if run == 0:
+				await dev.shot("lineup_%d_wide" % team)
 			await _until(dev, it, TeamIntro.SHOT_LEN * team + 2.0)
 			it.dev_freeze = true
 			for c: IntroCast in it._casts[team]:

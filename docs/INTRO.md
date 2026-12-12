@@ -21,8 +21,12 @@ Not in story mode, not in free-for-all (no teams; KOTH's free-for-all variant in
 
 **Timeline** (`TeamIntro`): `SHOT_LEN` 3.9 s Green lineup, 3.9 s Orange lineup, `VS_LEN` 1.8 s VS card =
 `LENGTH` 9.6 s. Each shot: fade from black / white cut, letterbox bars, the team name slides in with the
-toys' names, the camera orbits from 0.6 rad to one side to the other, pushes in from a wide framing (computed
-from the lineup width) to the hero, FOV 48 -> 38, a little hand-held drift. The toys start their beats one
+toys' names. The lineup stands like a team photo (back row half behind the front, `SLOT_Z`, `PACK`); the
+camera starts just above the heads looking slightly down, with the lineup's width filling the frame, orbits
+from 0.5 rad to one side to the other and pushes in to the hero from the knees up (FOV 40 -> 34, a little
+hand-held drift). The VS card shows each team's hero behind its name: the centre of the last frame of that
+team's shot (its hero close-up), read back once from the stage viewport (`_capture_hero`, a half-screen
+texture freed with the intro; a team skipped before its shot keeps the plain team colour). The toys start their beats one
 after the other, left to right (0.17 s apart).
 
 **Stage**: its own `World3D` in a `SubViewport` (rendered at physical pixels like a `PlayerView`): a dark,
@@ -37,10 +41,12 @@ team colour (tteam parts, glowing eyes, awake face), possession ring hidden. `In
 `_pose()` every frame, layers a head look-around + turn to the camera on the head pivot (restored right after
 the bone sync, so the pose code never integrates it), then `_squash()` and `rig.sync()`.
 
-**Sample**: the kinds placed on the current map (`Match.info.toys`), shuffled, 5 per team; Orange takes the
-kinds Green did not use first (two different lineups when the map has 10+ kinds); fewer than 3 kinds on the map
--> topped up from every kind; never all the same. Slot 0 (front centre, the close-up) is a character, not a
-vehicle, when there is one. Dev: config `intro_kinds = [[5 kinds], [5 kinds]]` forces them.
+**Sample** (`IntroCast.pick_kinds`): characters (the kinds with a head: teddy, doll, robot, dino, knight,
+monkey, ninja, pirate) placed on the current map (`Match.info.toys`), shuffled, 5 per team; Orange takes the
+kinds Green did not use first. **At most one vehicle** (tank / racer / plane) per lineup, and only when the map
+has fewer than 5 character kinds; it stands in a back corner. Fewer than 3 character kinds on the map -> topped
+up with other characters; never all the same. Slot 0 (front centre, the close-up, the VS picture) is always a
+character. Dev: config `intro_kinds = [[5 kinds], [5 kinds]]` forces them.
 
 **Team look**: the team colour in use (`Teams.color_of`, i.e. the colour-blind palette when it is on) on the
 toy's own team parts **plus an accessory per kind**: scarf + knot (teddy), headband + bow (doll), head stripe
@@ -140,7 +146,10 @@ Memory rules learned here (worth keeping for any new UI):
 * `shot.ps1 -Scenario intro [-Low] [-Extra "--mode=ctf,--players=2"]`: stills of every shot, VS card and the
   fight start; checks no views / no clock during the lineups, full time limit at the start, intro freed, bots
   moving; then a second match skipped with a pad button (-> VS) and Space (-> fight). Ends `INTRO CHECK OK`.
-* `shot.ps1 -Scenario intro_kinds`: front + back close-up of every kind with its accessory (frozen mid-pose).
+* `shot.ps1 -Scenario intro_kinds`: front + back close-up of every kind with its accessory (frozen mid-pose),
+  and a wide still of a forced worst case (tank + plane in one lineup) for the framing.
+* Video: `shot.ps1 -Scenario intro -OutName intro_video -Engine "--write-movie <abs>.avi --fixed-fps 30"
+  -Extra "--video=1,--mode=ctf"` (Movie Maker writes the mixed audio too), then ffmpeg to H.264/AAC MP4.
 * `shot.ps1 -Scenario intro_mem -Low`: static memory and caches before / during / after an intro.
 * `tools/nettest.ps1 -Scenario intro_net -Mode ctf -ServerExtra "--intro_hold=24"`: a client joins a dedicated
   server during its hold, plays the rest of the cinematic in step, starts with the server.
@@ -156,6 +165,7 @@ the chars lane is reworking, and it needs a draw-call check on Low (22 toys on a
 
 * The music is the director's normal match start (start sting, then the calm bed): no dedicated intro track.
 * Lineups are on an abstract stage, not in the map itself (robust framing on every map; the map is not seen).
+* The VS pictures are frozen frames (no motion on the card).
 * Offsets of a few accessories were set from code and two screenshot passes; the doll's headband, the knight's
   scarf and the plane's pennant deserve a look in motion (`intro_kinds`).
 * A host who skips online waits on the frozen match ("Get ready!"); clients joining with < 2.5 s of hold left

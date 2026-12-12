@@ -18,8 +18,8 @@ const LENGTH := SHOT_LEN * 2.0 + VS_LEN
 const LINEUP := 5
 const SKIP_GRACE := 0.5          ## ignore input this long (the button that started the match)
 const SLOT_ORDER := [3, 1, 0, 2, 4]   ## slots left to right on stage (0 = front-centre hero)
-const SLOT_Z := [0.0, 2.6, 2.6, 5.4, 5.4]
-const GAP := 1.6
+const SLOT_Z := [0.0, 2.2, 2.2, 4.4, 4.4]  ## a team photo: the back row half hidden behind the front
+const PACK := 0.8                ## slot spacing x the slot widths (< 1: neighbours overlap a little)
 const VS_FONT := 120             ## the one font size of its own (its glyph cache is dropped at the end)
 
 var match_node: Match
@@ -53,6 +53,7 @@ var _flash: ColorRect
 var _vs: Control
 var _vs_word: Label
 var _vs_names: Array[Label] = []
+var _vs_pics: Array[TextureRect] = []   ## each team's hero, the last frame of its lineup shot
 var _vs_mode: Label
 var _font_sizes0 := {}
 var _mats := {}           ## font size caches that existed before the intro
@@ -241,10 +242,10 @@ func _build_lineup(team: int, kinds: Array[String]) -> void:
 	for i in LINEUP:
 		widths.append(float(IntroCast.spec_of(kinds[i]).get("width", 5.0)))
 	var xs: Array[float] = [0.0, 0.0, 0.0, 0.0, 0.0]
-	xs[1] = -(widths[0] * 0.5 + GAP + widths[1] * 0.5)
-	xs[2] = widths[0] * 0.5 + GAP + widths[2] * 0.5
-	xs[3] = xs[1] - (widths[1] * 0.5 + GAP + widths[3] * 0.5)
-	xs[4] = xs[2] + (widths[2] * 0.5 + GAP + widths[4] * 0.5)
+	xs[1] = -(widths[0] + widths[1]) * 0.5 * PACK
+	xs[2] = (widths[0] + widths[2]) * 0.5 * PACK
+	xs[3] = xs[1] - (widths[1] + widths[3]) * 0.5 * PACK
+	xs[4] = xs[2] + (widths[2] + widths[4]) * 0.5 * PACK
 	_extent[team] = xs[4] - xs[3] + widths[3] * 0.5 + widths[4] * 0.5
 	var face_to := Vector3(0, 0, -30)
 	var names: Array[String] = []
@@ -264,7 +265,7 @@ func _build_lineup(team: int, kinds: Array[String]) -> void:
 		_casts[team].append(c)
 		names.append(tr(ToyRegistry.NAMES.get(kinds[slot], kinds[slot])))
 		if slot == 0:
-			_hero_h[team] = maxf(c.pawn.anim_size * 0.62, 2.5)
+			_hero_h[team] = maxf(c.pawn.anim_size * 0.85, 3.5)   # ~ the toy's height
 		rank += 1
 	names.reverse()   # (the camera looks down +Z: world -X is screen right) names read left to right on screen
 	_names[team] = names
@@ -315,12 +316,29 @@ func _build_ui() -> void:
 		half.anchor_bottom = 1.0
 		half.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_vs.add_child(half)
+		var pic := TextureRect.new()
+		pic.anchor_left = 0.5 * team
+		pic.anchor_right = 0.5 * team + 0.5
+		pic.anchor_bottom = 1.0
+		pic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		pic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		pic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_vs.add_child(pic)
+		_vs_pics.append(pic)
+		var band := ColorRect.new()   # the name band across the hero's feet
+		band.color = Color(team_color(team).darkened(0.7), 0.8)
+		band.anchor_left = 0.5 * team
+		band.anchor_right = 0.5 * team + 0.5
+		band.anchor_top = 0.7
+		band.anchor_bottom = 1.0
+		band.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_vs.add_child(band)
 		var stripe := ColorRect.new()
 		stripe.color = team_color(team)
 		stripe.anchor_left = 0.5 * team
 		stripe.anchor_right = 0.5 * team + 0.5
-		stripe.anchor_top = 0.62
-		stripe.anchor_bottom = 0.635
+		stripe.anchor_top = 0.69
+		stripe.anchor_bottom = 0.705
 		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_vs.add_child(stripe)
 		var n := UiTheme.label(46, HORIZONTAL_ALIGNMENT_CENTER, 10)
@@ -329,8 +347,8 @@ func _build_ui() -> void:
 		n.add_theme_color_override("font_color", team_color(team).lightened(0.25))
 		n.anchor_left = 0.5 * team
 		n.anchor_right = 0.5 * team + 0.5
-		n.anchor_top = 0.42
-		n.anchor_bottom = 0.6
+		n.anchor_top = 0.71
+		n.anchor_bottom = 0.86
 		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_vs.add_child(n)
 		_vs_names.append(n)
@@ -344,8 +362,8 @@ func _build_ui() -> void:
 	_vs_mode = UiTheme.label(30, HORIZONTAL_ALIGNMENT_CENTER, 6)
 	_vs_mode.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_vs_mode.text = tr(match_node.mode.mode_name).to_upper()
-	_vs_mode.anchor_top = 0.68
-	_vs_mode.anchor_bottom = 0.78
+	_vs_mode.anchor_top = 0.87
+	_vs_mode.anchor_bottom = 0.96
 	_vs_mode.anchor_right = 1.0
 	_vs.add_child(_vs_mode)
 	_flash = ColorRect.new()
@@ -381,6 +399,8 @@ func _process(delta: float) -> void:
 func _update(dt: float) -> void:
 	var ph := 0 if t < SHOT_LEN else (1 if t < SHOT_LEN * 2.0 else 2)
 	if ph != _phase:
+		if _phase >= 0 and _phase < 2:
+			_capture_hero(_phase)   # the shot's last frame (its hero close-up) for the VS card
 		_enter(ph)
 	var size := _ui.size if _ui else Vector2(1280, 720)
 	if ph < 2:
@@ -451,6 +471,21 @@ func _enter(ph: int) -> void:
 		_enter_vs()
 
 
+## Keeps the centre of the stage's last rendered frame (the hero, framed in the middle) as the team's VS
+## picture: one GPU read-back per shot, a half-screen texture freed with the intro. A team never shown (skipped)
+## keeps the plain team colour.
+func _capture_hero(team: int) -> void:
+	if _vp == null or not is_instance_valid(_vp) or DisplayServer.get_name() == "headless":
+		return
+	var img := _vp.get_texture().get_image()
+	if img == null or img.is_empty():
+		return
+	var w := img.get_width()
+	var h := img.get_height()
+	var crop := img.get_region(Rect2i(w / 4, 0, w / 2, h))
+	_vs_pics[team].texture = ImageTexture.create_from_image(crop)
+
+
 ## The card covers the screen: the stage (toys, lights, its world) is freed and the match views are created
 ## underneath, so they are drawn and warm when the card fades out.
 func _enter_vs() -> void:
@@ -494,16 +529,19 @@ func _camera(team: int, u: float) -> void:
 	var aspect := 16.0 / 9.0
 	if _ui and _ui.size.y > 0.0:
 		aspect = _ui.size.x / _ui.size.y
-	var fov := lerpf(48.0, 38.0, e)
-	var half_w := tan(deg_to_rad(48.0) * 0.5) * aspect
-	var r_wide := maxf((float(_extent[team]) * 0.5 + 2.5) / half_w + 4.0, 18.0)
-	var r_close := maxf(_hero_h[team] * 3.0, 13.0)
-	var a := lerpf(0.6 * dir, -0.16 * dir, e)
+	# team photo framing: the lineup's width fills the frame, the camera a little above the heads looking down
+	# (floor under the feet, little room above), then a push-in to the hero from the knees up
+	var hh: float = _hero_h[team]
+	var fov := lerpf(40.0, 34.0, e)
+	var half_w := tan(deg_to_rad(40.0) * 0.5) * aspect
+	var r_wide := maxf((float(_extent[team]) * 0.5 + 1.2) / half_w + 2.2, 14.0)
+	var r_close := maxf(hh * 2.35, 10.0)
+	var a := lerpf(0.5 * dir, -0.12 * dir, e)
 	var r := lerpf(r_wide, r_close, e)
-	var h := lerpf(2.2, _hero_h[team] * 0.75, e)
+	var h := lerpf(hh * 0.95, hh * 0.78, e)
 	var pos := Vector3(sin(a) * r, h, -cos(a) * r)
 	pos += Vector3(sin(t * 1.3) * 0.12, sin(t * 1.9) * 0.08, 0.0)   # a little hand-held drift
-	var look := Vector3(0.0, lerpf(2.8, _hero_h[team] * 0.82, e), lerpf(2.6, 0.0, e))
+	var look := Vector3(0.0, lerpf(hh * 0.42, hh * 0.7, e), lerpf(2.2, 0.0, e))
 	_cam.fov = fov
 	_cam.look_at_from_position(pos, look)
 
