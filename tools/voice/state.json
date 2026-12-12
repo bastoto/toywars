@@ -1723,19 +1723,16 @@
    "voice": "seven"
   },
   "en/1b27d5ab96d0": {
-   "asr": 0.729,
+   "asr": 0.99,
    "delivery": "neutral",
    "dur": 5.08,
-   "faults": [
-    "asr"
-   ],
+   "faults": [],
    "hash": "ca191a6650d59a06",
-   "heard": "Power 100%. Oh. Oh, I can see in color again.",
    "kb": 28.9,
    "sec": 5.08,
    "spk": 0.989,
    "spk_margin": 0.018,
-   "status": "flagged",
+   "status": "ok",
    "try": 0,
    "voice": "seven"
   },
@@ -4092,18 +4089,17 @@
    "voice": "dash"
   },
   "en/440cbf7da58e": {
-   "asr": 0.615,
+   "asr": 1.0,
    "delivery": "neutral",
-   "dur": 5.26,
-   "faults": [
-    "asr"
-   ],
+   "dur": 5.22,
+   "faults": [],
    "hash": "6198b693df2d7b7e",
-   "heard": "I also counted the peas, 412, the next day, 411.",
+   "kb": 32.3,
+   "sec": 5.22,
    "spk": 0.993,
-   "spk_margin": 0.017,
-   "status": "failed",
-   "try": 1,
+   "spk_margin": 0.018,
+   "status": "ok",
+   "try": 0,
    "voice": "seven"
   },
   "en/440dc702b1a6": {
@@ -17179,20 +17175,17 @@
    "voice": "gobble"
   },
   "fr/139f55fe5875": {
-   "asr": 0.703,
+   "asr": 0.949,
    "delivery": "neutral",
-   "dur": 5.28,
-   "faults": [
-    "asr"
-   ],
-   "hash": "7065d9ccd3422417",
-   "heard": "Quelqu'un a écrit au dos, sept passes à visite, mille neuf cent gatorines sèvent.",
-   "kb": 31.3,
-   "sec": 5.28,
+   "dur": 5.51,
+   "faults": [],
+   "hash": "9dd09668e3cfbbfc",
+   "kb": 31.6,
+   "sec": 5.51,
    "spk": 0.992,
-   "spk_margin": 0.011,
-   "status": "flagged",
-   "try": 2,
+   "spk_margin": 0.008,
+   "status": "ok",
+   "try": 0,
    "voice": "pip"
   },
   "fr/13c3b6963d43": {
@@ -17798,19 +17791,16 @@
    "voice": "seven"
   },
   "fr/1b27d5ab96d0": {
-   "asr": 0.773,
+   "asr": 1.0,
    "delivery": "neutral",
    "dur": 5.77,
-   "faults": [
-    "asr"
-   ],
+   "faults": [],
    "hash": "ac4dfa3c96ad24d7",
-   "heard": "Énergie, 100%. Oh, oh, je revois en couleur.",
    "kb": 29.8,
    "sec": 5.77,
    "spk": 0.987,
    "spk_margin": 0.016,
-   "status": "flagged",
+   "status": "ok",
    "try": 1,
    "voice": "seven"
   },
@@ -20170,19 +20160,16 @@
    "voice": "dash"
   },
   "fr/440cbf7da58e": {
-   "asr": 0.711,
+   "asr": 1.0,
    "delivery": "neutral",
    "dur": 5.3,
-   "faults": [
-    "asr"
-   ],
+   "faults": [],
    "hash": "0ec9bb429a225f6c",
-   "heard": "J'ai aussi compté les petits pois. 412. Le lendemain, 411.",
    "kb": 32.3,
    "sec": 5.3,
    "spk": 0.99,
    "spk_margin": 0.014,
-   "status": "flagged",
+   "status": "ok",
    "try": 0,
    "voice": "seven"
   },
@@ -21027,17 +21014,16 @@
    "voice": "pip"
   },
   "fr/50b2eea3ae33": {
-   "asr": 0.5,
+   "asr": 0.875,
    "delivery": "neutral",
-   "dur": 0.81,
-   "faults": [
-    "asr"
-   ],
-   "hash": "5e8825f105481e40",
-   "heard": "Illumine ?",
-   "spk": 0.958,
-   "spk_margin": 0.001,
-   "status": "failed",
+   "dur": 0.74,
+   "faults": [],
+   "hash": "6092f974927720a3",
+   "kb": 7.2,
+   "sec": 0.74,
+   "spk": 0.964,
+   "spk_margin": 0.005,
+   "status": "ok",
    "try": 3,
    "voice": "pip"
   },
@@ -27930,18 +27916,17 @@
    "voice": "pip"
   },
   "fr/b90f7aeea056": {
-   "asr": 0.533,
+   "asr": 0.943,
    "delivery": "neutral",
-   "dur": 9.52,
-   "faults": [
-    "asr"
-   ],
-   "hash": "6f1346c935cef993",
-   "heard": "Pas pour la poubelle !",
+   "dur": 8.72,
+   "faults": [],
+   "hash": "5ef6504c3215479d",
+   "kb": 47.0,
+   "sec": 8.72,
    "spk": 0.993,
-   "spk_margin": 0.009,
-   "status": "failed",
-   "try": 1,
+   "spk_margin": 0.008,
+   "status": "ok",
+   "try": 0,
    "voice": "pip"
   },
   "fr/b98f7fade560": {
@@ -28726,18 +28711,17 @@
    "voice": "pip"
   },
   "fr/c5d4a52c339a": {
-   "asr": 0.56,
+   "asr": 1.0,
    "delivery": "neutral",
-   "dur": 1.01,
-   "faults": [
-    "asr"
-   ],
-   "hash": "f723d016ec7d9620",
-   "heard": "Sonne et Tune !",
+   "dur": 1.5,
+   "faults": [],
+   "hash": "43ddd39abaab6349",
+   "kb": 11.0,
+   "sec": 1.5,
    "spk": 0.981,
    "spk_margin": 0.007,
-   "status": "failed",
-   "try": 0,
+   "status": "ok",
+   "try": 2,
    "voice": "pip"
   },
   "fr/c5ed94cbf100": {
@@ -30365,20 +30349,17 @@
    "voice": "sarge"
   },
   "fr/dfc0c28f69c9": {
-   "asr": 0.64,
+   "asr": 0.857,
    "delivery": "soft",
-   "dur": 2.2,
-   "faults": [
-    "asr"
-   ],
-   "hash": "e22d6cb1bba03739",
-   "heard": "Et donc ? Les cymbales ?",
-   "kb": 13.9,
-   "sec": 2.2,
-   "spk": 0.982,
+   "dur": 2.01,
+   "faults": [],
+   "hash": "8cf4f9b911dcfff0",
+   "kb": 13.6,
+   "sec": 2.01,
+   "spk": 0.98,
    "spk_margin": 0.005,
-   "status": "flagged",
-   "try": 3,
+   "status": "ok",
+   "try": 1,
    "voice": "pip"
   },
   "fr/dff0908ed04a": {

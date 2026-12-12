@@ -104,7 +104,8 @@ tools/voice/.venv/Scripts/python.exe tools/voice/generate.py --report  # totals
 ```
 
 Options: `--lang fr`, `--voice pip,bramble`, `--limit 20`, `--refs-only` (design the voices only),
-`--redesign` (re-roll every reference take), `--batch 6`.
+`--redesign` (re-roll every reference take), `--batch 6`, `--retry-failed` (also redo clips that failed
+QA although nothing changed, e.g. after a fix to the QA itself).
 
 The generator only redoes a clip when its hash changes: spoken text + language + voice + delivery +
 reference take + effects + pipeline version (`GEN_VERSION`). Stop it any time (Ctrl+C, or it stops
@@ -115,7 +116,8 @@ itself on the watchdog); the next run resumes. Then import the new files headles
 1. **TTS**: Base model, the character's reference take for the line's delivery, language English or
    French. First takes are generated in batches of 6 lines of the same voice (about 4x faster).
 2. **QA**: faster-whisper large-v3 transcribes the take in the line's language; the transcript must
-   match the text (word similarity >= 0.82, ignoring growls and static like "kssh", "rawr", "mmm").
+   match the text (word similarity >= 0.82, ignoring growls and static like "kssh", "rawr", "mmm";
+   digits and "%" are spelled out on both sides, so "412" matches "four hundred and twelve").
    Also rejected: silence, an absurd duration for the text length (stalls, babble loops), digital
    clipping, and a take that sounds more like another character than its own (speaker-embedding check
    against every designed voice).
@@ -143,8 +145,11 @@ so the game keeps the GPU.
   reference takes and every line of that voice are regenerated. Listen to `tools/voice/refs/<voice>_*.flac`
   first (`--refs-only --voice <voice>`).
 - **One line sounds wrong**: give it an override in `tools/voice/overrides.json`
-  (`{"<key>": {"delivery": "soft"}}`, or a phonetic `say_fr` for a mispronounced word), rerun
-  `extract_script.py` and `generate.py`. The key is in `script.json` (search the text).
+  (`{"<key>": {"delivery": "soft"}}`, or a phonetic `say_fr` for a mispronounced word, or
+  `"seed_fr": 1` / `"seed_en": 1` to re-roll just that language's take), rerun `extract_script.py` and
+  `generate.py`. The key is in `script.json` (search the text). Years read badly as digits in French:
+  spell them out in `say_fr` ("mille neuf cent quatre-vingt-sept"). A re-roll can come out worse: keep
+  a copy of the old `.ogg` and its `state.json` entry, and put them back (dropping the override) if so.
 - **Speed / effects**: `speed` (time-stretch, 1.0 = as generated) and `radio` per voice in `cast.json`.
 
 ## 6. In the game
@@ -161,4 +166,31 @@ so the game keeps the GPU.
   `all_resources` filter; nothing to add to `export_presets.cfg`.
 
 ## 7. Sizes and memory
-See the numbers section at the end (filled in by the generation run).
+Full run, 2026-12-12 (local GPU, Qwen3-TTS 1.7B Base + faster-whisper large-v3):
+
+| | English | French |
+|---|---|---|
+| unique spoken lines | 1,148 | 1,148 |
+| passed QA | 1,148 | 1,144 |
+| shipped but flagged (listen first) | 0 | 4 |
+| failed (mumble plays) | 0 | 0 |
+| total speech | 99.7 min | 118.7 min |
+| on disk (`assets/voice/<lang>/`) | 33.1 MB | 38.1 MB |
+| average clip | 29.5 KB, 5.2 s | 34.0 KB, 6.2 s |
+
+- The 1,148 unique lines cover 1,247 dialogue lines (a line reused in several dialogues shares one
+  clip) plus Grandpa's notes; 3 lines with no words ("...") are silent by design.
+- The 4 flagged French takes: `fr/110a1d10e343` (Gobble's growl), `fr/66c6ef5e46e6` (radio static),
+  `fr/109333c6bf9c` "Ceux de Papi ?" and `fr/2b077c1483fe` "Brique, tu souriais." (the transcriber
+  writes "Brick"): most likely transcriber misses on short or noisy lines; listen before release.
+- Generation time: about 5 h 40 min of GPU time for both languages (about 9 s per clip including QA
+  and retries), at below-normal priority, over two sittings (the run resumes). Peak use: 3 GB RAM,
+  8.8 GB VRAM.
+- **Package**: about +71 MB to the export (the `.pck`) for both languages, Ogg Vorbis q2. On Switch 1
+  that is the cartridge / download size only; to halve it, ship one language per build (the folders are
+  separate) or drop to q0 (about -25 %, audibly duller).
+- **Memory**: nothing is preloaded. The dialogue box loads the current line's clip on demand and frees
+  it when the line ends: the `voice_lines` scenario loads 40 clips one at a time, peak +67 KB static
+  memory, +14 KB left after. Decoding is streamed by Godot's Ogg
+  player, so there is no per-clip PCM buffer.
+- Reference takes (`tools/voice/refs/`, 9.4 MB of FLAC) are tools only, excluded from the export.

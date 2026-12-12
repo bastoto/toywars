@@ -35,6 +35,11 @@ from difflib import SequenceMatcher
 
 import numpy as np
 
+try:
+    from num2words import num2words      # "412" in a transcript vs "four hundred and twelve" in the text
+except ImportError:
+    num2words = None
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 SCRIPT = os.path.join(HERE, "script.json")
@@ -106,8 +111,23 @@ def game_running():
 
 
 # ---------------------------------------------------------------- text
+def spell_numbers(s, lang):
+    """Digits and % as words, so a transcript that writes "412" / "100%" matches a text that spells them."""
+    s = s.replace("%", " percent " if lang == "en" else " pour cent ")
+    s = re.sub(r"(?<=\d)[,\u00a0\u202f](?=\d{3}\b)", "", s)          # 1,000 / 1 000
+    if num2words is None:
+        return s
+
+    def one(m):
+        n = int(m.group(0))
+        if lang == "en" and 1100 <= n <= 2099 and not m.group(0).startswith("0"):
+            return " %s " % num2words(n, lang="en", to="year")       # years: "nineteen eighty-seven"
+        return " %s " % num2words(n, lang=lang)
+    return re.sub(r"\d+", one, s)
+
+
 def norm_words(s, lang):
-    s = unicodedata.normalize("NFKD", s.lower())
+    s = unicodedata.normalize("NFKD", spell_numbers(s.lower(), lang))
     s = "".join(c for c in s if not unicodedata.combining(c))
     s = s.replace("'", " ").replace("-", " ")
     s = re.sub(r"[^a-z0-9 ]", " ", s)
@@ -354,8 +374,11 @@ def line_hash(it, lang, cast, state):
     v = it["voice"]
     d = it.get("delivery", "neutral")
     use = state["refs"]["%s_%s" % (v, d)].get("use", d) if d != "neutral" else d
+    # an override "seed_fr": n (or "seed_en") re-rolls one language's take of a line; absent, the hash is unchanged
+    reroll = [it["seed_" + lang]] if it.get("seed_" + lang) else []
     return sha(GEN_VERSION, it["say_" + lang], lang, v, d, state["refs"]["%s_%s" % (v, use)]["hash"],
-               bool(it.get("radio") or it.get("radio_fx") or cast["voices"][v].get("radio", False)), cast["voices"][v].get("speed", 1.0))
+               bool(it.get("radio") or it.get("radio_fx") or cast["voices"][v].get("radio", False)), cast["voices"][v].get("speed", 1.0),
+               *reroll)
 
 
 def qa(models, it, lang, wav, sr):
@@ -439,7 +462,7 @@ def run(args):
             path = os.path.join(VOICE_DIR, lang, it["key"] + ".ogg")
             h = line_hash(it, lang, cast, state)
             cur = clips.get(ck, {})
-            if cur.get("hash") == h and (os.path.exists(path) or cur.get("status") == "failed"):
+            if cur.get("hash") == h and (os.path.exists(path) or (cur.get("status") == "failed" and not args.retry_failed)):
                 continue
             work.append((it, lang, ck, path, h))
     if args.limit:
@@ -548,7 +571,10 @@ def cleanup(script, state, langs):
 
 def report(script, state, langs):
     clips = state.get("clips", {})
-    for c in clips.values():                      # re-judge stored takes with the current thresholds
+    say = {"%s/%s" % (lang, it["key"]): it["say_" + lang] for it in script for lang in ("en", "fr")}
+    for ck, c in clips.items():                   # re-judge stored takes with the current thresholds and text check
+        if c.get("status") == "flagged" and c.get("heard") is not None and ck in say:
+            c["asr"] = round(text_similarity(say[ck], c["heard"], ck.split("/")[0]), 3)
         if c.get("status") == "flagged" and "faults" in c:
             f = [x for x in c["faults"] if not (x == "voice" and c.get("spk_margin", 0) >= SPK_MARGIN)
                  and not (x == "asr" and c.get("asr", 0) >= ASR_PASS)]
@@ -587,5 +613,6 @@ if __name__ == "__main__":
     ap.add_argument("--refs-only", action="store_true")
     ap.add_argument("--redesign", action="store_true", help="re-roll every reference take")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--retry-failed", action="store_true", help="also redo clips that failed QA with unchanged settings")
     ap.add_argument("--batch", type=int, default=6, help="first takes generated together (same voice / delivery / language)")
     run(ap.parse_args())

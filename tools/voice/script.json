@@ -1114,7 +1114,7 @@
     "c1_clock_done#2"
    ],
    "say_en": "It is.",
-   "say_fr": "C'en est une.",
+   "say_fr": "Ça en est une.",
    "delivery": "neutral",
    "silent": false
   },
@@ -5339,6 +5339,7 @@
    "say_en": "And Lumen?",
    "say_fr": "Et Lumen ?",
    "delivery": "neutral",
+   "seed_fr": 1,
    "silent": false
   },
   {
@@ -10854,7 +10855,7 @@
     "c7_receipt#1"
    ],
    "say_en": "Repaired, 1987. Repaired, 1995. Repaired, 2009. Not for the bin. J.",
-   "say_fr": "Réparée, 1987. Réparée, 1995. Réparée, 2009. Pas pour la poubelle. J.",
+   "say_fr": "Réparée, mille neuf cent quatre-vingt-sept. Réparée, mille neuf cent quatre-vingt-quinze. Réparée, deux mille neuf. Pas pour la poubelle. J.",
    "delivery": "neutral",
    "silent": false
   },
@@ -13010,7 +13011,7 @@
     "ix_jn_photo#1"
    ],
    "say_en": "Somebody wrote on the back: Seven gets a check-up. 1987.",
-   "say_fr": "Quelqu'un a écrit au dos : Sept passe sa visite. 1987.",
+   "say_fr": "Quelqu'un a écrit au dos : Sept passe sa visite. Mille neuf cent quatre-vingt-sept.",
    "delivery": "neutral",
    "silent": false
   },
@@ -13746,6 +13747,7 @@
    "say_en": "Do you miss them? The cymbals?",
    "say_fr": "Elles te manquent ? Les cymbales ?",
    "delivery": "soft",
+   "seed_fr": 1,
    "silent": false
   },
   {
