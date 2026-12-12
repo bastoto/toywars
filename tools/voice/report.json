@@ -1,11 +1,11 @@
 {
  "fr": {
   "failed": 0,
-  "flagged": 4,
+  "flagged": 0,
   "lines": 1148,
-  "mb": 38.07,
+  "mb": 35.47,
   "missing": 0,
-  "ok": 1144,
-  "seconds": 7114.4
+  "ok": 1148,
+  "seconds": 6653.3
  }
 }

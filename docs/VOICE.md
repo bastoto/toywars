@@ -176,22 +176,22 @@ Full run, 2026-12-12 (local GPU, Qwen3-TTS 1.7B Base + faster-whisper large-v3):
 | | English | French |
 |---|---|---|
 | unique spoken lines | 1,148 | 1,148 |
-| passed QA | 1,148 | 1,144 |
-| shipped but flagged (listen first) | 0 | 4 |
+| passed QA | 1,148 | 1,148 |
+| shipped but flagged (listen first) | 0 | 0 |
 | failed (mumble plays) | 0 | 0 |
-| total speech | 99.7 min | 118.7 min |
-| on disk (`assets/voice/<lang>/`) | 33.1 MB | 38.1 MB |
-| average clip | 29.5 KB, 5.2 s | 34.0 KB, 6.2 s |
+| total speech | 99.7 min | 110.9 min |
+| on disk (`assets/voice/<lang>/`) | 33.1 MB | 35.5 MB |
+| average clip | 29.5 KB, 5.2 s | 31.6 KB, 5.8 s |
 
 - The 1,148 unique lines cover 1,247 dialogue lines (a line reused in several dialogues shares one
   clip) plus Grandpa's notes; 3 lines with no words ("...") are silent by design.
-- The 4 flagged French takes: `fr/110a1d10e343` (Gobble's growl), `fr/66c6ef5e46e6` (radio static),
-  `fr/109333c6bf9c` "Ceux de Papi ?" and `fr/2b077c1483fe` "Brique, tu souriais." (the transcriber
-  writes "Brick"): most likely transcriber misses on short or noisy lines; listen before release.
-- Generation time: about 5 h 40 min of GPU time for both languages (about 9 s per clip including QA
-  and retries), at below-normal priority, over two sittings (the run resumes). Peak use: 3 GB RAM,
-  8.8 GB VRAM.
-- **Package**: about +71 MB to the export (the `.pck`) for both languages, Ogg Vorbis q2. On Switch 1
+- French is the second version, by the French cast (section 2): Whisper language ID on 2 clips per
+  voice gives P(French) 0.98-1.00, mean 0.995 (the first, English-cloned version averaged 0.68). It also
+  passed QA better: 0 flagged, against 9 flagged + 3 failed before.
+- Generation time: English about 3 h (about 9 s per clip including QA and retries); French cast
+  22 min to design the 51 reference takes, then about 2 h 30 min for the lines (7.8 s per clip). Below-normal
+  priority, resumable. Peak use: 3 GB RAM, 8.8 GB VRAM.
+- **Package**: about +69 MB to the export (the `.pck`) for both languages, Ogg Vorbis q2. On Switch 1
   that is the cartridge / download size only; to halve it, ship one language per build (the folders are
   separate) or drop to q0 (about -25 %, audibly duller).
 - **Memory**: nothing is preloaded. The dialogue box loads the current line's clip on demand and frees
