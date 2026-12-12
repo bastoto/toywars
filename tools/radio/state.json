@@ -1,0 +1,158 @@
+{
+ "refs": {
+  "ad_f_en": {
+   "asr": 1.0,
+   "dur": 6.33,
+   "hash": "d8c0d00b80b9638e",
+   "p_lang": 0.954,
+   "try": 0
+  },
+  "ad_f_fr": {
+   "asr": 0.978,
+   "dur": 5.96,
+   "hash": "82950ae581dc6262",
+   "p_lang": 0.997,
+   "try": 0
+  },
+  "ad_m_en": {
+   "asr": 1.0,
+   "dur": 7.43,
+   "hash": "fb41bd76f27050e2",
+   "p_lang": 0.976,
+   "try": 0
+  },
+  "ad_m_fr": {
+   "asr": 0.993,
+   "dur": 7.44,
+   "hash": "06168fea2f675ab7",
+   "p_lang": 0.979,
+   "try": 0
+  },
+  "caller_doll_en": {
+   "asr": 1.0,
+   "dur": 9.45,
+   "hash": "2e4472cae8edb8c8",
+   "p_lang": 0.992,
+   "try": 0
+  },
+  "caller_doll_fr": {
+   "asr": 0.996,
+   "dur": 8.8,
+   "hash": "909bcfd2b0139a14",
+   "p_lang": 0.999,
+   "try": 1
+  },
+  "caller_duck_en": {
+   "asr": 1.0,
+   "dur": 8.23,
+   "hash": "7bb32b832dfecae3",
+   "p_lang": 0.961,
+   "try": 0
+  },
+  "caller_duck_fr": {
+   "asr": 0.978,
+   "dur": 9.04,
+   "hash": "a7ebd6066d0e2e22",
+   "p_lang": 0.989,
+   "try": 0
+  },
+  "caller_teddy_en": {
+   "asr": 1.0,
+   "dur": 7.5,
+   "hash": "47f08451afe60b85",
+   "p_lang": 0.976,
+   "try": 0
+  },
+  "caller_teddy_fr": {
+   "asr": 1.0,
+   "dur": 8.35,
+   "hash": "eef1a75990ee3772",
+   "p_lang": 1.0,
+   "try": 0
+  },
+  "dj_arcade_en": {
+   "asr": 1.0,
+   "dur": 4.98,
+   "hash": "4d51328c53df62eb",
+   "p_lang": 0.984,
+   "try": 0
+  },
+  "dj_arcade_fr": {
+   "asr": 1.0,
+   "dur": 5.21,
+   "hash": "007313fea469d5d8",
+   "p_lang": 0.994,
+   "try": 0
+  },
+  "dj_bed_en": {
+   "asr": 1.0,
+   "dur": 8.5,
+   "hash": "e5b6de2a0f19c5c3",
+   "p_lang": 0.967,
+   "try": 0
+  },
+  "dj_bed_fr": {
+   "asr": 1.0,
+   "dur": 13.41,
+   "hash": "3ac45baf202abe85",
+   "p_lang": 0.998,
+   "try": 0
+  },
+  "dj_hits_en": {
+   "asr": 1.0,
+   "dur": 7.71,
+   "hash": "0a1f2407bbcede20",
+   "p_lang": 0.907,
+   "try": 0
+  },
+  "dj_hits_fr": {
+   "asr": 0.985,
+   "dur": 6.29,
+   "hash": "5a47d44ba1ffcf51",
+   "p_lang": 0.985,
+   "try": 4
+  },
+  "dj_rock_en": {
+   "asr": 0.994,
+   "dur": 6.86,
+   "hash": "026ba820a05a2d46",
+   "p_lang": 0.993,
+   "try": 0
+  },
+  "dj_rock_fr": {
+   "asr": 1.0,
+   "dur": 8.4,
+   "hash": "97fdb48c21d786b1",
+   "p_lang": 0.992,
+   "try": 0
+  },
+  "dj_talk_en": {
+   "asr": 1.0,
+   "dur": 7.45,
+   "hash": "ace3e5d203b16a9b",
+   "p_lang": 0.989,
+   "try": 0
+  },
+  "dj_talk_fr": {
+   "asr": 1.0,
+   "dur": 8.22,
+   "hash": "45ee3e176ccd660a",
+   "p_lang": 0.997,
+   "try": 0
+  },
+  "news_en": {
+   "asr": 1.0,
+   "dur": 6.49,
+   "hash": "2c25613e07d0b14c",
+   "p_lang": 0.985,
+   "try": 0
+  },
+  "news_fr": {
+   "asr": 1.0,
+   "dur": 6.39,
+   "hash": "e60ef6ac398ded99",
+   "p_lang": 0.998,
+   "try": 0
+  }
+ }
+}
