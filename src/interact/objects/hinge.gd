@@ -17,6 +17,7 @@ var leaf: Node3D                    ## rotates
 var hold_open_for := 0.0
 var verb_open := "open"             ## a sofa cushion: pull / push
 var verb_close := "close"            ## > 0: closes by itself after this many seconds (e.g. the bin pedal)
+var clear_box := AABB()             ## (parent space) a lid that would shut on a toy standing here stays up (toy chest)
 var _tween: Tween
 
 
@@ -57,7 +58,9 @@ func default_state() -> Dictionary:
 
 
 func primary_verb() -> String:
-	return verb_close if bool(state.get("open", false)) else verb_open
+	if bool(state.get("open", false)):
+		return "" if _toy_inside() else verb_close   # (no "close" prompt while a toy stands in the chest)
+	return verb_open
 
 
 func focus_global() -> Vector3:
@@ -69,10 +72,23 @@ func perform(verb: String, _actor: Pawn) -> bool:
 		Interact.set_state(id, {"open": true})
 		Interact.schedule_auto_close(id)
 	elif verb == verb_close:
+		if _toy_inside():
+			return false
 		Interact.set_state(id, {"open": false})
 	else:
 		return false
 	return true
+
+
+## A pawn stands where the closing lid would sweep (clear_box): the lid would shut on it and trap it.
+func _toy_inside() -> bool:
+	if not clear_box.has_volume() or not is_inside_tree():
+		return false
+	var host := get_parent() as Node3D
+	for p in get_tree().get_nodes_in_group("pawns"):
+		if p is Node3D and clear_box.has_point(host.to_local((p as Node3D).global_position)):
+			return true
+	return false
 
 
 func apply_state(s: Dictionary, old: Dictionary, instant: bool) -> void:

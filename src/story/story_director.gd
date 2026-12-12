@@ -143,7 +143,11 @@ func teleport_to(pawn: Node3D, name: String) -> void:
 	h.call("teleport", pawn, name if own else room + ".spawn")
 	if not own:
 		var xf := marker_xform(name)
-		pawn.global_transform = Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin + Vector3.UP * 0.2)
+		var to := Transform3D(Basis(Vector3.UP, xf.basis.get_euler().y), xf.origin + Vector3.UP * 0.2)
+		if pawn.has_method("teleport_to"):
+			pawn.call("teleport_to", to)   # (a jump: a plain transform change sweeps a pawn through the props around it)
+		else:
+			pawn.global_transform = to   # physics-ok: not a pawn
 		if pawn is CharacterBody3D:
 			(pawn as CharacterBody3D).velocity = Vector3.ZERO
 		pawn.reset_physics_interpolation()
@@ -1402,7 +1406,7 @@ func _run_action(a: Dictionary) -> void:
 			var t := named_toy(str(a.get("toy", "")))
 			if t:
 				var xf := marker_xform(str(a.get("marker", "")))
-				t.global_transform = Transform3D(xf.basis, xf.origin + Vector3.UP * 0.3)
+				t.teleport_to(Transform3D(xf.basis, xf.origin + Vector3.UP * 0.3))   # (a jump, not a sweep: Pawn.teleport_to)
 				t.velocity = Vector3.ZERO
 				t.reset_physics_interpolation()
 				Fx.burst(t.global_position + Vector3.UP * 2.0, Color(1, 0.9, 0.6), 1.0)

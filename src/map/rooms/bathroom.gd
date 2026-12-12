@@ -439,6 +439,9 @@ static func _wall_shelf(b: Node3D, params: Dictionary) -> void:
 		MeshGen.rcyl(0.7, 1.0, 0.2, Mats.toy(Color(0.97, 0.97, 0.97), 0.3, "gloss"), Vector3(x, hh + 1.2, 3.4), b, 10)
 	var pp := Vector3(W * 0.5 - 4.0, 0, 3.4)
 	HouseProps.lathe(b, [Vector2(0, 0), Vector2(1.5, 0), Vector2(2.0, 3.0), Vector2(0, 3.0)], Mats.toy(Color(0.97, 0.97, 0.96), 0.3, "gloss"), pp, "shelf_pot")
+	# the row of bottles and the little pot are solid (two boxes: a toy on the shelf walks around them)
+	PropCatalog.box_col(b, Vector3(15.4, 5.6, 2.8), Vector3(-W * 0.5 + 9.8, 2.8, 3.4))
+	PropCatalog.box_col(b, Vector3(3.6, 3.0, 3.6), pp + Vector3(0, 1.5, 0))
 	for j in 6:
 		var a := TAU * float(j) / 6.0
 		var lf := MeshGen.inst(MeshGen.blob(Vector3(1.2, 3.4, 0.4), 2.2, 0.0, 10), RoomMats.leaf(), pp + Vector3(cos(a) * 0.8, 4.4 + (j % 2) * 0.6, sin(a) * 0.8), b)
@@ -468,7 +471,7 @@ static func _tp_stack(b: Node3D, params: Dictionary) -> void:
 	for row in rows:
 		var n := rows - row
 		for i in n:
-			var r := PropCatalog.make_prop("plastic", 25.0, Color(0.98, 0.98, 0.96))
+			var r := PropCatalog.make_prop("plastic", 25.0, Color(0.98, 0.98, 0.96), {"phys": "soft"})
 			r.position = Vector3((i - (n - 1) * 0.5) * 4.15, row * 3.82 + 0.01, (row % 2) * 0.3)
 			_tp_roll(r, (row + i) % 3)
 			b.add_child(r)

@@ -312,6 +312,7 @@ static func _wall_cabinet(b: Node3D, params: Dictionary) -> void:
 	var chrome := RoomMats.chrome()
 	PropCatalog.solid(b, Vector3(L, H, D - 0.8), Vector3(0, H * 0.5, -0.4), cab, 0.4)
 	MeshGen.rbox(Vector3(L + 1.0, 1.4, D + 0.6), 0.5, cab, Vector3(0, H + 0.4, 0.2), b)
+	PropCatalog.box_col(b, Vector3(L + 1.0, 1.4, D + 0.6), Vector3(0, H + 0.4, 0.2))   # the cornice: toys stand on it, not in it
 	var n := maxi(1, int(round(L / 18.0)))
 	var mw := L / n
 	var fz := D * 0.5 - 0.4
@@ -334,6 +335,10 @@ static func _range_hood(b: Node3D, params: Dictionary) -> void:
 	taper.rotation = Vector3.ZERO
 	var flue: float = params.get("flue", 26.0)
 	MeshGen.rbox(Vector3(9.0, flue, 8.0), 0.3, steel, Vector3(0, 9.6 + flue * 0.5, -2.5), b)
+	# the taper (two steps) and the chimney are solid: a plane does not fly through the hood
+	PropCatalog.box_col(b, Vector3(W * 0.8, 3.5, 10.0), Vector3(0, 4.35, -1.5))
+	PropCatalog.box_col(b, Vector3(W * 0.5, 3.5, 10.0), Vector3(0, 7.85, -1.5))
+	PropCatalog.box_col(b, Vector3(9.0, flue, 8.0), Vector3(0, 9.6 + flue * 0.5, -2.5))
 	var lamp := MeshGen.rbox(Vector3(W - 6.0, 0.25, 5.0), 0.1, Mats.emissive(Color(1.0, 0.93, 0.78), 1.6), Vector3(0, -0.1, 1.5), b)
 	lamp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	MeshGen.rbox(Vector3(W - 2.0, 0.6, 0.8), 0.2, Mats.toy(Color(0.2, 0.2, 0.22), 0.5, "matte"), Vector3(0, 1.3, 7.05), b)
@@ -537,6 +542,7 @@ static func _kchair(b: Node3D, params: Dictionary, rng: RandomNumberGenerator) -
 	PropCatalog.mesh(b, MeshGen.extrude(PropCatalog.rrect_poly(15.0, 4.0, 1.8, 0.6), 1.4, 0.45, "kchair_rail"), paint, Vector3(0, 27.0, -6.4))
 	PropCatalog.box_col(b, Vector3(14.0, 15.0, 1.4), Vector3(0, 23.5, -6.4))
 	MeshGen.inst(MeshGen.blob(Vector3(13.0, 1.4, 13.0), 3.0, 0.3, 16), RoomMats.gingham(), Vector3(0, 16.5, 0.3), b)
+	PropCatalog.box_col(b, Vector3(12.4, 1.2, 12.4), Vector3(0, 16.6, 0.3))   # the seat pad: a toy sits on it, not in it
 
 
 static func _cereal(b: Node3D, brand: int) -> void:
@@ -572,7 +578,7 @@ static func _can_stack(b: Node3D) -> void:
 	var h := 3.7
 	for row in 3:
 		for i in 3 - row:
-			var can := PropCatalog.make_prop("plastic", 90.0, Color(0.85, 0.25, 0.2))
+			var can := PropCatalog.make_prop("plastic", 90.0, Color(0.85, 0.25, 0.2), {"phys": "dense"})
 			can.position = Vector3((i - (2 - row) * 0.5) * (r * 2.0 + 0.1), row * (h + 0.02) + 0.01, 0)
 			can.rotation.y = 0.4 * i + row
 			_can(can)
@@ -650,7 +656,7 @@ static func _fruit_bowl(b: Node3D, rng: RandomNumberGenerator) -> void:
 	var kinds := ["apple", "orange", "apple", "pear"]
 	var spots := [Vector3(-1.6, 1.1, -1.0), Vector3(1.7, 1.1, -0.6), Vector3(0.2, 1.1, 1.9), Vector3(0.0, 3.4, 0.0)]
 	for i in 4:
-		var f := PropCatalog.make_prop("rubber", 30.0, Color(0.9, 0.3, 0.25))
+		var f := PropCatalog.make_prop("rubber", 30.0, Color(0.9, 0.3, 0.25), {"phys": "dense"})
 		f.position = spots[i]
 		f.rotation = Vector3(rng.randf_range(-0.3, 0.3), rng.randf() * TAU, rng.randf_range(-0.3, 0.3))
 		_fruit(f, kinds[i])
@@ -665,7 +671,7 @@ static func _pot(b: Node3D) -> void:
 	MeshGen.sphere(0.8, black, Vector3(0, 6.6, 0), b, 10).scale = Vector3(1, 0.6, 1)
 	for s in [-1.0, 1.0]:
 		MeshGen.rbox(Vector3(2.4, 0.8, 1.4), 0.35, black, Vector3(s * 5.0, 4.0, 0), b)
-	PropCatalog.cyl_collider(b, 4.1, 5.8, Vector3(0, 2.9, 0))
+	PropCatalog.cyl_collider(b, 4.1, 6.3, Vector3(0, 3.15, 0))   # up to the top of the lid
 
 
 static func _rolling_pin(b: Node3D) -> void:

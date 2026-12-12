@@ -31,6 +31,7 @@ static func deal(victim: Pawn, damage: float, attacker_id: int, point: Vector3, 
 	victim.take_damage(damage, attacker_id, point, impulse)
 	if impulse != Vector3.ZERO:
 		victim.apply_knockback(impulse)
+		victim._rest_n = 0   # (a resting toy simulates again: a knock without damage must still move it)
 	return true
 
 
@@ -66,7 +67,8 @@ static func hitscan(shooter: Pawn, muzzle: Vector3, target: Vector3, damage: flo
 
 ## Radial damage with falloff and line-of-sight check.
 ## prop_impulse < 0 = automatic: 3 * radius^2 kg*units/s at the centre (a tank shell throws
-## a 2.6 kg wooden block, a rifle never could).
+## a 2.6 kg wooden block, a rifle never could). What a prop makes of it is bounded by PhysicsProp.kick():
+## at most MAX_KICK units/s per hit, whatever its weight (docs/PHYSICS.md).
 static func explode(world_node: Node3D, pos: Vector3, radius: float, damage: float, attacker_id: int, knockback := 12.0, fx_scale := 1.0, prop_impulse := -1.0, show_fx := true, sound := "") -> void:
 	if show_fx: # (wrecked toys: damage now, their own local explosion when they break apart)
 		Fx.explosion(pos, radius * fx_scale)
@@ -98,8 +100,8 @@ static func explode(world_node: Node3D, pos: Vector3, radius: float, damage: flo
 				# push from slightly below the centre so things tumble and lift
 				var push := (pd + Vector3.UP * 0.7 + Vector3(randf_range(-0.3, 0.3), 0, randf_range(-0.3, 0.3))).normalized() * j0 * fo
 				prop.hit(damage * 0.7 * fo * fo, push, pc - pd * 0.3 + Vector3.DOWN * 0.3, attacker_id)
-				if not prop.freeze:
-					prop.apply_torque_impulse(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * j0 * fo * 0.6)
+				if is_instance_valid(prop) and not prop.broken:
+					prop.twist(Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-1, 1)) * j0 * fo * 0.6)   # (bounded: PhysicsProp.MAX_TWIST)
 			continue
 		if not (p is Pawn):
 			continue

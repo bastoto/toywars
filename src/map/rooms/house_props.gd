@@ -86,30 +86,32 @@ const STATIC_TYPES := ["board_ramp", "drape", "counter", "wall_cabinet", "range_
 ## Groups of physics props.
 const PILE_TYPES := ["cereal_stack", "can_stack", "fruit_bowl", "tp_stack", "game_stack", "brick_tower"]
 
-## Movable props: [material kind, toughness, debris colour] (see PhysicsProp.DENSITY).
+## Movable props: [material kind, toughness, debris colour, {mass / phys overrides}] (see PhysicsProp.DENSITY and
+## docs/PHYSICS.md). kind picks the break look and sound; "phys" is the physical material when that differs
+## (a full can is "dense", a cushion is "soft"), "mass" an explicit weight in kg.
 const PHYS := {
-	"kchair": ["wood_hollow", 260.0, Color(0.95, 0.85, 0.6)],
+	"kchair": ["wood_hollow", 260.0, Color(0.95, 0.85, 0.6), {"mass": 3.5}],
 	"cereal": ["wood_hollow", 40.0, Color(0.95, 0.75, 0.3)],
-	"can": ["plastic", 90.0, Color(0.8, 0.8, 0.82)],
+	"can": ["plastic", 90.0, Color(0.8, 0.8, 0.82), {"phys": "dense"}],
 	"canister": ["plastic", 80.0, Color(0.95, 0.45, 0.4)],
-	"mug": ["plastic", 50.0, Color(0.95, 0.95, 0.9)],
-	"fruit": ["rubber", 30.0, Color(0.9, 0.3, 0.25)],
+	"mug": ["plastic", 50.0, Color(0.95, 0.95, 0.9), {"phys": "dense"}],
+	"fruit": ["rubber", 30.0, Color(0.9, 0.3, 0.25), {"phys": "dense"}],
 	"pot": ["plastic", 160.0, Color(0.8, 0.8, 0.82)],
 	"rolling_pin": ["wood", 80.0, Color(0.9, 0.75, 0.5)],
-	"milk": ["wood_hollow", 40.0, Color(0.95, 0.95, 0.98)],
+	"milk": ["wood_hollow", 40.0, Color(0.95, 0.95, 0.98), {"mass": 0.5}],
 	"pet_bowl": ["plastic", 80.0, Color(0.85, 0.3, 0.3)],
 	"trash_bin": ["plastic", 200.0, Color(0.8, 0.8, 0.82)],
-	"toaster": ["plastic", 120.0, Color(0.9, 0.4, 0.35)],
+	"toaster": ["plastic", 120.0, Color(0.9, 0.4, 0.35), {"mass": 1.2}],
 	"kettle": ["plastic", 90.0, Color(0.4, 0.7, 0.85)],
 	"utensil_crock": ["plastic", 70.0, Color(0.95, 0.9, 0.8)],
-	"tp_roll": ["plastic", 25.0, Color(0.98, 0.98, 0.96)],
+	"tp_roll": ["plastic", 25.0, Color(0.98, 0.98, 0.96), {"phys": "soft"}],
 	"shampoo": ["plastic", 45.0, Color(0.95, 0.5, 0.7)],
-	"soap": ["rubber", 20.0, Color(1.0, 0.7, 0.75)],
+	"soap": ["rubber", 20.0, Color(1.0, 0.7, 0.75), {"phys": "dense"}],
 	"toothbrush_cup": ["plastic", 40.0, Color(0.5, 0.8, 0.9)],
 	"duck": ["rubber", 35.0, Color(1.0, 0.85, 0.2)],
-	"towel_stack": ["paper", 60.0, Color(0.6, 0.85, 0.9)],
+	"towel_stack": ["paper", 60.0, Color(0.6, 0.85, 0.9), {"phys": "soft"}],
 	"toilet_brush": ["plastic", 40.0, Color(0.95, 0.95, 0.95)],
-	"cushion": ["rubber", 60.0, Color(0.95, 0.75, 0.3)],
+	"cushion": ["rubber", 60.0, Color(0.95, 0.75, 0.3), {"phys": "soft"}],
 	"game_box": ["wood_hollow", 50.0, Color(0.3, 0.55, 0.9)],
 	"brick": ["plastic", 70.0, Color(0.9, 0.25, 0.22)],
 	"remote": ["plastic", 40.0, Color(0.2, 0.2, 0.22)],
@@ -165,7 +167,7 @@ static func build(type: String, params: Dictionary, rng: RandomNumberGenerator) 
 		body = Node3D.new()
 	else:
 		var ph: Array = PHYS.get(type, ["wood", 100.0, Color(0.8, 0.6, 0.4)])
-		body = PropCatalog.make_prop(ph[0], ph[1], ph[2])
+		body = PropCatalog.make_prop(ph[0], ph[1], ph[2], ph[3] if ph.size() > 3 else {})
 	body.name = type.capitalize().replace(" ", "")
 	body.set_meta("prop_type", type)
 	match type:

@@ -103,6 +103,12 @@ func log_line(s: String) -> void:
 
 
 func shot(name: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		# nothing is drawn headless (frame_post_draw never comes): a scenario that takes pictures on the way,
+		# like story_smoke, still runs to the end without a window
+		await get_tree().process_frame
+		log_line("shot skipped (headless) " + name)
+		return
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	var path := shots_dir.path_join(name + ".png")
