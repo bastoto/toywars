@@ -62,6 +62,7 @@ static func hitscan(shooter: Pawn, muzzle: Vector3, target: Vector3, damage: flo
 			Sfx.surface(end, col, hit.normal, -3.0)
 	if tracer:
 		Fx.tracer(muzzle, end)
+	Barks.near_miss(shooter, muzzle, end, hit.get("collider"))
 	return hit
 
 

@@ -73,13 +73,17 @@ func tick(delta: float) -> void:
 			continue
 		var d := Vector2(pawn.global_position.x - hill_pos.x, pawn.global_position.z - hill_pos.z).length()
 		if d < hill_radius and absf(pawn.global_position.y - hill_pos.y) < 8.0:
-			present[_key(p)] = true
+			if not present.has(_key(p)):
+				present[_key(p)] = pawn
+	var was := holder
 	if present.size() == 1:
 		holder = present.keys()[0]
 	elif present.size() > 1:
 		holder = -1
 	else:
 		holder = -99
+	if holder >= 0 and holder != was:
+		Barks.event(present[holder], "zone")   # the zone changes hands: one of the new holders says so
 	var c := Color(1, 1, 1, 0.15)
 	if holder == -1:
 		c = Color(1.0, 0.3, 0.3, 0.22 + 0.1 * sin(m.elapsed * 8.0))

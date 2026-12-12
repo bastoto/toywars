@@ -65,6 +65,9 @@ func _ready() -> void:
 	for pp in info.get("props", []):
 		props_by_id[(pp as PhysicsProp).prop_id] = pp
 	_create_views_root()
+	var barks := Barks.new()   # character barks (docs/BARKS.md): every machine plays, the authority decides
+	barks.name = "Barks"
+	add_child(barks)
 	Game.music.match_started(self)
 	if str(config.get("mode", "")) != "story":
 		get_tree().create_timer(0.6).timeout.connect(func() -> void: Sfx.play_ui("vo_fight", -2.0, false))
@@ -459,11 +462,14 @@ func possess(p: Participant, trooper: Pawn, toy: Pawn) -> void:
 	p.stats["takeovers"] = int(p.stats.get("takeovers", 0)) + 1
 	Fx.burst(toy.global_position + Vector3.UP * 1.5, p.color, 1.2)
 	Sfx.play_at("possess", toy.global_position)
+	Barks.event(toy, "possess")
 
 
 func eject(toy: Pawn, violent := false) -> void:
 	var trooper := toy.occupant
 	var p := toy.participant
+	if not violent and toy.alive:
+		Barks.event(toy, "leave")
 	toy.occupant = null
 	toy.set_participant(null)
 	if trooper == null or not is_instance_valid(trooper):
@@ -621,6 +627,7 @@ func end_match() -> void:
 		return
 	over = true
 	_end_timer = 9.0
+	_bark_outcome()
 	var txt := mode.winner_text()
 	match_ended.emit(txt)
 	_set_humans_enabled(false)
@@ -628,6 +635,20 @@ func end_match() -> void:
 		_announce_end.rpc()
 	else:
 		_announce_end()
+
+
+## Authority: every controlled pawn says its win / lose line (Barks limits what each machine hears:
+## the local player's own pawn first, then the loudest others).
+func _bark_outcome() -> void:
+	var lead := mode.leading_team() if mode.team_based else -1
+	var best: Participant = null
+	for o in participants:
+		if best == null or o.score > best.score:
+			best = o
+	for o in participants:
+		if o.pawn and is_instance_valid(o.pawn) and o.pawn.alive:
+			var won := o.team == lead if mode.team_based else o == best
+			Barks.event(o.pawn, "win" if won else "lose")
 
 
 ## Victory/defeat jingle + voice for the local players (runs on every machine).

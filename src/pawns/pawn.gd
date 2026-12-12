@@ -5,6 +5,9 @@ extends CharacterBody3D
 
 signal health_changed(pawn: Pawn)
 signal destroyed(pawn: Pawn, killer_id: int)
+## A voice bark started on this pawn (src/core/barks.gd, docs/BARKS.md "Face hook"): event id, clip length in
+## seconds, mouth envelope (one hex digit 0-f per 1/30 s). Emitted on every machine that plays it.
+signal bark_started(event: String, clip_len: float, envelope: String)
 
 @export var kind := "trooper"
 @export var display_name := "Trooper"
@@ -66,6 +69,8 @@ var _flash_time := -1.0
 var _flash_materials: Array[StandardMaterial3D] = []
 var _local_hidden_for := -1             ## local index whose camera must not see us (FPS)
 var _idle_input := InputState.new()
+var bark_env := ""                      ## barks: envelope of the clip being spoken ("" = silent)
+var bark_t0 := 0                        ## barks: msec when it started
 
 
 func _ready() -> void:
@@ -436,6 +441,7 @@ static var deaths_seen := 0   ## dev: pawns that died here (online checks: clien
 func destroy(killer_id: int = -1) -> void:
 	if not alive:
 		return
+	Barks.on_destroyed(self, killer_id)   # (authority: death bark, the killer's kill / streak bark)
 	alive = false
 	deaths_seen += 1
 	_on_destroyed()
@@ -711,3 +717,13 @@ static func yaw_of(dir: Vector3) -> float:
 
 func health_ratio() -> float:
 	return clampf(health / max_health, 0.0, 1.0)
+
+
+## Barks: how open the mouth is right now, 0..1, from the spoken clip's envelope (0 when silent).
+func speaking_level() -> float:
+	if bark_env == "":
+		return 0.0
+	var i := int((Time.get_ticks_msec() - bark_t0) * 0.03)
+	if i < 0 or i >= bark_env.length():
+		return 0.0
+	return float(bark_env.unicode_at(i) - (48 if bark_env.unicode_at(i) < 97 else 87)) / 15.0

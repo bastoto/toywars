@@ -6780,6 +6780,14 @@ func sc_voice_lines(dev: Node) -> void:
 	dev.log_line("VOICE CHECK %s" % ("OK" if ok else "FAILED"))
 
 
+## Character barks (docs/BARKS.md): every kind and event in both languages, cooldowns, banks, dialogue wins.
+##   shot.ps1 -Scenario barks -Headless -Timeout 600
+func sc_barks(dev: Node) -> void:
+	var n: Node = load("res://src/dev/barks_scenarios.gd").new()
+	add_child(n)
+	await n.run(dev)
+
+
 # --- physics lane (docs/PHYSICS.md): collider audit + prop stress test, one batched headless run ---
 #   shot.ps1 -Scenario propstress -Headless -Timeout 1800 -Engine "--fixed-fps 60" -Extra "--quality=2"
 
