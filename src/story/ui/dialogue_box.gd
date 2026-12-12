@@ -6,8 +6,13 @@ extends Control
 ##          first), B / Backspace / Tab skips the whole conversation;
 ##   radio: walkie-talkie chatter while you play (smaller, auto-advances, never blocks).
 ## Data: {mode, lines: [{who, en, fr?}]}; text goes through tr() (French in strings.csv).
+## Voice: when assets/voice/<lang>/<key>.ogg exists for the line (voice_lines.gd, docs/VOICE.md) it is
+## spoken on the Voice bus and the typewriter and radio auto-advance follow the clip's length;
+## otherwise the syllable mumble (voice.gd) plays. A or skip cuts the clip.
 
 signal finished
+
+const VoiceLines := preload("res://src/story/ui/voice_lines.gd")
 
 var director: StoryDirector
 var _panel: PanelContainer
@@ -26,6 +31,9 @@ var _player: AudioStreamPlayer
 var _blips: Array = []
 var _pitch_i := 0
 var _was := {}
+var _voice: AudioStreamPlayer
+var _cps := 42.0          # typewriter speed (characters per second); slower when a clip sets the pace
+var _clip_left := 0.0     # seconds of the current spoken clip still to play (0: none)
 
 
 func _ready() -> void:
@@ -75,6 +83,10 @@ func _ready() -> void:
 	_player.volume_db = -9.0
 	_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_player)
+	_voice = AudioStreamPlayer.new()
+	_voice.bus = _player.bus
+	_voice.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_voice)
 
 
 func is_playing() -> bool:
@@ -121,8 +133,11 @@ func _next() -> void:
 	_name.add_theme_color_override("font_color", col)
 	_portrait.look = str(c.get("look", "toy"))
 	_portrait.color = col
-	_blips = StoryVoice.blips(float(c.get("pitch", 300.0)), str(c.get("timbre", "round")))
-	var txt := tr(str(ln.get("en", "")))
+	var en := str(ln.get("en", ""))
+	_stop_voice()
+	var clip := VoiceLines.clip(who, en)
+	_blips = [] if clip != null or not _has_letters(en) else StoryVoice.blips(float(c.get("pitch", 300.0)), str(c.get("timbre", "round")))
+	var txt := tr(en)
 	if bool(ln.get("radio", false)) or (not _blocking and who != "pip"):
 		txt = "[i]" + txt + "[/i]"
 	_text.text = txt
@@ -130,6 +145,15 @@ func _next() -> void:
 	_line_len = _text.get_total_character_count()
 	_shown = 0.0
 	_auto = 1.4 + _line_len * 0.045
+	_cps = 42.0
+	if clip != null:
+		# the words appear as they are spoken (a little ahead), and chatter moves on once the clip is done
+		var dur := maxf(clip.get_length(), 0.3)
+		_cps = maxf(float(_line_len) / maxf(dur * 0.85, 0.2), 12.0)
+		_clip_left = dur
+		_auto = 0.7
+		_voice.stream = clip
+		_voice.play()
 	_panel.visible = true
 	_panel.scale = Vector2(0.97, 0.97) if not _blocking else Vector2.ONE
 	_panel.modulate.a = 1.0 if _blocking else 0.92
@@ -137,7 +161,22 @@ func _next() -> void:
 	_panel.pivot_offset = _panel.size * 0.5
 
 
+func _stop_voice() -> void:
+	_clip_left = 0.0
+	if _voice:
+		_voice.stop()
+		_voice.stream = null # frees the clip (nothing else holds it)
+
+
+static func _has_letters(s: String) -> bool:
+	for ch in s:
+		if ch.to_lower() != ch.to_upper():
+			return true
+	return false
+
+
 func _end(done: bool) -> void:
+	_stop_voice()
 	_i = -1
 	_panel.visible = false
 	_portrait.talk = 0.0
@@ -154,9 +193,11 @@ func _process(delta: float) -> void:
 	if _i < 0:
 		return
 	var before := int(_shown)
-	_shown = minf(_shown + delta * 42.0, float(_line_len))
+	_shown = minf(_shown + delta * _cps, float(_line_len))
 	_text.visible_characters = int(_shown)
-	_portrait.talk = 1.0 if int(_shown) < _line_len else 0.0
+	if _clip_left > 0.0:
+		_clip_left = maxf(_clip_left - delta, 0.0) if _voice.playing else 0.0
+	_portrait.talk = 1.0 if int(_shown) < _line_len or _clip_left > 0.0 else 0.0
 	if int(_shown) > before and int(_shown) < _line_len:
 		_blip_acc += int(_shown) - before
 		if _blip_acc >= 3 and not _blips.is_empty():
@@ -177,7 +218,7 @@ func _process(delta: float) -> void:
 			else:
 				_next()
 	else:
-		if int(_shown) >= _line_len:
+		if int(_shown) >= _line_len and _clip_left <= 0.0:
 			_auto -= delta
 			if _auto <= 0.0:
 				_next()

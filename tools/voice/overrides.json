@@ -1,0 +1,27 @@
+{
+ "c6a9b1cf0fc1": {
+  "voice": "jules",
+  "radio_fx": true,
+  "say_en": "Hello, you've reached Jules. I'm in the workshop, probably elbow-deep in a clock.",
+  "say_fr": "Bonjour, vous êtes bien chez Jules. Je suis à l'atelier, sans doute plongé dans une horloge jusqu'aux coudes."
+ },
+ "67a4185629dd": {
+  "voice": "jules",
+  "radio_fx": true
+ },
+ "b90f7aeea056": {
+  "say_fr": "Réparée, mille neuf cent quatre-vingt-sept. Réparée, mille neuf cent quatre-vingt-quinze. Réparée, deux mille neuf. Pas pour la poubelle. J."
+ },
+ "139f55fe5875": {
+  "say_fr": "Quelqu'un a écrit au dos : Sept passe sa visite. Mille neuf cent quatre-vingt-sept."
+ },
+ "50b2eea3ae33": {
+  "seed_fr": 1
+ },
+ "c5d4a52c339a": {
+  "say_fr": "Ça en est une."
+ },
+ "dfc0c28f69c9": {
+  "seed_fr": 1
+ }
+}

@@ -42,3 +42,9 @@ __pycache__/
 # Release exports (tools/export.ps1)
 /build/
 /assets/baked/
+
+# Voice generation (tools/voice/generate.py): local venv, logs; model weights live in the HF cache outside the repo
+tools/voice/.venv/
+tools/voice/out/
+tools/voice/__pycache__/
+*.tmp.ogg
