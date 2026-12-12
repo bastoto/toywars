@@ -3,9 +3,15 @@ extends Node
 
 
 func _until(dev: Node, it: TeamIntro, at: float) -> void:
-	var guard := 0
-	while is_instance_valid(it) and not it.done and it.t < at and guard < 2000:
-		guard += 1
+	var t0 := Time.get_ticks_msec()
+	while is_instance_valid(it) and not it.done and it.t < at and Time.get_ticks_msec() - t0 < 20000:
+		await dev.frames(1)
+
+
+## Waits (real time, at most `max_s`) until the match's intro hold is over.
+func _hold_over(dev: Node, m: Match, max_s := 30.0) -> void:
+	var t0 := Time.get_ticks_msec()
+	while m.intro_hold > 0.0 and Time.get_ticks_msec() - t0 < max_s * 1000.0:
 		await dev.frames(1)
 
 
@@ -19,7 +25,14 @@ func _snap(dev: Node, tag: String) -> void:
 func sc_intro(dev: Node) -> void:
 	var mode := str(dev.args.get("mode", "ctf"))
 	var tl := 600.0
-	var m: Match = await dev.start_match({"mode": mode, "bots": 9, "intro": true, "time_limit": tl})
+	var players := int(dev.args.get("players", "1"))
+	var cfg := {"mode": mode, "bots": 9, "intro": true, "time_limit": tl}
+	if players > 1:   # local split-screen: the intro plays once, full-screen, before the panes split
+		var locals: Array = []
+		for i in players:
+			locals.append({"name": "P%d" % (i + 1), "device": i - 1, "team": i % 2})
+		cfg["locals"] = locals
+	var m: Match = await dev.start_match(cfg)
 	var it := m.intro as TeamIntro
 	var ok := true
 	if it == null:
@@ -49,10 +62,7 @@ func sc_intro(dev: Node) -> void:
 				ok = false
 		_snap(dev, str(mk[1]).substr(6))
 		await dev.shot(str(mk[1]))
-	var guard := 0
-	while m.intro_hold > 0.0 and guard < 600:
-		guard += 1
-		await dev.frames(1)
+	await _hold_over(dev, m)
 	dev.log_line("INTRO match started: hold %.2f, elapsed %.2f, time_left %.2f, views %d" % [m.intro_hold, m.elapsed, m.time_left, m.views.size()])
 	if m.views.size() != m.local_participants().size() or m.time_left < tl - 0.1:
 		dev.log_line("INTRO FAIL: views / clock wrong at the start")
@@ -242,3 +252,55 @@ func _mem(dev: Node, tag: String) -> void:
 		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
 		Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
 		sizes, texs, dev._sfx_stream_count(), MeshGen._cache.size(), Mats._cache.size(), RigSkin._cache.size()])
+
+
+## Online client (tools/nettest.ps1 -Scenario intro_net): joins the dedicated server during its intro hold,
+## plays the rest of the cinematic in step with it, and starts with everyone when the server's hold ends.
+func sc_intro_net(dev: Node) -> void:
+	var port := int(dev.args.get("port", "24690"))
+	Net.join("127.0.0.1", port)
+	var t := 0.0
+	while t < 20.0 and (Game.match_node == null or not Game.match_node.is_node_ready()):
+		await dev.wait(0.1)
+		t += 0.1
+	var m := Game.match_node
+	if m == null:
+		dev.log_line("INTRO NET FAIL: did not join (%s)" % Net.last_error)
+		dev.exit_code = 1
+		return
+	var t1 := Time.get_ticks_msec()
+	while not m._intro_seen and Time.get_ticks_msec() - t1 < 10000:
+		await dev.frames(1)
+	var it := m.intro as TeamIntro
+	dev.log_line("INTRO NET joined after %.1f s: server hold %.2f, intro %s at t=%.2f, views %d" % [t, m.intro_hold,
+		"playing" if it else "none", it.t if it else -1.0, m.views.size()])
+	var ok := true
+	if it:
+		await dev.wait(1.2)   # (the loading card fades out first)
+		await dev.shot("intro_net_client")
+		if m.views.size() != 0 and it.t < TeamIntro.SHOT_LEN * 2.0:
+			dev.log_line("INTRO NET FAIL: views shown during the lineup")
+			ok = false
+	var t0 := Time.get_ticks_msec()
+	await _hold_over(dev, m, 40.0)
+	dev.log_line("INTRO NET server hold ended after %.2f s more; intro done %s, views %d, elapsed %.2f, time_left %.1f" % [
+		(Time.get_ticks_msec() - t0) / 1000.0, (not is_instance_valid(it)) or it.done, m.views.size(), m.elapsed, m.time_left])
+	if m.views.is_empty():
+		ok = false
+	await dev.wait(3.0)
+	var p := m.get_participant(Net.my_pid)
+	var moved := 0.0
+	if p and p.pawn:
+		var rc: RemoteController = dev.script_controller(p)
+		var start := p.pawn.global_position
+		rc.state.move = Vector2(0, 1)
+		await dev.wait(1.5)
+		rc.state.move = Vector2.ZERO
+		moved = start.distance_to(p.pawn.global_position)
+	dev.log_line("INTRO NET after the start: moved %.1f units, elapsed %.1f" % [moved, m.elapsed])
+	if moved < 1.0 or m.elapsed <= 0.0:
+		ok = false
+	await dev.shot("intro_net_playing")
+	dev.log_line("INTRO NET CHECK %s" % ("OK" if ok else "FAILED"))
+	if not ok:
+		dev.exit_code = 1

@@ -70,7 +70,7 @@ const KINDS := {
 		"acc": [["pennant", "_turret", Vector3(0.75, 0.9, 1.0), 2.4, 1.2]],
 		"beats": [[0.2, "set", "_turret_yaw", 0.7], [0.9, "set", "_turret_yaw", -0.55], [1.6, "set", "_turret_yaw", 0.0],
 			[1.6, "pitch", 0.25], [2.0, "call", "_cannon_kick"], [2.0, "sfx", "tank_cannon", -14.0], [2.6, "cheer"]]},
-	"plane": {"head": null, "width": 8.2, "turn": 0.85,
+	"plane": {"head": null, "width": 9.5, "turn": 1.15,
 		"acc": [["pennant", "_body", Vector3(0, 1.35, 1.6), 1.6, 1.1]],
 		"beats": [[0.2, "in", "sprint", true], [0.3, "sfx", "whoosh", -8.0], [1.8, "in", "sprint", false], [2.2, "cheer"]]},
 	"racer": {"head": null, "width": 4.4,

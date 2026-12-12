@@ -312,7 +312,7 @@ func _layout_views() -> void:
 func _begin_intro() -> void:
 	if not _intro_wanted():
 		return
-	intro_hold = float(load(INTRO_SCRIPT).get("LENGTH"))
+	intro_hold = float(config.get("intro_hold", load(INTRO_SCRIPT).get("LENGTH")))   # (intro_hold: tests only)
 	pawns_root.process_mode = Node.PROCESS_MODE_DISABLED
 	controllers_root.process_mode = Node.PROCESS_MODE_DISABLED
 	if not local_participants().is_empty():
