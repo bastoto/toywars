@@ -18,7 +18,8 @@ Two checkpoints are used:
   voice, slow, sleepy..."). This is how every character is cast: **no recording of any real person is
   used anywhere**, and no voice is cloned from a person.
 - **Base** then speaks every line by cloning the designed reference take (in-context mode), so each
-  character keeps one timbre over hundreds of lines and in both languages.
+  character keeps one timbre over hundreds of lines. Each language has its own reference takes (see
+  "French" below).
 
 | Option considered | Licence | EN + FR | Expressive | Verdict |
 |---|---|---|---|---|
@@ -63,9 +64,13 @@ another character than to its own neutral take is dropped, and its lines use neu
 Not speaking in the script: Noa, Dad (Sam), Mum (Inès), Théo and the Dimmed toys have no lines
 (the family is told through objects and notes), so they have no voice.
 
-French: the same designed voice speaks French (Qwen3-TTS cross-lingual cloning), so a character
-sounds like the same actor in both languages. Names are read as written in each language's text
-(Seven / Sept, Skylark / Alouette, Corkbeard / Barbe-Bouchon...).
+French: like a dub, each character has its **own French actor**, designed in French from the same
+description (`design_fr` where the English one names a nationality, e.g. Sire Bancal) plus `accent.fr`
+("native speaker from France, no English accent"), saying a French reference line (`ref_fr`). French
+lines clone only these French takes (`refs/<voice>_<delivery>_fr.flac`). The first version cloned the
+English takes for French too (cross-lingual cloning): the French came out with a strong English accent,
+so never do that. Names are read as written in each language's text (Seven / Sept, Skylark / Alouette,
+Corkbeard / Barbe-Bouchon...).
 
 ## 3. Files
 
@@ -113,8 +118,8 @@ itself on the watchdog); the next run resumes. Then import the new files headles
 `Godot_v4.7.2-stable_win64_console.exe --path . --headless --import`.
 
 ### What the pipeline does per line
-1. **TTS**: Base model, the character's reference take for the line's delivery, language English or
-   French. First takes are generated in batches of 6 lines of the same voice (about 4x faster).
+1. **TTS**: Base model, the character's reference take for the line's delivery **in the line's
+   language**, language English or French. First takes are generated in batches of 6 lines of the same voice (about 4x faster).
 2. **QA**: faster-whisper large-v3 transcribes the take in the line's language; the transcript must
    match the text (word similarity >= 0.82, ignoring growls and static like "kssh", "rawr", "mmm";
    digits and "%" are spelled out on both sides, so "412" matches "four hundred and twelve").
@@ -137,13 +142,13 @@ Below-normal CPU priority (ffmpeg too), 4 torch threads, one TTS model and one A
 so the game keeps the GPU.
 
 ## 5. Add or adjust a voice
-- **New speaker**: add an entry to `tools/voice/cast.json` (`who`, `design`, a `ref` line per delivery,
-  a `seed`), plus its display entry in `assets/story/cast.json`; run `extract_script.py` then
+- **New speaker**: add an entry to `tools/voice/cast.json` (`who`, `design`, a `ref` and a `ref_fr`
+  line per delivery, a `seed`), plus its display entry in `assets/story/cast.json`; run `extract_script.py` then
   `generate.py`. If several speaker ids are the same character, map them in `VOICE_OF`
   (`extract_script.py`).
 - **Change a voice**: edit `design` (or just `seed` to re-roll the same description) and rerun: the
   reference takes and every line of that voice are regenerated. Listen to `tools/voice/refs/<voice>_*.flac`
-  first (`--refs-only --voice <voice>`).
+  first (`--refs-only --voice <voice>`). `--keys k1,k2` voices only those lines (to make a sample).
 - **One line sounds wrong**: give it an override in `tools/voice/overrides.json`
   (`{"<key>": {"delivery": "soft"}}`, or a phonetic `say_fr` for a mispronounced word, or
   `"seed_fr": 1` / `"seed_en": 1` to re-roll just that language's take), rerun `extract_script.py` and

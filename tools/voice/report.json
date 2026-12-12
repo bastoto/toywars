@@ -1,20 +1,11 @@
 {
- "en": {
-  "failed": 0,
-  "flagged": 0,
-  "lines": 1148,
-  "mb": 33.12,
-  "missing": 0,
-  "ok": 1148,
-  "seconds": 5979.7
- },
  "fr": {
   "failed": 0,
   "flagged": 4,
   "lines": 1148,
-  "mb": 38.12,
+  "mb": 38.07,
   "missing": 0,
   "ok": 1144,
-  "seconds": 7122.8
+  "seconds": 7114.4
  }
 }
