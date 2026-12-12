@@ -44,8 +44,10 @@ var _pause_menu: Control
 var _end_timer := -1.0
 ## Pre-match team cinematic (src/intro/team_intro.gd, docs/INTRO.md). While intro_hold > 0 the authority keeps
 ## the match frozen (no clock, no bots, no pawn simulation); online it is a fixed wall of TeamIntro.LENGTH s
-## replicated in net_state, offline it lasts as long as the (skippable) cinematic.
-var intro: TeamIntro = null
+## replicated in net_state, offline it lasts as long as the (skippable) cinematic. The intro scripts are loaded
+## on demand (no cost in story, free-for-all or with the intro off).
+const INTRO_SCRIPT := "res://src/intro/team_intro.gd"
+var intro: Node = null               ## TeamIntro while it plays
 var intro_hold := 0.0
 var _views_held := false
 var _views_pending: Array[Participant] = []
@@ -308,9 +310,9 @@ func _layout_views() -> void:
 
 ## Authority: freeze the match for the team cinematic and start it for the local players.
 func _begin_intro() -> void:
-	if not TeamIntro.wanted(self):
+	if not _intro_wanted():
 		return
-	intro_hold = TeamIntro.LENGTH
+	intro_hold = float(load(INTRO_SCRIPT).get("LENGTH"))
 	pawns_root.process_mode = Node.PROCESS_MODE_DISABLED
 	controllers_root.process_mode = Node.PROCESS_MODE_DISABLED
 	if not local_participants().is_empty():
@@ -320,9 +322,9 @@ func _begin_intro() -> void:
 func _start_intro(offset: float) -> void:
 	if DisplayServer.get_name() == "headless" or intro != null:
 		return
-	intro = TeamIntro.new()
+	intro = load(INTRO_SCRIPT).new()
 	add_child(intro)
-	intro.setup(self, offset)
+	intro.call("setup", self, offset)
 	_views_held = true
 
 
@@ -339,7 +341,7 @@ func intro_reveal_views() -> void:
 
 
 func _tick_intro_hold(delta: float) -> void:
-	var playing := intro != null and is_instance_valid(intro) and not intro.done
+	var playing := intro != null and is_instance_valid(intro) and not bool(intro.get("done"))
 	if not is_online():
 		if not playing:
 			_end_intro_hold() # offline: the match starts the moment the cinematic ends or is skipped
@@ -354,9 +356,16 @@ func _end_intro_hold() -> void:
 	pawns_root.process_mode = Node.PROCESS_MODE_INHERIT
 	controllers_root.process_mode = Node.PROCESS_MODE_INHERIT
 	if intro and is_instance_valid(intro):
-		intro.finish_now()
+		intro.call("finish_now")
 	intro_reveal_views()
 	Sfx.play_ui("vo_fight", -2.0, false)
+
+
+## Team modes open with the cinematic (config "intro", default on); never story or free-for-all.
+func _intro_wanted() -> bool:
+	if mode == null or not mode.team_based or story != null or str(config.get("mode", "")) == "story":
+		return false
+	return bool(config.get("intro", true))
 
 
 ## Client: follow the server's hold (net_state "intro"): play the cinematic in step with it if it is still
@@ -364,11 +373,11 @@ func _end_intro_hold() -> void:
 func _client_intro(hold: float) -> void:
 	if not _intro_seen:
 		_intro_seen = true
-		if hold > 2.5 and TeamIntro.wanted(self):
-			_start_intro(TeamIntro.LENGTH - hold)
+		if hold > 2.5 and _intro_wanted():
+			_start_intro(float(load(INTRO_SCRIPT).get("LENGTH")) - hold)
 	if hold <= 0.0 and intro_hold > 0.0:
 		if intro and is_instance_valid(intro):
-			intro.finish_now()
+			intro.call("finish_now")
 		intro_reveal_views()
 		Sfx.play_ui("vo_fight", -2.0, false)
 	intro_hold = hold

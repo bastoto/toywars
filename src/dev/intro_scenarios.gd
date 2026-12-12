@@ -20,7 +20,7 @@ func sc_intro(dev: Node) -> void:
 	var mode := str(dev.args.get("mode", "ctf"))
 	var tl := 600.0
 	var m: Match = await dev.start_match({"mode": mode, "bots": 9, "intro": true, "time_limit": tl})
-	var it := m.intro
+	var it := m.intro as TeamIntro
 	var ok := true
 	if it == null:
 		dev.log_line("INTRO FAIL: no intro in a %s match" % mode)
@@ -78,7 +78,7 @@ func sc_intro(dev: Node) -> void:
 	# second match: skip with a pad button (to the VS card), then a key (to the fight)
 	await _to_menu(dev)
 	var m2: Match = await dev.start_match({"mode": "tdm", "bots": 5, "intro": true, "time_limit": tl})
-	var it2 := m2.intro
+	var it2 := m2.intro as TeamIntro
 	if it2 == null:
 		dev.log_line("INTRO FAIL: no intro in the second match")
 		ok = false
@@ -110,7 +110,7 @@ func sc_intro_kinds(dev: Node) -> void:
 	var run := 0
 	for s: Array in sets:
 		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "intro": true, "intro_kinds": s})
-		var it := m.intro
+		var it := m.intro as TeamIntro
 		if it == null:
 			dev.log_line("INTRO FAIL: no intro")
 			dev.exit_code = 1
@@ -180,3 +180,65 @@ func _key(dev: Node, k: Key) -> void:
 	r.pressed = false
 	Input.parse_input_event(r)
 	await dev.frames(2)
+
+
+## What the intro leaves behind: a running match without intro (baseline), then an intro played on top of it
+## and freed; logs static memory and the caches it could grow (fonts, sfx, MeshGen, Mats, rigs).
+func sc_intro_mem(dev: Node) -> void:
+	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "intro": false})
+	await dev.wait(3.0)
+	_mem(dev, "A match, no intro")
+	var sizes0 := TeamIntro._font_sizes()
+	var vp := SubViewport.new()
+	vp.own_world_3d = true
+	add_child(vp)
+	var root := Node3D.new()
+	vp.add_child(root)
+	var cs: Array = []
+	var i := 0
+	for k in ToyRegistry.available():
+		var c := IntroCast.spawn(k, 0, Teams.color_of(0), root, Transform3D(Basis.IDENTITY, Vector3(i * 8.0, 0, 0)))
+		cs.append(c)
+		i += 1
+	await dev.frames(4)
+	_mem(dev, "T 11 toys built")
+	for c: IntroCast in cs:
+		c.free_actor()
+	vp.queue_free()
+	await dev.frames(4)
+	_mem(dev, "T toys freed")
+	m._start_intro(0.0)
+	var it := m.intro as TeamIntro
+	await dev.frames(2)
+	_mem(dev, "B intro built")
+	await _until(dev, it, 3.0)
+	_mem(dev, "C green shot")
+	await _until(dev, it, 7.0)
+	_mem(dev, "D orange shot")
+	await _until(dev, it, 8.5)
+	_mem(dev, "E vs card")
+	var added: Array = []
+	for k in TeamIntro._font_sizes():
+		if not sizes0.has(k):
+			added.append(k)
+	dev.log_line("MEM font size caches added by the intro (before the drop): %s" % [added])
+	it.finish_now()
+	await dev.wait(3.0)
+	_mem(dev, "F 3 s after")
+	await dev.wait(3.0)
+	_mem(dev, "G 6 s after")
+
+
+func _mem(dev: Node, tag: String) -> void:
+	var f := UiTheme.font() as FontFile
+	var sizes := 0
+	var texs := 0
+	if f:
+		for c in f.get_cache_count():
+			for sz in f.get_size_cache_list(c):
+				sizes += 1
+				texs += f.get_texture_count(c, sz)
+	dev.log_line("MEM %-18s mem=%.2f vid=%.1f objs=%d nodes=%d res=%d | font sizes %d textures %d | sfx %d meshgen %d mats %d rigs %d" % [tag,
+		Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0,
+		Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
+		sizes, texs, dev._sfx_stream_count(), MeshGen._cache.size(), Mats._cache.size(), RigSkin._cache.size()])

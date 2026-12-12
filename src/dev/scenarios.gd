@@ -6808,3 +6808,7 @@ func sc_intro(dev: Node) -> void:
 
 func sc_intro_kinds(dev: Node) -> void:
 	await _intro_sc().sc_intro_kinds(dev)
+
+
+func sc_intro_mem(dev: Node) -> void:
+	await _intro_sc().sc_intro_mem(dev)

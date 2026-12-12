@@ -19,7 +19,8 @@ const LINEUP := 5
 const SKIP_GRACE := 0.5          ## ignore input this long (the button that started the match)
 const SLOT_ORDER := [3, 1, 0, 2, 4]   ## slots left to right on stage (0 = front-centre hero)
 const SLOT_Z := [0.0, 2.6, 2.6, 5.4, 5.4]
-const GAP := 1.1
+const GAP := 1.6
+const VS_FONT := 120             ## the one font size of its own (its glyph cache is dropped at the end)
 
 var match_node: Match
 var t := 0.0
@@ -53,15 +54,8 @@ var _vs: Control
 var _vs_word: Label
 var _vs_names: Array[Label] = []
 var _vs_mode: Label
-
-
-## Should this match open with the cinematic? (config "intro", default on; team modes only, never story)
-static func wanted(m: Match) -> bool:
-	if m == null or m.mode == null or not m.mode.team_based:
-		return false
-	if str(m.config.get("mode", "")) == "story" or m.story != null:
-		return false
-	return bool(m.config.get("intro", true))
+var _font_sizes0 := {}
+var _mats := {}           ## font size caches that existed before the intro
 
 
 ## Team colour in use (colour-blind palettes included).
@@ -74,14 +68,17 @@ func setup(m: Match, offset := 0.0) -> void:
 	layer = 8
 	name = "TeamIntro"
 	t = clampf(offset, 0.0, LENGTH)
+	_font_sizes0 = _font_sizes()
 	_build_view()
 	_build_stage()
 	var kinds: Array = []
 	for td in m.info.get("toys", []):
 		kinds.append(str(td.type))
 	var forced: Array = m.config.get("intro_kinds", [])   # dev: exact kinds per team
+	var used: Array[String] = []
 	for team in 2:
-		var ks: Array[String] = IntroCast.pick_kinds(kinds, LINEUP)
+		var ks: Array[String] = IntroCast.pick_kinds(kinds, LINEUP, used)
+		used.append_array(ks)
 		if forced.size() > team:
 			ks.assign(forced[team])
 		_build_lineup(team, ks)
@@ -155,8 +152,20 @@ func _build_stage() -> void:
 	# floor + round toy platform (toy plastic: the shader every toy already compiled)
 	_floor = MeshGen.inst(_plane_mesh(), null, Vector3(0, -0.8, 0), root)
 	_floor.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_platform = MeshGen.rcyl(19.0, 0.8, 0.25, null, Vector3(0, -0.8, 2.5), root, 48)
-	_platform_rim = MeshGen.torus(18.7, 19.3, null, Vector3(0, 0.0, 2.5), root)
+	# (own meshes and materials, not the MeshGen / Mats caches: everything here is freed with the stage)
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 19.0
+	cyl.bottom_radius = 19.0
+	cyl.height = 0.8
+	cyl.radial_segments = 64
+	cyl.rings = 1
+	_platform = MeshGen.inst(cyl, null, Vector3(0, -0.4, 2.5), root)
+	var rim := TorusMesh.new()
+	rim.inner_radius = 18.75
+	rim.outer_radius = 19.25
+	rim.rings = 64
+	rim.ring_segments = 8
+	_platform_rim = MeshGen.inst(rim, null, Vector3(0, 0.0, 2.5), root)
 	_platform_rim.scale = Vector3(1, 0.5, 1)
 	_platform_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var body := StaticBody3D.new()
@@ -172,11 +181,13 @@ func _build_stage() -> void:
 	# giant toy blocks in the dark behind, for depth
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
+	var cube := BoxMesh.new()
 	for i in 6:
 		var s := rng.randf_range(5.0, 9.0)
-		var blk := MeshGen.rbox(Vector3(s, s, s), s * 0.12, Mats.toy(Color.from_hsv(rng.randf(), 0.45, 0.28), 0.5, "satin"),
+		var blk := MeshGen.inst(cube, _mat(Color.from_hsv(rng.randf(), 0.45, 0.28), 0.5),
 			Vector3(-34.0 + i * 13.5 + rng.randf_range(-3, 3), s * 0.5 - 0.8, 30.0 + rng.randf_range(0, 12)), root)
 		blk.rotation.y = rng.randf_range(-0.6, 0.6)
+		blk.scale = Vector3.ONE * s
 	_cam = Camera3D.new()
 	_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_cam.fov = 46.0
@@ -184,6 +195,36 @@ func _build_stage() -> void:
 	_cam.far = 260.0
 	_cam.current = true
 	root.add_child(_cam)
+
+
+## Toy plastic of the stage's own (Mats._toy_mat: same shader as every toy, not kept in the Mats cache).
+func _mat(c: Color, rough: float) -> Material:
+	var key := "%s_%.2f" % [c.to_html(), rough]
+	if not _mats.has(key):
+		_mats[key] = Mats._toy_mat(c, rough, "satin")
+	return _mats[key]
+
+
+## One-shot 2D sound for the intro: its streams are loaded here and freed with the intro (Sfx.play_ui would keep
+## every one of them cached for the session).
+func play_sound(sname: String, db := -10.0) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var paths: Array[String] = []
+	for i in range(0, 9):
+		var path := "res://assets/audio/sfx/%s.ogg" % sname if i == 0 else "res://assets/audio/sfx/%s_%d.ogg" % [sname, i]
+		if ResourceLoader.exists(path):
+			paths.append(path)
+	if paths.is_empty():
+		return
+	var p := AudioStreamPlayer.new()
+	p.stream = load(paths[randi() % paths.size()])
+	p.volume_db = db + Sfx.volume_db
+	var bus := "Voice" if sname.begins_with("vo_") else "SFX"
+	p.bus = bus if AudioServer.get_bus_index(bus) >= 0 else "Master"
+	add_child(p)
+	p.finished.connect(p.queue_free)
+	p.play()
 
 
 static func _plane_mesh() -> PlaneMesh:
@@ -217,6 +258,7 @@ func _build_lineup(team: int, kinds: Array[String]) -> void:
 		if c == null:
 			continue
 		c.cue = 0.25 + rank * 0.17
+		c.sound = play_sound
 		c.front = slot <= 1
 		c.pawn.visible = false
 		_casts[team].append(c)
@@ -242,16 +284,19 @@ func _build_ui() -> void:
 	_title_box = Control.new()
 	_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ui.add_child(_title_box)
-	_title = UiTheme.label(64, HORIZONTAL_ALIGNMENT_LEFT, 12)
+	# font sizes: the HUD's own size/outline pairs (each new pair keeps a glyph cache of ~0.7 MB for the whole
+	# session: 13 new pairs were +9 MB static on Low), scaled up; only the big VS word has its own, dropped after
+	_title = UiTheme.label(46, HORIZONTAL_ALIGNMENT_LEFT, 10)
+	_title.scale = Vector2.ONE * 1.35
 	_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_title_box.add_child(_title)
 	_underline = ColorRect.new()
 	_underline.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_box.add_child(_underline)
-	_sub = UiTheme.label(22, HORIZONTAL_ALIGNMENT_LEFT, 6)
+	_sub = UiTheme.label(22, HORIZONTAL_ALIGNMENT_LEFT, 5)
 	_sub.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_title_box.add_child(_sub)
-	_skip = UiTheme.label(18, HORIZONTAL_ALIGNMENT_RIGHT, 4)
+	_skip = UiTheme.label(17, HORIZONTAL_ALIGNMENT_RIGHT, 4)
 	_skip.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_skip.text = tr("Press any button to skip")
 	_skip.add_theme_color_override("font_color", UiTheme.DIM)
@@ -278,7 +323,7 @@ func _build_ui() -> void:
 		stripe.anchor_bottom = 0.635
 		stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_vs.add_child(stripe)
-		var n := UiTheme.label(58, HORIZONTAL_ALIGNMENT_CENTER, 12)
+		var n := UiTheme.label(46, HORIZONTAL_ALIGNMENT_CENTER, 10)
 		n.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 		n.text = tr(Teams.name_of(team)).to_upper()
 		n.add_theme_color_override("font_color", team_color(team).lightened(0.25))
@@ -289,14 +334,14 @@ func _build_ui() -> void:
 		n.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_vs.add_child(n)
 		_vs_names.append(n)
-	_vs_word = UiTheme.label(130, HORIZONTAL_ALIGNMENT_CENTER, 18)
+	_vs_word = UiTheme.label(VS_FONT, HORIZONTAL_ALIGNMENT_CENTER, 16)
 	_vs_word.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_vs_word.text = tr("VS")
 	_vs_word.add_theme_color_override("font_color", UiTheme.YELLOW)
 	_vs_word.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_vs_word.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_vs.add_child(_vs_word)
-	_vs_mode = UiTheme.label(30, HORIZONTAL_ALIGNMENT_CENTER, 8)
+	_vs_mode = UiTheme.label(30, HORIZONTAL_ALIGNMENT_CENTER, 6)
 	_vs_mode.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_vs_mode.text = tr(match_node.mode.mode_name).to_upper()
 	_vs_mode.anchor_top = 0.68
@@ -363,8 +408,11 @@ func _update(dt: float) -> void:
 		var vt := t - SHOT_LEN * 2.0
 		var k := AnimMath.back_out(clampf(vt / 0.35, 0.0, 1.0))
 		for team in 2:
-			var side := -1.0 if team == 0 else 1.0
-			_vs_names[team].position.x = side * (1.0 - k) * size.x * 0.5
+			var off := (-1.0 if team == 0 else 1.0) * (1.0 - k) * size.x * 0.5   # slide in from its side
+			_vs_names[team].offset_left = off
+			_vs_names[team].offset_right = off
+			_vs_names[team].pivot_offset = _vs_names[team].size * 0.5
+			_vs_names[team].scale = Vector2.ONE * 1.2
 		var pop := AnimMath.back_out(clampf((vt - 0.15) / 0.3, 0.0, 1.0), 2.6)
 		_vs_word.pivot_offset = _vs_word.size * 0.5
 		_vs_word.scale = Vector2.ONE * maxf(pop, 0.01)
@@ -376,13 +424,13 @@ func _enter(ph: int) -> void:
 	_phase = ph
 	if ph < 2:
 		var col := team_color(ph)
-		_env.background_color = col.darkened(0.82)
-		_env.fog_light_color = col.darkened(0.8)
+		_env.background_color = col.darkened(0.74)
+		_env.fog_light_color = col.darkened(0.72)
 		_env.ambient_light_color = Color(0.62, 0.6, 0.72).lerp(col, 0.18)
 		_rim.light_color = col.lightened(0.2)
-		_floor.material_override = Mats.toy(col.darkened(0.84), 0.75, "satin")
-		_platform.material_override = Mats.toy(col.darkened(0.62), 0.55, "satin")
-		_platform_rim.material_override = Mats.toy(col, 0.4, "satin")
+		_floor.material_override = _mat(col.darkened(0.84), 0.75)
+		_platform.material_override = _mat(col.darkened(0.62), 0.55)
+		_platform_rim.material_override = _mat(col, 0.4)
 		for team in 2:
 			for c: IntroCast in _casts[team]:
 				c.pawn.visible = team == ph
@@ -396,9 +444,9 @@ func _enter(ph: int) -> void:
 		_underline.size = Vector2(420, 6)
 		_sub.position = Vector2(4, 96)
 		_sub.size = Vector2(1100, 30)
-		Sfx.play_ui("whoosh", -6.0, false)
+		play_sound("whoosh", -6.0)
 		if ph == 1:
-			Sfx.play_ui("possess", -12.0, false)
+			play_sound("possess", -12.0)
 	else:
 		_enter_vs()
 
@@ -411,8 +459,8 @@ func _enter_vs() -> void:
 		b.visible = false
 	_title_box.visible = false
 	_vs.visible = true
-	Sfx.play_ui("slam", -10.0, false)
-	Sfx.play_ui("vo_ready", -3.0, false)
+	play_sound("slam", -10.0)
+	play_sound("vo_ready", -3.0)
 	_reveal_views()
 
 
@@ -434,6 +482,7 @@ func _free_stage() -> void:
 	_container = null
 	_vp = null
 	_cam = null
+	_mats.clear()
 
 
 func _camera(team: int, u: float) -> void:
@@ -448,7 +497,7 @@ func _camera(team: int, u: float) -> void:
 	var fov := lerpf(48.0, 38.0, e)
 	var half_w := tan(deg_to_rad(48.0) * 0.5) * aspect
 	var r_wide := maxf((float(_extent[team]) * 0.5 + 2.5) / half_w + 4.0, 18.0)
-	var r_close := maxf(_hero_h[team] * 2.4, 10.0)
+	var r_close := maxf(_hero_h[team] * 3.0, 13.0)
 	var a := lerpf(0.6 * dir, -0.16 * dir, e)
 	var r := lerpf(r_wide, r_close, e)
 	var h := lerpf(2.2, _hero_h[team] * 0.75, e)
@@ -481,7 +530,7 @@ func skip() -> void:
 	if t < SHOT_LEN * 2.0:
 		t = LENGTH - VS_SKIPPED
 		_update(0.0)
-		Sfx.play_ui("ui_select", -8.0, false)
+		play_sound("ui_select", -8.0)
 	else:
 		_finish()
 
@@ -500,8 +549,37 @@ func _finish() -> void:
 	finished.emit()
 	var tw := create_tween()
 	tw.tween_property(_ui, "modulate:a", 0.0, 0.35)
-	tw.tween_callback(queue_free)
+	tw.tween_callback(func() -> void:
+		_ui.visible = false
+		_drop_font_sizes()
+		queue_free())
 
 
 func _exit_tree() -> void:
 	_free_stage()
+	_drop_font_sizes()
+
+
+## {"cache:size": true} for the display font's glyph caches.
+static func _font_sizes() -> Dictionary:
+	var out := {}
+	var f := UiTheme.font() as FontFile
+	if f == null:
+		return out
+	for c in f.get_cache_count():
+		for sz: Vector2i in f.get_size_cache_list(c):
+			out["%d:%s" % [c, sz]] = true
+	return out
+
+
+## Drops the big VS word's glyph cache (static memory kept all session otherwise). Only new caches at least
+## that big go (the HUD's are smaller; one that is dropped by mistake is simply rasterised again).
+func _drop_font_sizes() -> void:
+	var f := UiTheme.font() as FontFile
+	if f == null or _font_sizes0.is_empty():
+		return
+	for c in f.get_cache_count():
+		for sz: Vector2i in f.get_size_cache_list(c):
+			if sz.x >= VS_FONT * 0.8 and not _font_sizes0.has("%d:%s" % [c, sz]):
+				f.remove_size_cache(c, sz)
+	_font_sizes0 = {}

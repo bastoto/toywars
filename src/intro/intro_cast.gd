@@ -21,7 +21,7 @@ extends RefCounted
 ##   in field v (any InputState field) · act id / mv id (FighterToy moves: anticipation, strike, follow-through) ·
 ##   set prop v (a pawn property, e.g. teddy _shots_new = 1 plays the bazooka recoil) · call method ·
 ##   kick prop v (a spring property .kick(v)) · hop v (squash_kick) · cheer (end_pose: hops, happy face) ·
-##   sfx name db (2D, local only; only the two front toys play theirs)
+##   sfx name db (2D, local only, loaded for the intro and freed with it; only the two front toys play theirs)
 ## "head": the pivot that glances around, then turns to the camera (null for vehicles).
 ## "width": slot width in the lineup (units). "turn": extra yaw on stage (the plane shows its profile).
 
@@ -95,11 +95,13 @@ var _waves: Array[Node3D] = []
 var _t := 0.0
 var _part: Participant
 var _grounded_tries := 0
+var sound := Callable()         ## (name, db): TeamIntro's local player
 
 
 ## Kinds for one lineup: a varied sample of the kinds present on the map (falls back on every kind when the
-## map has fewer than 3), never all the same; slot 0 is the front-centre hero.
-static func pick_kinds(map_kinds: Array, n: int) -> Array[String]:
+## map has fewer than 3), never all the same; slot 0 is the front-centre hero. Kinds in `avoid` (the other
+## team's lineup) come last, so the two teams differ when the map has enough kinds.
+static func pick_kinds(map_kinds: Array, n: int, avoid: Array[String] = []) -> Array[String]:
 	var pool: Array[String] = []
 	for k in map_kinds:
 		var ks := str(k)
@@ -114,9 +116,19 @@ static func pick_kinds(map_kinds: Array, n: int) -> Array[String]:
 			if not pool.has(k):
 				pool.append(k)
 	pool.shuffle()
+	var fresh := pool.filter(func(k: String) -> bool: return not avoid.has(k))
+	var seen := pool.filter(func(k: String) -> bool: return avoid.has(k))
+	pool.assign(fresh + seen)
 	var out: Array[String] = []
 	for i in n:
 		out.append(pool[i % pool.size()])
+	# the hero (front centre, the close-up) is a character with a face to turn, not a vehicle, when there is one
+	for i in out.size():
+		if spec_of(out[i]).get("head") != null:
+			var hero := out[i]
+			out[i] = out[0]
+			out[0] = hero
+			break
 	return out
 
 
@@ -173,8 +185,9 @@ func _pivot(pname: Variant) -> Node3D:
 
 ## The team accessory, attached to the pivot's bone so it follows squash, hops and every pose.
 func _build_accessory(color: Color) -> void:
-	var mat := Mats.toy(color, 0.55, "satin")
-	var dark := Mats.toy(color.darkened(0.45), 0.6, "satin")
+	# meshes and materials are this toy's own (not the MeshGen / Mats caches): all freed with it
+	var mat := Mats._toy_mat(color, 0.55, "satin")
+	var dark := Mats._toy_mat(color.darkened(0.45), 0.6, "satin")
 	for a: Array in spec.get("acc", []):
 		var host := _attach_point(_pivot(a[1]))
 		if host == null:
@@ -182,21 +195,33 @@ func _build_accessory(color: Color) -> void:
 		var mi: MeshInstance3D = null
 		match str(a[0]):
 			"ring":
-				mi = MeshGen.torus(float(a[4]) - float(a[5]), float(a[4]) + float(a[5]), mat, a[2], host)
+				var tm := TorusMesh.new()
+				tm.inner_radius = float(a[4]) - float(a[5])
+				tm.outer_radius = float(a[4]) + float(a[5])
+				tm.rings = 28
+				tm.ring_segments = 10
+				mi = MeshGen.inst(tm, mat, a[2], host)
 				mi.rotation = a[3]
 				mi.scale = a[6]
 			"ball":
-				mi = MeshGen.sphere(float(a[3]), mat, a[2], host, 12)
+				mi = MeshGen.inst(_sphere(float(a[3]), 12), mat, a[2], host)
 				mi.scale = a[4]
 			"box":
-				mi = MeshGen.rbox(a[4], 0.1, mat, a[2], host)
+				var bm := BoxMesh.new()
+				bm.size = a[4]
+				mi = MeshGen.inst(bm, mat, a[2], host)
 				mi.rotation = a[3]
 			"tail":
 				var p := Node3D.new()
 				p.position = a[2]
 				p.rotation = a[3]
 				host.add_child(p)
-				mi = MeshGen.capsule(float(a[4]), float(a[5]), mat, Vector3(0, -float(a[5]) * 0.5, 0), p)
+				var cm := CapsuleMesh.new()
+				cm.radius = float(a[4])
+				cm.height = maxf(float(a[5]), float(a[4]) * 2.0)
+				cm.radial_segments = 10
+				cm.rings = 4
+				mi = MeshGen.inst(cm, mat, Vector3(0, -float(a[5]) * 0.5, 0), p)
 				_waves.append(p)
 			"fez":
 				var p := Node3D.new()
@@ -205,21 +230,42 @@ func _build_accessory(color: Color) -> void:
 				host.add_child(p)
 				var r := float(a[4])
 				var h := float(a[5])
-				mi = MeshGen.cylinder(r, h, mat, Vector3(0, h * 0.5, 0), p, r * 0.78, 16)
-				var tas := MeshGen.sphere(r * 0.22, dark, Vector3(r * 0.55, h * 0.75, 0), p, 8)
+				mi = MeshGen.inst(_cyl(r, h, r * 0.78, 16), mat, Vector3(0, h * 0.5, 0), p)
+				var tas := MeshGen.inst(_sphere(r * 0.22, 8), dark, Vector3(r * 0.55, h * 0.75, 0), p)
 				tas.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			"pennant":
 				var plen := float(a[3])
 				var w := float(a[4])
-				var pole := MeshGen.cylinder(0.05, plen, Mats.toy(Color(0.85, 0.85, 0.82), 0.4), a[2] + Vector3(0, plen * 0.5, 0), host, -1.0, 6)
+				var pole := MeshGen.inst(_cyl(0.05, plen, 0.05, 6), Mats._toy_mat(Color(0.85, 0.85, 0.82), 0.4, "gloss"), a[2] + Vector3(0, plen * 0.5, 0), host)
 				pole.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				var f := Node3D.new()
 				f.position = a[2] + Vector3(0, plen - w * 0.28, 0)
 				host.add_child(f)
-				mi = MeshGen.rbox(Vector3(0.05, w * 0.5, w), 0.02, mat, Vector3(0, 0, w * 0.5), f)
+				var fm := BoxMesh.new()
+				fm.size = Vector3(0.05, w * 0.5, w)
+				mi = MeshGen.inst(fm, mat, Vector3(0, 0, w * 0.5), f)
 				_waves.append(f)
 		if mi:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+static func _sphere(r: float, segs: int) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = r * 2.0
+	m.radial_segments = segs
+	m.rings = segs / 2
+	return m
+
+
+static func _cyl(r: float, h: float, top: float, segs: int) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.bottom_radius = r
+	m.top_radius = top
+	m.height = h
+	m.radial_segments = segs
+	m.rings = 1
+	return m
 
 
 ## A BoneAttachment3D on the pivot's bone (bone space == the pivot's own space), or the pivot itself.
@@ -341,8 +387,8 @@ func _beat(b: Array) -> void:
 		"cheer":
 			pawn.end_pose(true)
 		"sfx":
-			if front:
-				Sfx.play_ui(str(b[2]), float(b[3]) if b.size() > 3 else -10.0, false)
+			if front and sound.is_valid():
+				sound.call(str(b[2]), float(b[3]) if b.size() > 3 else -10.0)
 
 
 func free_actor() -> void:
