@@ -48,3 +48,7 @@ tools/voice/.venv/
 tools/voice/out/
 tools/voice/__pycache__/
 *.tmp.ogg
+
+# Bark generation (tools/barks/generate_barks.py): logs
+tools/barks/out/
+tools/barks/__pycache__/

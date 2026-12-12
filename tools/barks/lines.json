@@ -1,0 +1,1012 @@
+{
+ "_doc": "Character barks (docs/BARKS.md). voices.<voice>.events.<event> = list of [delivery, English, French] (+ \"nv\" for a non-verbal sound: relaxed QA, no word match). The variant index in the game is the position in the list after generation (assets/barks/<lang>/<voice>.json lists only the clips that shipped). Delivery picks the voice's reference take (neutral / loud / soft). Edit, then run tools/barks/generate_barks.py (only changed lines are redone).",
+ "voices": {
+  "bramble": {"kind": "teddy", "events": {
+   "possess": [
+    ["neutral", "Mmm? Oh, it's you. Okay... let's go. Slowly.", "Mmm ? Oh, c'est toi. D'accord... on y va. Doucement."],
+    ["loud", "I'm up! I'm up! I was only resting my eyes!", "Je suis debout ! Je suis debout ! Je reposais juste mes yeux !"],
+    ["neutral", "Big soft paws, ready for action.", "Grosses pattes toutes douces, prêtes pour l'action."],
+    ["soft", "Okay. Deep breath. I can be brave.", "Bon. Grande inspiration. Je peux être courageux."]],
+   "kill": [
+    ["neutral", "Sorry! Sorry. You can nap now.", "Pardon ! Pardon. Tu peux faire la sieste, maintenant."],
+    ["loud", "Bear hug! Oh... too hard?", "Câlin d'ours ! Oh... trop fort ?"],
+    ["soft", "Night night.", "Bonne nuit."],
+    ["neutral", "Hmm. That was... actually quite good.", "Hmm. C'était... plutôt pas mal, en fait."],
+    ["loud", "Ha! Teddy power!", "Ha ! La force du nounours !"]],
+   "streak": [
+    ["loud", "Oh my. Am I... the scary one now?", "Oh là là. C'est moi... le méchant, maintenant ?"],
+    ["loud", "Honey break! I've earned it!", "Pause miel ! Je l'ai bien méritée !"],
+    ["neutral", "That's a lot of naps I'm giving out.", "Ça fait beaucoup de siestes, tout ça."]],
+   "hit": [
+    ["loud", "Oof!", "Ouf !", "nv"],
+    ["loud", "Ow!", "Aïe !", "nv"],
+    ["loud", "Hey, my stuffing!", "Hé, mon rembourrage !"],
+    ["loud", "Not the ears!", "Pas les oreilles !"]],
+   "low_health": [
+    ["soft", "I'm coming apart at the seams...", "Je me découds de partout..."],
+    ["soft", "Ooh, I need a cuddle. And a needle.", "Ouh, j'ai besoin d'un câlin. Et d'une aiguille."],
+    ["loud", "Help! I'm losing my fluff!", "À l'aide ! Je perds ma bourre !"]],
+   "death": [
+    ["loud", "Whoooa... oof.", "Ouaaah... ouf.", "nv"],
+    ["soft", "Just... five more minutes...", "Juste... cinq minutes de plus..."],
+    ["soft", "Tell the honey... I loved it.", "Dites au miel... que je l'aimais."]],
+   "attack": [
+    ["loud", "Hnnf!", "Hnnf !", "nv"],
+    ["loud", "Hup!", "Hop !", "nv"],
+    ["loud", "Hyah!", "Hya !", "nv"]],
+   "special": [
+    ["loud", "Belly flop!", "Plat du ventre !"],
+    ["loud", "Teddy slam!", "Plaquage de nounours !"],
+    ["loud", "Here comes the bear!", "Attention, l'ours arrive !"]],
+   "near_miss": [
+    ["loud", "Eek! That was close!", "Hiii ! C'était juste !"],
+    ["neutral", "Hey! I was napping there!", "Hé ! Je faisais la sieste, là !"],
+    ["loud", "Whoa!", "Ouh là !", "nv"]],
+   "jump": [
+    ["loud", "Hup!", "Hop !", "nv"],
+    ["loud", "Hnngh!", "Hnngh !", "nv"]],
+   "land": [
+    ["neutral", "Oof.", "Ouf.", "nv"],
+    ["neutral", "Mmf.", "Mmf.", "nv"]],
+   "idle": [
+    ["soft", "Yaaawn... is it nap time yet? It feels like nap time.", "Ouaaah... c'est l'heure de la sieste ? Ça sent la sieste."],
+    ["neutral", "I wonder if there's honey in the kitchen. Just a little pot.", "Je me demande s'il reste du miel à la cuisine. Juste un petit pot."],
+    ["soft", "Mmm... this rug is very comfy. Just saying.", "Mmm... ce tapis est très confortable. Je dis ça, je dis rien."],
+    ["neutral", "Are we waiting? I'm good at waiting. The best, even.", "On attend ? Je suis doué pour attendre. Le meilleur, même."],
+    ["soft", "Zzz... mmm... honey...", "Zzz... mmm... du miel...", "nv"]],
+   "zone": [
+    ["loud", "This spot's mine! It's comfy!", "Cette place est à moi ! Elle est confortable !"],
+    ["neutral", "Okay, I'm sitting here now. Nobody move me.", "Bon, je m'assieds ici. Personne ne me bouge."]],
+   "win": [
+    ["loud", "We won? We won! Group hug!", "On a gagné ? On a gagné ! Câlin général !"],
+    ["loud", "Hooray! Now can I have a nap?", "Hourra ! Je peux faire la sieste, maintenant ?"],
+    ["neutral", "That was lovely. Let's never do it again.", "C'était très bien. On ne recommence jamais."]],
+   "lose": [
+    ["soft", "Oh well. At least nobody lost an eye. Again.", "Tant pis. Au moins, personne n'a perdu un œil. Encore."],
+    ["soft", "It's okay. Losing is just winning... later.", "C'est pas grave. Perdre, c'est gagner... plus tard."],
+    ["soft", "Haaaah...", "Pfffff...", "nv"]],
+   "leave": [
+    ["soft", "Bye-bye. I'll keep the bed warm.", "Au revoir. Je garde le lit au chaud."],
+    ["neutral", "Okay... I'll just... sit here. Zzz.", "D'accord... je vais juste... rester là. Zzz."],
+    ["neutral", "Thanks for the walk.", "Merci pour la promenade."]]
+  }},
+  "coco": {"kind": "doll", "events": {
+   "possess": [
+    ["loud", "Lights! Camera! Coco!", "Lumières ! Caméra ! Coco !"],
+    ["neutral", "Finally, someone with taste.", "Enfin quelqu'un qui a du goût."],
+    ["neutral", "Darling, you're driving a star now.", "Chéri, tu conduis une star, maintenant."],
+    ["loud", "Places, everyone! The show starts now!", "En place, tout le monde ! Le spectacle commence !"]],
+   "kill": [
+    ["neutral", "And... scene.", "Et... coupez."],
+    ["neutral", "Exit, stage left.", "Sortie côté jardin."],
+    ["loud", "Ha! Did you get my good side?", "Ha ! Tu as eu mon meilleur profil ?"],
+    ["neutral", "No autographs, sweetie.", "Pas d'autographe, mon chou."],
+    ["loud", "Ha ha ha! Mwah!", "Ha ha ha ! Mwah !", "nv"]],
+   "streak": [
+    ["loud", "Encore! Encore!", "Bis ! Bis !"],
+    ["loud", "Standing ovation, please!", "Tout le monde debout ! Une ovation !"],
+    ["neutral", "Is it hot in here, or is it just me?", "Il fait chaud ici, ou c'est moi ?"]],
+   "hit": [
+    ["loud", "Ow!", "Aïe !", "nv"],
+    ["loud", "Not the hair!", "Pas les cheveux !"],
+    ["loud", "How dare you!", "Comment oses-tu !"],
+    ["loud", "Ah!", "Ah !", "nv"]],
+   "low_health": [
+    ["loud", "I need my makeup team! Now!", "Il me faut ma maquilleuse ! Tout de suite !"],
+    ["soft", "This is not my best look...", "Ce n'est pas mon meilleur look..."],
+    ["neutral", "Darling, I'm chipped. Chipped!", "Chéri, je suis ébréchée. Ébréchée !"]],
+   "death": [
+    ["loud", "Tell my fans... I loved them!", "Dites à mes fans... que je les aimais !"],
+    ["loud", "Aaah... curtain!", "Aaah... rideau !"],
+    ["soft", "Such a... dramatic... exit.", "Quelle... sortie... dramatique."]],
+   "attack": [
+    ["loud", "Hah!", "Hah !", "nv"],
+    ["loud", "Hyah!", "Hya !", "nv"],
+    ["loud", "Take that!", "Prends ça !"]],
+   "special": [
+    ["loud", "Handbag!", "Coup de sac !"],
+    ["loud", "Fashion emergency!", "Urgence mode !"],
+    ["loud", "Heel kick, darling!", "Coup de talon, chéri !"]],
+   "near_miss": [
+    ["loud", "Watch the dress!", "Attention à la robe !"],
+    ["loud", "Excuse me?!", "Pardon ?!"],
+    ["loud", "Eek!", "Hiii !", "nv"]],
+   "jump": [
+    ["loud", "Hup!", "Hop !", "nv"],
+    ["loud", "Wheee!", "Youpi !", "nv"]],
+   "land": [
+    ["loud", "Ta-da!", "Tadaa !", "nv"],
+    ["neutral", "Hmf.", "Hmf.", "nv"]],
+   "idle": [
+    ["neutral", "Is this my light? This isn't my light. Who's on lights?", "C'est ma lumière ? Ce n'est pas ma lumière. Qui s'occupe des lumières ?"],
+    ["neutral", "Mi mi mi mi miii... Just warming up, darling.", "Mi mi mi mi miii... Je m'échauffe, chéri."],
+    ["neutral", "Standing around is so off-Broadway.", "Rester plantée là, ça fait tellement théâtre de quartier."],
+    ["soft", "Nobody ever asks the doll how she's doing.", "Personne ne demande jamais à la poupée comment elle va."],
+    ["neutral", "Darling, the audience is waiting. Do something!", "Chéri, le public attend. Fais quelque chose !"]],
+   "zone": [
+    ["loud", "Center stage is mine!", "Le centre de la scène est à moi !"],
+    ["neutral", "Mark the spot. This is my spotlight.", "Marquez l'endroit. C'est mon projecteur."]],
+   "win": [
+    ["loud", "And that's a show! Thank you, thank you!", "Et voilà le spectacle ! Merci, merci !"],
+    ["loud", "Flowers! Somebody bring me flowers!", "Des fleurs ! Qu'on m'apporte des fleurs !"],
+    ["neutral", "Naturally. Was there ever any doubt?", "Évidemment. Il y avait un doute ?"]],
+   "lose": [
+    ["soft", "The critics were harsh tonight.", "La critique a été dure, ce soir."],
+    ["neutral", "Fine. We'll call it a rehearsal.", "Bon. On dira que c'était une répétition."],
+    ["loud", "I demand a recount!", "J'exige un recomptage !"]],
+   "leave": [
+    ["neutral", "Ciao, darling!", "Ciao, chéri !"],
+    ["neutral", "Don't forget to tip the star.", "N'oublie pas le pourboire de la star."],
+    ["soft", "Leaving already? Rude.", "Tu pars déjà ? Malpoli."]]
+  }},
+  "gobble": {"kind": "dino", "events": {
+   "possess": [
+    ["loud", "Rawr! Oh, hi. It's you.", "Rawr ! Oh, salut. C'est toi."],
+    ["neutral", "Um... are we going somewhere with snacks?", "Euh... on va quelque part où il y a des goûters ?"],
+    ["neutral", "Okay. I'll try to be scary. For you.", "D'accord. Je vais essayer de faire peur. Pour toi."],
+    ["soft", "You're inside me? That tickles.", "T'es dans moi ? Ça chatouille."]],
+   "kill": [
+    ["soft", "Oops. Sorry. Was that too much?", "Oups. Pardon. C'était trop ?"],
+    ["loud", "Rawr! ...Did that count?", "Rawr ! ...Ça compte ?"],
+    ["neutral", "Nom. No, wait, I didn't eat you. Promise.", "Miam. Non, attends, je t'ai pas mangé. Promis."],
+    ["loud", "I'm a big scary dinosaur!", "Je suis un grand dinosaure qui fait peur !"],
+    ["loud", "Hee hee hee!", "Hi hi hi !", "nv"]],
+   "streak": [
+    ["loud", "Am I... am I winning? Rawr!", "Est-ce que... je gagne ? Rawr !"],
+    ["loud", "I'm so scary today!", "Je fais trop peur, aujourd'hui !"],
+    ["neutral", "This is making me hungry.", "Ça me donne faim, tout ça."]],
+   "hit": [
+    ["loud", "Ow!", "Aïe !", "nv"],
+    ["loud", "Oof!", "Ouf !", "nv"],
+    ["soft", "Hey... that hurt my feelings.", "Hé... ça m'a fait de la peine."],
+    ["loud", "Not the tail!", "Pas la queue !"]],
+   "low_health": [
+    ["soft", "I don't feel so good. I need a biscuit.", "Je me sens pas bien. Il me faut un biscuit."],
+    ["soft", "My key is winding down...", "Ma clé ralentit..."],
+    ["loud", "Help! Tiny arms! Can't reach!", "À l'aide ! Petits bras ! J'y arrive pas !"]],
+   "death": [
+    ["loud", "Rawrrr... oof.", "Rawrrr... ouf.", "nv"],
+    ["soft", "I just wanted... a snack...", "Je voulais juste... un goûter..."],
+    ["soft", "Extinct... again.", "Disparu... encore."]],
+   "attack": [
+    ["loud", "Rawr!", "Rawr !", "nv"],
+    ["loud", "Grr!", "Grr !", "nv"],
+    ["loud", "Chomp!", "Croc !", "nv"]],
+   "special": [
+    ["loud", "Rawwwr!", "Rawwwr !", "nv"],
+    ["loud", "Big roar! Here it comes!", "Gros rugissement ! Attention !"],
+    ["loud", "Everybody run! ...Please?", "Tout le monde court ! ...S'il vous plaît ?"]],
+   "near_miss": [
+    ["loud", "Eep! Don't shoot the dinosaur!", "Hiii ! Tirez pas sur le dinosaure !"],
+    ["loud", "Whoa!", "Ouh là !", "nv"],
+    ["soft", "That almost hit my tail!", "Ça a failli toucher ma queue !"]],
+   "jump": [
+    ["loud", "Hnnf!", "Hnnf !", "nv"],
+    ["loud", "Hup!", "Hop !", "nv"]],
+   "land": [
+    ["neutral", "Boom.", "Boum.", "nv"],
+    ["neutral", "Oof.", "Ouf.", "nv"]],
+   "idle": [
+    ["soft", "Is anybody going to eat that crumb? No? Okay, I will.", "Quelqu'un va manger cette miette ? Non ? Bon, je la prends."],
+    ["neutral", "Rawr. Rawr? Hmm. I need to practise.", "Rawr. Rawr ? Hmm. Faut que je m'entraîne."],
+    ["soft", "I'm not shy. I'm just... standing behind something.", "Je suis pas timide. Je suis juste... derrière quelque chose."],
+    ["neutral", "My tummy is rumbling. That's not me roaring. It's my tummy.", "Mon ventre gargouille. C'est pas moi qui rugis. C'est mon ventre."],
+    ["soft", "Mmm... biscuits... hmm hmm...", "Mmm... des biscuits... hmm hmm...", "nv"]],
+   "zone": [
+    ["loud", "This is my nest now!", "C'est mon nid, maintenant !"],
+    ["neutral", "I'm standing here. Is that okay? It's okay.", "Je reste ici. C'est d'accord ? C'est d'accord."]],
+   "win": [
+    ["loud", "We won! Snacks for everyone!", "On a gagné ! Goûter pour tout le monde !"],
+    ["loud", "Rawr! Victory rawr!", "Rawr ! Le rawr de la victoire !"],
+    ["neutral", "I was scary! Everyone saw!", "J'ai fait peur ! Tout le monde a vu !"]],
+   "lose": [
+    ["soft", "Oh. Can we still have snacks?", "Oh. On peut quand même avoir le goûter ?"],
+    ["soft", "I tried my scariest face...", "J'ai fait ma tête la plus effrayante..."],
+    ["soft", "Rawr... hmm.", "Rawr... hmm.", "nv"]],
+   "leave": [
+    ["soft", "Bye. Come back with biscuits.", "Salut. Reviens avec des biscuits."],
+    ["neutral", "Oh. Okay. I'll be here. Being big.", "Oh. D'accord. Je reste là. À être grand."],
+    ["soft", "That was fun. Was it fun for you?", "C'était chouette. C'était chouette pour toi ?"]]
+  }},
+  "wobble": {"kind": "knight", "events": {
+   "possess": [
+    ["loud", "Sir Wobblesworth, at thy service!", "Sire Bancal, pour vous servir !"],
+    ["neutral", "Ah, a squire! Mind the wobble.", "Ah, un écuyer ! Attention, je penche."],
+    ["loud", "To arms! Well, to arm. I have the one sword.", "Aux armes ! Enfin, à l'arme. Je n'ai qu'une épée."],
+    ["neutral", "I am not falling over. I am leaning heroically.", "Je ne tombe pas. Je penche héroïquement."]],
+   "kill": [
+    ["loud", "Have at thee! And... thou hast been had.", "En garde ! Et... vous voilà vaincu."],
+    ["neutral", "Yield, knave! Oh. Thou hast yielded.", "Rendez-vous, maraud ! Ah. Vous vous êtes rendu."],
+    ["loud", "For honour and the bookshelf!", "Pour l'honneur et l'étagère !"],
+    ["neutral", "A clean strike. Most chivalrous.", "Une frappe nette. Fort chevaleresque."],
+    ["loud", "Ha ha! Huzzah!", "Ha ha ! Hourra !", "nv"]],
+   "streak": [
+    ["loud", "Huzzah! Who is next for a jolly good thrashing?", "Hourra ! À qui le tour, pour une bonne raclée ?"],
+    ["loud", "The bards shall sing of this!", "Les troubadours chanteront cela !"],
+    ["neutral", "I am on a roll. Not literally, I hope.", "Je suis lancé. Pas en roulant, j'espère."]],
+   "hit": [
+    ["loud", "Ow!", "Aïe !", "nv"],
+    ["loud", "A mere scratch! I am plastic!", "Une simple égratignure ! Je suis en plastique !"],
+    ["loud", "Cad! Bounder!", "Goujat ! Malotru !"],
+    ["loud", "Oof! Gah!", "Ouf ! Ah !", "nv"]],
+   "low_health": [
+    ["soft", "I may need a little lie-down. Briefly. Nobly.", "Il me faudrait un petit somme. Bref. Noble."],
+    ["loud", "Wobbling... wobbling... still standing!", "Je penche... je penche... toujours debout !"],
+    ["soft", "My armour is more dent than armour.", "Mon armure n'est plus que bosses."]],
+   "death": [
+    ["loud", "I have fallen! And I cannot get up!", "Je suis tombé ! Et je ne peux plus me relever !"],
+    ["soft", "Tell the bookshelf... I stood tall.", "Dites à l'étagère... que je me tenais droit."],
+    ["loud", "Whoa, whoa, whoa... clang!", "Oh, oh, oh... clang !", "nv"]],
+   "attack": [
+    ["loud", "Hyah!", "Hya !", "nv"],
+    ["loud", "Have at thee!", "En garde !"],
+    ["loud", "Hah!", "Hah !", "nv"]],
+   "special": [
+    ["loud", "Shield up!", "Bouclier !"],
+    ["loud", "Halt! None shall pass!", "Halte ! Nul ne passera !"],
+    ["loud", "Charge!", "Chargez !"]],
+   "near_miss": [
+    ["loud", "I say! Mind my plume!", "Dites donc ! Attention à mon panache !"],
+    ["neutral", "Missed! As expected.", "Raté ! Comme prévu."],
+    ["loud", "Gadzooks!", "Palsambleu !"]],
+   "jump": [
+    ["loud", "Hup!", "Hop là !", "nv"],
+    ["loud", "Hnf!", "Hnf !", "nv"]],
+   "land": [
+    ["loud", "Clank!", "Clang !", "nv"],
+    ["neutral", "Oof!", "Ouf !", "nv"]],
+   "idle": [
+    ["neutral", "When I was a young knight, we had proper dragons. Well, a lizard. Nearly a dragon.", "Quand j'étais jeune chevalier, il y avait de vrais dragons. Enfin, un lézard. Presque un dragon."],
+    ["neutral", "One does get rather stiff, standing about in full armour.", "On s'ankylose un peu, à rester planté en armure."],
+    ["soft", "Wobble... wobble... steady... steady... there.", "Je penche... je penche... stable... stable... voilà."],
+    ["neutral", "A knight must always be ready. I am always ready. Mostly.", "Un chevalier doit toujours être prêt. Je suis toujours prêt. Presque."],
+    ["neutral", "Hum hum hum, tra la la...", "Hum hum hum, tra la la...", "nv"]],
+   "zone": [
+    ["loud", "I claim this land in the name of the bookshelf!", "Je revendique cette terre au nom de l'étagère !"],
+    ["neutral", "This position is held. By me. Valiantly.", "Cette position est tenue. Par moi. Vaillamment."]],
+   "win": [
+    ["loud", "Victory! Huzzah! Someone hold my stand!", "Victoire ! Hourra ! Qu'on me tienne mon socle !"],
+    ["loud", "Glory to the bookshelf!", "Gloire à l'étagère !"],
+    ["neutral", "A splendid campaign. Tea, anyone?", "Une campagne splendide. Une tasse de thé ?"]],
+   "lose": [
+    ["soft", "A tactical retreat. Entirely planned.", "Une retraite tactique. Entièrement prévue."],
+    ["neutral", "Well fought, foes. Well fought. Bah.", "Bien combattu, ennemis. Bien combattu. Bah."],
+    ["soft", "My honour is intact. My helmet less so.", "Mon honneur est intact. Mon casque, moins."]],
+   "leave": [
+    ["neutral", "Farewell, brave squire!", "Adieu, brave écuyer !"],
+    ["neutral", "I shall guard this spot. Upright. Probably.", "Je garderai cet endroit. Debout. Probablement."],
+    ["soft", "Back to the shelf, then.", "Retour sur l'étagère, alors."]]
+  }},
+  "clash": {"kind": "monkey", "events": {
+   "possess": [
+    ["loud", "Ooh ooh! We're going? We're going!", "Ouh ouh ! On y va ? On y va !"],
+    ["loud", "Clash! Sorry. I mean hello! Clash!", "Clash ! Pardon. Je veux dire bonjour ! Clash !"],
+    ["neutral", "Hands ready, cymbals ready, me ready!", "Mains prêtes, cymbales prêtes, moi prêt !"],
+    ["loud", "Ee ee ee! Ha ha!", "Hi hi hi ! Ha ha !", "nv"]],
+   "kill": [
+    ["loud", "Clash! Ha! Did you hear that one?", "Clash ! Ha ! T'as entendu celle-là ?"],
+    ["loud", "Sorry! Sorry! Not sorry! Clash!", "Pardon ! Pardon ! Même pas pardon ! Clash !"],
+    ["loud", "Ding! Ha ha, gotcha!", "Ding ! Ha ha, je t'ai eu !"],
+    ["neutral", "Oops, too loud? Always too loud.", "Oups, trop fort ? Toujours trop fort."],
+    ["loud", "Ooh ooh ah ah! Ha ha!", "Ouh ouh ah ah ! Ha ha !", "nv"]],
+   "streak": [
+    ["loud", "Clash clash clash! I can't stop!", "Clash clash clash ! J'arrive pas à m'arrêter !"],
+    ["loud", "Drum solo! Everybody down!", "Solo de batterie ! Tout le monde à terre !"],
+    ["loud", "Encore! Wait, that's Coco's line!", "Bis ! Attends, c'est la réplique de Coco !"]],
+   "hit": [
+    ["loud", "Eek!", "Hiii !", "nv"],
+    ["loud", "Ow ow ow!", "Aïe aïe aïe !", "nv"],
+    ["loud", "Hey! My fur!", "Hé ! Mes poils !"],
+    ["loud", "Ow! That one rang!", "Aïe ! Ça a résonné !"]],
+   "low_health": [
+    ["loud", "Ooh, my spring's going wonky!", "Ouh, mon ressort part de travers !"],
+    ["soft", "I'm scared. Scared scared scared.", "J'ai peur. Peur peur peur."],
+    ["loud", "Help! I'm running out of clash!", "À l'aide ! J'ai presque plus de clash !"]],
+   "death": [
+    ["loud", "Eee ee eeek! Clang.", "Hiiiii ! Clang.", "nv"],
+    ["soft", "Clash... clash... clsh...", "Clash... clash... clsh...", "nv"],
+    ["soft", "That was... my last clash...", "C'était... mon dernier clash..."]],
+   "attack": [
+    ["loud", "Clash!", "Clash !", "nv"],
+    ["loud", "Hah!", "Hah !", "nv"],
+    ["loud", "Ee!", "Hi !", "nv"]],
+   "special": [
+    ["loud", "Monkey dash!", "Sprint de singe !"],
+    ["loud", "Zoom zoom zoom!", "Zoum zoum zoum !"],
+    ["loud", "Out of the way, coming through!", "Poussez-vous, j'arrive !"]],
+   "near_miss": [
+    ["loud", "Eep! Missed me! Missed me!", "Hiii ! Raté ! Raté !"],
+    ["loud", "Whoa whoa whoa!", "Ouh là là là !", "nv"],
+    ["loud", "Hey! I almost jumped out of my fur!", "Hé ! J'ai failli sauter hors de mes poils !"]],
+   "jump": [
+    ["loud", "Wheee!", "Youhou !", "nv"],
+    ["loud", "Hup!", "Hop !", "nv"]],
+   "land": [
+    ["loud", "Ta-da!", "Tadaa !", "nv"],
+    ["loud", "Hoo!", "Hou !", "nv"]],
+   "idle": [
+    ["neutral", "Can I clash now? Just one? A tiny one? Clash.", "Je peux faire clash ? Juste un ? Un tout petit ? Clash."],
+    ["neutral", "Standing still is so hard. So hard. Is it over yet?", "Rester immobile, c'est trop dur. Trop dur. C'est fini ?"],
+    ["loud", "Ooh! A banana! No, it's a pencil. Ooh! A pencil!", "Ouh ! Une banane ! Non, c'est un crayon. Ouh ! Un crayon !"],
+    ["neutral", "Tap tap tap tap... sorry, that's my foot.", "Tap tap tap tap... pardon, c'est mon pied."],
+    ["neutral", "Hmm hmm... ooh ooh... hee hee.", "Hmm hmm... ouh ouh... hi hi.", "nv"]],
+   "zone": [
+    ["loud", "Mine! This spot! Clash!", "À moi ! Cet endroit ! Clash !"],
+    ["loud", "I'm the king of the hill! The monkey of the hill!", "Je suis le roi de la colline ! Le singe de la colline !"]],
+   "win": [
+    ["loud", "We won! Clash clash clash!", "On a gagné ! Clash clash clash !"],
+    ["loud", "Victory clash! The biggest one ever!", "Clash de la victoire ! Le plus gros de tous !"],
+    ["loud", "Ooh ooh ah ah! Ha ha ha!", "Ouh ouh ah ah ! Ha ha ha !", "nv"]],
+   "lose": [
+    ["soft", "Aw. Can I clash anyway? Quietly?", "Oh. Je peux faire clash quand même ? Doucement ?"],
+    ["soft", "I was too loud, wasn't I.", "J'étais trop bruyant, c'est ça."],
+    ["soft", "Clash... clash. Sad clash.", "Clash... clash. Clash tout triste."]],
+   "leave": [
+    ["loud", "Bye bye! Clash!", "Salut salut ! Clash !"],
+    ["neutral", "Okay! I'll wait! Waiting! Still waiting!", "D'accord ! J'attends ! J'attends ! J'attends toujours !"],
+    ["soft", "Come back soon, okay? Okay.", "Reviens vite, d'accord ? D'accord."]]
+  }},
+  "hush": {"kind": "ninja", "events": {
+   "possess": [
+    ["soft", "Ready.", "Prêt."],
+    ["soft", "We move. Quietly.", "On bouge. En silence."],
+    ["neutral", "Shh. I was already here.", "Chut. J'étais déjà là."],
+    ["soft", "Breathe. Then strike.", "Respire. Puis frappe."]],
+   "kill": [
+    ["soft", "Rest.", "Repose-toi."],
+    ["soft", "Quiet now.", "Silence, maintenant."],
+    ["neutral", "You did not see me.", "Tu ne m'as pas vu."],
+    ["soft", "Shh.", "Chut.", "nv"],
+    ["soft", "One less noise.", "Un bruit de moins."]],
+   "streak": [
+    ["soft", "The shadows are busy tonight.", "Les ombres travaillent, ce soir."],
+    ["neutral", "Like falling leaves.", "Comme des feuilles qui tombent."],
+    ["soft", "Hm. Too easy.", "Hm. Trop facile."]],
+   "hit": [
+    ["soft", "Hnn.", "Hnn.", "nv"],
+    ["soft", "Tch.", "Tss.", "nv"],
+    ["soft", "Careless.", "Négligent."],
+    ["neutral", "Ngh!", "Ngh !", "nv"]],
+   "low_health": [
+    ["soft", "The shadow grows thin.", "L'ombre s'amincit."],
+    ["soft", "Breathe... breathe...", "Respire... respire..."],
+    ["soft", "I must vanish. Soon.", "Je dois disparaître. Bientôt."]],
+   "death": [
+    ["soft", "Silence...", "Silence..."],
+    ["soft", "Hhhh...", "Hhhh...", "nv"],
+    ["soft", "Well... played.", "Bien... joué."]],
+   "attack": [
+    ["neutral", "Hah!", "Hah !", "nv"],
+    ["neutral", "Tsss!", "Tsss !", "nv"],
+    ["neutral", "Hmph!", "Hmph !", "nv"]],
+   "special": [
+    ["neutral", "Vanish.", "Disparais."],
+    ["loud", "Now!", "Maintenant !"],
+    ["neutral", "Swift as wind.", "Rapide comme le vent."]],
+   "near_miss": [
+    ["soft", "Too slow.", "Trop lent."],
+    ["soft", "Missed.", "Raté."],
+    ["soft", "Hm.", "Hm.", "nv"]],
+   "jump": [
+    ["neutral", "Hup.", "Hop.", "nv"],
+    ["neutral", "Hff.", "Hff.", "nv"]],
+   "land": [
+    ["soft", "Mm.", "Mm.", "nv"],
+    ["soft", "Hm.", "Hm.", "nv"]],
+   "idle": [
+    ["soft", "The house breathes at night. Listen.", "La maison respire, la nuit. Écoute."],
+    ["soft", "Patience is a blade that never dulls.", "La patience est une lame qui ne s'émousse jamais."],
+    ["soft", "I am not standing still. I am waiting. It is different.", "Je ne suis pas immobile. J'attends. C'est différent."],
+    ["soft", "Shh... someone is near.", "Chut... quelqu'un approche."],
+    ["soft", "Hmmm... mmm.", "Hmmm... mmm.", "nv"]],
+   "zone": [
+    ["soft", "This place is mine. Quietly.", "Cet endroit est à moi. Discrètement."],
+    ["neutral", "Held.", "Tenu."]],
+   "win": [
+    ["soft", "Victory. Now, silence.", "Victoire. Maintenant, silence."],
+    ["neutral", "As the shadows foretold.", "Comme les ombres l'avaient prédit."],
+    ["soft", "Heh.", "Heh.", "nv"]],
+   "lose": [
+    ["soft", "Defeat is a teacher.", "La défaite est un maître."],
+    ["soft", "Hm...", "Hm...", "nv"],
+    ["soft", "Next time, the shadows.", "La prochaine fois, les ombres."]],
+   "leave": [
+    ["soft", "I was never here.", "Je n'ai jamais été là."],
+    ["soft", "Go. I will watch.", "Va. Je veille."],
+    ["soft", "Farewell.", "Adieu."]]
+  }},
+  "corkbeard": {"kind": "pirate", "events": {
+   "possess": [
+    ["loud", "Ahoy! A new hand on deck!", "Ohé ! Un nouveau matelot sur le pont !"],
+    ["loud", "Captain Corkbeard sails again!", "Le capitaine Barbe-Bouchon reprend la mer !"],
+    ["neutral", "Steady, matey. Ye're steering a legend now.", "Doucement, moussaillon. Tu pilotes une légende."],
+    ["loud", "Hoist the sponge! We sail!", "Hissez l'éponge ! On met les voiles !"]],
+   "kill": [
+    ["loud", "Arr! Walk the plank, ye scallywag!", "Arr ! À la planche, sale vaurien !"],
+    ["loud", "Ha harr! Down to the bath mat with ye!", "Ho ho ! Au tapis de bain, toi !"],
+    ["neutral", "Another one for the bottom of the bathtub.", "Encore un pour le fond de la baignoire."],
+    ["loud", "That's a cork in yer eye!", "Un bouchon dans l'œil, ça !"],
+    ["loud", "Har har har!", "Ho ho ho !", "nv"]],
+   "streak": [
+    ["loud", "Hoist the colours! We're plunderin' now!", "Hissez le pavillon ! On pille tout !"],
+    ["loud", "Ha harr! Terror of the seven bathtubs!", "Ho ho ! Terreur des sept baignoires !"],
+    ["loud", "More! Bring me more scallywags!", "Encore ! Amenez-moi d'autres vauriens !"]],
+   "hit": [
+    ["loud", "Argh!", "Argh !", "nv"],
+    ["loud", "Blimey!", "Sacrebleu !"],
+    ["loud", "Me beard!", "Ma barbe !"],
+    ["loud", "Shiver me timbers!", "Mille sabords !"]],
+   "low_health": [
+    ["loud", "We're takin' on water!", "On prend l'eau !"],
+    ["soft", "I see the plughole... it's callin' me...", "Je vois la bonde... elle m'appelle..."],
+    ["loud", "Abandon... no! Never abandon ship!", "Abandonnez le... non ! On n'abandonne jamais le navire !"]],
+   "death": [
+    ["loud", "Not the plughole! Nooo!", "Pas la bonde ! Nooon !"],
+    ["soft", "Tell me crew... I went down... with the soap dish.", "Dites à l'équipage... que j'ai sombré... avec le porte-savon."],
+    ["loud", "Arrrgh... blub blub blub.", "Arrrgh... glou glou glou.", "nv"]],
+   "attack": [
+    ["loud", "Arr!", "Arr !", "nv"],
+    ["loud", "Hah!", "Hah !", "nv"],
+    ["loud", "Fire!", "Feu !"]],
+   "special": [
+    ["loud", "Taste me cutlass!", "Goûte à mon sabre !"],
+    ["loud", "Boarding party!", "À l'abordage !"],
+    ["loud", "En garde, landlubber!", "En garde, marin d'eau douce !"]],
+   "reload": [
+    ["neutral", "Load the corks, quick!", "Chargez les bouchons, vite !"],
+    ["neutral", "Reloadin'! Cover me, matey!", "Je recharge ! Couvre-moi, moussaillon !"]],
+   "near_miss": [
+    ["loud", "Ye missed! Ha harr!", "Raté ! Ho ho !"],
+    ["loud", "Blow me down, that was close!", "Tonnerre de Brest, c'était juste !"],
+    ["loud", "Whoa!", "Ouh là !", "nv"]],
+   "jump": [
+    ["loud", "Hup!", "Hop !", "nv"],
+    ["loud", "Heave!", "Ho hisse !", "nv"]],
+   "land": [
+    ["loud", "Oof!", "Ouf !", "nv"],
+    ["neutral", "Harrumph.", "Hum.", "nv"]],
+   "idle": [
+    ["neutral", "In my day, the bathtub was an ocean. Now it's a puddle with bubbles.", "De mon temps, la baignoire était un océan. Maintenant, c'est une flaque avec des bulles."],
+    ["loud", "Yo ho ho, and a bottle of... bubble bath!", "Yo ho ho, et une bouteille de... bain moussant !"],
+    ["soft", "Any of ye seen a plughole round here? Just askin'. No reason.", "L'un de vous a vu une bonde, par ici ? Je demande. Pour rien."],
+    ["neutral", "A captain never stands still. He stands... majestically.", "Un capitaine ne reste jamais planté. Il se tient... majestueusement."],
+    ["neutral", "Hum hum, yo ho, hum hum...", "Hum hum, yo ho, hum hum...", "nv"]],
+   "zone": [
+    ["loud", "I claim this island for the bathtub!", "Je revendique cette île pour la baignoire !"],
+    ["loud", "Drop anchor! This spot be mine!", "Jetez l'ancre ! Cet endroit est à moi !"]],
+   "win": [
+    ["loud", "Victory! Double rations of bubbles for all!", "Victoire ! Double ration de bulles pour tous !"],
+    ["loud", "Ha harr! The bathtub is ours!", "Ho ho ! La baignoire est à nous !"],
+    ["loud", "Sing it, lads! Yo ho!", "Chantez, les gars ! Yo ho !"]],
+   "lose": [
+    ["soft", "Scuttled... like a rubber duck in a storm.", "Coulé... comme un canard en plastique dans la tempête."],
+    ["neutral", "Arr. We'll be back with the tide.", "Arr. On reviendra avec la marée."],
+    ["soft", "Pull the plug... no, don't! Don't pull the plug!", "Tirez la bonde... non ! Ne tirez pas la bonde !"]],
+   "leave": [
+    ["loud", "Fair winds, matey!", "Bon vent, moussaillon !"],
+    ["neutral", "The captain will mind the ship.", "Le capitaine garde le navire."],
+    ["neutral", "Off ye go. Mind the plughole.", "Allez, file. Attention à la bonde."]]
+  }},
+  "seven": {"kind": "robot", "events": {
+   "possess": [
+    ["neutral", "Good evening. Controls transferred. Please drive carefully.", "Bonsoir. Commandes transférées. Merci de conduire prudemment."],
+    ["neutral", "Hello. I am Seven. You are now also Seven.", "Bonjour. Je suis Sept. Vous êtes désormais Sept, vous aussi."],
+    ["loud", "Systems online! All seven of them!", "Systèmes en ligne ! Tous les sept !"],
+    ["neutral", "Thank you for choosing Seven.", "Merci d'avoir choisi Sept."]],
+   "kill": [
+    ["neutral", "Target neutralised. Politely.", "Cible neutralisée. Poliment."],
+    ["neutral", "I am sorry. That was efficient.", "Je suis désolé. C'était efficace."],
+    ["neutral", "Opponent has been switched off.", "L'adversaire a été éteint."],
+    ["loud", "Success! I am counting this as a friendship. No. A win.", "Succès ! Je compte cela comme une amitié. Non. Une victoire."],
+    ["neutral", "Beep. That is a robot laugh. Beep.", "Bip. C'est un rire de robot. Bip."]],
+   "streak": [
+    ["loud", "Efficiency at one hundred and twelve percent!", "Efficacité à cent douze pour cent !"],
+    ["neutral", "Multiple successes detected. Am I... proud? Fascinating.", "Plusieurs succès détectés. Suis-je... fier ? Fascinant."],
+    ["loud", "A winning streak! I have read about these!", "Une série de victoires ! J'ai lu des choses là-dessus !"]],
+   "hit": [
+    ["loud", "Ouch. That is the correct word, yes?", "Aïe. C'est bien le mot, n'est-ce pas ?"],
+    ["loud", "Bzzt!", "Bzzt !", "nv"],
+    ["neutral", "Damage registered.", "Dégâts enregistrés."],
+    ["loud", "Please stop. That was my paint.", "Arrêtez, s'il vous plaît. C'était ma peinture."]],
+   "low_health": [
+    ["neutral", "Warning. Integrity at a quantity of percent. A small quantity.", "Attention. Intégrité à une certaine quantité de pour cent. Une petite quantité."],
+    ["soft", "I believe I am... rusting. Emotionally.", "Je crois que je... rouille. Émotionnellement."],
+    ["loud", "Alert! Alert! This is not a drill!", "Alerte ! Alerte ! Ceci n'est pas un exercice !"]],
+   "death": [
+    ["soft", "Shutting... down... good... night.", "Arrêt... du système... bonne... nuit."],
+    ["loud", "Bzzzt... whirrr... clunk.", "Bzzzt... vrrrr... clonk.", "nv"],
+    ["soft", "Please... wind me up... again.", "Remontez-moi... s'il vous plaît..."]],
+   "attack": [
+    ["loud", "Pew!", "Piou !", "nv"],
+    ["loud", "Zap!", "Zap !", "nv"],
+    ["loud", "Bzzt!", "Bzzt !", "nv"]],
+   "special": [
+    ["loud", "Hover mode engaged!", "Mode lévitation activé !"],
+    ["loud", "Thrusters! Up, up, up!", "Propulseurs ! Haut, haut, haut !"],
+    ["neutral", "I am flying. Technically.", "Je vole. Techniquement."]],
+   "reload": [
+    ["loud", "Overheating! Cooling down!", "Surchauffe ! Refroidissement !"],
+    ["neutral", "Too warm. Please wait while I cool.", "Trop chaud. Veuillez patienter pendant que je refroidis."]],
+   "near_miss": [
+    ["neutral", "Projectile missed by a small margin. Noted.", "Projectile évité de peu. C'est noté."],
+    ["loud", "Incoming! Oh. Outgoing.", "Ça arrive ! Ah. Ça repart."],
+    ["loud", "Beep!", "Bip !", "nv"]],
+   "jump": [
+    ["loud", "Boing!", "Boing !", "nv"],
+    ["loud", "Hup!", "Hop !", "nv"]],
+   "land": [
+    ["neutral", "Clunk.", "Clonk.", "nv"],
+    ["neutral", "Thunk.", "Bonk.", "nv"]],
+   "idle": [
+    ["neutral", "While we wait: I was frozen eleven days, four hours and a quantity of minutes.", "En attendant : j'ai été congelé onze jours, quatre heures et une certaine quantité de minutes."],
+    ["neutral", "I am standing still. This is my best skill.", "Je reste immobile. C'est ma meilleure compétence."],
+    ["neutral", "Tick, tick, tick. That is my key. Not a bomb. Please do not panic.", "Tic, tic, tic. C'est ma clé. Pas une bombe. Ne paniquez pas, s'il vous plaît."],
+    ["soft", "Is this what humans call boredom? It is very quiet.", "C'est donc ça, ce que les humains appellent l'ennui ? C'est très calme."],
+    ["neutral", "Beep. Boop. Beep beep. Hmm.", "Bip. Boup. Bip bip. Hmm.", "nv"]],
+   "zone": [
+    ["neutral", "Zone acquired. I will hold it. Gently.", "Zone acquise. Je la garde. Délicatement."],
+    ["loud", "This area now belongs to Seven!", "Cette zone appartient désormais à Sept !"]],
+   "win": [
+    ["loud", "Victory! I am experiencing joy! It is loud!", "Victoire ! Je ressens de la joie ! C'est bruyant !"],
+    ["neutral", "We won. Thank you for your cooperation.", "Nous avons gagné. Merci pour votre coopération."],
+    ["loud", "Beep beep! That is a happy beep!", "Bip bip ! C'est un bip joyeux !"]],
+   "lose": [
+    ["soft", "We lost. I will file a report. A sad report.", "Nous avons perdu. Je vais rédiger un rapport. Un rapport triste."],
+    ["neutral", "Defeat. Recalculating... still defeat.", "Défaite. Nouveau calcul... toujours défaite."],
+    ["soft", "It is quiet, and heavy.", "C'est silencieux, et c'est lourd."]],
+   "leave": [
+    ["neutral", "Goodbye. Please rate your experience.", "Au revoir. Merci d'évaluer votre expérience."],
+    ["neutral", "Controls released. Have a pleasant evening.", "Commandes libérées. Bonne soirée."],
+    ["soft", "Leaving already? I was enjoying the company.", "Vous partez déjà ? J'appréciais la compagnie."]]
+  }},
+  "dash": {"kind": "racer", "events": {
+   "possess": [
+    ["loud", "Finally! Let's race!", "Enfin ! On fait la course !"],
+    ["loud", "Three, two, one, go go go!", "Trois, deux, un, go go go !"],
+    ["neutral", "Buckle up. I don't do slow.", "Attache-toi. Moi, je fais pas dans le lent."],
+    ["loud", "Engine's hot! Let's break a record!", "Moteur chaud ! On va battre un record !"]],
+   "kill": [
+    ["loud", "Smoked ya!", "Je t'ai fumé !"],
+    ["loud", "Point four seconds! New record!", "Zéro virgule quatre secondes ! Nouveau record !"],
+    ["neutral", "Eat my dust!", "Mange ma poussière !"],
+    ["loud", "Too slow, too slow!", "Trop lent, trop lent !"],
+    ["loud", "Woo hoo! Ha ha!", "Youhou ! Ha ha !", "nv"]],
+   "streak": [
+    ["loud", "Lap record! Nobody touches me!", "Record du tour ! Personne ne me touche !"],
+    ["loud", "I'm on fire! Not literally! Wait, a little literally!", "Je suis en feu ! Pas pour de vrai ! Attends, un peu pour de vrai !"],
+    ["loud", "Three in a row! Did you count? I counted!", "Trois d'affilée ! T'as compté ? Moi, j'ai compté !"]],
+   "hit": [
+    ["loud", "Ow!", "Aïe !", "nv"],
+    ["loud", "Hey! My paint job!", "Hé ! Ma peinture !"],
+    ["loud", "Ugh! Pit stop! Pit stop!", "Argh ! Arrêt au stand ! Arrêt au stand !"],
+    ["loud", "Oof!", "Ouf !", "nv"]],
+   "low_health": [
+    ["loud", "Engine's smoking! That's bad, right?", "Le moteur fume ! C'est mauvais, hein ?"],
+    ["loud", "I need a pit stop! Like, now!", "Il me faut un arrêt au stand ! Genre, maintenant !"],
+    ["soft", "My wheels are all wobbly...", "Mes roues sont toutes molles..."]],
+   "death": [
+    ["loud", "Crash! Total wipeout!", "Crash ! Sortie de route totale !"],
+    ["soft", "Did... I set a record?", "J'ai... battu un record ?"],
+    ["loud", "Whoooa... crunch!", "Ouaaah... crac !", "nv"]],
+   "attack": [
+    ["loud", "Yah!", "Yah !", "nv"],
+    ["loud", "Boom!", "Boum !", "nv"],
+    ["loud", "Fire!", "Feu !"]],
+   "special": [
+    ["loud", "Air time!", "Envol !"],
+    ["loud", "Boost! Boost!", "Turbo ! Turbo !"],
+    ["loud", "Hold on to something!", "Accroche-toi !"]],
+   "near_miss": [
+    ["loud", "Missed me! Too fast!", "Raté ! Trop rapide !"],
+    ["loud", "Whoa! Close one!", "Wouah ! C'était moins une !"],
+    ["loud", "Yikes!", "Ouh là !", "nv"]],
+   "jump": [
+    ["loud", "Wheee!", "Youhou !", "nv"],
+    ["loud", "Woo!", "Wouh !", "nv"]],
+   "land": [
+    ["loud", "Ka-thunk!", "Ka-boum !", "nv"],
+    ["loud", "Oof!", "Ouf !", "nv"]],
+   "idle": [
+    ["loud", "Are we parked? Why are we parked? I hate parking!", "On est garés ? Pourquoi on est garés ? Je déteste me garer !"],
+    ["neutral", "Fun fact: I could have done three laps by now.", "Le savais-tu ? J'aurais déjà pu faire trois tours."],
+    ["neutral", "Vroom vroom. Just keeping the engine warm.", "Vroum vroum. Je garde juste le moteur au chaud."],
+    ["loud", "Ten seconds of nothing! Eleven! Twelve! Come on!", "Dix secondes à rien faire ! Onze ! Douze ! Allez !"],
+    ["neutral", "Brrrm brrrm... vroooom...", "Vrrrm vrrrm... vroooum...", "nv"]],
+   "zone": [
+    ["loud", "Pole position! This spot's mine!", "Pole position ! Cet endroit est à moi !"],
+    ["loud", "Parked and winning!", "Garé et gagnant !"]],
+   "win": [
+    ["loud", "First place! As usual!", "Première place ! Comme d'habitude !"],
+    ["loud", "Checkered flag, baby! Woo!", "Drapeau à damier ! Youhou !"],
+    ["loud", "New record! Somebody write it down!", "Nouveau record ! Quelqu'un le note !"]],
+   "lose": [
+    ["loud", "Rematch! I want a rematch!", "Revanche ! Je veux une revanche !"],
+    ["soft", "Second place is just the first loser.", "Deuxième, c'est juste le premier des perdants."],
+    ["neutral", "My tyres were cold. That's it. Cold tyres.", "Mes pneus étaient froids. Voilà. Pneus froids."]],
+   "leave": [
+    ["loud", "Later! Don't touch my record!", "À plus ! Touche pas à mon record !"],
+    ["neutral", "Pit stop. Come back soon.", "Arrêt au stand. Reviens vite."],
+    ["neutral", "Fine. I'll idle. Vroom.", "Bon. Je tourne au ralenti. Vroum."]]
+  }},
+  "skylark": {"kind": "plane", "events": {
+   "possess": [
+    ["loud", "We're flying? Really? Oh, I hoped you'd say that!", "On vole ? Vraiment ? Oh, j'espérais que tu dirais ça !"],
+    ["soft", "Hold on gently. The sky is waiting.", "Tiens-toi doucement. Le ciel nous attend."],
+    ["neutral", "Propeller spinning. My heart is spinning too.", "L'hélice tourne. Mon cœur aussi."],
+    ["loud", "Up, up and away!", "Allez, droit vers le ciel !"]],
+   "kill": [
+    ["neutral", "Sorry! The sky's a busy place.", "Pardon ! Le ciel est très fréquenté."],
+    ["loud", "Direct hit! Oh, I didn't know I could do that!", "En plein dans le mille ! Oh, je ne savais pas que je savais faire ça !"],
+    ["soft", "Float down softly, now.", "Redescends tout doucement, maintenant."],
+    ["loud", "Special delivery... delivered!", "Livraison spéciale... livrée !"],
+    ["loud", "Hee hee! Wheee!", "Hi hi ! Youpi !", "nv"]],
+   "streak": [
+    ["loud", "I'm a real ace! A real one!", "Je suis un vrai as ! Un vrai !"],
+    ["loud", "A loop-the-loop for that one!", "Un looping pour fêter ça !"],
+    ["neutral", "Is this what it's like to be a hero?", "C'est ça, être une héroïne ?"]],
+   "hit": [
+    ["loud", "Ah!", "Ah !", "nv"],
+    ["loud", "My wing!", "Mon aile !"],
+    ["loud", "Ow!", "Aïe !", "nv"],
+    ["loud", "Hey, I'm only paint and plastic!", "Hé, je ne suis que de la peinture et du plastique !"]],
+   "low_health": [
+    ["loud", "I'm losing altitude!", "Je perds de l'altitude !"],
+    ["soft", "My propeller's sputtering...", "Mon hélice tousse..."],
+    ["loud", "Mayday! Mayday!", "Mayday ! Mayday !"]],
+   "death": [
+    ["loud", "Going down! Going down!", "Je tombe ! Je tombe !"],
+    ["soft", "At least... I flew...", "Au moins... j'ai volé..."],
+    ["loud", "Aaaaah!", "Aaaaah !", "nv"]],
+   "attack": [
+    ["loud", "Rat-a-tat!", "Ta-ta-ta !", "nv"],
+    ["loud", "Hah!", "Hah !", "nv"],
+    ["loud", "Pew pew!", "Piou piou !", "nv"]],
+   "special": [
+    ["loud", "Bombs away!", "Bombes larguées !"],
+    ["loud", "Special delivery!", "Livraison spéciale !"],
+    ["loud", "Look out below!", "Attention en dessous !"]],
+   "near_miss": [
+    ["loud", "Eek! That was close to my wing!", "Hiii ! Ça a frôlé mon aile !"],
+    ["neutral", "Missed! The wind is on my side.", "Raté ! Le vent est de mon côté."],
+    ["loud", "Whoa!", "Ouh là !", "nv"]],
+   "idle": [
+    ["soft", "Have you ever wondered how far the sky goes? I do. Every day.", "Tu t'es déjà demandé jusqu'où va le ciel ? Moi, oui. Tous les jours."],
+    ["soft", "The clouds look like pillows today. Big ones.", "Les nuages ressemblent à des oreillers, aujourd'hui. Des gros."],
+    ["neutral", "We could fly to the window. Just to look. Please?", "On pourrait voler jusqu'à la fenêtre. Juste pour regarder. S'il te plaît ?"],
+    ["soft", "Maybe one day, the real sky. Maybe.", "Peut-être un jour, le vrai ciel. Peut-être."],
+    ["soft", "Hmm hmm hmm... la la la...", "Hmm hmm hmm... la la la...", "nv"]],
+   "zone": [
+    ["loud", "I'm circling the spot! It's ours!", "Je tourne au-dessus ! C'est à nous !"],
+    ["neutral", "Holding this patch of sky.", "Je garde ce bout de ciel."]],
+   "win": [
+    ["loud", "We won! I could fly to the moon!", "On a gagné ! Je pourrais voler jusqu'à la lune !"],
+    ["loud", "Victory lap! Wheee!", "Tour d'honneur ! Youpi !"],
+    ["soft", "This is the best day of my life.", "C'est le plus beau jour de ma vie."]],
+   "lose": [
+    ["soft", "Grounded. Oh well.", "Clouée au sol. Tant pis."],
+    ["soft", "The sky will still be there tomorrow.", "Le ciel sera encore là demain."],
+    ["soft", "Haaah...", "Haaah...", "nv"]],
+   "leave": [
+    ["soft", "Thank you for the flight.", "Merci pour le vol."],
+    ["soft", "I'll dream about the sky till you're back.", "Je rêverai du ciel en t'attendant."],
+    ["neutral", "Landing gear down. Bye!", "Train d'atterrissage sorti. Au revoir !"]]
+  }},
+  "brick": {"kind": "tank", "events": {
+   "possess": [
+    ["neutral", "Hmph. Somebody finally found the controls.", "Hmph. Quelqu'un a enfin trouvé les commandes."],
+    ["neutral", "Don't touch the treads. Drive.", "Touche pas aux chenilles. Conduis."],
+    ["loud", "Brick's rolling. Get out of the way!", "Brique est en route. Poussez-vous !"],
+    ["neutral", "Years under a sofa. Let's go.", "Des années sous un canapé. Allons-y."]],
+   "kill": [
+    ["neutral", "Flattened.", "Aplati."],
+    ["neutral", "Should've stayed under the sofa.", "Fallait rester sous le canapé."],
+    ["loud", "Hah! Still got it!", "Ha ! Toujours en forme !"],
+    ["neutral", "Next.", "Suivant."],
+    ["neutral", "Heh heh heh.", "Hé hé hé.", "nv"]],
+   "streak": [
+    ["loud", "Nobody counts out old Brick!", "Personne n'enterre le vieux Brique !"],
+    ["neutral", "Like the old days. Better, actually.", "Comme au bon vieux temps. En mieux."],
+    ["neutral", "Keep 'em coming. I've got all day.", "Envoyez-en d'autres. J'ai toute la journée."]],
+   "hit": [
+    ["loud", "Hrmph!", "Hrmph !", "nv"],
+    ["neutral", "That tickled.", "Ça chatouille."],
+    ["loud", "Watch the paint!", "Attention à la peinture !"],
+    ["loud", "Argh!", "Argh !", "nv"]],
+   "low_health": [
+    ["neutral", "Armour's thin. Don't tell anyone.", "Le blindage est mince. Le dis à personne."],
+    ["loud", "Taking heavy fire!", "On se prend un déluge de tirs !"],
+    ["soft", "Old treads... don't fail me now.", "Vieilles chenilles... me lâchez pas maintenant."]],
+   "death": [
+    ["loud", "I'm hit! Abandon tank!", "Touché ! Évacuez le char !"],
+    ["soft", "Should've... stayed... under the sofa.", "J'aurais dû... rester... sous le canapé."],
+    ["loud", "Hrrrk... clunk.", "Hrrrk... clonk.", "nv"]],
+   "attack": [
+    ["loud", "Fire!", "Feu !"],
+    ["neutral", "Hmph!", "Hmph !", "nv"],
+    ["neutral", "Boom.", "Boum.", "nv"]],
+   "special": [
+    ["loud", "Suppressing fire!", "Tir de barrage !"],
+    ["loud", "Keep your heads down!", "Baissez la tête !"],
+    ["loud", "Brrrrt!", "Brrrrt !", "nv"]],
+   "near_miss": [
+    ["neutral", "Missed. Amateurs.", "Raté. Des amateurs."],
+    ["neutral", "That all you got?", "C'est tout ce que t'as ?"],
+    ["neutral", "Hmph.", "Hmph.", "nv"]],
+   "idle": [
+    ["neutral", "Back in my day, we waited for the remote. For years. Didn't complain.", "De mon temps, on attendait la télécommande. Des années. Sans se plaindre."],
+    ["neutral", "Stand still all you like. I've done years of it.", "Reste planté tant que tu veux. J'en ai fait des années."],
+    ["soft", "The kid who drove me... he grew up. They all do.", "Le gamin qui me conduisait... il a grandi. Ils grandissent tous."],
+    ["neutral", "My turret's itchy. Don't ask.", "Ma tourelle me gratte. Demande pas."],
+    ["neutral", "Hrrm. Hmph. Grumble grumble.", "Hrrm. Hmph. Grmbl grmbl.", "nv"]],
+   "zone": [
+    ["neutral", "Position secured. Nobody moves me.", "Position sécurisée. Personne ne me bouge."],
+    ["loud", "Dug in! Come and get it!", "Retranché ! Venez me chercher !"]],
+   "win": [
+    ["neutral", "Hmph. Told you.", "Hmph. Je te l'avais dit."],
+    ["loud", "Mission accomplished! Now leave me alone.", "Mission accomplie ! Maintenant, fichez-moi la paix."],
+    ["neutral", "Not bad, kid. Not bad.", "Pas mal, gamin. Pas mal."]],
+   "lose": [
+    ["neutral", "Hmph. Lost the battle. Not the war.", "Hmph. Perdu la bataille. Pas la guerre."],
+    ["soft", "Back under the sofa, then.", "Retour sous le canapé, alors."],
+    ["neutral", "Bah. Rigged.", "Bah. C'était truqué."]],
+   "leave": [
+    ["neutral", "Fine. Leave. I'm used to it.", "Bon. Pars. J'ai l'habitude."],
+    ["neutral", "Park me somewhere quiet.", "Gare-moi dans un coin tranquille."],
+    ["soft", "Come back sometime, kid.", "Reviens un de ces jours, gamin."]]
+  }},
+  "sarge": {"kind": "trooper", "events": {
+   "kill": [
+    ["neutral", "Target down. Next.", "Cible à terre. Suivant."],
+    ["loud", "That's how it's done, recruit!", "Voilà comment on fait, la bleusaille !"],
+    ["neutral", "Dismissed.", "Rompez."],
+    ["loud", "Knocked flat! Textbook!", "À plat ! Comme dans le manuel !"]],
+   "streak": [
+    ["loud", "Keep 'em coming! I'm not tired!", "Envoyez-en d'autres ! Je suis pas fatigué !"],
+    ["neutral", "Three for three. Write it in the log.", "Trois sur trois. Notez-le dans le registre."],
+    ["loud", "That's a medal! Somebody get me a medal!", "Ça mérite une médaille ! Qu'on m'apporte une médaille !"]],
+   "hit": [
+    ["loud", "Ugh!", "Argh !", "nv"],
+    ["loud", "I'm hit!", "Touché !"],
+    ["loud", "Hrrk!", "Hrrk !", "nv"],
+    ["neutral", "Just a scratch. Keep moving.", "Une égratignure. On avance."]],
+   "low_health": [
+    ["loud", "Medic! Where's my medic?", "Infirmier ! Où est mon infirmier ?"],
+    ["neutral", "Taking damage. Still standing.", "Je prends des coups. Toujours debout."]],
+   "death": [
+    ["loud", "Man down!", "Homme à terre !"],
+    ["soft", "Carry on... without me...", "Continuez... sans moi..."],
+    ["loud", "Aaargh!", "Aaargh !", "nv"]],
+   "attack": [
+    ["loud", "Hah!", "Hah !", "nv"],
+    ["loud", "Fire!", "Feu !"]],
+   "special": [
+    ["loud", "Grenade out!", "Grenade !"],
+    ["loud", "Fire in the hole!", "Attention, ça va sauter !"],
+    ["loud", "Catch!", "Attrape !"]],
+   "reload": [
+    ["neutral", "Reloading. Cover me.", "Je recharge. Couvrez-moi."],
+    ["loud", "Changing mags!", "Changement de chargeur !"],
+    ["neutral", "Empty. Reloading.", "Vide. Je recharge."]],
+   "near_miss": [
+    ["neutral", "Missed. Try harder.", "Raté. Fais un effort."],
+    ["loud", "Incoming!", "Ça tire !"],
+    ["loud", "Get down!", "À terre !"]],
+   "jump": [
+    ["loud", "Hup!", "Hop !", "nv"],
+    ["loud", "Hnf!", "Hnf !", "nv"]],
+   "land": [
+    ["neutral", "Oof.", "Ouf.", "nv"],
+    ["neutral", "Hmph.", "Hmph.", "nv"]],
+   "idle": [
+    ["neutral", "Three years of night watch. Standing still is my specialty.", "Trois ans de garde de nuit. Rester immobile, c'est ma spécialité."],
+    ["neutral", "At ease. Not too much ease. Some ease.", "Repos. Pas trop de repos. Un peu de repos."],
+    ["loud", "Did somebody say break time? Nobody said break time!", "Quelqu'un a dit pause ? Personne n'a dit pause !"],
+    ["neutral", "Boots polished. Rifle clean. Waiting for orders.", "Bottes cirées. Fusil propre. J'attends les ordres."]],
+   "flag_take": [
+    ["loud", "I've got their flag! Cover me!", "J'ai leur drapeau ! Couvrez-moi !"],
+    ["loud", "Flag secured! Moving out!", "Drapeau récupéré ! On décroche !"]],
+   "flag_capture": [
+    ["loud", "Flag captured! Outstanding!", "Drapeau capturé ! Excellent !"],
+    ["loud", "Point scored! That's how we do it!", "Point marqué ! C'est comme ça qu'on fait !"]],
+   "flag_return": [
+    ["neutral", "Our flag's back home. Where it belongs.", "Notre drapeau est rentré. À sa place."],
+    ["loud", "Flag returned! Nobody touches our colours!", "Drapeau rendu ! Personne ne touche à nos couleurs !"]],
+   "zone": [
+    ["loud", "Zone taken! Hold this position!", "Zone prise ! Tenez la position !"],
+    ["neutral", "We hold this ground.", "On tient ce terrain."]],
+   "win": [
+    ["loud", "Victory! At ease, soldiers!", "Victoire ! Repos, soldats !"],
+    ["neutral", "Mission complete. Good work.", "Mission accomplie. Beau travail."],
+    ["loud", "Hoo-rah!", "Hourra !"]],
+   "lose": [
+    ["neutral", "We regroup. We come back stronger.", "On se regroupe. On revient plus forts."],
+    ["soft", "Not our day, soldiers.", "Pas notre jour, soldats."],
+    ["neutral", "Retreat. In good order.", "Repli. En bon ordre."]]
+  }},
+  "corporal": {"kind": "trooper", "events": {
+   "kill": [
+    ["loud", "Boom! Ha ha!", "Boum ! Ha ha !"],
+    ["loud", "Down you go, buddy!", "Au tapis, mon pote !"],
+    ["loud", "Gotcha! Did you see that? I got him!", "Je l'ai eu ! T'as vu ? Je l'ai eu !"],
+    ["loud", "Ha ha ha ha!", "Ha ha ha ha !", "nv"]],
+   "streak": [
+    ["loud", "I'm unstoppable! Somebody stop me! No, don't!", "Je suis inarrêtable ! Arrêtez-moi ! Non, en fait non !"],
+    ["loud", "Corporal on a roll!", "Le caporal est lancé !"],
+    ["loud", "Oh yeah! Who's next? Anybody?", "Ouais ! À qui le tour ? Quelqu'un ?"]],
+   "hit": [
+    ["loud", "Oof!", "Ouf !", "nv"],
+    ["loud", "Ow!", "Aïe !", "nv"],
+    ["loud", "Hey! That's my good helmet!", "Hé ! C'est mon casque du dimanche !"],
+    ["loud", "Ha! Didn't hurt! Okay, a bit.", "Ha ! Même pas mal ! Bon, un peu."]],
+   "low_health": [
+    ["loud", "I'm leaking plastic over here!", "Je perds du plastique, là !"],
+    ["loud", "Little help? Anybody?", "Un coup de main ? Quelqu'un ?"]],
+   "death": [
+    ["loud", "Aw, man!", "Oh, non !"],
+    ["loud", "Waaah!", "Ouaaah !", "nv"],
+    ["soft", "Tell my mom... I was brave. Ish.", "Dites à ma maman... que j'étais presque courageux."]],
+   "attack": [
+    ["loud", "Yah!", "Yah !", "nv"],
+    ["loud", "Hyah!", "Hya !", "nv"]],
+   "special": [
+    ["loud", "Grenade! Ha ha!", "Grenade ! Ha ha !"],
+    ["loud", "Present for you!", "Un cadeau pour toi !"],
+    ["loud", "Catch this one!", "Attrape ça !"]],
+   "reload": [
+    ["loud", "Reloading! Don't shoot me while I do this!", "Je recharge ! Me tirez pas dessus pendant ce temps !"],
+    ["neutral", "Clip, clip, click. Ready!", "Clip, clip, clic. Prêt !"],
+    ["loud", "Out of ammo! Reloading!", "Plus de munitions ! Je recharge !"]],
+   "near_miss": [
+    ["loud", "Whoa! Missed me!", "Wouah ! Raté !"],
+    ["loud", "Hey! Watch it!", "Hé ! Fais gaffe !"],
+    ["loud", "Yikes!", "Ouh là !", "nv"]],
+   "jump": [
+    ["loud", "Hup!", "Hop !", "nv"],
+    ["loud", "Yah!", "Yah !", "nv"]],
+   "land": [
+    ["loud", "Oof!", "Ouf !", "nv"],
+    ["loud", "Ta-da!", "Tadaa !", "nv"]],
+   "idle": [
+    ["neutral", "Push-ups! One... two... okay, that's enough.", "Des pompes ! Une... deux... bon, ça suffit."],
+    ["neutral", "Is it lunch yet? Do soldiers get lunch?", "C'est l'heure du déjeuner ? Les soldats ont droit au déjeuner ?"],
+    ["loud", "Ready when you are! Very ready! Super ready!", "Prêt quand tu veux ! Très prêt ! Super prêt !"],
+    ["neutral", "I'm guarding this spot. From... stuff.", "Je garde cet endroit. Contre... des trucs."]],
+   "flag_take": [
+    ["loud", "Flag's mine! Run run run!", "J'ai le drapeau ! Cours cours cours !"],
+    ["loud", "Got the flag! Woo hoo!", "Drapeau en poche ! Youhou !"]],
+   "flag_capture": [
+    ["loud", "Captured! I'm a hero!", "Capturé ! Je suis un héros !"],
+    ["loud", "Score! Ha ha!", "Point marqué ! Ha ha !"]],
+   "flag_return": [
+    ["loud", "Got our flag back!", "On a récupéré notre drapeau !"],
+    ["neutral", "Flag's home. You're welcome.", "Le drapeau est rentré. De rien."]],
+   "zone": [
+    ["loud", "This hill is ours!", "Cette colline est à nous !"],
+    ["loud", "Zone captured! Party here!", "Zone capturée ! C'est la fête ici !"]],
+   "win": [
+    ["loud", "We won! We won! Wahoo!", "On a gagné ! On a gagné ! Youhou !"],
+    ["loud", "Victory dance! Ha ha!", "Danse de la victoire ! Ha ha !"],
+    ["loud", "Hoo-rah! Ha ha ha!", "Hourra ! Ha ha ha !", "nv"]],
+   "lose": [
+    ["soft", "Aw. We'll get 'em next time.", "Oh. On les aura la prochaine fois."],
+    ["neutral", "Did we lose? We lost. Huh.", "On a perdu ? On a perdu. Ah bon."],
+    ["soft", "Can we try again?", "On peut recommencer ?"]]
+  }},
+  "rookie": {"kind": "trooper", "events": {
+   "kill": [
+    ["loud", "I got one! I actually got one!", "J'en ai eu un ! J'en ai vraiment eu un !"],
+    ["loud", "Sorry! I mean, yes!", "Pardon ! Enfin, ouais !"],
+    ["neutral", "Just like the manual said.", "Comme dans le manuel."],
+    ["loud", "Eee! Ha ha!", "Hiii ! Ha ha !", "nv"]],
+   "streak": [
+    ["loud", "I'm on a streak! Me!", "Je suis en série ! Moi !"],
+    ["loud", "Is this real? This is real!", "C'est réel ? C'est réel !"],
+    ["neutral", "Okay, I'm actually good at this.", "Bon, en fait, je suis douée."]],
+   "hit": [
+    ["loud", "Ah!", "Ah !", "nv"],
+    ["loud", "Ow ow!", "Aïe aïe !", "nv"],
+    ["loud", "Hey! Rude!", "Hé ! Malpoli !"],
+    ["loud", "That wasn't in the manual!", "Ça, c'était pas dans le manuel !"]],
+   "low_health": [
+    ["loud", "Help! Help help help!", "À l'aide ! À l'aide à l'aide !"],
+    ["soft", "Okay, I'm scared now. Officially.", "Bon, là, j'ai peur. Officiellement."]],
+   "death": [
+    ["loud", "Nooo! I was doing so well!", "Nooon ! Je m'en sortais si bien !"],
+    ["loud", "Eeek!", "Hiiii !", "nv"],
+    ["soft", "Tell the sarge... I tried...", "Dites au sergent... que j'ai essayé..."]],
+   "attack": [
+    ["loud", "Hah!", "Hah !", "nv"],
+    ["loud", "Hyah!", "Hya !", "nv"]],
+   "special": [
+    ["loud", "Grenade! Everybody move!", "Grenade ! Poussez-vous tous !"],
+    ["loud", "Throwing! Throwing!", "Je lance ! Je lance !"],
+    ["loud", "Pin out! Oh no, pin out!", "Goupille retirée ! Oh non, goupille retirée !"]],
+   "reload": [
+    ["neutral", "Reloading! Sorry, it's slow!", "Je recharge ! Pardon, c'est lent !"],
+    ["soft", "Come on, come on, come on...", "Allez, allez, allez..."],
+    ["loud", "Empty! I'm empty!", "Vide ! Je suis vide !"]],
+   "near_miss": [
+    ["loud", "Eek! Almost!", "Hiii ! Presque !"],
+    ["loud", "Missed me! Ha! Wait, don't try again!", "Raté ! Ha ! Attends, réessaie pas !"],
+    ["loud", "Whoa!", "Ouh là !", "nv"]],
+   "jump": [
+    ["loud", "Hup!", "Hop !", "nv"],
+    ["loud", "Hiya!", "Hiya !", "nv"]],
+   "land": [
+    ["loud", "Oof!", "Ouf !", "nv"],
+    ["neutral", "Hmf.", "Hmf.", "nv"]],
+   "idle": [
+    ["neutral", "Rule forty-two: always look busy. Looking busy.", "Règle quarante-deux : toujours avoir l'air occupée. J'ai l'air occupée."],
+    ["soft", "Is it just me, or is it really quiet? Too quiet?", "C'est moi, ou c'est très calme ? Trop calme ?"],
+    ["neutral", "I should practise my salute. Salute! Hmm. Bit wobbly.", "Je devrais travailler mon salut. Salut ! Hmm. Un peu bancal."],
+    ["neutral", "Ready. Ready. Still ready. Very ready.", "Prête. Prête. Toujours prête. Très prête."]],
+   "flag_take": [
+    ["loud", "I've got the flag! What do I do? Run! I run!", "J'ai le drapeau ! Je fais quoi ? Je cours ! Je cours !"],
+    ["loud", "Flag! I've got it! Cover me, please!", "Le drapeau ! Je l'ai ! Couvrez-moi, s'il vous plaît !"]],
+   "flag_capture": [
+    ["loud", "I captured it! Me! Write that down!", "Je l'ai capturé ! Moi ! Notez-le !"],
+    ["loud", "Flag captured! Woo hoo!", "Drapeau capturé ! Youhou !"]],
+   "flag_return": [
+    ["loud", "Our flag's safe! Phew!", "Notre drapeau est sauvé ! Ouf !"],
+    ["neutral", "Flag returned. Like the manual says.", "Drapeau rendu. Comme dit le manuel."]],
+   "zone": [
+    ["loud", "We've got the zone! Hold it!", "On a la zone ! On la tient !"],
+    ["neutral", "Zone's ours. Nobody panic.", "La zone est à nous. Pas de panique."]],
+   "win": [
+    ["loud", "We won? We won! I'm telling everyone!", "On a gagné ? On a gagné ! Je vais le dire à tout le monde !"],
+    ["loud", "Victory! Best day ever!", "Victoire ! Le plus beau jour de ma vie !"],
+    ["loud", "Yay! Ha ha!", "Ouais ! Ha ha !", "nv"]],
+   "lose": [
+    ["soft", "We lost. I'm going to read the manual again.", "On a perdu. Je vais relire le manuel."],
+    ["soft", "Aw. Next time. Definitely next time.", "Oh. La prochaine fois. Promis, la prochaine fois."],
+    ["neutral", "That's fine. Totally fine. I'm fine.", "C'est bon. Tout va bien. Je vais bien."]]
+  }},
+  "pip": {"kind": "trooper", "events": {
+   "kill": [
+    ["loud", "Got one! For the platoon!", "Un de moins ! Pour la section !"],
+    ["neutral", "Down you go. Sorry!", "Au tapis. Désolé !"],
+    ["loud", "Ha! Just like Sarge taught me!", "Ha ! Comme le sergent me l'a appris !"],
+    ["loud", "Target down!", "Cible à terre !"]],
+   "streak": [
+    ["loud", "I'm on a roll! Keep it up, Pip!", "Je suis lancé ! Continue, Pip !"],
+    ["loud", "Nobody gets left behind! Not me, anyway!", "Personne ne reste en arrière ! Surtout pas moi !"]],
+   "hit": [
+    ["loud", "Oof!", "Ouf !", "nv"],
+    ["loud", "Ow!", "Aïe !", "nv"],
+    ["loud", "I'm okay! I'm okay!", "Ça va ! Ça va !"],
+    ["loud", "Hey! Ow!", "Hé ! Aïe !"]],
+   "low_health": [
+    ["loud", "I need to patch up!", "Il faut que je me répare !"],
+    ["soft", "Hang in there, Pip. Hang in there.", "Tiens bon, Pip. Tiens bon."]],
+   "death": [
+    ["loud", "Whoaaa!", "Ouaaah !", "nv"],
+    ["soft", "Sorry, Sarge...", "Pardon, sergent..."]],
+   "attack": [
+    ["loud", "Hah!", "Hah !", "nv"],
+    ["loud", "Hyah!", "Hya !", "nv"]],
+   "special": [
+    ["loud", "Grenade out!", "Grenade !"],
+    ["loud", "Fire in the hole!", "Attention, ça va sauter !"],
+    ["loud", "Catch!", "Attrape !"]],
+   "reload": [
+    ["neutral", "Reloading!", "Je recharge !"],
+    ["neutral", "Fresh magazine. Let's go.", "Nouveau chargeur. On y va."],
+    ["loud", "Empty! Reloading!", "Vide ! Je recharge !"]],
+   "near_miss": [
+    ["loud", "Whoa! Close one!", "Wouah ! C'était moins une !"],
+    ["loud", "Missed me!", "Raté !"],
+    ["loud", "Yikes!", "Ouh là !", "nv"]],
+   "jump": [
+    ["loud", "Hup!", "Hop !", "nv"],
+    ["loud", "Hya!", "Hya !", "nv"]],
+   "land": [
+    ["loud", "Oof!", "Ouf !", "nv"],
+    ["neutral", "Hmf.", "Hmf.", "nv"]],
+   "idle": [
+    ["neutral", "Private Pip, standing by. Still standing by.", "Soldat Pip, en attente. Toujours en attente."],
+    ["neutral", "I wonder where the others are. I'll find them. All of them.", "Je me demande où sont les autres. Je vais les retrouver. Tous."],
+    ["soft", "It's so quiet at night. Keep it together, Pip.", "C'est tellement calme, la nuit. Reste concentré, Pip."],
+    ["neutral", "Salute practice. Salute! Nailed it.", "Entraînement au salut. Salut ! Parfait."]]
+  }}
+ }
+}
