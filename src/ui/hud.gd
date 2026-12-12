@@ -198,6 +198,13 @@ func _build() -> void:
 	_feed.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_feed)
 
+	# vehicle radio station card (top centre, under the score bar): docs/RADIO.md
+	var rp := RadioPopup.new()
+	rp.participant = participant
+	rp.scale_k = s
+	rp.offset_top = 104 * s
+	add_child(rp)
+
 	_board = ScoreboardPanel.new()
 	_board.compact = compact
 	_board.viewer = participant

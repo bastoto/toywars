@@ -10,7 +10,7 @@ extends RefCounted
 
 const ACTIONS := [
 	"move_forward", "move_back", "move_left", "move_right", "jump", "crouch", "sprint",
-	"fire", "alt_fire", "possess", "interact", "reload", "special", "camera", "scoreboard", "pause",
+	"fire", "alt_fire", "possess", "interact", "reload", "special", "camera", "scoreboard", "radio", "radio_prev", "radio_next", "pause",
 ]
 ## Actions that can't be rebound (so the pause menu is always reachable).
 const LOCKED := ["pause"]
@@ -23,6 +23,7 @@ const LABELS := {
 	"alt_fire": "Alt fire / grenade", "possess": "Take over toy / exit",
 	"interact": "Use object (open, press...)", "reload": "Reload", "special": "Special move",
 	"camera": "First / third person", "scoreboard": "Scoreboard (hold)", "pause": "Pause menu",
+	"radio": "Radio on / off (vehicles)", "radio_prev": "Previous radio station", "radio_next": "Next radio station",
 }
 
 const AXIS_THRESHOLD := 0.35
@@ -48,6 +49,10 @@ static func defaults() -> Dictionary:
 		"camera": {"kb": ["k:%d" % KEY_V, "m:%d" % MOUSE_BUTTON_MIDDLE], "pad": ["b:%d" % JOY_BUTTON_RIGHT_STICK]},
 		"scoreboard": {"kb": ["k:%d" % KEY_TAB], "pad": ["b:%d" % JOY_BUTTON_BACK]},
 		"pause": {"kb": ["k:%d" % KEY_ESCAPE], "pad": ["b:%d" % JOY_BUTTON_START]},
+		# vehicle radio (docs/RADIO.md): the D-pad is free in play; the mouse wheel and 1-5 also tune (HumanController)
+		"radio": {"kb": ["k:%d" % KEY_T], "pad": ["b:%d" % JOY_BUTTON_DPAD_UP]},
+		"radio_prev": {"kb": ["k:%d" % KEY_COMMA], "pad": ["b:%d" % JOY_BUTTON_DPAD_LEFT]},
+		"radio_next": {"kb": ["k:%d" % KEY_PERIOD], "pad": ["b:%d" % JOY_BUTTON_DPAD_RIGHT]},
 	}
 
 

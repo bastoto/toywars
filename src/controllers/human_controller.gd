@@ -29,7 +29,7 @@ var pad_look_speed := Vector2(3.4, 2.3)     ## rad/s at full deflection
 var invert_y := false
 var deadzone := 0.18
 
-const EDGE_ACTIONS := ["interact", "possess", "reload", "special", "camera", "pause", "scoreboard", "sprint"]
+const EDGE_ACTIONS := ["interact", "possess", "reload", "special", "camera", "pause", "scoreboard", "sprint", "radio", "radio_prev", "radio_next"]
 ## Actions a used interact press swallows when they share its button.
 const SHARED_WITH_INTERACT := ["possess", "reload", "special"]
 
@@ -92,6 +92,8 @@ func _input(event: InputEvent) -> void:
 		return
 	if not owns_event(event):
 		return
+	if _radio_extra(event):
+		return
 	var pad_event := event is InputEventJoypadButton or event is InputEventJoypadMotion
 	var used_by_object := false
 	for action: String in EDGE_ACTIONS:
@@ -135,6 +137,27 @@ func _on_action(action: String, down: bool) -> void:
 		"sprint":
 			if Settings.sprint_toggle:
 				_sprint_latched = not _sprint_latched
+		"radio", "radio_prev", "radio_next":
+			if Game.radio:
+				Game.radio.input_action(participant, action)
+
+
+## Vehicle radio extras on the keyboard (not rebindable, only while driving a radio toy): mouse wheel = previous /
+## next station, 1-5 = tune straight to a station. The wheel and the number keys do nothing else in play.
+func _radio_extra(event: InputEvent) -> bool:
+	if Game.radio == null or participant == null or not Radio.pawn_has_radio(participant.pawn):
+		return false
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var b := (event as InputEventMouseButton).button_index
+		if b == MOUSE_BUTTON_WHEEL_UP or b == MOUSE_BUTTON_WHEEL_DOWN:
+			Game.radio.input_action(participant, "radio_next" if b == MOUSE_BUTTON_WHEEL_UP else "radio_prev")
+			return true
+	if event is InputEventKey and (event as InputEventKey).pressed:
+		var k := (event as InputEventKey).physical_keycode
+		if k >= KEY_1 and k <= KEY_9 and k - KEY_1 < RadioData.STATIONS.size():
+			Game.radio.tune(participant, k - KEY_1)
+			return true
+	return false
 
 
 func _process(delta: float) -> void:
