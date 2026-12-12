@@ -127,6 +127,8 @@ func frames(n: int) -> void:
 
 func start_match(cfg: Dictionary) -> Match:
 	cfg["stay_after_end"] = true
+	if not cfg.has("intro"):
+		cfg["intro"] = str(args.get("intro", "0")) == "1" # scenarios start straight in the match (--intro=1: with the team intro)
 	if args.has("map") and not cfg.has("map"):
 		cfg["map"] = str(args.map) # --map=kitchen etc. for any scenario (bots, budget, split...)
 	if args.has("interactables") and not cfg.has("interactables"):

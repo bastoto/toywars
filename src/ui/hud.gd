@@ -565,6 +565,8 @@ func _update_center(m: Match) -> void:
 	var status := ""
 	if m.is_over():
 		t = GameText.winner(m)
+	elif m.intro_hold > 0.0:
+		t = tr("Get ready!") # (online: the team intro was skipped here, the match starts with everyone's)
 	elif participant.pawn == null:
 		t = ""
 	elif m.elapsed < 2.5:
