@@ -2,6 +2,7 @@ extends RefCounted
 ## The working toy chest (bedroom.toy_chest, living_room.toy_chest), built by the PropCatalog hook.
 
 const OBJ := "res://src/interact/objects/"
+const FILL_TOP := 17.0   ## top of the toy heap inside (the rim is at 18): an easy hop out for every walking toy (they jump ~1.7)
 
 
 ## The toy chest, working (replaces PropCatalog._toy_chest's still build): a hollow box with toys inside and
@@ -18,19 +19,32 @@ static func make(b: Node3D) -> bool:
 		PropCatalog.solid(b, Vector3(34, 18, t), Vector3(0, 9, s * (9.0 - t * 0.5)), red, 0.6)
 		PropCatalog.solid(b, Vector3(t, 18, 18 - t * 2.0), Vector3(s * (17.0 - t * 0.5), 9, 0), red, 0.6)
 	PropCatalog.solid(b, Vector3(34, 1.6, 18), Vector3(0, 0.8, 0), red, 0.4)
-	InteractFx.box(Vector3(34 - t * 2.0 - 0.1, 16.0, 18 - t * 2.0 - 0.1), 0.2, inside, Vector3(0, 9.6, 0), b).scale = Vector3(1, 1, 1)
+	# the chest is full of toys: what shows from above when the lid is up is a solid fill 1.0 under the rim, and a
+	# toy stands on exactly that (it was drawn up to 17.6 over a collider at 8: a toy that hopped in sank
+	# out of sight and could not jump the 10 back out).
+	var fill := Vector3(34 - t * 2.0 - 0.1, FILL_TOP - 1.6, 18 - t * 2.0 - 0.1)
+	InteractFx.box(fill, 0.2, inside, Vector3(0, 1.6 + fill.y * 0.5, 0), b)
+	PropCatalog.box_col(b, fill, Vector3(0, 1.6 + fill.y * 0.5, 0))
 	for y in [4.5, 9.0, 13.5]:
 		for s in [-1.0, 1.0]:
 			InteractFx.box(Vector3(32.6, 0.32, 0.3), 0.12, groove, Vector3(0, y, s * 9.02), b)
 			InteractFx.box(Vector3(0.3, 0.32, 16.6), 0.12, groove, Vector3(s * 17.02, y, 0), b)
-	# toys heaped inside: a few blocks and a ball (kept small: what shows only when the lid is up)
-	var cols := [Color(0.25, 0.55, 0.95), Color(1.0, 0.82, 0.2)]
+	# toys sunk in the top of the heap: blocks and a ball, each solid (a toy climbs on them, not through them);
+	# nothing higher than 17.6, under the shut lid (its underside is at 18)
+	var cols := [Color(0.25, 0.55, 0.95), Color(1.0, 0.82, 0.2), Color(0.3, 0.78, 0.4)]
 	for k in 4:
-		var blk := InteractFx.box(Vector3(4.2, 4.2, 4.2), 0.5, Mats.toy(cols[k % 2], 0.35, "gloss"), Vector3(-12.0 + k * 6.0, 3.8 + (k % 2) * 2.0, -3.0 + (k % 3) * 3.0), b)
-		blk.rotation = Vector3(0.2 * k, 0.5 * k, 0.1 * k)
-	MeshGen.sphere(4.0, Mats.toy(Color(0.95, 0.3, 0.3), 0.4, "gloss"), Vector3(10.0, 6.0, 2.0), b, 16)
-	# the heap is solid: a toy that gets in under the lid stands on the toys, not inside them
-	PropCatalog.box_col(b, Vector3(30.0, 6.4, 13.0), Vector3(0, 4.8, 0))
+		var c := Vector3(-11.0 + k * 6.5, FILL_TOP - 1.0, -3.5 + (k % 3) * 3.0)
+		var blk := InteractFx.box(Vector3(3.2, 3.2, 3.2), 0.4, Mats.toy(cols[k % 3], 0.35, "gloss"), c, b)
+		blk.rotation = Vector3(0, 0.5 * k + 0.3, 0)
+		PropCatalog.box_col(b, Vector3(3.2, 3.2, 3.2), c, blk.rotation)
+	var ball := Vector3(11.5, FILL_TOP - 1.6, 2.5)
+	MeshGen.sphere(2.4, Mats.toy(Color(0.95, 0.3, 0.3), 0.4, "gloss"), ball, b, 16)
+	var bs := CollisionShape3D.new()
+	var sph := SphereShape3D.new()
+	sph.radius = 2.4
+	bs.shape = sph
+	bs.position = ball
+	b.add_child(bs)
 	# brackets (static), side handles, front letters, as before
 	for sx in [-1.0, 1.0]:
 		for sz in [-1.0, 1.0]:
@@ -75,7 +89,8 @@ static func make(b: Node3D) -> bool:
 	# front, so count the reach from there (the living-room chest has no ramp up to its lid)
 	h.reach = 19.0
 	h.item_anchor = Node3D.new()
-	h.item_anchor.position = Vector3(-4.0, 14.0, 0)
+	h.item_anchor.position = Vector3(-4.0, FILL_TOP + 0.4, 0)   # (on the heap, where it can be seen and taken)
+	h.clear_box = AABB(Vector3(-17.0, FILL_TOP - 1.0, -9.0), Vector3(34.0, 12.0, 18.0))   # a toy standing in it: the lid stays up
 	b.add_child(h.item_anchor)
 	h.finish([[Vector3(35.5, 2.6, 19.5), o + Vector3(0, 19.3, 0)]])
 	for x in [-10.0, 10.0]:

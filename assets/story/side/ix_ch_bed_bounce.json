@@ -12,8 +12,8 @@
 	},
 	"title": "Bramble's Bounce",
 	"title_fr": "Les rebonds de Bramble",
-	"desc": "The bed is a trampoline if you're heavy enough. Bramble is exactly heavy enough.",
-	"desc_fr": "Le lit devient un trampoline quand on est assez lourd. Bramble est exactement assez lourd.",
+	"desc": "The bed is a trampoline if you're heavy enough. Bramble is exactly heavy enough. Keep jump held as you land on the mattress: every bounce goes higher.",
+	"desc_fr": "Le lit devient un trampoline quand on est assez lourd. Bramble est exactement assez lourd. Garde le saut enfoncé en atterrissant sur le matelas : chaque rebond monte plus haut.",
 	"start": "bedroom.ixc_bounce_1",
 	"objectives": [
 		{
@@ -33,6 +33,12 @@
 					"do": "dialogue",
 					"id": "ix_ch_bed_bounce_intro",
 					"scene": true
+				},
+				{
+					"do": "toast",
+					"text": "Jump on the mattress and keep jump held as you land: each bounce goes higher. Follow the rings!",
+					"text_fr": "Saute sur le matelas et garde le saut enfoncé en atterrissant : chaque rebond monte plus haut. Suis les anneaux !",
+					"kind": "info"
 				}
 			]
 		},
@@ -48,8 +54,8 @@
 				"bedroom.ixc_bounce_5",
 				"bedroom.ixc_bounce_6"
 			],
-			"text": "Bounce the bed end to end, hop onto the toy chest, back to camp",
-			"text_fr": "Rebondis d'un bout à l'autre du lit, saute sur le coffre, retour au camp",
+			"text": "Follow the rings: bounce along the bed (hold jump as you land), hop onto the toy chest, back to camp",
+			"text_fr": "Suis les anneaux : rebondis sur le lit (saut enfoncé en atterrissant), saute sur le coffre, retour au camp",
 			"fail": "Too slow! Back to the start.",
 			"fail_fr": "Trop lent ! Retour au départ.",
 			"on_done": [

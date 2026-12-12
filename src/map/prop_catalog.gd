@@ -272,6 +272,9 @@ static func _bed(b: Node3D) -> void:
 	# mattress: quilted cover + piping along the top edge
 	var mattress := Mats.fabric(Color(0.97, 0.97, 1.0), "", 1, 0.04, Vector2.ONE, "fabric_pattern_05", 0.2, 0.25, Mats.quilt(4.0))
 	solid(b, Vector3(34, 7, 68), Vector3(0, 13.5, 0), mattress, 2.5)
+	# the mattress top is a trampoline for a heavy toy (WalkerToy._trampoline): landings above y 15.5 inside
+	# the frame bounce; the draped duvet (x > 17) and the head / foot boards (|z| > 34) do not
+	b.set_meta("trampoline", {"y": 15.5, "x": 17.0, "z": 34.0})
 	var pip := PackedVector3Array()
 	for c in [Vector3(16.4, 16.2, 33.4), Vector3(16.4, 16.2, -33.4), Vector3(-16.4, 16.2, -33.4), Vector3(-16.4, 16.2, 33.4), Vector3(16.4, 16.2, 33.4)]:
 		pip.append(c)

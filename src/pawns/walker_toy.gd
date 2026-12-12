@@ -18,6 +18,16 @@ var _land_squash := 0.0
 var _jumps_left := 1
 var _jump_was_down := false
 var _knock := Vector3.ZERO
+var _bounce_t := 0.0            ## after a trampoline bounce: a jump pressed this late still counts as held
+var _bounce_v := 0.0            ## ...and gives this upward speed
+
+## The bed is a trampoline for a heavy toy (meta "trampoline" on the bed's body: PropCatalog._bed). Landing on
+## the mattress throws it back up, a little lower each time; holding jump as it lands throws it higher each time.
+const TRAMPOLINE_KINDS := ["teddy"]
+const BOUNCE_KEEP := 0.55       ## jump not held: this much of the landing speed comes back (settles in 2-3 bounces)
+const BOUNCE_MIN := 5.0         ## units/s: a softer bounce than this is just a landing
+const BOUNCE_HELD := [0.9, 8.0, 18.0, 27.0]   ## held: landing speed x a + b, clamped to [c, d] (top 14 above the mattress)
+const BOUNCE_GRACE := 0.18      ## s: jump pressed just after the bounce still counts as held
 
 
 func _simulate(delta: float) -> void:
@@ -43,8 +53,12 @@ func _simulate(delta: float) -> void:
 		_jumps_left = max_jumps
 	var jump_pressed := input.jump and not _jump_was_down
 	_jump_was_down = input.jump
-	if jump_pressed and (on_floor or _jumps_left > 0):
-		velocity.y = jump_velocity
+	_bounce_t = maxf(_bounce_t - delta, 0.0)
+	if jump_pressed and _bounce_t > 0.0:
+		velocity.y = maxf(velocity.y, _bounce_v) # pressed a moment late on the trampoline: still the big bounce
+		_bounce_t = 0.0
+	elif jump_pressed and (on_floor or _jumps_left > 0):
+		velocity.y = maxf(velocity.y, jump_velocity) # (never slows a toy already flying up: a bounce, a launch)
 		if not on_floor:
 			_on_air_jump()
 		_jumps_left -= 1
@@ -55,8 +69,11 @@ func _simulate(delta: float) -> void:
 	velocity += _knock
 	_knock = _knock.move_toward(Vector3.ZERO, 40.0 * delta)
 	rotation.y = input.aim_yaw
+	var fall := -velocity.y
 	move_and_slide()
 	push_props()
+	if not on_floor and fall > BOUNCE_MIN and is_on_floor():
+		_trampoline(fall)
 	try_step_up(wish * speed, delta, step_height)
 	process_ram(Vector3(velocity.x, 0, velocity.z).length())
 	if global_position.y < -30.0:
@@ -81,6 +98,33 @@ func _speed_scale() -> float:
 
 func _gravity_scale() -> float:
 	return 1.0
+
+
+## Just landed at `fall` units/s: on the bed's mattress, a heavy toy bounces (see TRAMPOLINE_KINDS).
+func _trampoline(fall: float) -> void:
+	if not (kind in TRAMPOLINE_KINDS):
+		return
+	for i in get_slide_collision_count():
+		var c := get_slide_collision(i)
+		if c.get_normal().y < 0.7:
+			continue
+		var body := c.get_collider() as Node3D
+		if body == null or not body.has_meta("trampoline"):
+			continue
+		var t: Dictionary = body.get_meta("trampoline")
+		var lp := body.to_local(c.get_position())
+		if lp.y < float(t.y) or absf(lp.x) > float(t.x) or absf(lp.z) > float(t.z):
+			continue # the frame, the head or foot board: not the mattress
+		var held := clampf(fall * BOUNCE_HELD[0] + BOUNCE_HELD[1], BOUNCE_HELD[2], BOUNCE_HELD[3])
+		var up := held if input.jump else fall * BOUNCE_KEEP
+		if up < BOUNCE_MIN:
+			return
+		velocity.y = up
+		_bounce_v = held
+		_bounce_t = 0.0 if input.jump else BOUNCE_GRACE
+		_land_squash = 1.0
+		Sfx.play_at("drawer_boing", global_position, -6.0 if up < 12.0 else -2.0)
+		return
 
 
 func _knockback_scale() -> float:
