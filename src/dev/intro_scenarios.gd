@@ -1,0 +1,182 @@
+extends Node
+## Dev scenarios for the team intro (src/intro/team_intro.gd, docs/INTRO.md). Called from scenarios.gd.
+
+
+func _until(dev: Node, it: TeamIntro, at: float) -> void:
+	var guard := 0
+	while is_instance_valid(it) and not it.done and it.t < at and guard < 2000:
+		guard += 1
+		await dev.frames(1)
+
+
+func _snap(dev: Node, tag: String) -> void:
+	var s: Dictionary = dev.snapshot()
+	dev.log_line("INTRO %-14s %s" % [tag, dev.fmt_snapshot(s)])
+
+
+## The whole cinematic with stills, the match start (clock untouched, stage freed), then a second match
+## skipped with a pad button and a key.
+func sc_intro(dev: Node) -> void:
+	var mode := str(dev.args.get("mode", "ctf"))
+	var tl := 600.0
+	var m: Match = await dev.start_match({"mode": mode, "bots": 9, "intro": true, "time_limit": tl})
+	var it := m.intro
+	var ok := true
+	if it == null:
+		dev.log_line("INTRO FAIL: no intro in a %s match" % mode)
+		dev.exit_code = 1
+		return
+	for team in 2:
+		var ks: Array = []
+		for c: IntroCast in it._casts[team]:
+			ks.append(c.kind)
+		dev.log_line("INTRO team %d lineup: %s" % [team, ks])
+	var map_kinds := {}
+	for td in m.info.get("toys", []):
+		map_kinds[str(td.type)] = true
+	dev.log_line("INTRO map kinds: %s" % [map_kinds.keys()])
+	_snap(dev, "start")
+	var marks := [[0.95, "intro_1_green_wide"], [2.3, "intro_2_green_mid"], [3.7, "intro_3_green_close"],
+		[4.7, "intro_4_orange_wide"], [6.3, "intro_5_orange_mid"], [7.6, "intro_6_orange_close"], [8.5, "intro_7_vs"]]
+	for mk: Array in marks:
+		await _until(dev, it, float(mk[0]))
+		if float(mk[0]) < 8.0:
+			if m.views.size() != 0:
+				dev.log_line("INTRO FAIL: player views exist during the lineup")
+				ok = false
+			if m.elapsed > 0.0 or m.time_left != tl:
+				dev.log_line("INTRO FAIL: the match clock ran during the intro (elapsed %.2f)" % m.elapsed)
+				ok = false
+		_snap(dev, str(mk[1]).substr(6))
+		await dev.shot(str(mk[1]))
+	var guard := 0
+	while m.intro_hold > 0.0 and guard < 600:
+		guard += 1
+		await dev.frames(1)
+	dev.log_line("INTRO match started: hold %.2f, elapsed %.2f, time_left %.2f, views %d" % [m.intro_hold, m.elapsed, m.time_left, m.views.size()])
+	if m.views.size() != m.local_participants().size() or m.time_left < tl - 0.1:
+		dev.log_line("INTRO FAIL: views / clock wrong at the start")
+		ok = false
+	await dev.wait(0.5)
+	await dev.shot("intro_8_fight")
+	await dev.wait(1.0)
+	_snap(dev, "match+1.5s")
+	if is_instance_valid(it):
+		dev.log_line("INTRO FAIL: the intro node outlived the start")
+		ok = false
+	var bots_moved := false
+	var p0 := {}
+	for p in m.participants:
+		if p.is_bot and p.pawn:
+			p0[p] = p.pawn.global_position
+	await dev.wait(2.0)
+	for p in p0:
+		if is_instance_valid(p.pawn) and p.pawn.global_position.distance_to(p0[p]) > 0.5:
+			bots_moved = true
+	dev.log_line("INTRO bots moving after the start: %s" % bots_moved)
+	_snap(dev, "match+3.5s")
+	# second match: skip with a pad button (to the VS card), then a key (to the fight)
+	await _to_menu(dev)
+	var m2: Match = await dev.start_match({"mode": "tdm", "bots": 5, "intro": true, "time_limit": tl})
+	var it2 := m2.intro
+	if it2 == null:
+		dev.log_line("INTRO FAIL: no intro in the second match")
+		ok = false
+	else:
+		await _until(dev, it2, 1.2)
+		await _pad(dev, JOY_BUTTON_A)
+		dev.log_line("INTRO after pad skip: t %.2f (VS card from %.2f)" % [it2.t, TeamIntro.SHOT_LEN * 2.0])
+		if it2.t < TeamIntro.SHOT_LEN * 2.0:
+			dev.log_line("INTRO FAIL: the pad button did not skip to the VS card")
+			ok = false
+		await dev.shot("intro_9_skipped_vs")
+		await _key(dev, KEY_SPACE)
+		await dev.frames(3)
+		dev.log_line("INTRO after key skip: done %s, hold %.2f, views %d" % [it2.done if is_instance_valid(it2) else true, m2.intro_hold, m2.views.size()])
+		if m2.intro_hold > 0.0:
+			dev.log_line("INTRO FAIL: the key did not start the match")
+			ok = false
+	await dev.wait(1.5)
+	_snap(dev, "match2+1.5s")
+	dev.log_line("INTRO CHECK %s" % ("OK" if ok else "FAILED"))
+	if not ok:
+		dev.exit_code = 1
+
+
+## Close-ups of every kind with its team accessory, mid-pose (clock frozen), green then orange.
+func sc_intro_kinds(dev: Node) -> void:
+	var sets := [[["teddy", "doll", "robot", "dino", "knight"], ["monkey", "ninja", "pirate", "tank", "plane"]],
+		[["racer", "knight", "teddy", "ninja", "doll"], ["plane", "tank", "dino", "robot", "monkey"]]]
+	var run := 0
+	for s: Array in sets:
+		var m: Match = await dev.start_match({"mode": "tdm", "bots": 0, "intro": true, "intro_kinds": s})
+		var it := m.intro
+		if it == null:
+			dev.log_line("INTRO FAIL: no intro")
+			dev.exit_code = 1
+			return
+		for team in 2:
+			await _until(dev, it, TeamIntro.SHOT_LEN * team + 2.0)
+			it.dev_freeze = true
+			for c: IntroCast in it._casts[team]:
+				if run == 1 and c.kind != "racer" and team == 0:
+					continue
+				if run == 1 and team == 1:
+					continue
+				var pw := c.pawn
+				var fwd := -pw.global_basis.z
+				var right := pw.global_basis.x
+				var sz := pw.anim_size
+				var h := sz * 0.55
+				it.dev_cam = {"from": pw.global_position + fwd * sz * 1.25 + right * sz * 0.55 + Vector3.UP * h * 1.1, "to": pw.global_position + Vector3.UP * h}
+				await dev.frames(3)
+				await dev.shot("kind_%s_%d" % [c.kind, team])
+				it.dev_cam = {"from": pw.global_position - fwd * sz * 1.2 + right * sz * 0.5 + Vector3.UP * h * 1.2, "to": pw.global_position + Vector3.UP * h}
+				await dev.frames(3)
+				await dev.shot("kind_%s_%d_back" % [c.kind, team])
+			it.dev_cam = {}
+			if run == 0:
+				await dev.frames(2)
+				await dev.shot("lineup_%d_frozen" % team)
+			it.dev_freeze = false
+		it.finish_now()
+		await dev.wait(0.5)
+		await _to_menu(dev)
+		run += 1
+
+
+func _to_menu(dev: Node) -> void:
+	Game.go_to_menu()
+	var guard := 0
+	while Game.match_node != null and guard < 600:
+		guard += 1
+		await dev.frames(1)
+	await dev.wait(0.8)
+
+
+func _pad(dev: Node, b: JoyButton) -> void:
+	var e := InputEventJoypadButton.new()
+	e.device = 0
+	e.button_index = b
+	e.pressed = true
+	Input.parse_input_event(e)
+	await dev.wait(0.05)
+	var r := InputEventJoypadButton.new()
+	r.device = 0
+	r.button_index = b
+	r.pressed = false
+	Input.parse_input_event(r)
+	await dev.frames(2)
+
+
+func _key(dev: Node, k: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = k
+	e.physical_keycode = k
+	e.pressed = true
+	Input.parse_input_event(e)
+	await dev.wait(0.05)
+	var r := e.duplicate() as InputEventKey
+	r.pressed = false
+	Input.parse_input_event(r)
+	await dev.frames(2)

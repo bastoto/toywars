@@ -6789,3 +6789,22 @@ func sc_propstress(dev: Node) -> void:
 	n.set("sc", self)
 	add_child(n)
 	await n.sc_propstress(dev)
+
+
+# --- intro lane (docs/INTRO.md): the pre-match team cinematic ---
+#   shot.ps1 -Scenario intro [-Low] [-Extra "--mode=ctf,--map=kitchen"]   stills of every shot, skip test, match start
+#   shot.ps1 -Scenario intro_kinds [-Low]                                 close-ups of all 11 kinds with their accessory
+
+func _intro_sc() -> Node:
+	var n: Node = load("res://src/dev/intro_scenarios.gd").new()
+	n.name = "IntroScenarios"
+	add_child(n)
+	return n
+
+
+func sc_intro(dev: Node) -> void:
+	await _intro_sc().sc_intro(dev)
+
+
+func sc_intro_kinds(dev: Node) -> void:
+	await _intro_sc().sc_intro_kinds(dev)
