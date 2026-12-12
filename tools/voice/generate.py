@@ -277,44 +277,60 @@ def save_json(p, obj):
 
 
 # ---------------------------------------------------------------- references (designed voices)
-def ref_path(voice, delivery):
-    return os.path.join(REFS, "%s_%s.flac" % (voice, delivery))
+def ref_key(voice, delivery, lang="en"):
+    """Reference takes per language: English "<voice>_<delivery>", French "<voice>_<delivery>_fr"."""
+    return "%s_%s" % (voice, delivery) if lang == "en" else "%s_%s_%s" % (voice, delivery, lang)
 
 
-def ref_settings(cast, voice, delivery):
+def ref_path(voice, delivery, lang="en"):
+    return os.path.join(REFS, ref_key(voice, delivery, lang) + ".flac")
+
+
+def ref_text(cast, voice, delivery, lang):
     v = cast["voices"][voice]
-    return {"design": v["design"], "how": cast["deliveries"][delivery], "ref": v["ref"][delivery], "seed": v.get("seed", 0)}
+    return v["ref"][delivery] if lang == "en" else v["ref_" + lang][delivery]
 
 
-def design_refs(models, cast, state, only=None, force=False):
+def ref_settings(cast, voice, delivery, lang="en"):
+    v = cast["voices"][voice]
+    if lang == "en":
+        return {"design": v["design"], "how": cast["deliveries"][delivery], "ref": v["ref"][delivery], "seed": v.get("seed", 0)}
+    # a native speaker of the line's language: cloning the English take would carry its English accent
+    return {"design": v.get("design_" + lang, v["design"]), "how": cast["deliveries"][delivery],
+            "accent": cast["accent"][lang], "ref": v["ref_" + lang][delivery], "seed": v.get("seed", 0), "lang": lang}
+
+
+def design_refs(models, cast, state, only=None, force=False, langs=("en",)):
     """One designed take per voice and delivery. loud / soft takes must still sound like the same
     character as the neutral one (speaker similarity), else that delivery falls back to neutral."""
     import soundfile as sf
     refs_state = state.setdefault("refs", {})
     os.makedirs(REFS, exist_ok=True)
     todo = []
-    for voice in cast["voices"]:
-        if only and voice not in only:
-            continue
-        for d in ("neutral", "loud", "soft"):
-            rs = ref_settings(cast, voice, d)
-            h = sha(GEN_VERSION, json.dumps(rs, sort_keys=True))
-            cur = refs_state.get("%s_%s" % (voice, d), {})
-            if force or cur.get("hash") != h or not os.path.exists(ref_path(voice, d)):
-                todo.append((voice, d, rs, h))
+    for lang in langs:
+        for voice in cast["voices"]:
+            if only and voice not in only:
+                continue
+            for d in ("neutral", "loud", "soft"):
+                rs = ref_settings(cast, voice, d, lang)
+                h = sha(GEN_VERSION, json.dumps(rs, sort_keys=True))
+                cur = refs_state.get(ref_key(voice, d, lang), {})
+                if force or cur.get("hash") != h or not os.path.exists(ref_path(voice, d, lang)):
+                    todo.append((voice, d, rs, h, lang))
     if not todo:
         return
     tts = models.load_tts(DESIGN_MODEL)
-    for voice, d, rs, h in todo:
+    for voice, d, rs, h, lang in todo:
         best = None
+        instruct = " ".join(x for x in (rs["design"], rs["how"], rs.get("accent", "")) if x)
         for t in range(6):
             models.torch.manual_seed(rs["seed"] + 7919 * t)
-            wavs, sr = tts.generate_voice_design(text=rs["ref"], language="English",
-                                                 instruct=rs["design"] + " " + rs["how"], max_new_tokens=600)
+            wavs, sr = tts.generate_voice_design(text=rs["ref"], language=LANG_NAME[lang],
+                                                 instruct=instruct, max_new_tokens=600)
             w = trim(np.asarray(wavs[0], dtype=np.float32), sr)
             dur = len(w) / sr
-            hyp = models.transcribe(w, sr, "en")
-            sim = text_similarity(rs["ref"], hyp, "en")
+            hyp = models.transcribe(w, sr, lang)
+            sim = text_similarity(rs["ref"], hyp, lang)
             ok = sim >= 0.85 and 2.0 < dur < 16.0
             score = sim - (0 if 2.0 < dur < 16.0 else 1)
             if best is None or score > best[0]:
@@ -322,50 +338,59 @@ def design_refs(models, cast, state, only=None, force=False):
             if ok:
                 break
         score, w, sr, sim, dur, t = best
-        sf.write(ref_path(voice, d), w, sr, format="FLAC")
-        refs_state["%s_%s" % (voice, d)] = {"hash": h, "asr": round(sim, 3), "dur": round(dur, 2), "try": t}
-        log("ref %-10s %-7s asr %.2f  %.1fs  try %d" % (voice, d, sim, dur, t))
+        sf.write(ref_path(voice, d, lang), w, sr, format="FLAC")
+        refs_state[ref_key(voice, d, lang)] = {"hash": h, "asr": round(sim, 3), "dur": round(dur, 2), "try": t}
+        log("ref %-10s %-7s %s asr %.2f  %.1fs  try %d" % (voice, d, lang, sim, dur, t))
         save_json(STATE, state)
         watchdog()
     models.unload_tts()
 
 
-def ref_consistency(models, cast, state, only=None):
-    """Speaker similarity of the loud / soft takes to the neutral take; too far -> use neutral."""
+def ref_consistency(models, cast, state, only=None, langs=("en",)):
+    """Speaker similarity of the loud / soft takes to the neutral take; too far -> use neutral.
+    Per language: a French line is judged against the French cast."""
     import soundfile as sf
     refs_state = state.setdefault("refs", {})
-    for voice in cast["voices"]:                  # every designed voice: the line check compares against all
-        if os.path.exists(ref_path(voice, "neutral")):
-            w0, sr0 = sf.read(ref_path(voice, "neutral"), dtype="float32")
-            models.spk_cache[voice] = models.speaker_emb(w0, sr0)
-    for voice in cast["voices"]:
-        if only and voice not in only:
-            continue
-        e0 = models.spk_cache[voice]
-        for d in ("loud", "soft"):
-            w, sr = sf.read(ref_path(voice, d), dtype="float32")
-            x = models.speaker_emb(w, sr)
-            s = float(np.dot(e0, x))
-            other = max([float(np.dot(o, x)) for v, o in models.spk_cache.items() if v != voice] or [0.0])
-            st = refs_state["%s_%s" % (voice, d)]
-            st["spk"] = round(s, 3)
-            st["spk_margin"] = round(s - other, 3)
-            # the loud / soft take must still be recognisably this character, else lines use the neutral take
-            st["use"] = d if s >= SPK_PASS and s - other >= 0.0 else "neutral"
+    for lang in langs:
+        cache = models.spk_cache.setdefault(lang, {})
+        for voice in cast["voices"]:              # every designed voice: the line check compares against all
+            if os.path.exists(ref_path(voice, "neutral", lang)):
+                w0, sr0 = sf.read(ref_path(voice, "neutral", lang), dtype="float32")
+                cache[voice] = models.speaker_emb(w0, sr0)
+        for voice in cast["voices"]:
+            if only and voice not in only:
+                continue
+            _ref_consistency_voice(models, refs_state, cache, voice, lang)
     save_json(STATE, state)
 
 
-def clone_prompts(models, cast, state, only=None):
+def _ref_consistency_voice(models, refs_state, cache, voice, lang):
+    import soundfile as sf
+    e0 = cache[voice]
+    for d in ("loud", "soft"):
+        w, sr = sf.read(ref_path(voice, d, lang), dtype="float32")
+        x = models.speaker_emb(w, sr)
+        s = float(np.dot(e0, x))
+        other = max([float(np.dot(o, x)) for v, o in cache.items() if v != voice] or [0.0])
+        st = refs_state[ref_key(voice, d, lang)]
+        st["spk"] = round(s, 3)
+        st["spk_margin"] = round(s - other, 3)
+        # the loud / soft take must still be recognisably this character, else lines use the neutral take
+        st["use"] = d if s >= SPK_PASS and s - other >= 0.0 else "neutral"
+
+
+def clone_prompts(models, cast, state, only=None, langs=("en",)):
     import soundfile as sf
     tts = models.load_tts(BASE_MODEL)
     out = {}
-    for voice in cast["voices"]:
-        if only and voice not in only:
-            continue
-        for d in ("neutral", "loud", "soft"):
-            use = state["refs"]["%s_%s" % (voice, d)].get("use", d) if d != "neutral" else d
-            w, sr = sf.read(ref_path(voice, use), dtype="float32")
-            out[(voice, d)] = tts.create_voice_clone_prompt(ref_audio=(w, sr), ref_text=cast["voices"][voice]["ref"][use])
+    for lang in langs:
+        for voice in cast["voices"]:
+            if only and voice not in only:
+                continue
+            for d in ("neutral", "loud", "soft"):
+                use = state["refs"][ref_key(voice, d, lang)].get("use", d) if d != "neutral" else d
+                w, sr = sf.read(ref_path(voice, use, lang), dtype="float32")
+                out[(voice, d, lang)] = tts.create_voice_clone_prompt(ref_audio=(w, sr), ref_text=ref_text(cast, voice, use, lang))
     return out
 
 
@@ -373,10 +398,10 @@ def clone_prompts(models, cast, state, only=None):
 def line_hash(it, lang, cast, state):
     v = it["voice"]
     d = it.get("delivery", "neutral")
-    use = state["refs"]["%s_%s" % (v, d)].get("use", d) if d != "neutral" else d
+    use = state["refs"][ref_key(v, d, lang)].get("use", d) if d != "neutral" else d
     # an override "seed_fr": n (or "seed_en") re-rolls one language's take of a line; absent, the hash is unchanged
     reroll = [it["seed_" + lang]] if it.get("seed_" + lang) else []
-    return sha(GEN_VERSION, it["say_" + lang], lang, v, d, state["refs"]["%s_%s" % (v, use)]["hash"],
+    return sha(GEN_VERSION, it["say_" + lang], lang, v, d, state["refs"][ref_key(v, use, lang)]["hash"],
                bool(it.get("radio") or it.get("radio_fx") or cast["voices"][v].get("radio", False)), cast["voices"][v].get("speed", 1.0),
                *reroll)
 
@@ -401,13 +426,14 @@ def qa(models, it, lang, wav, sr):
     res["heard"] = hyp
     if sim < ASR_PASS:
         faults.append("asr")
-    e = models.spk_cache.get(it["voice"])
+    cache = models.spk_cache.get(lang, {})
+    e = cache.get(it["voice"])
     if e is not None and len(w) > sr * 0.5:
         # the encoder's raw cosine is high for any two voices (~0.93), so judge it relatively: the take
         # must sound more like its own character than like any other character in the cast
         x = models.speaker_emb(w, sr)
         s = float(np.dot(e, x))
-        other = max([float(np.dot(o, x)) for v, o in models.spk_cache.items() if v != it["voice"]] or [0.0])
+        other = max([float(np.dot(o, x)) for v, o in cache.items() if v != it["voice"]] or [0.0])
         res["spk"] = round(s, 3)
         res["spk_margin"] = round(s - other, 3)
         if s - other < SPK_MARGIN:
@@ -437,6 +463,7 @@ def run(args):
     state = load_json(STATE, {})
     clips = state.setdefault("clips", {})
     only = set(args.voice.split(",")) if args.voice else None
+    keys = set(args.keys.split(",")) if args.keys else None
     langs = args.lang.split(",")
     if args.report:
         return report(script, state, langs)
@@ -445,17 +472,17 @@ def run(args):
         log("ERROR: voices missing from cast.json: " + ", ".join(missing))
         sys.exit(2)
     models = Models()
-    design_refs(models, cast, state, only, force=args.redesign)
-    ref_consistency(models, cast, state, only)
+    design_refs(models, cast, state, only, force=args.redesign, langs=langs)
+    ref_consistency(models, cast, state, only, langs=langs)
     if args.refs_only:
         report(script, state, langs)
         return
-    prompts = clone_prompts(models, cast, state, only)
+    prompts = clone_prompts(models, cast, state, only, langs=langs)
     models.load_asr()
 
     work = []
     for it in script:
-        if it.get("silent") or (only and it["voice"] not in only):
+        if it.get("silent") or (only and it["voice"] not in only) or (keys and it["key"] not in keys):
             continue
         for lang in langs:
             ck = "%s/%s" % (lang, it["key"])
@@ -479,7 +506,7 @@ def run(args):
         models.torch.manual_seed(int(items[0][3][:6], 16) + 1009 * t)
         temp = 0.8 if t < 2 else 0.65             # calmer sampling on later retries
         max_tok = int(12.5 * (max(len(x) for x in texts) / 7.0 + 5.0))
-        prompt = prompts[(items[0][0]["voice"], d)]
+        prompt = prompts[(items[0][0]["voice"], d, lang)]
         wavs, sr = tts.generate_voice_clone(text=texts, language=[LANG_NAME[lang]] * len(texts),
                                             voice_clone_prompt=prompt * len(texts),
                                             max_new_tokens=max_tok, temperature=temp, subtalker_temperature=temp)
@@ -613,6 +640,7 @@ if __name__ == "__main__":
     ap.add_argument("--refs-only", action="store_true")
     ap.add_argument("--redesign", action="store_true", help="re-roll every reference take")
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--keys", default="", help="only these line keys (comma separated), e.g. to make a sample")
     ap.add_argument("--retry-failed", action="store_true", help="also redo clips that failed QA with unchanged settings")
     ap.add_argument("--batch", type=int, default=6, help="first takes generated together (same voice / delivery / language)")
     run(ap.parse_args())
