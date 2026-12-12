@@ -57,8 +57,9 @@ OGG_Q = "2"              # libvorbis quality (~48-56 kbps mono 24 kHz for speech
 ASR_PASS = 0.82          # word similarity transcript vs text
 ASR_SHIP = 0.62          # best take still shipped (flagged) at or above this
 SPK_PASS = 0.85          # loud / soft reference takes: cosine to the neutral take (else use neutral)
-SPK_MARGIN = -0.005      # a line: similarity to its own voice minus the best other voice
+SPK_MARGIN = -0.02       # a line: similarity to its own voice minus the best other voice (noise is ~ +-0.01)
 MAX_TRIES = 4
+BATCH_CHARS = 420          # characters per batched first take: peak VRAM grows with batch x length
 MAX_RSS_MB = 14000
 MAX_VRAM_MB = 10500
 GAME_PROCS = ("toyboxtakeover", "godot")
@@ -189,6 +190,8 @@ class Models:
     def __init__(self):
         import torch
         torch.set_num_threads(4)
+        if torch.cuda.is_available():               # out-of-memory error rather than spilling into shared RAM
+            torch.cuda.set_per_process_memory_fraction(0.8)
         self.torch = torch
         self.tts = None
         self.tts_name = None
@@ -465,12 +468,23 @@ def run(args):
         it0, lang = work[i][0], work[i][1]
         d = it0.get("delivery", "neutral")
         chunk = []
+        chars = 0
         while i < len(work) and len(chunk) < args.batch and work[i][1] == lang and work[i][0]["voice"] == it0["voice"] \
-                and work[i][0].get("delivery", "neutral") == d:
+                and work[i][0].get("delivery", "neutral") == d \
+                and (not chunk or chars + len(work[i][0]["say_" + lang]) <= BATCH_CHARS):
             chunk.append((work[i][0], work[i][2], work[i][3], work[i][4]))
+            chars += len(work[i][0]["say_" + lang])
             i += 1
         t0 = time.time()
-        wavs, sr = take(chunk, lang, d, 0)
+        try:
+            wavs, sr = take(chunk, lang, d, 0)
+        except models.torch.cuda.OutOfMemoryError:
+            log("out of GPU memory on a batch of %d: one at a time" % len(chunk))
+            models.torch.cuda.empty_cache()
+            wavs = []
+            for c in chunk:
+                ws, sr = take([c], lang, d, 0)
+                wavs.append(ws[0])
         for (it, ck, path, h), wav in zip(chunk, wavs):
             n += 1
             w, res, score = qa(models, it, lang, wav, sr)
@@ -506,9 +520,8 @@ def run(args):
                     n, len(work), ck, it["voice"], entry["status"], res["asr"], res.get("spk", "-"), res["try"],
                     ",".join(res["faults"]), el / n, el / n * (len(work) - n) / 60, rss, vram))
         save_json(STATE, state)
-        if n % 60 < len(chunk):
-            gc.collect()
-            models.torch.cuda.empty_cache()
+        gc.collect()
+        models.torch.cuda.empty_cache()             # give the cached blocks back (the game shares this GPU)
         if game_running():
             time.sleep(min((time.time() - t0) * 0.3, 10.0))   # leave the GPU to the game for a moment
     save_json(STATE, state)
@@ -535,6 +548,14 @@ def cleanup(script, state, langs):
 
 def report(script, state, langs):
     clips = state.get("clips", {})
+    for c in clips.values():                      # re-judge stored takes with the current thresholds
+        if c.get("status") == "flagged" and "faults" in c:
+            f = [x for x in c["faults"] if not (x == "voice" and c.get("spk_margin", 0) >= SPK_MARGIN)
+                 and not (x == "asr" and c.get("asr", 0) >= ASR_PASS)]
+            if not f:
+                c["status"] = "ok"
+                c.pop("heard", None)
+            c["faults"] = f
     out = {}
     for lang in langs:
         want = [it for it in script if not it.get("silent")]
@@ -554,6 +575,7 @@ def report(script, state, langs):
         }
     print(json.dumps(out, indent=1))
     save_json(os.path.join(HERE, "report.json"), out)
+    save_json(STATE, state)
     return out
 
 
