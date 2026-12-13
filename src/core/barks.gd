@@ -18,8 +18,8 @@ extends Node
 ## priority stealing; Settings.chatter (Full / Less / Off); story dialogue wins (barks are skipped and
 ## cut while the dialogue box talks).
 ## Memory: a voice's manifest is loaded while a pawn with that voice is controlled near a local listener
-## and dropped some seconds after; clips are loaded on demand (threaded) into a small LRU cache
-## (CACHE_MAX), the own pawn's frequent short sounds are preloaded.
+## and dropped some seconds after; clips are loaded on demand into a small LRU cache
+## (CACHE_MAX). Loads are synchronous (see _request).
 ## Faces: Pawn.bark_started(event, seconds, envelope) + Pawn.speaking_level(); Barks also drives
 ## Face.voice (mouth) and a short mood / startle on matching events (docs/BARKS.md "Face hook").
 
@@ -32,31 +32,31 @@ const TROOPER_VOICES := ["sarge", "corporal", "rookie"]
 const STORY_TROOPER := "pip"
 
 ## prio 0-100 (playback stealing, interrupting the same pawn); cd: per pawn, seconds; p: chance when
-## allowed; less: still heard with Settings.chatter = Less; wait: how long a clip may take to load (s).
+## allowed; less: still heard with Settings.chatter = Less.
 const EVENTS := {
-	"possess": {"prio": 70, "cd": 4.0, "p": 1.0, "less": true, "wait": 1.0},
-	"leave": {"prio": 40, "cd": 4.0, "p": 0.8, "less": false, "wait": 0.6},
-	"kill": {"prio": 80, "cd": 2.0, "p": 0.85, "less": true, "wait": 0.6},
-	"streak": {"prio": 90, "cd": 4.0, "p": 1.0, "less": true, "wait": 0.8},
-	"hit": {"prio": 35, "cd": 2.5, "p": 0.5, "less": false, "wait": 0.25},
-	"low_health": {"prio": 65, "cd": 15.0, "p": 1.0, "less": true, "wait": 0.6},
-	"death": {"prio": 95, "cd": 0.0, "p": 1.0, "less": true, "wait": 0.6},
-	"attack": {"prio": 15, "cd": 4.0, "p": 0.3, "less": false, "wait": 0.2},
-	"special": {"prio": 45, "cd": 5.0, "p": 0.7, "less": false, "wait": 0.3},
-	"near_miss": {"prio": 30, "cd": 8.0, "p": 0.6, "less": false, "wait": 0.3},
-	"jump": {"prio": 10, "cd": 3.0, "p": 0.35, "less": false, "wait": 0.15},
-	"land": {"prio": 10, "cd": 3.0, "p": 0.45, "less": false, "wait": 0.15},
-	"reload": {"prio": 40, "cd": 6.0, "p": 0.7, "less": false, "wait": 0.4},
-	"idle": {"prio": 20, "cd": 0.0, "p": 1.0, "less": true, "wait": 1.0},
-	"flag_take": {"prio": 85, "cd": 3.0, "p": 1.0, "less": true, "wait": 0.8},
-	"flag_capture": {"prio": 90, "cd": 3.0, "p": 1.0, "less": true, "wait": 0.8},
-	"flag_return": {"prio": 75, "cd": 3.0, "p": 1.0, "less": true, "wait": 0.8},
-	"zone": {"prio": 70, "cd": 15.0, "p": 1.0, "less": true, "wait": 0.8},
-	"win": {"prio": 100, "cd": 0.0, "p": 1.0, "less": true, "wait": 1.5},
-	"lose": {"prio": 100, "cd": 0.0, "p": 1.0, "less": true, "wait": 1.5},
+	"possess": {"prio": 70, "cd": 4.0, "p": 1.0, "less": true},
+	"leave": {"prio": 40, "cd": 4.0, "p": 0.8, "less": false},
+	"kill": {"prio": 80, "cd": 2.0, "p": 0.85, "less": true},
+	"streak": {"prio": 90, "cd": 4.0, "p": 1.0, "less": true},
+	"hit": {"prio": 35, "cd": 2.5, "p": 0.5, "less": false},
+	"low_health": {"prio": 65, "cd": 15.0, "p": 1.0, "less": true},
+	"death": {"prio": 95, "cd": 0.0, "p": 1.0, "less": true},
+	"attack": {"prio": 15, "cd": 4.0, "p": 0.3, "less": false},
+	"special": {"prio": 45, "cd": 5.0, "p": 0.7, "less": false},
+	"near_miss": {"prio": 30, "cd": 8.0, "p": 0.6, "less": false},
+	"jump": {"prio": 10, "cd": 3.0, "p": 0.35, "less": false},
+	"land": {"prio": 10, "cd": 3.0, "p": 0.45, "less": false},
+	"reload": {"prio": 40, "cd": 6.0, "p": 0.7, "less": false},
+	"idle": {"prio": 20, "cd": 0.0, "p": 1.0, "less": true},
+	"flag_take": {"prio": 85, "cd": 3.0, "p": 1.0, "less": true},
+	"flag_capture": {"prio": 90, "cd": 3.0, "p": 1.0, "less": true},
+	"flag_return": {"prio": 75, "cd": 3.0, "p": 1.0, "less": true},
+	"zone": {"prio": 70, "cd": 15.0, "p": 1.0, "less": true},
+	"win": {"prio": 100, "cd": 0.0, "p": 1.0, "less": true},
+	"lose": {"prio": 100, "cd": 0.0, "p": 1.0, "less": true},
 }
 ## Short, frequent sounds of the own pawn's voice: preloaded when the player takes the pawn.
-const PRELOAD := ["attack", "jump", "land"]
+const PRELOAD: Array = []     ## (was attack / jump / land: not worth its static memory, loads are fast)
 ## The ability that the "special" shout goes with: a cooldown property that jumps up when it fires
 ## (read with get(): a missing property falls back to the input edge below).
 const SPECIAL_CD := {
@@ -67,13 +67,13 @@ const SPECIAL_INPUT_SPECIAL := ["teddy", "doll"]     ## special key; every other
 const RELOAD_PROP := {"trooper": "reload_left", "pirate": "_reloading", "robot": "_overheated"}
 const NO_JUMP := ["plane", "tank"]
 
-const MAX_OTHERS := 2          ## other pawns' barks playing at once on this machine
+const MAX_OTHERS := 1          ## other pawns' barks playing at once on this machine (each playback holds a Vorbis decoder)
 const OTHER_GAP := 0.35        ## s between two other-pawn barks (unless prio >= 80)
 const RATE_MAX := 6            ## authority: barks started per RATE_WINDOW across the match (prio < 80)
 const RATE_WINDOW := 2.0
 const HISTORY := 3             ## variants not repeated (per voice and event)
-const CACHE_MAX := 8           ## loaded clips kept (LRU): ~20 KB of static memory each once loaded (Switch budget is tight)
-const COLD_AFTER := 8.0        ## s a voice stays loaded once nobody near uses it
+const CACHE_MAX := 6           ## loaded clips kept (LRU): ~20 KB of static memory each once loaded (Switch budget is tight)
+const COLD_AFTER := 4.0        ## s a voice stays loaded once nobody near uses it
 const HEAR_DIST := 95.0        ## beyond this from every listener another pawn's bark is not played (or loaded)
 const IDLE_AFTER := 14.0       ## s standing still before the first idle quip (x2 with chatter Less)
 const IDLE_EVERY := Vector2(22.0, 34.0)
@@ -89,7 +89,6 @@ var _index := {}               ## voice -> {event: variant count} (assets/barks/
 var _banks := {}               ## voice -> {"lang", "events", "cold"}
 var _cache := {}               ## path -> AudioStream
 var _cache_order: Array = []   ## LRU, oldest first
-var _pending := {}             ## path -> [jobs waiting for that clip to load]
 var _playing: Array = []       ## [{player, pawn (weakref), pid, voice, ev, prio, own, end, face, mood, path}]
 var _states := {}              ## authority: pawn instance id -> poll state
 var _hist := {}                ## authority: "voice/event" -> last indices
@@ -99,6 +98,9 @@ var _last_other := -10.0
 var _poll_acc := 0.0
 var _warm_acc := 0.0
 var _t := 0.0
+## Own random numbers: barks must not consume the global RNG, or a seeded match (budget gate, replays)
+## would play out differently just because a toy said something.
+var _rng := RandomNumberGenerator.new()
 var stats := {"decided": 0, "played": 0, "dropped": 0, "loaded": 0, "freed": 0}   ## dev counters
 
 
@@ -189,7 +191,7 @@ func _decide(pawn: Pawn, ev: String, force := false) -> bool:
 	if not force:
 		if _t < float(cds.get(ev, -100.0)):
 			return false
-		if randf() > float(cfg.p):
+		if _rng.randf() > float(cfg.p):
 			cds[ev] = _t + float(cfg.cd) * 0.5
 			return false
 		# one voice per pawn: a lower-priority bark never cuts the current one
@@ -225,7 +227,7 @@ func _pick(voice: String, ev: String, n: int) -> int:
 	for i in n:
 		if not i in hist.slice(maxi(hist.size() - keep, 0)):
 			choices.append(i)
-	var idx: int = choices[randi() % choices.size()] if not choices.is_empty() else randi() % n
+	var idx: int = choices[_rng.randi() % choices.size()] if not choices.is_empty() else _rng.randi() % n
 	hist.append(idx)
 	if hist.size() > 6:
 		hist.pop_front()
@@ -252,7 +254,7 @@ func _on_destroyed(pawn: Pawn, killer_id: int) -> void:
 	var m := Game.match_node
 	if m == null or victim == null:
 		return
-	if pawn is Trooper:
+	if pawn.kind == "trooper":
 		_streak.erase(victim.id)
 	var kp := m.get_participant(killer_id)
 	if kp == null or kp == victim or kp.pawn == null or not is_instance_valid(kp.pawn) or not kp.pawn.alive:
@@ -367,7 +369,7 @@ func _poll(dt: float) -> void:
 		else:
 			st.still = float(st.still) + dt
 			if float(st.still) >= float(st.idle_next):
-				st.idle_next = float(st.still) + randf_range(IDLE_EVERY.x, IDLE_EVERY.y) * (2.0 if Settings.chatter == 1 else 1.0)
+				st.idle_next = float(st.still) + _rng.randf_range(IDLE_EVERY.x, IDLE_EVERY.y) * (2.0 if Settings.chatter == 1 else 1.0)
 				_decide(pw, "idle")
 	# forget pawns that are gone
 	if Engine.get_physics_frames() % 120 == 0:
@@ -423,19 +425,25 @@ func _play(pawn: Pawn, voice: String, ev: String, idx: int, pos: Vector3) -> voi
 		return
 	var path := "%s%s/%s/%s.ogg" % [DIR, bank.lang, voice, (slot as Array)[0]]
 	var job := {"path": path, "pawn": weakref(pawn) if pawn else null, "voice": voice, "ev": ev, "pos": pos, "own": own,
-		"len": float((slot as Array)[1]), "env": str((slot as Array)[2]), "t": _t, "wait": float(cfg.wait), "prio": int(cfg.prio)}
+		"len": float((slot as Array)[1]), "env": str((slot as Array)[2]), "t": _t, "prio": int(cfg.prio)}
 	if _cache.has(path):
 		_start(job, _cache[path])
 	else:
 		_request(path, job)
 
 
-## Threaded load of a clip; the jobs waiting for it start when it lands (if still in time).
+## Load a clip (synchronous: a bark is ~5-10 KB of Ogg, well under a millisecond; Godot's threaded loader
+## costs megabytes of static memory the first time it is used, measured, and Switch memory is tight).
 func _request(path: String, job: Dictionary) -> void:
-	if _pending.has(path):
-		(_pending[path] as Array).append(job)
-	elif ResourceLoader.load_threaded_request(path, "AudioStream") == OK:
-		_pending[path] = [job]
+	if not ResourceLoader.exists(path):
+		return
+	var s := load(path) as AudioStream
+	if s == null:
+		return
+	stats.loaded += 1
+	_touch(path, s)
+	if job.has("ev") and not _dialogue_busy():
+		_start(job, s)
 
 
 func _nearest_listener_dist(p: Vector3) -> float:
@@ -557,23 +565,6 @@ func _face_react(e: Dictionary, pawn: Pawn) -> void:
 
 func _process(delta: float) -> void:
 	_t += delta
-	# clips that finished loading
-	for path in _pending.keys():
-		var st := ResourceLoader.load_threaded_get_status(path)
-		if st == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
-			continue
-		var jobs: Array = _pending[path]
-		_pending.erase(path)
-		if st != ResourceLoader.THREAD_LOAD_LOADED:
-			continue
-		var s := ResourceLoader.load_threaded_get(path) as AudioStream
-		if s == null:
-			continue
-		stats.loaded += 1
-		_touch(path, s)
-		for job in jobs:
-			if _t - float(job.t) <= float(job.wait) and not _dialogue_busy():
-				_start(job, s)
 	# playing barks: follow the pawn, drive the mouth, end
 	var busy := _dialogue_busy()
 	for e in _playing.duplicate():
@@ -645,8 +636,8 @@ func _preload(voice: String) -> void:
 			if slot == null:
 				continue
 			var path := "%s%s/%s/%s.ogg" % [DIR, b.lang, voice, (slot as Array)[0]]
-			if not _cache.has(path) and not _pending.has(path):
-				_request(path, {"t": -100.0, "wait": 0.0})   # (a preload: nobody waits to play it)
+			if not _cache.has(path):
+				_request(path, {})   # (a preload: nobody waits to play it)
 
 
 func _touch(path: String, s: AudioStream) -> void:
@@ -688,7 +679,7 @@ func dev_playing() -> Array:
 
 ## Dev: what is resident now.
 func resident() -> Dictionary:
-	return {"banks": _banks.keys(), "clips": _cache.size(), "pending": _pending.size(), "playing": _playing.size()}
+	return {"banks": _banks.keys(), "clips": _cache.size(), "playing": _playing.size()}
 
 
 func _log(line: String) -> void:

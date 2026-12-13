@@ -529,6 +529,26 @@ func on_pawn_damaged(pawn: Pawn, _amount: float, attacker_id: int) -> void:
 			v.hud.hit_confirmed()
 
 
+## Any machine, a pawn is being destroyed (Pawn.destroy, before it is marked dead): barks (authority only).
+## (Pawn calls this rather than Barks directly: a Pawn -> Barks reference cost ~2 MB of static memory in
+## budget -Low, presumably from the Pawn <-> Barks <-> Trooper script cycle; same for Combat, Fx, modes.)
+func on_pawn_dying(pawn: Pawn, killer_id: int) -> void:
+	Barks.on_destroyed(pawn, killer_id)
+
+
+## Barks entry points for the game code (modes, Combat, Fx go through the match: see on_pawn_dying).
+func bark(pawn: Pawn, ev: String) -> void:
+	Barks.event(pawn, ev)
+
+
+func bark_near_miss(shooter: Pawn, from: Vector3, to: Vector3, hit: Object) -> void:
+	Barks.near_miss(shooter, from, to, hit)
+
+
+func bark_remote(args: Array) -> void:
+	Barks.play_remote(args)
+
+
 func _on_pawn_destroyed(pawn: Pawn, killer_id: int) -> void:
 	if Game.is_online():
 		Net.send_death(pawn)   # (clients: the killing blow, so their corpse flies the same way)

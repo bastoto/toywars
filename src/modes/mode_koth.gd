@@ -83,7 +83,7 @@ func tick(delta: float) -> void:
 	else:
 		holder = -99
 	if holder >= 0 and holder != was:
-		Barks.event(present[holder], "zone")   # the zone changes hands: one of the new holders says so
+		m.bark(present[holder], "zone")   # the zone changes hands: one of the new holders says so
 	var c := Color(1, 1, 1, 0.15)
 	if holder == -1:
 		c = Color(1.0, 0.3, 0.3, 0.22 + 0.1 * sin(m.elapsed * 8.0))

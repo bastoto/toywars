@@ -152,7 +152,7 @@ func tick(delta: float) -> void:
 			enemy.carrier = p
 			m.feed("%s grabbed the %s flag!" % [p.name, "Green" if enemy.team == 0 else "Orange"], p.color)
 			Sfx.play_ui("flag_take")
-			Barks.event(pawn, "flag_take")
+			m.bark(pawn, "flag_take")
 		# return own dropped flag
 		if own.state == "dropped" and pos.distance_to(own.pos) < TOUCH_RADIUS:
 			_return_flag(own, p)
@@ -163,7 +163,7 @@ func tick(delta: float) -> void:
 			_return_flag(enemy, null)
 			m.feed("%s CAPTURED the flag!" % p.name, p.color)
 			Sfx.play_ui("flag_capture")
-			Barks.event(pawn, "flag_capture")
+			m.bark(pawn, "flag_capture")
 
 
 func _return_flag(f: Dictionary, by: Participant) -> void:
@@ -174,7 +174,7 @@ func _return_flag(f: Dictionary, by: Participant) -> void:
 	if by:
 		by.score += 1
 		m.feed("%s returned the flag" % by.name, by.color)
-		Barks.event(by.pawn, "flag_return")
+		m.bark(by.pawn, "flag_return")
 	Sfx.play_ui("flag_return")
 
 

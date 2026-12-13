@@ -441,7 +441,8 @@ static var deaths_seen := 0   ## dev: pawns that died here (online checks: clien
 func destroy(killer_id: int = -1) -> void:
 	if not alive:
 		return
-	Barks.on_destroyed(self, killer_id)   # (authority: death bark, the killer's kill / streak bark)
+	if Game.match_node:
+		Game.match_node.on_pawn_dying(self, killer_id)   # (barks: death, the killer's kill / streak)
 	alive = false
 	deaths_seen += 1
 	_on_destroyed()
