@@ -565,6 +565,7 @@ def mix_segment(seg, lang, state):
     if seg["bed"]:
         bed = bed_audio(seg["bed"], n / SR_SEG, int(md5(seg["id"], lang)[:6], 16))
         if bed is not None:
+            bed = np.pad(bed, (0, max(0, n - len(bed))))[:n]
             # gain envelope: head level, duck under the speech (0.25 s ramps), back up a little for the tail, fade out
             t = np.arange(n) / SR_SEG
             under, up = 10 ** (BED_UNDER_DB / 20), 10 ** (BED_HEAD_DB / 20)

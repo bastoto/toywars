@@ -172,9 +172,8 @@ MUSIC = {
         "prompt": "light talk radio background music, soft piano and pizzicato strings, friendly, gentle, unobtrusive, warm"},
     "talk_news_bed": {"kind": "bed", "station": "talk", "dur": 50, "bpm": 120, "key": "D minor",
         "prompt": "news broadcast background music, urgent synth pulses, ticking percussion, serious, steady, newsroom bed"},
-    "talk_jingle": {"kind": "jingle", "station": "talk", "dur": 10, "bpm": 110, "key": "C major",
-        "prompt": "talk radio station jingle, warm a cappella choir singing, short, friendly, bright brass sting at the end",
-        "lyrics": "[chorus]\nBattery Talk!\nTalk to us!"},
+    # (a sung "Battery Talk!" ident was tried 6 times: the words never came out clearly, so the talk station
+    #  has no jingle; its jingle slots fall back to a spoken station ID)
     "talk_theme": {"kind": "song", "station": "talk", "title": "Battery Talk Theme", "artist": "The House Band",
         "title_fr": "Générique de Piles et Paroles", "artist_fr": "L'orchestre maison", "dur": 75, "bpm": 100, "key": "C major",
         "prompt": "cheerful talk show theme, jazzy big band, walking bass, muted trumpets, playful, light, retro radio",

@@ -2441,6 +2441,110 @@
    "voice": "ad_m"
   }
  },
+ "music": {
+  "arcade_bonus": {
+   "hash": "30268e1a775e292c",
+   "kb": 742.0,
+   "sec": 98.05,
+   "src": "radio_arcade_bonus.mp3"
+  },
+  "arcade_boss": {
+   "hash": "539b79e788892e4d",
+   "kb": 755.3,
+   "sec": 97.59,
+   "src": "radio_arcade_boss.mp3"
+  },
+  "arcade_high_score": {
+   "hash": "c5d86cd54c069fb7",
+   "kb": 689.6,
+   "sec": 96.27,
+   "src": "radio_arcade_high_score.mp3"
+  },
+  "arcade_jingle": {
+   "hash": "011441a1b3fe4d05",
+   "kb": 30.4,
+   "sec": 3.76,
+   "src": "radio_arcade_jingle_v2.mp3"
+  },
+  "bed_button_eyes": {
+   "hash": "bc643eb20a2f4158",
+   "kb": 720.3,
+   "sec": 107.23,
+   "src": "radio_bed_button_eyes_v2.mp3"
+  },
+  "bed_jingle": {
+   "hash": "fb612b7870501dc3",
+   "kb": 46.6,
+   "sec": 6.13,
+   "src": "radio_bed_jingle_v1.mp3"
+  },
+  "bed_music_box_moon": {
+   "hash": "07937e239d856076",
+   "kb": 843.4,
+   "sec": 116.14,
+   "src": "radio_bed_music_box_moon.mp3"
+  },
+  "bed_windowsill_jazz": {
+   "hash": "cf701d160e3eec62",
+   "kb": 898.9,
+   "sec": 114.29,
+   "src": "radio_bed_windowsill_jazz.mp3"
+  },
+  "hits_bounce": {
+   "hash": "359d7ed251f97767",
+   "kb": 788.2,
+   "sec": 102.91,
+   "src": "radio_hits_bounce_v1.mp3"
+  },
+  "hits_jingle": {
+   "hash": "ca3698a3f6e1ead8",
+   "kb": 57.1,
+   "sec": 7.25,
+   "src": "radio_hits_jingle_v2.mp3"
+  },
+  "hits_plastic_heart": {
+   "hash": "e89c9f30fbd52588",
+   "kb": 718.2,
+   "sec": 104.04,
+   "src": "radio_hits_plastic_heart_v2.mp3"
+  },
+  "hits_wind_me_up": {
+   "hash": "dd9de3e030891aee",
+   "kb": 830.0,
+   "sec": 110.39,
+   "src": "radio_hits_wind_me_up_v2.mp3"
+  },
+  "rock_batteries": {
+   "hash": "c689b766a5f1c168",
+   "kb": 773.7,
+   "sec": 102.37,
+   "src": "radio_rock_batteries_v2.mp3"
+  },
+  "rock_glued": {
+   "hash": "41041c56c136acaa",
+   "kb": 812.8,
+   "sec": 112.05,
+   "src": "radio_rock_glued_v2.mp3"
+  },
+  "rock_jingle": {
+   "hash": "c5fc9b7843f08514",
+   "kb": 57.3,
+   "sec": 7.39,
+   "src": "radio_rock_jingle_v1.mp3"
+  },
+  "rock_under_bed": {
+   "hash": "587f7f87ca8bf252",
+   "kb": 776.6,
+   "sec": 105.74,
+   "src": "radio_rock_under_bed_v2.mp3"
+  },
+  "talk_theme": {
+   "hash": "3513328aea621f45",
+   "kb": 570.9,
+   "sec": 75.98,
+   "src": "radio_talk_theme.mp3"
+  }
+ },
  "refs": {
   "ad_f_en": {
    "asr": 1.0,
@@ -2595,6 +2699,678 @@
    "hash": "e60ef6ac398ded99",
    "p_lang": 0.998,
    "try": 0
+  }
+ },
+ "segments": {
+  "en/ad_attic": {
+   "hash": "497758270a576c44",
+   "kb": 138.3,
+   "sec": 21.64
+  },
+  "en/ad_batteries": {
+   "hash": "b092288784dec300",
+   "kb": 145.5,
+   "sec": 20.92
+  },
+  "en/ad_cereal": {
+   "hash": "2aed5b048337310c",
+   "kb": 100.7,
+   "sec": 14.16
+  },
+  "en/ad_dust": {
+   "hash": "9d067466004a3b5e",
+   "kb": 132.0,
+   "sec": 18.89
+  },
+  "en/ad_glue": {
+   "hash": "0fc760d393ba2d5a",
+   "kb": 116.6,
+   "sec": 16.61
+  },
+  "en/ad_lawyer": {
+   "hash": "5906dccc6d231a3c",
+   "kb": 97.1,
+   "sec": 15.56
+  },
+  "en/ad_polish": {
+   "hash": "2d87817f81ee9e47",
+   "kb": 130.7,
+   "sec": 19.42
+  },
+  "en/ad_spa": {
+   "hash": "2c6278327927f5e2",
+   "kb": 123.5,
+   "sec": 18.03
+  },
+  "en/arcade_id1": {
+   "hash": "2bb6e94170ca3276",
+   "kb": 53.4,
+   "sec": 7.15
+  },
+  "en/arcade_id2": {
+   "hash": "b4ee5b5f274709bc",
+   "kb": 52.1,
+   "sec": 7.06
+  },
+  "en/arcade_id3": {
+   "hash": "f0f281cde8f9df14",
+   "kb": 38.5,
+   "sec": 5.2
+  },
+  "en/arcade_intro1": {
+   "hash": "5e09ac197f76b524",
+   "kb": 41.8,
+   "sec": 5.56
+  },
+  "en/arcade_intro2": {
+   "hash": "1219b8dd6915e52b",
+   "kb": 45.0,
+   "sec": 6.08
+  },
+  "en/arcade_intro3": {
+   "hash": "3b762da544e472b2",
+   "kb": 43.4,
+   "sec": 5.82
+  },
+  "en/arcade_link1": {
+   "hash": "8105fd69f29b7c9d",
+   "kb": 65.8,
+   "sec": 8.92
+  },
+  "en/arcade_link2": {
+   "hash": "9c594f218c138db6",
+   "kb": 64.1,
+   "sec": 8.7
+  },
+  "en/arcade_link3": {
+   "hash": "cad121118e78f9ec",
+   "kb": 48.6,
+   "sec": 6.69
+  },
+  "en/arcade_link4": {
+   "hash": "167e9868b090aa82",
+   "kb": 62.2,
+   "sec": 8.45
+  },
+  "en/arcade_link5": {
+   "hash": "1998efbef77136ba",
+   "kb": 53.7,
+   "sec": 7.34
+  },
+  "en/bed_id1": {
+   "hash": "8435f2be1852513b",
+   "kb": 56.8,
+   "sec": 8.85
+  },
+  "en/bed_id2": {
+   "hash": "307c9b569186e9e8",
+   "kb": 59.9,
+   "sec": 8.78
+  },
+  "en/bed_id3": {
+   "hash": "83f9b3b6069965fe",
+   "kb": 53.4,
+   "sec": 8.0
+  },
+  "en/bed_intro1": {
+   "hash": "5808987cd8339663",
+   "kb": 46.3,
+   "sec": 6.8
+  },
+  "en/bed_intro2": {
+   "hash": "bf40a07723ae477c",
+   "kb": 43.6,
+   "sec": 6.47
+  },
+  "en/bed_intro3": {
+   "hash": "c51ae0d34b892545",
+   "kb": 40.8,
+   "sec": 5.91
+  },
+  "en/bed_link1": {
+   "hash": "30adc39f6e9bfa0d",
+   "kb": 97.9,
+   "sec": 14.55
+  },
+  "en/bed_link2": {
+   "hash": "05f8e027c316adb9",
+   "kb": 87.5,
+   "sec": 12.77
+  },
+  "en/bed_link3": {
+   "hash": "c168c3d435dcce47",
+   "kb": 63.8,
+   "sec": 9.35
+  },
+  "en/bed_link4": {
+   "hash": "6989670fa3c455f1",
+   "kb": 94.1,
+   "sec": 14.49
+  },
+  "en/bed_link5": {
+   "hash": "70035aef1d88f80e",
+   "kb": 85.6,
+   "sec": 12.77
+  },
+  "en/hits_id1": {
+   "hash": "8e3e34430450f201",
+   "kb": 65.9,
+   "sec": 9.41
+  },
+  "en/hits_id2": {
+   "hash": "e1012741e9d213ad",
+   "kb": 47.9,
+   "sec": 6.77
+  },
+  "en/hits_id3": {
+   "hash": "6149e976c48d4165",
+   "kb": 51.6,
+   "sec": 7.32
+  },
+  "en/hits_intro1": {
+   "hash": "7b26362a3cc2a694",
+   "kb": 49.9,
+   "sec": 6.96
+  },
+  "en/hits_intro2": {
+   "hash": "1d89709cd49d8f0f",
+   "kb": 71.1,
+   "sec": 10.24
+  },
+  "en/hits_intro3": {
+   "hash": "f0dfdfc07f96a7b6",
+   "kb": 52.2,
+   "sec": 7.35
+  },
+  "en/hits_link1": {
+   "hash": "df7d4e8532e0ae31",
+   "kb": 89.7,
+   "sec": 13.06
+  },
+  "en/hits_link2": {
+   "hash": "0dc910f8fc76a224",
+   "kb": 64.8,
+   "sec": 9.39
+  },
+  "en/hits_link3": {
+   "hash": "4a4c0fc3c63b78c7",
+   "kb": 77.2,
+   "sec": 11.19
+  },
+  "en/hits_link4": {
+   "hash": "de08b7c7e1ad4da0",
+   "kb": 88.3,
+   "sec": 12.88
+  },
+  "en/hits_link5": {
+   "hash": "77352aef91565c00",
+   "kb": 56.4,
+   "sec": 8.08
+  },
+  "en/rock_id1": {
+   "hash": "8145208a509aec4f",
+   "kb": 52.6,
+   "sec": 7.11
+  },
+  "en/rock_id2": {
+   "hash": "63e87f89fc217784",
+   "kb": 52.7,
+   "sec": 7.13
+  },
+  "en/rock_id3": {
+   "hash": "98676b94b2446a0c",
+   "kb": 56.9,
+   "sec": 7.7
+  },
+  "en/rock_intro1": {
+   "hash": "5d7fa351a6edf52a",
+   "kb": 60.5,
+   "sec": 8.37
+  },
+  "en/rock_intro2": {
+   "hash": "bc5dfa66b27aea46",
+   "kb": 63.0,
+   "sec": 8.86
+  },
+  "en/rock_intro3": {
+   "hash": "34c967f8d24b6e7b",
+   "kb": 56.9,
+   "sec": 7.77
+  },
+  "en/rock_link1": {
+   "hash": "73f9da7b078210c2",
+   "kb": 70.3,
+   "sec": 9.98
+  },
+  "en/rock_link2": {
+   "hash": "b1baf9b3f1a11f0e",
+   "kb": 68.1,
+   "sec": 9.56
+  },
+  "en/rock_link3": {
+   "hash": "7cc1a7bdabd5c555",
+   "kb": 75.5,
+   "sec": 9.92
+  },
+  "en/rock_link4": {
+   "hash": "e01dc53bb24cc200",
+   "kb": 69.2,
+   "sec": 9.04
+  },
+  "en/rock_link5": {
+   "hash": "ffa4dea36fa883cd",
+   "kb": 80.4,
+   "sec": 10.71
+  },
+  "en/talk_call_dog": {
+   "hash": "cd8a035344a1b9e6",
+   "kb": 124.2,
+   "sec": 18.29
+  },
+  "en/talk_call_regift": {
+   "hash": "0f83d890707e5dd3",
+   "kb": 226.0,
+   "sec": 34.16
+  },
+  "en/talk_call_sofa": {
+   "hash": "2d9deeb0752ce996",
+   "kb": 217.4,
+   "sec": 31.99
+  },
+  "en/talk_call_vacuum": {
+   "hash": "1c6028aa158db913",
+   "kb": 193.8,
+   "sec": 28.54
+  },
+  "en/talk_id1": {
+   "hash": "7f44e168c7dcf83c",
+   "kb": 66.0,
+   "sec": 9.91
+  },
+  "en/talk_id2": {
+   "hash": "35a76f376b45cb28",
+   "kb": 53.0,
+   "sec": 7.06
+  },
+  "en/talk_id3": {
+   "hash": "438192d83dea7ab2",
+   "kb": 55.3,
+   "sec": 8.05
+  },
+  "en/talk_link1": {
+   "hash": "6bb18ca37d8eb75a",
+   "kb": 84.1,
+   "sec": 12.03
+  },
+  "en/talk_link2": {
+   "hash": "94694e8c30b8cbd4",
+   "kb": 63.2,
+   "sec": 8.99
+  },
+  "en/talk_news1": {
+   "hash": "3e466d5e957baa5a",
+   "kb": 125.5,
+   "sec": 16.09
+  },
+  "en/talk_news2": {
+   "hash": "0509bcb6d87dc114",
+   "kb": 119.3,
+   "sec": 15.23
+  },
+  "en/talk_traffic1": {
+   "hash": "53723629e62e513d",
+   "kb": 111.1,
+   "sec": 14.56
+  },
+  "en/talk_traffic2": {
+   "hash": "422cbe83e590243e",
+   "kb": 91.3,
+   "sec": 11.72
+  },
+  "en/talk_weather1": {
+   "hash": "35af05e373905d76",
+   "kb": 85.6,
+   "sec": 10.78
+  },
+  "en/talk_weather2": {
+   "hash": "d7910dbbe33c274e",
+   "kb": 91.9,
+   "sec": 11.6
+  },
+  "fr/ad_attic": {
+   "hash": "0245a90abe52bef9",
+   "kb": 145.8,
+   "sec": 22.73
+  },
+  "fr/ad_batteries": {
+   "hash": "8846a223b487500b",
+   "kb": 154.3,
+   "sec": 22.06
+  },
+  "fr/ad_cereal": {
+   "hash": "efbb9ed6a179c00f",
+   "kb": 123.4,
+   "sec": 17.68
+  },
+  "fr/ad_dust": {
+   "hash": "384fb37dfa418493",
+   "kb": 120.3,
+   "sec": 17.36
+  },
+  "fr/ad_glue": {
+   "hash": "d9c54298662a7d99",
+   "kb": 117.3,
+   "sec": 16.75
+  },
+  "fr/ad_lawyer": {
+   "hash": "c4610695738b573b",
+   "kb": 115.8,
+   "sec": 18.04
+  },
+  "fr/ad_polish": {
+   "hash": "2e85991520d0a886",
+   "kb": 143.4,
+   "sec": 21.6
+  },
+  "fr/ad_spa": {
+   "hash": "a905e3e9f5e06381",
+   "kb": 129.1,
+   "sec": 18.82
+  },
+  "fr/arcade_id1": {
+   "hash": "39eb2eb364a4f21d",
+   "kb": 51.6,
+   "sec": 7.01
+  },
+  "fr/arcade_id2": {
+   "hash": "8410719ab98f7a38",
+   "kb": 51.1,
+   "sec": 6.91
+  },
+  "fr/arcade_id3": {
+   "hash": "855741bb461d54a6",
+   "kb": 40.5,
+   "sec": 5.41
+  },
+  "fr/arcade_intro1": {
+   "hash": "fa0f5ea33cc50da7",
+   "kb": 43.6,
+   "sec": 5.87
+  },
+  "fr/arcade_intro2": {
+   "hash": "8807349b5f9ea2ff",
+   "kb": 52.7,
+   "sec": 7.24
+  },
+  "fr/arcade_intro3": {
+   "hash": "4667429d6966ce9e",
+   "kb": 42.8,
+   "sec": 5.78
+  },
+  "fr/arcade_link1": {
+   "hash": "83703cbab3827613",
+   "kb": 69.7,
+   "sec": 9.57
+  },
+  "fr/arcade_link2": {
+   "hash": "8aec5318d3e419bf",
+   "kb": 67.5,
+   "sec": 9.17
+  },
+  "fr/arcade_link3": {
+   "hash": "f4117427e17a16da",
+   "kb": 52.0,
+   "sec": 7.13
+  },
+  "fr/arcade_link4": {
+   "hash": "725fbaea85769f91",
+   "kb": 66.7,
+   "sec": 9.12
+  },
+  "fr/arcade_link5": {
+   "hash": "647a782e62b14ab3",
+   "kb": 55.6,
+   "sec": 7.48
+  },
+  "fr/bed_id1": {
+   "hash": "fec1666e56ea129a",
+   "kb": 51.1,
+   "sec": 7.71
+  },
+  "fr/bed_id2": {
+   "hash": "d30de99fe3d3b7e2",
+   "kb": 62.7,
+   "sec": 9.41
+  },
+  "fr/bed_id3": {
+   "hash": "e65c35d4b739f70c",
+   "kb": 49.9,
+   "sec": 7.66
+  },
+  "fr/bed_intro1": {
+   "hash": "e3d49adb7a3a05c2",
+   "kb": 47.6,
+   "sec": 7.04
+  },
+  "fr/bed_intro2": {
+   "hash": "59cd1b504bd5087c",
+   "kb": 48.4,
+   "sec": 7.16
+  },
+  "fr/bed_intro3": {
+   "hash": "7289812feb1a9f07",
+   "kb": 43.7,
+   "sec": 6.62
+  },
+  "fr/bed_link1": {
+   "hash": "82ff3e556646e2ef",
+   "kb": 111.5,
+   "sec": 16.96
+  },
+  "fr/bed_link2": {
+   "hash": "d7d2ce252f8d2f3b",
+   "kb": 89.2,
+   "sec": 13.42
+  },
+  "fr/bed_link3": {
+   "hash": "e4a917e6e2366744",
+   "kb": 74.5,
+   "sec": 11.34
+  },
+  "fr/bed_link4": {
+   "hash": "a306b2db2e6abe3f",
+   "kb": 93.4,
+   "sec": 14.58
+  },
+  "fr/bed_link5": {
+   "hash": "0d13a8f7ac19af1b",
+   "kb": 98.0,
+   "sec": 14.82
+  },
+  "fr/hits_id1": {
+   "hash": "e7352bb6b719567d",
+   "kb": 66.1,
+   "sec": 9.32
+  },
+  "fr/hits_id2": {
+   "hash": "3afb16f70537a2ac",
+   "kb": 49.6,
+   "sec": 7.01
+  },
+  "fr/hits_id3": {
+   "hash": "24a8194a3333d26d",
+   "kb": 54.4,
+   "sec": 7.59
+  },
+  "fr/hits_intro1": {
+   "hash": "17452e30ba9a9d33",
+   "kb": 53.4,
+   "sec": 7.45
+  },
+  "fr/hits_intro2": {
+   "hash": "87fb02f75e568570",
+   "kb": 68.1,
+   "sec": 9.77
+  },
+  "fr/hits_intro3": {
+   "hash": "c2ee1ded9bcf9f52",
+   "kb": 55.1,
+   "sec": 7.86
+  },
+  "fr/hits_link1": {
+   "hash": "4b2765c7c29361c2",
+   "kb": 96.9,
+   "sec": 14.23
+  },
+  "fr/hits_link2": {
+   "hash": "49c0cb99b2034f38",
+   "kb": 57.2,
+   "sec": 8.12
+  },
+  "fr/hits_link3": {
+   "hash": "a2dd585ad36b7874",
+   "kb": 71.9,
+   "sec": 10.29
+  },
+  "fr/hits_link4": {
+   "hash": "24ea4dcfa8cf40b2",
+   "kb": 88.4,
+   "sec": 12.77
+  },
+  "fr/hits_link5": {
+   "hash": "55d860179bf51963",
+   "kb": 58.6,
+   "sec": 8.19
+  },
+  "fr/rock_id1": {
+   "hash": "9515d309ee9e9fa6",
+   "kb": 56.7,
+   "sec": 7.75
+  },
+  "fr/rock_id2": {
+   "hash": "a68e3c056b7c11f0",
+   "kb": 61.5,
+   "sec": 8.4
+  },
+  "fr/rock_id3": {
+   "hash": "2e77687b4af8232a",
+   "kb": 59.2,
+   "sec": 8.1
+  },
+  "fr/rock_intro1": {
+   "hash": "14b748cc098f02bb",
+   "kb": 71.1,
+   "sec": 9.72
+  },
+  "fr/rock_intro2": {
+   "hash": "1ad7263a4398db86",
+   "kb": 65.3,
+   "sec": 8.97
+  },
+  "fr/rock_intro3": {
+   "hash": "5d844756493a2d47",
+   "kb": 65.3,
+   "sec": 9.25
+  },
+  "fr/rock_link1": {
+   "hash": "e88626fea0c94ea3",
+   "kb": 72.6,
+   "sec": 10.35
+  },
+  "fr/rock_link2": {
+   "hash": "9de7070f8a95f603",
+   "kb": 76.7,
+   "sec": 10.38
+  },
+  "fr/rock_link3": {
+   "hash": "d96b56ede1ccbf34",
+   "kb": 88.3,
+   "sec": 11.97
+  },
+  "fr/rock_link4": {
+   "hash": "107ec67afd40a6c3",
+   "kb": 76.2,
+   "sec": 10.36
+  },
+  "fr/rock_link5": {
+   "hash": "e58ba0136859c7ad",
+   "kb": 84.6,
+   "sec": 11.62
+  },
+  "fr/talk_call_dog": {
+   "hash": "9a04017d4e01c98a",
+   "kb": 141.8,
+   "sec": 20.91
+  },
+  "fr/talk_call_regift": {
+   "hash": "7bd4ac67a8d72da7",
+   "kb": 208.2,
+   "sec": 30.71
+  },
+  "fr/talk_call_sofa": {
+   "hash": "101fd073a3e0ad2c",
+   "kb": 244.7,
+   "sec": 36.58
+  },
+  "fr/talk_call_vacuum": {
+   "hash": "7c8251de880bcc90",
+   "kb": 209.1,
+   "sec": 31.11
+  },
+  "fr/talk_id1": {
+   "hash": "8d4543b8ee1ca8f3",
+   "kb": 59.1,
+   "sec": 8.69
+  },
+  "fr/talk_id2": {
+   "hash": "66b2076b444430a5",
+   "kb": 55.9,
+   "sec": 7.5
+  },
+  "fr/talk_id3": {
+   "hash": "2c2473db8f1c049a",
+   "kb": 56.4,
+   "sec": 8.79
+  },
+  "fr/talk_link1": {
+   "hash": "01c33d064207258f",
+   "kb": 86.0,
+   "sec": 12.55
+  },
+  "fr/talk_link2": {
+   "hash": "67ba70022a174b02",
+   "kb": 69.8,
+   "sec": 9.95
+  },
+  "fr/talk_news1": {
+   "hash": "c2561200986062af",
+   "kb": 152.8,
+   "sec": 20.11
+  },
+  "fr/talk_news2": {
+   "hash": "2b421547a2bec29f",
+   "kb": 134.2,
+   "sec": 17.24
+  },
+  "fr/talk_traffic1": {
+   "hash": "f9119fefa79ec16b",
+   "kb": 114.3,
+   "sec": 15.5
+  },
+  "fr/talk_traffic2": {
+   "hash": "b02e1a781e213bed",
+   "kb": 102.3,
+   "sec": 13.46
+  },
+  "fr/talk_weather1": {
+   "hash": "4f9b0b9dacb8a2f8",
+   "kb": 116.0,
+   "sec": 15.11
+  },
+  "fr/talk_weather2": {
+   "hash": "c6ee31e4e4c943b0",
+   "kb": 109.0,
+   "sec": 14.31
   }
  }
 }
