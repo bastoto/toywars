@@ -83,7 +83,7 @@
     ["neutral", "No autographs, sweetie.", "Pas d'autographe, mon chou."],
     ["loud", "Ha ha ha! Mwah!", "Ha ha ha ! Mwah !", "nv"]],
    "streak": [
-    ["loud", "Encore! Encore!", "Bis ! Bis !"],
+    ["loud", "Encore! Encore!", "Une autre ! Une autre !"],
     ["loud", "Standing ovation, please!", "Tout le monde debout ! Une ovation !"],
     ["neutral", "Is it hot in here, or is it just me?", "Il fait chaud ici, ou c'est moi ?"]],
    "hit": [
@@ -651,7 +651,7 @@
     ["loud", "Hey, I'm only paint and plastic!", "Hé, je ne suis que de la peinture et du plastique !"]],
    "low_health": [
     ["loud", "I'm losing altitude!", "Je perds de l'altitude !"],
-    ["soft", "My propeller's sputtering...", "Mon hélice tousse..."],
+    ["soft", "My propeller's sputtering...", "Mon hélice crachote..."],
     ["loud", "Mayday! Mayday!", "Mayday ! Mayday !"]],
    "death": [
     ["loud", "Going down! Going down!", "Je tombe ! Je tombe !"],

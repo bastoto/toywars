@@ -56,7 +56,7 @@ const EVENTS := {
 	"lose": {"prio": 100, "cd": 0.0, "p": 1.0, "less": true, "wait": 1.5},
 }
 ## Short, frequent sounds of the own pawn's voice: preloaded when the player takes the pawn.
-const PRELOAD := ["attack", "hit", "jump", "land", "kill"]
+const PRELOAD := ["attack", "jump", "land"]
 ## The ability that the "special" shout goes with: a cooldown property that jumps up when it fires
 ## (read with get(): a missing property falls back to the input edge below).
 const SPECIAL_CD := {
@@ -72,7 +72,7 @@ const OTHER_GAP := 0.35        ## s between two other-pawn barks (unless prio >=
 const RATE_MAX := 6            ## authority: barks started per RATE_WINDOW across the match (prio < 80)
 const RATE_WINDOW := 2.0
 const HISTORY := 3             ## variants not repeated (per voice and event)
-const CACHE_MAX := 40          ## loaded clips kept (LRU)
+const CACHE_MAX := 8           ## loaded clips kept (LRU): ~20 KB of static memory each once loaded (Switch budget is tight)
 const COLD_AFTER := 8.0        ## s a voice stays loaded once nobody near uses it
 const HEAR_DIST := 95.0        ## beyond this from every listener another pawn's bark is not played (or loaded)
 const IDLE_AFTER := 14.0       ## s standing still before the first idle quip (x2 with chatter Less)

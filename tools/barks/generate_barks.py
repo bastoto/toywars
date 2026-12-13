@@ -189,9 +189,9 @@ def qa(models, it, lang, wav, sr):
         return qa_nv(it, lang, wav, sr)
     w, res, score = gen.qa(models, it, lang, wav, sr)
     limit = IDLE_MAX_SEC if it["event"] == "idle" else MAX_SEC
-    if res["dur"] > limit and "duration" not in res["faults"]:
-        res["faults"].append("duration")
-        score -= 0.5
+    if res["dur"] > limit:
+        res["long"] = True      # noted, not a fault: slow characters (Bramble, Hush) are slow on purpose;
+        score -= 0.1            # a retry is only preferred when it is otherwise as good
     if lang != "en" and res["dur"] >= 1.0:
         p, top = lang_prob(models, w, sr, lang)
         res["p_lang"] = round(p, 3)
@@ -339,13 +339,21 @@ def manifests(items, state, langs):
     """assets/barks/<lang>/<voice>.json: {"v": 1, "events": {event: [[key, seconds, envelope], ...]}} in
     lines.json order, shipped clips only. The game picks a variant by its index in that list."""
     clips = state.get("clips", {})
+    index = {}
+    for it in items:     # variants per voice and event, the same for every language (lines.json order)
+        ev = index.setdefault(it["voice"], {})
+        ev[it["event"]] = ev.get(it["event"], 0) + 1
+    os.makedirs(OUT, exist_ok=True)
+    with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as f:
+        json.dump(index, f, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
     for lang in langs:
         by_voice = {}
         for it in items:
             c = clips.get("%s/%s/%s" % (lang, it["voice"], it["key"]), {})
-            if c.get("status") not in ("ok", "flagged") or not os.path.exists(clip_path(lang, it)):
-                continue
             ev = by_voice.setdefault(it["voice"], {}).setdefault(it["event"], [])
+            if c.get("status") not in ("ok", "flagged") or not os.path.exists(clip_path(lang, it)):
+                ev.append(None)      # keeps the slots aligned across languages; the game skips to the next one
+                continue
             ev.append([it["key"], c.get("sec", 0.0), c.get("env", "")])
         for voice, evs in by_voice.items():
             p = os.path.join(OUT, lang, voice + ".json")
@@ -378,6 +386,13 @@ def report(items, state, langs):
     cleanup(items, state, langs)
     manifests(items, state, langs)
     clips = state.get("clips", {})
+    text = {"%s/%s/%s" % (lang, it["voice"], it["key"]): it["say_" + lang] for it in items for lang in ("en", "fr")}
+    for ck, c in clips.items():   # re-judge: an early run counted "longer than MAX_SEC" as a duration fault
+        if c.get("status") == "flagged" and c.get("faults") == ["duration"] and not c.get("nv") and ck in text:
+            n = len(re.sub(r"[^\w]", "", text[ck]))
+            if c.get("dur", 99) <= n / 6.0 + 2.5:
+                c["status"], c["faults"], c["long"] = "ok", [], True
+                c.pop("heard", None)
     out = {}
     for lang in langs:
         st = [clips.get("%s/%s/%s" % (lang, it["voice"], it["key"]), {}) for it in items]

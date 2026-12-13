@@ -38,6 +38,9 @@ func run(d: Node) -> void:
 		for kind in kinds + ["trooper"]:
 			var pawn: Pawn = null
 			if kind == "trooper":
+				if p.pawn and p.pawn.is_toy:
+					m.eject(p.pawn)
+					await dev.frames(2)
 				pawn = p.trooper
 			else:
 				pawn = _toy(m, kind)
@@ -144,7 +147,12 @@ func run(d: Node) -> void:
 	var m2 := Performance.get_monitor(Performance.MEMORY_STATIC)
 	res = b.resident()
 	dev.log_line("BARKS resident after %.0f s unused: %s, static %+.0f KB vs before loading" % [Barks.COLD_AFTER + 2.5, res, (m2 - m0) / 1024.0])
-	if "corkbeard" in (res.banks as Array) or int(res.clips) > 12:
+	var left := 0
+	for k in b._cache:
+		if String(k).contains("/corkbeard/"):
+			left += 1
+	dev.log_line("BARKS corkbeard clips still cached: %d" % left)
+	if "corkbeard" in (res.banks as Array) or left > 0:
 		_fail("an unused voice was not freed")
 	# --- story dialogue wins: a dialogue box talking blocks barks ---
 	var gs := GDScript.new()
