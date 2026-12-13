@@ -15,7 +15,8 @@ const TAB_KEYS := {
 		"brightness", "gamma", "fov", "ui_scale", "show_fps"],
 	"Graphics": ["gfx_preset", "quality", "shadow_quality", "shadow_atlas_size", "sdfgi", "ssao", "ssil", "volumetric_fog", "glow", "decals",
 		"particle_density", "msaa", "post_aa", "anisotropic", "gpu_index", "gpu_name", "rendering_driver", "rendering_method"],
-	"Audio": ["master_volume", "music_volume", "sfx_volume", "voice_volume", "ambience_volume", "radio_volume", "radio_auto", "output_device", "mute_unfocused"],
+	"Audio": ["master_volume", "music_volume", "sfx_volume", "voice_volume", "chatter", "ambience_volume", "radio_volume", "radio_auto",
+		"output_device", "mute_unfocused"],
 	"Controls": ["mouse_sensitivity", "pad_look_speed", "invert_y", "deadzone", "vibration", "sprint_toggle", "default_fps",
 		"pad_prompts", "bindings"],
 	"Gameplay": ["player_name", "crosshair_style", "crosshair_color", "crosshair_size", "hud_scale", "kill_feed", "hit_markers", "button_hints"],
@@ -500,7 +501,8 @@ func _tab_audio() -> void:
 	_slider("master_volume", "Master volume", 0.0, 1.0, 0.05, "Volume of everything.", _pct)
 	_slider("music_volume", "Music", 0.0, 1.0, 0.05, "Menu and battle music.", _pct)
 	_slider("sfx_volume", "Sound effects", 0.0, 1.0, 0.05, "Weapons, engines, explosions, footsteps and menu clicks.", _pct)
-	_slider("voice_volume", "Voices", 0.0, 1.0, 0.05, "Story dialogue and the announcer (\"Fight!\", \"You win!\").", _pct)
+	_slider("voice_volume", "Voices", 0.0, 1.0, 0.05, "Story dialogue, the characters' chatter and the announcer (\"Fight!\", \"You win!\").", _pct)
+	_sel("chatter", "Character chatter", ["Full", "Less", "Off"], [0, 1, 2], "What the toys and soldiers say while you play: kills, hits, idle jokes... Less keeps the big moments only.")
 	_slider("ambience_volume", "Ambience", 0.0, 1.0, 0.05, "Room sounds: birds outside, ticking clocks, humming fridges, crackling fires.", _pct)
 	_slider("radio_volume", "Radio", 0.0, 1.0, 0.05, "The car radio in vehicles (RC truck, plane, tank): five stations of toy-world music, DJs and ads.", _pct)
 	_toggle("radio_auto", "Radio in vehicles", "Whether the radio is playing when you get into a vehicle. While driving, turn it on or off and change station with the radio buttons (Controls: T, comma / period or the mouse wheel; gamepad D-pad).")

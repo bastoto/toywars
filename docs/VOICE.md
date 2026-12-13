@@ -199,3 +199,5 @@ Full run, 2026-12-12 (local GPU, Qwen3-TTS 1.7B Base + faster-whisper large-v3):
   memory, +14 KB left after. Decoding is streamed by Godot's Ogg
   player, so there is no per-clip PCM buffer.
 - Reference takes (`tools/voice/refs/`, 9.4 MB of FLAC) are tools only, excluded from the export.
+
+In-match character barks (kills, hits, idle quips...) use the same voices and pipeline: docs/BARKS.md.

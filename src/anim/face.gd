@@ -30,6 +30,7 @@ var tired := 0.0            ## 0..1 low health
 var talk := 0.0             ## 0..1 mouth open (shout)
 var dazed := 0.0            ## 0..1 knocked out: droopy lids, pupils circling in opposite directions
 var mood := 0.0             ## -1 sad/defeated .. +1 happy/cheering (brows, lids, mouth)
+var voice := 0.0            ## 0..1 mouth driven by a spoken bark (src/core/barks.gd sets it from Pawn.speaking_level())
 
 var _rest := {}             ## node -> Transform3D
 var _blink_t := -1.0
@@ -137,7 +138,7 @@ func update(dt: float, look: Variant = null) -> void:
 		n.position = r.origin + Vector3(0, (_surprise + hurt * 0.6 - focus * 0.3 + dazed * 0.5 + mood * 0.5) * brow_lift + (0.0 if awake else -brow_lift * 0.5), 0)
 	if mouth:
 		var r: Transform3D = _rest[mouth]
-		var open_m := clampf(talk + hurt * 0.7 + _surprise * 0.5 + dazed * 0.35 + maxf(mood, 0.0) * 0.45, 0.0, 1.0)
+		var open_m := clampf(talk + voice + hurt * 0.7 + _surprise * 0.5 + dazed * 0.35 + maxf(mood, 0.0) * 0.45, 0.0, 1.0)
 		mouth.transform = r
 		mouth.scale = r.basis.get_scale() * Vector3(1.0 - open_m * 0.25, 1.0 + open_m * 2.2, 1.0)
 

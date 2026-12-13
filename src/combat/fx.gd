@@ -76,6 +76,7 @@ static func play(kind: String, args: Array) -> void:
 		"muzzle": muzzle(args[0], args[1], args[2], false)
 		"burst": burst(args[0], args[1], args[2], false)
 		"prop_break": Game.match_node.client_break_prop(int(args[0]))
+		"bark": Game.match_node.bark_remote(args)
 
 
 static func tracer(from: Vector3, to: Vector3, replicate := true, color := Color(1.0, 0.92, 0.45, 0.85), width := 0.06) -> void:

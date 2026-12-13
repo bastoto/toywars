@@ -1,0 +1,37 @@
+{
+ "_doc": "Extra designed voices for barks only (tools/barks/generate_barks.py), same format as tools/voice/cast.json: VoiceDesign from 'design' (+ the delivery's 'how'), one take per delivery in English ('ref') and one in French ('ref_fr', designed with cast.json's accent.fr so the French actor is a native speaker). No real person is recorded or cloned. Reference takes go to tools/voice/refs/<voice>_<delivery>[_fr].flac like the story cast.",
+ "voices": {
+  "corporal": {
+   "who": "A match soldier: the Corporal, a big gung-ho green plastic trooper. Hearty, loud, over-confident and a bit dim, laughs a lot, secretly scared of the dark.",
+   "design": "A big, hearty, enthusiastic young man's voice, loud and booming, gung-ho and a bit dim, cheerful and over-confident, a cartoon army corporal with a big warm laugh.",
+   "ref": {
+    "neutral": "Corporal reporting! Boots on, helmet on, smile on. So, what are we knocking over today?",
+    "loud": "Charge! Ha ha! Nobody out-charges the corporal! Come on, charge again!",
+    "soft": "Hey... between you and me, I'm a little scared of the dark. Don't tell the sarge."
+   },
+   "ref_fr": {
+    "neutral": "Caporal au rapport ! Bottes enfilées, casque vissé, sourire en place. Alors, on renverse quoi, aujourd'hui ?",
+    "loud": "À l'attaque ! Ha ha ! Personne ne charge mieux que le caporal ! Allez, on recharge !",
+    "soft": "Hé... entre nous, j'ai un peu peur du noir. Le dis pas au sergent."
+   },
+   "seed": 3101,
+   "speed": 1.0
+  },
+  "rookie": {
+   "who": "A match soldier: the Rookie, a young green plastic trooper fresh out of the box. Plucky but nervous, has read the whole manual twice, talks fast when scared, very proud of every small win.",
+   "design": "A young woman's voice, quick and bright, a plucky but nervous rookie soldier, a little high and breathless, talks fast when scared, determined and funny, a cartoon army private in an animated film.",
+   "ref": {
+    "neutral": "Private, reporting! I read the whole manual. Twice. I'm ready. I think I'm ready.",
+    "loud": "I did it! Did you see? I actually did it! Woo hoo! Somebody write that down!",
+    "soft": "Okay. Okay. Breathe. You've got this. You've totally got this."
+   },
+   "ref_fr": {
+    "neutral": "Soldate au rapport ! J'ai lu tout le manuel. Deux fois. Je suis prête. Je crois que je suis prête.",
+    "loud": "Je l'ai fait ! T'as vu ? Je l'ai vraiment fait ! Youhou ! Quelqu'un peut le noter ?",
+    "soft": "Bon. Bon. Respire. Tu peux le faire. Tu peux carrément le faire."
+   },
+   "seed": 3202,
+   "speed": 1.0
+  }
+ }
+}

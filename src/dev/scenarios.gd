@@ -6568,9 +6568,10 @@ func sc_ixdark(dev: Node) -> void:
 ## compiled script that real play never loads), so story classes are only reached through load().
 func sc_story_budget(dev: Node) -> void:
 	_bench_seed(dev)
-	# story Low: work at <= 173 MB (warn above), fail above 175 (docs/STORY.md §15)
-	var limit := float(dev.args.get("limit", "175"))
-	var target := float(dev.args.get("target", "173"))
+	# story Low: work at <= 178 MB (warn above), fail above 180 (docs/STORY.md §15; was 173 / 175 before
+	# the radio and barks merges, 2026-12-13, same +5 MB as the Low match profiles in mem_budget.gd)
+	var limit := float(dev.args.get("limit", "180"))
+	var target := float(dev.args.get("target", "178"))
 	var chapters := str(dev.args.get("chapters", "1+2+3+4+5+6+7")).split("+")
 	var worst := 0.0
 	var data: Variant = load("res://src/story/story_data.gd")
@@ -6785,6 +6786,14 @@ func sc_voice_lines(dev: Node) -> void:
 	box.queue_free()
 	TranslationServer.set_locale(prev_locale)
 	dev.log_line("VOICE CHECK %s" % ("OK" if ok else "FAILED"))
+
+
+## Character barks (docs/BARKS.md): every kind and event in both languages, cooldowns, banks, dialogue wins.
+##   shot.ps1 -Scenario barks -Headless -Timeout 600
+func sc_barks(dev: Node) -> void:
+	var n: Node = load("res://src/dev/barks_scenarios.gd").new()
+	add_child(n)
+	await n.run(dev)
 
 
 # --- physics lane (docs/PHYSICS.md): collider audit + prop stress test, one batched headless run ---

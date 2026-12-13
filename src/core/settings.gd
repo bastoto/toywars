@@ -74,6 +74,7 @@ var rendering_driver := ""           ## "" default (Vulkan) | "vulkan" | "d3d12"
 var rendering_method := ""           ## "" project default (Forward+) | "forward_plus" | "mobile" (restart)
 # --- audio ---
 var voice_volume := 0.9
+var chatter := 0                     ## character barks (src/core/barks.gd): 0 full, 1 less, 2 off
 var ambience_volume := 0.8           ## room ambience: birds, clocks, appliances (Ambience bus)
 var radio_volume := 0.7              ## in-vehicle radio (Radio bus, docs/RADIO.md)
 var radio_auto := true               ## the radio is on when you get into a vehicle (toggle it in the vehicle)
@@ -119,7 +120,7 @@ const KEYS := {
 	"ssil": "graphics", "volumetric_fog": "graphics", "glow": "graphics", "decals": "graphics", "particle_density": "graphics",
 	"msaa": "graphics", "post_aa": "graphics", "anisotropic": "graphics", "gpu_index": "graphics", "gpu_name": "graphics",
 	"rendering_driver": "graphics", "rendering_method": "graphics",
-	"master_volume": "audio", "music_volume": "audio", "sfx_volume": "audio", "voice_volume": "audio", "ambience_volume": "audio",
+	"master_volume": "audio", "music_volume": "audio", "sfx_volume": "audio", "voice_volume": "audio", "chatter": "audio", "ambience_volume": "audio",
 	"radio_volume": "audio", "radio_auto": "audio", "radio_station": "audio", "output_device": "audio", "mute_unfocused": "audio",
 	"mouse_sensitivity": "controls", "pad_look_speed": "controls", "invert_y": "controls", "deadzone": "controls",
 	"vibration": "controls", "sprint_toggle": "controls", "default_fps": "controls", "pad_prompts": "controls", "bindings": "controls",
@@ -401,7 +402,7 @@ func apply_live(key: String) -> void:
 			apply_framerate()
 		"colorblind":
 			apply_teams()
-		"window_mode", "monitor", "resolution", "player_name", "bindings", "radio_auto", "radio_station":
+		"window_mode", "monitor", "resolution", "player_name", "bindings", "radio_auto", "radio_station", "chatter":
 			pass
 		"":
 			apply_audio()

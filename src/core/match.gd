@@ -75,6 +75,9 @@ func _ready() -> void:
 	for pp in info.get("props", []):
 		props_by_id[(pp as PhysicsProp).prop_id] = pp
 	_create_views_root()
+	var barks := Barks.new()   # character barks (docs/BARKS.md): every machine plays, the authority decides
+	barks.name = "Barks"
+	add_child(barks)
 	Game.music.match_started(self)
 	if str(config.get("mode", "")) != "story":
 		get_tree().create_timer(0.6).timeout.connect(func() -> void:
@@ -553,11 +556,14 @@ func possess(p: Participant, trooper: Pawn, toy: Pawn) -> void:
 	p.stats["takeovers"] = int(p.stats.get("takeovers", 0)) + 1
 	Fx.burst(toy.global_position + Vector3.UP * 1.5, p.color, 1.2)
 	Sfx.play_at("possess", toy.global_position)
+	Barks.event(toy, "possess")
 
 
 func eject(toy: Pawn, violent := false) -> void:
 	var trooper := toy.occupant
 	var p := toy.participant
+	if not violent and toy.alive:
+		Barks.event(toy, "leave")
 	toy.occupant = null
 	toy.set_participant(null)
 	if trooper == null or not is_instance_valid(trooper):
@@ -615,6 +621,26 @@ func on_pawn_damaged(pawn: Pawn, _amount: float, attacker_id: int) -> void:
 		var v := view_of(a)
 		if v:
 			v.hud.hit_confirmed()
+
+
+## Any machine, a pawn is being destroyed (Pawn.destroy, before it is marked dead): barks (authority only).
+## (Pawn calls this rather than Barks directly: a Pawn -> Barks reference cost ~2 MB of static memory in
+## budget -Low, presumably from the Pawn <-> Barks <-> Trooper script cycle; same for Combat, Fx, modes.)
+func on_pawn_dying(pawn: Pawn, killer_id: int) -> void:
+	Barks.on_destroyed(pawn, killer_id)
+
+
+## Barks entry points for the game code (modes, Combat, Fx go through the match: see on_pawn_dying).
+func bark(pawn: Pawn, ev: String) -> void:
+	Barks.event(pawn, ev)
+
+
+func bark_near_miss(shooter: Pawn, from: Vector3, to: Vector3, hit: Object) -> void:
+	Barks.near_miss(shooter, from, to, hit)
+
+
+func bark_remote(args: Array) -> void:
+	Barks.play_remote(args)
 
 
 func _on_pawn_destroyed(pawn: Pawn, killer_id: int) -> void:
@@ -718,6 +744,7 @@ func end_match() -> void:
 		return
 	over = true
 	_end_timer = 9.0
+	_bark_outcome()
 	var txt := mode.winner_text()
 	match_ended.emit(txt)
 	_set_humans_enabled(false)
@@ -725,6 +752,20 @@ func end_match() -> void:
 		_announce_end.rpc()
 	else:
 		_announce_end()
+
+
+## Authority: every controlled pawn says its win / lose line (Barks limits what each machine hears:
+## the local player's own pawn first, then the loudest others).
+func _bark_outcome() -> void:
+	var lead := mode.leading_team() if mode.team_based else -1
+	var best: Participant = null
+	for o in participants:
+		if best == null or o.score > best.score:
+			best = o
+	for o in participants:
+		if o.pawn and is_instance_valid(o.pawn) and o.pawn.alive:
+			var won := o.team == lead if mode.team_based else o == best
+			Barks.event(o.pawn, "win" if won else "lose")
 
 
 ## Victory/defeat jingle + voice for the local players (runs on every machine).
