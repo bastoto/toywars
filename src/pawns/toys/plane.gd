@@ -47,6 +47,7 @@ func _init() -> void:
 	engine_sound = "engine_prop"
 	engine_top_speed = 40
 	kind = "plane"
+	has_radio = true
 	display_name = "Prop Plane"
 	max_health = 160.0
 	anim_size = 7.0

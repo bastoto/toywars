@@ -8,6 +8,8 @@ extends Pawn
 ## Looping engine sound (sfx name) and the speed that maps to full pitch.
 @export var engine_sound := ""
 @export var engine_top_speed := 25.0
+## Vehicles (RC truck, plane, tank) have a car radio: Game.radio plays while a local player drives (docs/RADIO.md).
+@export var has_radio := false
 
 var _engine: AudioStreamPlayer3D
 

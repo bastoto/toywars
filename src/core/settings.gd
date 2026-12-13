@@ -75,6 +75,9 @@ var rendering_method := ""           ## "" project default (Forward+) | "forward
 # --- audio ---
 var voice_volume := 0.9
 var ambience_volume := 0.8           ## room ambience: birds, clocks, appliances (Ambience bus)
+var radio_volume := 0.7              ## in-vehicle radio (Radio bus, docs/RADIO.md)
+var radio_auto := true               ## the radio is on when you get into a vehicle (toggle it in the vehicle)
+var radio_station := 0               ## last station listened to (0-based; remembered between vehicles and sessions)
 var output_device := "Default"
 var mute_unfocused := true
 # --- controls ---
@@ -117,7 +120,7 @@ const KEYS := {
 	"msaa": "graphics", "post_aa": "graphics", "anisotropic": "graphics", "gpu_index": "graphics", "gpu_name": "graphics",
 	"rendering_driver": "graphics", "rendering_method": "graphics",
 	"master_volume": "audio", "music_volume": "audio", "sfx_volume": "audio", "voice_volume": "audio", "ambience_volume": "audio",
-	"output_device": "audio", "mute_unfocused": "audio",
+	"radio_volume": "audio", "radio_auto": "audio", "radio_station": "audio", "output_device": "audio", "mute_unfocused": "audio",
 	"mouse_sensitivity": "controls", "pad_look_speed": "controls", "invert_y": "controls", "deadzone": "controls",
 	"vibration": "controls", "sprint_toggle": "controls", "default_fps": "controls", "pad_prompts": "controls", "bindings": "controls",
 	"player_name": "gameplay", "crosshair_style": "gameplay", "crosshair_color": "gameplay", "crosshair_size": "gameplay",
@@ -388,7 +391,7 @@ func is_mobile_renderer() -> bool:
 ## Apply one changed option immediately (live preview). Window options wait for apply_window().
 func apply_live(key: String) -> void:
 	match key:
-		"master_volume", "music_volume", "sfx_volume", "voice_volume", "ambience_volume", "output_device", "mute_unfocused":
+		"master_volume", "music_volume", "sfx_volume", "voice_volume", "ambience_volume", "radio_volume", "output_device", "mute_unfocused":
 			apply_audio()
 		"language":
 			apply_locale()
@@ -398,7 +401,7 @@ func apply_live(key: String) -> void:
 			apply_framerate()
 		"colorblind":
 			apply_teams()
-		"window_mode", "monitor", "resolution", "player_name", "bindings":
+		"window_mode", "monitor", "resolution", "player_name", "bindings", "radio_auto", "radio_station":
 			pass
 		"":
 			apply_audio()
@@ -646,6 +649,7 @@ func apply_audio() -> void:
 	_set_bus("SFX", sfx_volume)
 	_set_bus("Voice", voice_volume)
 	_set_bus(Ambience.BUS, ambience_volume)
+	_set_bus("Radio", radio_volume)
 	if DisplayServer.get_name() != "headless" and not test_mode:
 		var want := output_device if output_device in AudioServer.get_output_device_list() else "Default"
 		if AudioServer.output_device != want:
@@ -676,12 +680,13 @@ func _ensure_pad_ui_actions() -> void:
 
 
 func _ensure_voice_bus() -> void:
-	if AudioServer.get_bus_index("Voice") >= 0:
-		return
-	AudioServer.add_bus()
-	var i := AudioServer.bus_count - 1
-	AudioServer.set_bus_name(i, "Voice")
-	AudioServer.set_bus_send(i, "Master")
+	for bus in ["Voice", "Radio"]:   # Radio: the in-vehicle radio (src/core/radio.gd), its own volume slider
+		if AudioServer.get_bus_index(bus) >= 0:
+			continue
+		AudioServer.add_bus()
+		var i := AudioServer.bus_count - 1
+		AudioServer.set_bus_name(i, bus)
+		AudioServer.set_bus_send(i, "Master")
 
 
 func _notification(what: int) -> void:

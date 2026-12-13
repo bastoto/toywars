@@ -1,0 +1,85 @@
+{
+ "lines": {
+  "en": {
+   "failed": 0,
+   "flagged": 0,
+   "mean_p_lang": 0.977,
+   "min_p_lang": 0.858,
+   "ok": 122,
+   "total": 122
+  },
+  "fr": {
+   "failed": 0,
+   "flagged": 0,
+   "mean_p_lang": 0.994,
+   "min_p_lang": 0.938,
+   "ok": 122,
+   "total": 122
+  }
+ },
+ "music": {
+  "files": 17,
+  "mb": 9.87,
+  "min": 22.79
+ },
+ "segments": {
+  "en": {
+   "files": 67,
+   "mb": 5.28,
+   "min": 12.81
+  },
+  "fr": {
+   "files": 67,
+   "mb": 5.64,
+   "min": 13.74
+  }
+ },
+ "stations": {
+  "arcade": {
+   "music_mb": 2.17,
+   "music_min": 4.93,
+   "own_speech_mb_en": 0.56,
+   "own_speech_mb_fr": 0.58,
+   "speech_min_en": 3.7,
+   "speech_min_fr": 3.93,
+   "total_min_en": 8.63
+  },
+  "bed": {
+   "music_mb": 2.45,
+   "music_min": 5.73,
+   "own_speech_mb_en": 0.71,
+   "own_speech_mb_fr": 0.75,
+   "speech_min_en": 2.44,
+   "speech_min_fr": 2.62,
+   "total_min_en": 8.17
+  },
+  "hits": {
+   "music_mb": 2.34,
+   "music_min": 5.41,
+   "own_speech_mb_en": 0.7,
+   "own_speech_mb_fr": 0.7,
+   "speech_min_en": 4.13,
+   "speech_min_fr": 4.29,
+   "total_min_en": 9.54
+  },
+  "rock": {
+   "music_mb": 2.36,
+   "music_min": 5.46,
+   "own_speech_mb_en": 0.69,
+   "own_speech_mb_fr": 0.76,
+   "speech_min_en": 4.02,
+   "speech_min_fr": 4.37,
+   "total_min_en": 9.48
+  },
+  "talk": {
+   "music_mb": 0.56,
+   "music_min": 1.27,
+   "own_speech_mb_en": 1.67,
+   "own_speech_mb_fr": 1.82,
+   "speech_min_en": 6.4,
+   "speech_min_fr": 6.96,
+   "total_min_en": 7.67
+  }
+ },
+ "total_mb": 20.8
+}

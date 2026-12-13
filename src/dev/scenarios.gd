@@ -4906,6 +4906,13 @@ func sc_video(dev: Node) -> void:
 # --- story ---
 # Story-mode scenarios live in src/dev/story_scenarios.gd (story lane).
 
+## Vehicle radio (docs/RADIO.md): shot.ps1 -Scenario radio -Headless -Extra "--radio_audio"
+func sc_radio(dev: Node) -> void:
+	var rs: Node = load("res://src/dev/radio_scenarios.gd").new()
+	add_child(rs)
+	await rs.run(dev)
+
+
 func sc_story_ch1(dev: Node) -> void:
 	await load("res://src/dev/story_scenarios.gd").new().ch1(dev)
 

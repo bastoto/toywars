@@ -53,6 +53,7 @@ func _init() -> void:
 	engine_sound = "engine_rc"
 	engine_top_speed = 40
 	kind = "racer"
+	has_radio = true
 	display_name = "Monster Racer"
 	max_health = 220.0
 	fps_anchor = Vector3(0, 2.6, -0.2)

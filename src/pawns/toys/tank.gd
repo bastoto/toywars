@@ -68,6 +68,7 @@ func _init() -> void:
 	engine_sound = "engine_tank"
 	engine_top_speed = 12
 	kind = "tank"
+	has_radio = true
 	display_name = "RC Tank"
 	max_health = 420.0
 	fps_anchor = Vector3(0, 3.4, -0.4)
