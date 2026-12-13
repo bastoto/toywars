@@ -35,6 +35,9 @@ the game adds the room's own reverb on top). Variations = different takes and la
 | Toy wreck | `explosion` + `toy_wreck` | `explo_wreck_1…3` (+ `toy_wreck`) | Demolition/IED blasts + wood-panel debris clatter + stones |
 | Bullets near you | — | `bullet_whizz_1…3` | Real supersonic crack fly-by + whizz-bys (only for shots passing < 4.5 u from your camera, not your own) |
 | Bullet impacts | (none on walls) | `imp_wood/plastic/fabric/tile/metal_1…3` | Kenney impacts per surface (+ the real ball-into-wood thwack for wood, a cloth puff for fabric); props by material, floors by room (tiles in kitchen/bathroom) |
+| Jumps (ninja air jump, RC car hop, bed/drawer bounce) | `hop` synth boing (positional, everyone) | `jump_1…3` (+ `drawer_boing`) | **Personal** (2026-12-13, user: the synth boing was annoying in every fight, and personal actions are no one else's business): a soft real push-off (Kenney carpet footstep), played 2D for the player who jumped only (`Sfx.personal`). Bots and other players' jumps are silent |
+| Take control / eject / ejection seat | `possess`, `eject`, `whoosh` (positional, everyone) | same files | **Personal**: only the player who took control or ejected hears it (`Sfx.personal`; online the server sends `sfx_own` and each machine plays it for its own players) |
+| Clockwork toy death (key pops out: dino, monkey, robot) | `hop` synth boing | `key_pop_1…3` | Real light metal clink (Kenney), positional, -4 dB |
 | Teddy slam | `explosion` + `slam` | `slam` only | A plush ground pound, no gun blast |
 | Doll glitter, ninja stars, knight, dino, monkey, cutlass | unchanged | `sparkle`, `star_throw`, `sword_*`, `dino_*`, `cymbal`… | Toy character, kept (stars now also hit surfaces with `imp_*`) |
 

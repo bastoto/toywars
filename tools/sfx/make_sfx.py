@@ -240,7 +240,7 @@ def make_all():
     s["sparkle"] = chime([1568, 2093, 2637], 0.03, 0.25)
     s["possess"] = mix(boing(220, 880, 0.5, 6), gain(chime([1047, 1319, 1568, 2093], 0.06, 0.4), 0.8))
     s["eject"] = boing(700, 180, 0.4, 18)
-    s["hop"] = boing(260, 620, 0.3, 22)
+    s["hop"] = boing(260, 620, 0.3, 22)   # no longer played (user: annoying synth boing); jumps use "jump", key pops "key_pop"
     s["throw"] = whoosh(rng, 0.18, 800, 2600)
     s["whoosh"] = whoosh(rng, 0.35, 300, 2000)
     s["slam"] = boom(rng, 0.7, 40, 500, False)
@@ -413,6 +413,8 @@ def make_roster():
 
 # Kenney CC0 sounds: our name -> (pack, file stem, variants)
 KENNEY_MAP = {
+    "jump": ("kenney_impact-sounds", "footstep_carpet", 3),        # personal jumps (2D, only the jumper hears it)
+    "key_pop": ("kenney_impact-sounds", "impactMetal_light", 3),   # wind-up key popping out when a clockwork toy dies
     "hit": ("kenney_impact-sounds", "impactPlate_light", 5),
     "punch": ("kenney_impact-sounds", "impactPunch_heavy", 5),
     "kick": ("kenney_impact-sounds", "impactPunch_medium", 5),

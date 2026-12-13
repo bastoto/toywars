@@ -182,7 +182,7 @@ func _simulate(delta: float) -> void:
 			_hop_cd = 1.2
 			velocity.y = 11.0
 			_body.kick(Vector3(0, -3.0, 0)) # compress, then spring up
-			Sfx.play_at("hop", global_position)
+			Sfx.personal("jump", participant, -2.0)
 	else:
 		_air_time += delta
 		velocity.y -= gravity * delta

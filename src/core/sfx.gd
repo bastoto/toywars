@@ -93,6 +93,8 @@ const PROFILES := {
 	"imp_tile": ["impact", 4.0, -2.0],
 	"imp_metal": ["impact", 4.0, -2.0],
 	"hit": ["impact", 36.0, 0.0],
+	"key_pop": ["impact", 12.0, -4.0],     # a clockwork toy's key popping out when it dies
+	"jump": ["step", 9.0, -2.0],           # personal (Sfx.personal): only the jumper hears it
 	"step": ["step", 9.0, 0.0], "armor_step": ["step", 12.0, 0.0], "dino_stomp": ["step", 25.0, 0.0],
 	"slam": ["heavy", 120.0, 0.0], "dino_roar": ["heavy", 90.0, 0.0], "toy_wreck": ["blast", 120.0, 0.0],
 }
@@ -435,6 +437,48 @@ static func weapon(name: String, pos: Vector3, shooter: Node, vol_db := 0.0, pow
 	if shooter is Pawn and (shooter as Pawn).participant:
 		pid = (shooter as Pawn).participant.id
 	play_at(name, pos, vol_db, -1.0, -1.0, true, power, pid)
+
+
+## A personal action (a jump, taking control of a toy, ejecting): only the player who did it hears it, 2D.
+## Other players' and bots' personal actions stay silent; gunfire, hits and blasts are still heard by everyone
+## (user request, 2026-12-13). Online the server sends it and each machine plays it only for its own players.
+static func personal(name: String, who: Participant, vol_db := 0.0, replicate := true) -> void:
+	var m := Game.match_node
+	if m == null or who == null or who.is_bot:
+		return
+	if replicate and m.is_online():
+		if not Game.is_authority():
+			return # the server sends its own copy
+		m.broadcast_fx("sfx_own", [name, vol_db, who.id])
+	_personal_local(name, vol_db, who.id)
+
+
+static func play_personal_remote(args: Array) -> void:
+	_personal_local(str(args[0]), float(args[1]), int(args[2]))
+
+
+static func _personal_local(name: String, vol_db: float, owner_id: int) -> void:
+	var m := Game.match_node
+	if m == null or DisplayServer.get_name() == "headless" or not _is_local(owner_id):
+		return
+	name = _family(name)
+	var list := streams_for(name)
+	if list.is_empty() or _throttled(name):
+		return
+	setup_bus()
+	var pf := profile(name)
+	_play_own(m, name, list, vol_db + float(pf.db) + volume_db, float(pf.jit), float(pf.prio) + 20.0, int(pf.cap), owner_id)
+
+
+## True when one of this machine's players (any split-screen view) is `owner_id`.
+static func _is_local(owner_id: int) -> bool:
+	var m := Game.match_node
+	if owner_id < 0 or m == null:
+		return false
+	for v in m.views:
+		if v.participant != null and v.participant.id == owner_id:
+			return true
+	return false
 
 
 ## A blast of radius r: the family by `kind` ("" = by size, "none" = silent), +3 dB per doubling of the

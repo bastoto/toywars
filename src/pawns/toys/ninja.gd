@@ -227,7 +227,7 @@ func _mv_len(id: int) -> float:
 
 func _on_air_jump() -> void:
 	start_mv(MV_FLIP)
-	Sfx.play_at("hop", global_position + Vector3.UP * 2.0, -4.0)
+	Sfx.personal("jump", participant, -6.0)
 
 
 func _abilities(delta: float) -> void:

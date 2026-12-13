@@ -483,7 +483,7 @@ func _death_pose(dt: float, t: float) -> void:
 		for cy in _cymbals:
 			drop_part(cy, Vector3(randf_range(-3, 3), 4.0, randf_range(-3, 3)))
 		drop_part(_key, Vector3.UP * 7.0 + global_basis.z * 2.0)
-		Sfx.play_at("hop", global_position + Vector3.UP * 2.0, 0.0, 0.1, 60.0, false)
+		Sfx.play_at("key_pop", global_position + Vector3.UP * 2.0, 0.0, 0.1, 60.0, false)
 
 
 ## First person: which of our own parts the driver sees (see ToyViewmodel).

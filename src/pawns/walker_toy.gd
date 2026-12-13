@@ -123,7 +123,7 @@ func _trampoline(fall: float) -> void:
 		_bounce_v = held
 		_bounce_t = 0.0 if input.jump else BOUNCE_GRACE
 		_land_squash = 1.0
-		Sfx.play_at("drawer_boing", global_position, -6.0 if up < 12.0 else -2.0)
+		Sfx.personal("drawer_boing", participant, -6.0 if up < 12.0 else -2.0)
 		return
 
 

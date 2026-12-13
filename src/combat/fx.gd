@@ -71,6 +71,7 @@ static func play(kind: String, args: Array) -> void:
 		"proj": Game.match_node.spawn_cosmetic_projectile(args)
 		"sfx": Sfx.play_remote(args)
 		"sfx_ui": Sfx.play_ui(args[0], args[1], false)
+		"sfx_own": Sfx.play_personal_remote(args)
 		"impact": impact(args[0], args[1], args[2], false)
 		"explosion": explosion(args[0], args[1], false)
 		"muzzle": muzzle(args[0], args[1], args[2], false)

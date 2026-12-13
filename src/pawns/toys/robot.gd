@@ -374,7 +374,7 @@ func _death_pose(dt: float, t: float) -> void:
 		var fwd := -global_basis.z
 		start_corpse(fwd * 1.5 + Vector3.UP * 0.5, Vector3.UP.cross(fwd) * 2.2)
 		drop_part(_key, Vector3.UP * 7.0 - fwd * 2.0)
-		Sfx.play_at("hop", global_position + Vector3.UP * 2.5, 0.0, 0.1, 60.0, false)
+		Sfx.play_at("key_pop", global_position + Vector3.UP * 2.5, 0.0, 0.1, 60.0, false)
 
 
 ## First person: which of our own parts the driver sees (see ToyViewmodel).

@@ -555,7 +555,7 @@ func possess(p: Participant, trooper: Pawn, toy: Pawn) -> void:
 	p.pawn = toy
 	p.stats["takeovers"] = int(p.stats.get("takeovers", 0)) + 1
 	Fx.burst(toy.global_position + Vector3.UP * 1.5, p.color, 1.2)
-	Sfx.play_at("possess", toy.global_position)
+	Sfx.personal("possess", p)
 	Barks.event(toy, "possess")
 
 
@@ -580,7 +580,7 @@ func eject(toy: Pawn, violent := false) -> void:
 		# ejection seat: pop up and clear of the plane, keep some of its momentum
 		trooper.velocity = Vector3(0, 16, 0) + toy.velocity * 0.45
 		Fx.burst(pos, Color(1, 0.9, 0.6), 1.2)
-		Sfx.play_at("whoosh", pos)
+		Sfx.personal("whoosh", p)
 	else:
 		trooper.velocity = Vector3(0, 7, 0) + toy.velocity * 0.3
 	if violent:
@@ -588,7 +588,7 @@ func eject(toy: Pawn, violent := false) -> void:
 	if p:
 		p.pawn = trooper
 		trooper.input.aim_yaw = p.controller.aim_yaw
-	Sfx.play_at("eject", pos)
+	Sfx.personal("eject", p)
 
 
 func possess_prompt(p: Participant) -> String:
