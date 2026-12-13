@@ -468,6 +468,14 @@ distinct shader variants, largest texture, uncompressed texture MB, pipeline com
 15 s (churn) and orphan nodes. Raise a limit only on purpose, in the same commit as the content that needs
 it, and say why.
 
+**Low static limit raised 170 -> 175 MB (2026-12-13, with the radio and barks merges; 2-player 175 -> 180,
+4-player 178 -> 183).** The 170 was set on 2026-12-09 as the worst measured value plus about 10 % (Low read
+~160 then). The story voices and the team intro took that margin: main read 168.4-169.4 before these merges,
+and end-of-match static still moves 1-2 MB between gated runs. The radio (up to +2.4 MB after the first drive)
+and the barks (+1-1.5 MB: script, manifests, a few cached clips) could not fit. The limit stays a regression
+gate, not a hardware ceiling: on Switch, static + VRAM is about 410 MB of ~3.2 GB usable. The next feature that
+needs room should find a saving first.
+
 ### Gating rule (which numbers block a merge)
 
 `budget`, `story_budget` and `house_story_budget` are **gated runs**: `tools/shot.ps1` adds `--seed=1234`
