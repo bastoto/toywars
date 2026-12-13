@@ -160,6 +160,8 @@ func _start_dedicated() -> void:
 			"score": cfg["score_limit"] = int(kv[1])
 			"time": cfg["time_limit"] = float(kv[1])
 			"port": port = int(kv[1])
+			"intro": cfg["intro"] = kv[1] != "0"                 # team intro hold (docs/INTRO.md)
+			"intro_hold": cfg["intro_hold"] = float(kv[1])       # test: a longer hold (nettest -ServerExtra)
 	cfg["dedicated"] = true
 	print("[net] dedicated server: mode=%s bots=%d port=%d" % [cfg.mode, cfg.bots, port])
 	host(cfg, port)

@@ -60,6 +60,7 @@ static func default_config() -> Dictionary:
 		"time_of_day": "afternoon", # morning | afternoon | golden | night (Lighting.TIMES)
 		"locals": [{"name": "Player", "device": -1}],
 		"seed": 0,
+		"intro": true,            # team modes open with the team cinematic (src/intro/team_intro.gd)
 	}
 
 
