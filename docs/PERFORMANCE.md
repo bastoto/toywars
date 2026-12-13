@@ -474,7 +474,8 @@ it, and say why.
 and end-of-match static still moves 1-2 MB between gated runs. The radio (up to +2.4 MB after the first drive)
 and the barks (+1-1.5 MB: script, manifests, a few cached clips) could not fit. The limit stays a regression
 gate, not a hardware ceiling: on Switch, static + VRAM is about 410 MB of ~3.2 GB usable. The next feature that
-needs room should find a saving first.
+needs room should find a saving first. `story_budget` moved the same way (175 -> 180, working target 173 -> 178;
+docs/STORY.md §15): story Low read 174.0 worst before these merges and 176.6 after.
 
 ### Gating rule (which numbers block a merge)
 

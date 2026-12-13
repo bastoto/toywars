@@ -810,6 +810,10 @@ accepts; static memory is a small part of the Switch's ~3.2 GB; the old 168/170 
 Measure with `-Engine "--fixed-fps 60" -Extra "--seed=1234"` (repeatable to about ±0.35 MB). The older
 sections below were written against 166-168.
 
+**Raised to 180 / 178 (2026-12-13, lead decision, radio and barks merges).** Main already read 174.0 MB worst
+(ch5) before them; the radio adds ~1.8 MB from boot and the barks ~0.8 MB (176.6 worst with both). The Low match
+profiles got the same +5 MB in `mem_budget.gd` (low_split4 is now 183), so the reasoning above still holds.
+
 ### Cut for memory, restore later
 Kept out on Low so every chapter stays at 167 MB or less in a full session. Put them back once a release
 export (no debug compile data) gives the headroom:
