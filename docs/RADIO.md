@@ -23,7 +23,22 @@ dust-bunny repellent (Mouton Dehors), Shiny Shell plastic polish (Coquille Brill
 
 All scripts, voice descriptions and music prompts: `tools/radio/stations.py` (the single source).
 
-SIZES_TABLE
+### Material and sizes (2026-12-13 build)
+
+| Station | Music (min / MB) | Speech EN (min, ads included) | Speech FR | Own speech files EN / FR (MB) | About |
+|---|---|---|---|---|---|
+| 1 Toybox Hits | 5.4 / 2.34 (3 sung songs + sung jingle) | 4.1 | 4.3 | 0.70 / 0.70 | 9.5 min |
+| 2 Plastic Rock | 5.5 / 2.36 (3 sung songs + jingle) | 4.0 | 4.4 | 0.69 / 0.76 | 9.5 min |
+| 3 Bedtime FM | 5.7 / 2.45 (2 instrumentals, 1 sung lullaby, hummed jingle) | 2.4 | 2.6 | 0.71 / 0.75 | 8.2 min |
+| 4 Battery Talk | 1.3 / 0.56 (show theme) | 6.4 | 7.0 | 1.67 / 1.82 | 7.7 min |
+| 5 Retro Arcade | 4.9 / 2.17 (3 chiptunes + jingle) | 3.7 | 3.9 | 0.56 / 0.58 | 8.6 min |
+
+Totals: music 17 files, 22.8 min, 9.9 MB (stereo, shared by both languages); speech 67 segments per language,
+12.8 min / 5.3 MB English, 13.7 min / 5.6 MB French (the 8 ads, 2.7 MB for both languages, are shared by the
+stations); static 8 KB. **Whole radio: 20.8 MB** (budget ~35 MB). The schedule shuffles the pieces (2 h of a
+station = 165-200 segments drawn from 17-24 distinct pieces, no song twice in a row, no song back within 2 songs).
+A sung "Battery Talk!" jingle was tried 6 times and never came out with clear words (faster-whisper heard
+nothing or nonsense), so the talk station has no jingle; its jingle slots play a spoken station ID instead.
 
 ## Controls
 
@@ -71,7 +86,9 @@ the start of a session; toggling in a vehicle carries over to the next vehicle).
 - **Memory.** One segment plays from one `AudioStreamPlayer`; the next one is requested on a loader thread 6 s
   before it airs (so at most two Ogg resources are alive), plus the 10 KB static clip. Ogg is decoded while
   playing: no PCM buffers. Leaving the vehicle drops every stream and collects any pending thread load.
-  Measured: MEMORY_LINE
+  Measured: headless `radio` scenario: the first drive costs +2.4-2.5 MB of static memory once
+(Godot's audio stream playback / loader thread setup); a second full cycle (drive, 25 station switches, leave) adds
++0.1 MB; after leaving, no stream or thread load is held.
 
 ## Regenerate
 
@@ -103,7 +120,9 @@ $PY = "C:/wamp64/www/toybox-voice/tools/voice/.venv/Scripts/python.exe"   # the 
 faster-whisper large-v3: the transcript must match the text (word similarity ≥ 0.82, numbers spelled out on
 both sides), and every French take is run through language identification with `language=None`: P(fr) must be
 ≥ 0.90 (else retried). Silence, absurd duration and clipping are rejected; up to 4 takes, the best one kept.
-QA_LINE
+Result: 244 / 244 lines pass (122 EN, 122 FR), none flagged; French P(fr) min 0.938, mean 0.994; the 11
+French reference voices P(fr) 0.979-1.000. Sung takes: of two takes per sung song / jingle, `tools/radio/pick_takes.py`
+keeps the one whose words faster-whisper matches best with the written lyrics (`tools/radio/takes.json`).
 
 ### Mixing
 Lines are trimmed, set to −17 LUFS, joined with 0.28–0.38 s gaps, laid over the station's bed (a seed-chosen
@@ -119,4 +138,5 @@ two hours of every station's schedule (never empty, no back-to-back song repeats
 right file, position in sync with the clock, card shown, music ducked), next / previous station, resuming station 1
 mid-segment after time away, a clock jump, segment rollover, Voice ducking (flag and a real story clip), off / on,
 25 quick switches + direct tuning, leaving the vehicle (silence, no pending loads, static memory back), the plane
-returning to the last station, French files in French locale, every listed file present. SCENARIO_LINE
+returning to the last station, French files in French locale, every listed file present. Last run: 35 / 35 PASS headless (memory checks gate headless only; a
+windowed run adds screenshots of the station card: `radio_card_enter / _switch / _off / _fr.png`).

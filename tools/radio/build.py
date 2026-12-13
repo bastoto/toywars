@@ -718,7 +718,11 @@ def showcase(dst):
     def seg(lang, sid, a=0.0, b=None):
         p = os.path.join(ASSETS, lang, sid + ".ogg")
         x = decode(p, 44100, 1)
-        return x[int(a * 44100): int(b * 44100) if b else None]
+        y = x[int(a * 44100): int(b * 44100) if b else None].copy()
+        if b:   # cut short: fade out
+            f = int(0.5 * 44100)
+            y[-f:] *= np.linspace(1, 0, f)
+        return y
 
     def mus(mid, a, b):
         x = decode(os.path.join(ASSETS, "music", mid + ".ogg"), 44100, 1)
@@ -730,12 +734,12 @@ def showcase(dst):
 
     static = decode(os.path.join(ASSETS, "static.ogg"), 44100, 1)
     plan = [
-        ("en", [("seg", "hits_id1"), ("mus", "hits_wind_me_up", 20, 34), ("seg", "hits_link4"), ("seg", "ad_attic")]),
-        ("en", [("seg", "rock_intro1"), ("mus", "rock_batteries", 6, 20), ("seg", "rock_link3")]),
-        ("en", [("seg", "bed_link2"), ("mus", "bed_button_eyes", 10, 20)]),
-        ("en", [("seg", "talk_call_vacuum"), ("seg", "talk_weather1")]),
-        ("en", [("seg", "arcade_intro2"), ("mus", "arcade_boss", 8, 18), ("seg", "ad_dust")]),
-        ("fr", [("seg", "hits_link4"), ("seg", "talk_call_sofa", 0, 14), ("seg", "ad_batteries")]),
+        ("en", [("seg", "hits_link4"), ("mus", "hits_wind_me_up", 24, 36)]),
+        ("en", [("seg", "rock_intro1"), ("mus", "rock_batteries", 6, 16)]),
+        ("en", [("seg", "bed_link2"), ("mus", "bed_button_eyes", 12, 20)]),
+        ("en", [("seg", "talk_call_vacuum", 0.0, 21.5)]),
+        ("en", [("seg", "arcade_intro2"), ("mus", "arcade_boss", 8, 15)]),
+        ("fr", [("seg", "hits_link4"), ("seg", "ad_batteries")]),
     ]
     out = []
     for i, (lang, items) in enumerate(plan):

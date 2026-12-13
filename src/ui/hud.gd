@@ -202,7 +202,7 @@ func _build() -> void:
 	var rp := RadioPopup.new()
 	rp.participant = participant
 	rp.scale_k = s
-	rp.offset_top = 104 * s
+	rp.top = 104 * s
 	add_child(rp)
 
 	_board = ScoreboardPanel.new()

@@ -149,6 +149,7 @@ static func label(code: String, style := "xbox") -> String:
 			if shown == KEY_NONE:
 				shown = n as Key
 			var s := OS.get_keycode_string(shown)
+			s = {"Comma": ",", "Period": ".", "Semicolon": ";", "Colon": ":", "Slash": "/", "Exclam": "!"}.get(s, s)   # punctuation as itself
 			match n:
 				KEY_SPACE: s = "Space"
 				KEY_CTRL: s = "Ctrl"

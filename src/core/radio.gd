@@ -243,7 +243,7 @@ func on_air(i: int) -> Dictionary:
 # --- vehicle / controls ------------------------------------------------------------------------------
 
 static func pawn_has_radio(p: Pawn) -> bool:
-	return p != null and is_instance_valid(p) and p.alive and bool(p.get("has_radio"))
+	return p != null and is_instance_valid(p) and p.alive and p.get("has_radio") == true
 
 
 func _find_driver() -> Participant:
@@ -350,6 +350,8 @@ func _process(delta: float) -> void:
 			_stop()
 	if listening:
 		_keep_on_air()
+	if not _requested.is_empty():
+		_collect_requests()
 	_update_levels(delta)
 
 
@@ -424,14 +426,18 @@ func _keep_on_air() -> void:
 		_preload = seg_path(s.next_id)
 		_preload_key = "%d:%d" % [station, int(s.serial) + 1]
 		_request(_preload)
-	# requests nobody waits for any more (a station change) are collected so their memory goes
+
+
+var _requested := {}                  ## paths requested on a loader thread and not collected yet
+
+
+## Thread loads nobody waits for any more (station change, left the vehicle) are collected once done, so the
+## loader lets go of them and their memory is freed. Runs every frame, listening or not.
+func _collect_requests() -> void:
 	for path: String in _requested.keys():
 		if path != _loading and path != _preload and ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 			_requested.erase(path)
 			ResourceLoader.load_threaded_get(path)
-
-
-var _requested := {}                  ## paths requested on a loader thread and not collected yet
 
 
 func _request(path: String) -> void:

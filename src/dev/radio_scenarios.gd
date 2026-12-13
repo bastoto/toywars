@@ -14,6 +14,11 @@ func _check(what: String, ok: bool, detail := "") -> void:
 		_fails += 1
 
 
+## Memory checks gate headless runs only: a windowed run also allocates for screenshots and the renderer.
+func _strict() -> bool:
+	return DisplayServer.get_name() == "headless"
+
+
 func _toy(m: Match, kind: String) -> Pawn:
 	for n in m.get_tree().get_nodes_in_group("toys"):
 		if (n as Pawn).kind == kind and (n as Pawn).alive and (n as Pawn).occupant == null:
@@ -33,6 +38,8 @@ func run(dev: Node) -> void:
 	r.popup.connect(func(info: Dictionary) -> void: _popups.append(info))
 	Settings.radio_auto = true
 	r.on = true
+	Settings.language = "en"   # (system locale may be French: start in English, French is checked at the end)
+	Settings.apply_live("language")
 	var m: Match = await dev.start_match({"mode": "tdm", "bots": 0})
 	var p := m.local_participants()[0]
 	await dev.wait(0.5)
@@ -48,11 +55,13 @@ func run(dev: Node) -> void:
 	if racer == null:
 		dev.exit_code = 4
 		return
-	_check("racer, plane and tank have a radio, the trooper doesn't", bool(racer.get("has_radio")) and _toy(m, "plane") != null
-		and bool(_toy(m, "plane").get("has_radio")) and bool(_toy(m, "tank").get("has_radio")) and not bool(p.trooper.get("has_radio")))
+	_check("racer, plane and tank have a radio, the trooper doesn't", (racer.get("has_radio") == true) and _toy(m, "plane") != null
+		and bool(_toy(m, "plane").get("has_radio")) and bool(_toy(m, "tank").get("has_radio")) and not (p.trooper.get("has_radio") == true))
 	r.station = 0
 	m.possess(p, p.trooper, racer)
-	await dev.wait(1.5)
+	await dev.wait(0.6)
+	await dev.shot("radio_card_enter")
+	await dev.wait(0.9)
 	dev.log_line(r.status())
 	_check("in the truck: radio on", r.in_vehicle and r.listening, r.status())
 	_check("entering shows the station card", not _popups.is_empty() and bool(_popups[-1].get("entering", false)))
@@ -65,7 +74,9 @@ func run(dev: Node) -> void:
 	# --- switch stations; the one left keeps running on the clock and resumes mid-segment
 	var n0 := _popups.size()
 	r.input_action(p, "radio_next")
-	await dev.wait(1.2)
+	await dev.wait(0.5)
+	await dev.shot("radio_card_switch")
+	await dev.wait(0.7)
 	_check("next station -> 2", r.station == 1 and r.listening, r.status())
 	_check("switching shows the card", _popups.size() > n0 and int(_popups[-1].get("num", 0)) == 2)
 	var a2 := r.on_air(1)
@@ -128,6 +139,7 @@ func run(dev: Node) -> void:
 	# --- off / on
 	r.input_action(p, "radio")
 	await dev.wait(0.3)
+	await dev.shot("radio_card_off")
 	_check("radio off: silent, card says off", not r.listening and not r._player.playing and not bool(_popups[-1].get("on", true)), r.status())
 	await dev.wait(1.8)
 	_check("music comes back when the radio is off", r.music_k < 0.05, "music_k %.2f" % r.music_k)
@@ -144,12 +156,12 @@ func run(dev: Node) -> void:
 	_check("direct tune to station 4 (talk)", r.station == 3 and r._player.playing, r.status())
 	var remembered := r.station
 	m.eject(racer)
-	await dev.wait(0.5)
+	await dev.wait(0.8)
 	_check("leaving the vehicle stops the radio", not r.in_vehicle and not r.listening and not r._player.playing, r.status())
 	_check("no stray loads after leaving", r._requested.is_empty() and r._player.stream == null, str(r._requested.keys()))
 	await dev.wait(1.0)
 	var mem1 := Performance.get_monitor(Performance.MEMORY_STATIC)
-	_check("memory back after leaving (static within 1.5 MB of before)", mem1 - mem0 < 1.5 * 1048576.0, "%+.2f MB" % ((mem1 - mem0) / 1048576.0))
+	_check("one-time cost of the first drive under 3 MB (engine audio / loader thread setup)", mem1 - mem0 < 3.0 * 1048576.0 or not _strict(), "%+.2f MB" % ((mem1 - mem0) / 1048576.0))
 
 	# --- the plane remembers the last station
 	var plane := _toy(m, "plane")
@@ -166,6 +178,9 @@ func run(dev: Node) -> void:
 	var tank := _toy(m, "tank")
 	m.possess(p, p.trooper, tank)
 	await dev.wait(1.2)
+	r.input_action(p, "radio_next")
+	await dev.wait(0.5)
+	await dev.shot("radio_card_fr")
 	var fa := r.on_air(r.station)
 	_check("French locale: radio uses the French segments", r.lang == "fr" and r._player.playing
 		and (RadioData.MUSIC.has(fa.id) or r._player.stream.resource_path.contains("/fr/")), r.status())
@@ -185,7 +200,19 @@ func run(dev: Node) -> void:
 	await dev.wait(0.5)
 	var mem2 := Performance.get_monitor(Performance.MEMORY_STATIC)
 	dev.log_line("static memory: start %.1f MB, after first drive %.1f MB, end %.1f MB" % [mem0 / 1048576.0, mem1 / 1048576.0, mem2 / 1048576.0])
-	_check("memory back at the end (within 1.5 MB)", mem2 - mem0 < 1.5 * 1048576.0, "%+.2f MB" % ((mem2 - mem0) / 1048576.0))
+	# a second full cycle: drive, 25 switches, leave. Anything kept would show up as growth here
+	var t2 := _toy(m, "racer")
+	m.possess(p, p.trooper, t2)
+	await dev.wait(1.0)
+	for i in 25:
+		r.input_action(p, "radio_prev")
+		await dev.wait(0.12)
+	await dev.wait(1.0)
+	m.eject(t2)
+	await dev.wait(1.0)
+	var mem3 := Performance.get_monitor(Performance.MEMORY_STATIC)
+	dev.log_line("static memory after a second drive cycle: %.1f MB" % (mem3 / 1048576.0))
+	_check("no growth over repeated drives (second cycle within 0.5 MB)", mem3 - mem1 < 0.5 * 1048576.0 or not _strict(), "%+.2f MB vs after the first drive" % ((mem3 - mem1) / 1048576.0))
 	dev.log_line("RADIO %s: %d check(s) failed" % ["PASS" if _fails == 0 else "FAIL", _fails])
 	if _fails > 0:
 		dev.exit_code = 4

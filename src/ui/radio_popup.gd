@@ -11,6 +11,7 @@ const FADE_S := 0.45
 
 var participant: Participant
 var scale_k := 1.0
+var top := 104.0                         ## distance from the top of the view (Hud sets it, scaled)
 
 var _card: PanelContainer
 var _tile: PanelContainer
@@ -26,7 +27,13 @@ var _tile_box: StyleBoxFlat
 
 
 func _ready() -> void:
-	set_anchors_preset(PRESET_CENTER_TOP)   # (offsets come from the HUD)
+	# anchors first, then explicit offsets: on a HUD rebuild (language change) the parent already has a size and
+	# set_anchors_preset alone would move the offsets to keep the old position (the card ended up on the left)
+	set_anchors_preset(PRESET_CENTER_TOP, true)
+	offset_left = 0.0
+	offset_right = 0.0
+	offset_top = top
+	offset_bottom = top
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_build()
 	modulate.a = 0.0
