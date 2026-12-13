@@ -11,6 +11,8 @@ var config := {}
 
 ## Adaptive music (menus, match sets by room and time of day, stingers, results): see docs/AUDIO.md.
 var music: MusicDirector
+## In-vehicle radio (stations on a virtual clock, plays while a local player drives a radio toy): docs/RADIO.md.
+var radio: Radio
 var _switching := false     ## a loading screen is up and the scene change is one frame away
 
 
@@ -19,6 +21,9 @@ func _ready() -> void:
 	music = MusicDirector.new()
 	music.name = "Music"
 	add_child(music)
+	radio = Radio.new()
+	radio.name = "Radio"
+	add_child(radio)
 
 
 ## Crossfades to a track of the soundtrack by file (res:// path) or id (MusicTracks). Kept for old callers;
@@ -55,6 +60,7 @@ static func default_config() -> Dictionary:
 		"time_of_day": "afternoon", # morning | afternoon | golden | night (Lighting.TIMES)
 		"locals": [{"name": "Player", "device": -1}],
 		"seed": 0,
+		"intro": true,            # team modes open with the team cinematic (src/intro/team_intro.gd)
 	}
 
 

@@ -42,6 +42,16 @@ var _prop_was_awake := {}
 var _views_root: Control
 var _pause_menu: Control
 var _end_timer := -1.0
+## Pre-match team cinematic (src/intro/team_intro.gd, docs/INTRO.md). While intro_hold > 0 the authority keeps
+## the match frozen (no clock, no bots, no pawn simulation); online it is a fixed wall of TeamIntro.LENGTH s
+## replicated in net_state, offline it lasts as long as the (skippable) cinematic. The intro scripts are loaded
+## on demand (no cost in story, free-for-all or with the intro off).
+const INTRO_SCRIPT := "res://src/intro/team_intro.gd"
+var intro: Node = null               ## TeamIntro while it plays
+var intro_hold := 0.0
+var _views_held := false
+var _views_pending: Array[Participant] = []
+var _intro_seen := false
 
 
 func _ready() -> void:
@@ -70,7 +80,9 @@ func _ready() -> void:
 	add_child(barks)
 	Game.music.match_started(self)
 	if str(config.get("mode", "")) != "story":
-		get_tree().create_timer(0.6).timeout.connect(func() -> void: Sfx.play_ui("vo_fight", -2.0, false))
+		get_tree().create_timer(0.6).timeout.connect(func() -> void:
+			if intro_hold <= 0.0 and intro == null:
+				Sfx.play_ui("vo_fight", -2.0, false)) # (with the intro: when the hold ends)
 	if client_mode:
 		_create_mode()
 		Net.client_match_ready()
@@ -81,6 +93,7 @@ func _ready() -> void:
 	_create_toys()
 	for p in participants:
 		spawn_trooper(p)
+	_begin_intro()
 	for p in local_participants():
 		add_view(p)
 	_capture_mouse(true)
@@ -263,8 +276,12 @@ func _create_views_root() -> void:
 	get_viewport().size_changed.connect(_layout_views)
 
 
-## Adds a split-screen pane for a local human.
+## Adds a split-screen pane for a local human (held back while the team intro plays full-screen).
 func add_view(p: Participant) -> void:
+	if _views_held:
+		if not _views_pending.has(p):
+			_views_pending.append(p)
+		return
 	var v := PlayerView.new()
 	v.participant = p
 	v.local_index = views.size()
@@ -290,6 +307,83 @@ func _layout_views() -> void:
 		v.offset_top = 0
 		v.offset_right = -2 if r.position.x + r.size.x < 1.0 else 0
 		v.offset_bottom = -2 if r.position.y + r.size.y < 1.0 else 0
+
+
+# --- team intro -------------------------------------------------------------------
+
+## Authority: freeze the match for the team cinematic and start it for the local players.
+func _begin_intro() -> void:
+	if not _intro_wanted():
+		return
+	intro_hold = float(config.get("intro_hold", load(INTRO_SCRIPT).get("LENGTH")))   # (intro_hold: tests only)
+	pawns_root.process_mode = Node.PROCESS_MODE_DISABLED
+	controllers_root.process_mode = Node.PROCESS_MODE_DISABLED
+	if not local_participants().is_empty():
+		_start_intro(0.0)
+
+
+func _start_intro(offset: float) -> void:
+	if DisplayServer.get_name() == "headless" or intro != null:
+		return
+	intro = load(INTRO_SCRIPT).new()
+	add_child(intro)
+	intro.call("setup", self, offset)
+	_views_held = true
+
+
+## The intro covers the screen with its VS card (or ended): create the held-back views underneath.
+func intro_reveal_views() -> void:
+	if not _views_held:
+		return
+	_views_held = false
+	for p in _views_pending:
+		if is_instance_valid(self) and participants.has(p):
+			add_view(p)
+	_views_pending.clear()
+	_capture_mouse(true)
+
+
+func _tick_intro_hold(delta: float) -> void:
+	var playing := intro != null and is_instance_valid(intro) and not bool(intro.get("done"))
+	if not is_online():
+		if not playing:
+			_end_intro_hold() # offline: the match starts the moment the cinematic ends or is skipped
+		return
+	intro_hold -= delta # online: a fixed wait, the same for everyone (a host who skips just waits)
+	if intro_hold <= 0.0:
+		_end_intro_hold()
+
+
+func _end_intro_hold() -> void:
+	intro_hold = 0.0
+	pawns_root.process_mode = Node.PROCESS_MODE_INHERIT
+	controllers_root.process_mode = Node.PROCESS_MODE_INHERIT
+	if intro and is_instance_valid(intro):
+		intro.call("finish_now")
+	intro_reveal_views()
+	Sfx.play_ui("vo_fight", -2.0, false)
+
+
+## Team modes open with the cinematic (config "intro", default on); never story or free-for-all.
+func _intro_wanted() -> bool:
+	if mode == null or not mode.team_based or story != null or str(config.get("mode", "")) == "story":
+		return false
+	return bool(config.get("intro", true))
+
+
+## Client: follow the server's hold (net_state "intro"): play the cinematic in step with it if it is still
+## young enough when we arrive, end it the moment the server starts the match.
+func _client_intro(hold: float) -> void:
+	if not _intro_seen:
+		_intro_seen = true
+		if hold > 2.5 and _intro_wanted():
+			_start_intro(float(load(INTRO_SCRIPT).get("LENGTH")) - hold)
+	if hold <= 0.0 and intro_hold > 0.0:
+		if intro and is_instance_valid(intro):
+			intro.call("finish_now")
+		intro_reveal_views()
+		Sfx.play_ui("vo_fight", -2.0, false)
+	intro_hold = hold
 
 
 func view_of(p: Participant) -> PlayerView:
@@ -616,6 +710,9 @@ func broadcast_fx(kind: String, args: Array) -> void:
 func _physics_process(delta: float) -> void:
 	if not Game.is_authority():
 		return
+	if intro_hold > 0.0:
+		_tick_intro_hold(delta)
+		return
 	elapsed += delta
 	if over:
 		_end_timer -= delta
@@ -712,6 +809,8 @@ func _end_poses() -> void:
 func center_message(p: Participant) -> String:
 	if over:
 		return mode.winner_text()
+	if intro_hold > 0.0:
+		return "Get ready!"
 	if p.pawn == null:
 		return "Back in %d..." % ceili(maxf(p.respawn_time, 0.0))
 	if elapsed < 2.5:
@@ -889,12 +988,13 @@ func net_state() -> Dictionary:
 		ps.append([p.id, p.name, p.team, p.color, p.is_bot, p.peer_id, p.kills, p.deaths, p.score,
 			p.pawn.net_id if p.pawn and is_instance_valid(p.pawn) else 0,
 			p.trooper.net_id if p.trooper and is_instance_valid(p.trooper) else 0, p.respawn_time])
-	return {"ps": ps, "time": time_left, "over": over, "el": elapsed, "mode": mode.net_state()}
+	return {"ps": ps, "time": time_left, "over": over, "el": elapsed, "mode": mode.net_state(), "intro": intro_hold}
 
 
 func client_apply_state(s: Dictionary) -> void:
 	time_left = s.get("time", time_left)
 	elapsed = s.get("el", elapsed)
+	_client_intro(float(s.get("intro", 0.0)))
 	var seen := {}
 	for row: Array in s.get("ps", []):
 		var id: int = row[0]

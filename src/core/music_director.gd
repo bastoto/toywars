@@ -31,6 +31,7 @@ var intensity := 0.0
 var log_events := false              ## scenarios: print every decision
 var forced_intensity := -1.0         ## scenarios: >= 0 overrides the measured intensity
 var hold_scale := 1.0                ## scenarios: shortens the intensity hold times and set rotation
+var radio_duck_db := 0.0            ## set every frame by Game.radio: the music steps aside while the radio plays
 
 var _beds: Array[AudioStreamPlayer] = []
 var _bed := 0                        ## index of the active bed player
@@ -258,7 +259,7 @@ func _db(w: float) -> float:
 	if w <= 0.0005:
 		return SILENT_DB
 	var base := BASE_DB - (MATCH_TRIM if context == "match" else 0.0)
-	return base + linear_to_db(w) - _duck_db - 6.0 * _pause_k - 5.0 * _blast
+	return base + linear_to_db(w) - _duck_db - 6.0 * _pause_k - 5.0 * _blast - radio_duck_db
 
 
 ## Current bed position on its bar grid: {bar, beat, next_beat_in}.
@@ -306,7 +307,7 @@ func _sting_now(id: String, name: String) -> void:
 	p.stream = load_track(id)
 	if p.stream == null:
 		return
-	p.volume_db = BASE_DB + float(STING_DB.get(name, 0.0))
+	p.volume_db = BASE_DB + float(STING_DB.get(name, 0.0)) - radio_duck_db * 0.5
 	p.play()
 	var len := float(meta(id).length)
 	var duck := 2.0 if name == "possess" else 5.0

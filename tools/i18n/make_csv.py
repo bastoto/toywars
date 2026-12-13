@@ -618,6 +618,8 @@ import fr_interact; FR.update(fr_interact.FR)  # interact lane
 
 here = os.path.dirname(os.path.abspath(__file__))
 import sys; sys.path.insert(0, here); import fr_house; FR.update(fr_house.FR)   # house lane
+import fr_radio; FR.update(fr_radio.FR)   # radio lane
+import fr_intro; FR.update(fr_intro.FR)   # intro lane (team cinematic)
 out = os.path.join(here, "..", "..", "assets", "i18n", "strings.csv")
 os.makedirs(os.path.dirname(out), exist_ok=True)
 with open(out, "w", encoding="utf-8", newline="") as f:

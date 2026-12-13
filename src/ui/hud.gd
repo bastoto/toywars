@@ -198,6 +198,13 @@ func _build() -> void:
 	_feed.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_feed)
 
+	# vehicle radio station card (top centre, under the score bar): docs/RADIO.md
+	var rp := RadioPopup.new()
+	rp.participant = participant
+	rp.scale_k = s
+	rp.top = 104 * s
+	add_child(rp)
+
 	_board = ScoreboardPanel.new()
 	_board.compact = compact
 	_board.viewer = participant
@@ -565,6 +572,8 @@ func _update_center(m: Match) -> void:
 	var status := ""
 	if m.is_over():
 		t = GameText.winner(m)
+	elif m.intro_hold > 0.0:
+		t = tr("Get ready!") # (online: the team intro was skipped here, the match starts with everyone's)
 	elif participant.pawn == null:
 		t = ""
 	elif m.elapsed < 2.5:
